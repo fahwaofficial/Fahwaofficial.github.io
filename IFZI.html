@@ -107,7 +107,25 @@ body{background:radial-gradient(ellipse at 50% -24%,#171a1e 0%,#08090b 38%,#0304
 .btn{border-color:#ffffff2a;background:linear-gradient(145deg,#1b1e22,#090a0c);color:#f4f5f6}.primary{background:linear-gradient(120deg,#f1f3f5,#aeb5bd);color:#090a0c;border:0}.green{background:linear-gradient(120deg,#e6e9ec,#aeb5bd);color:#090a0c;border:0}
 .streak-day.missed{border-color:#ff7b8955;background:#ff7b8914;color:#ff9aa5}.streak-day.done{border-color:#78dfb288;background:#78dfb018;color:#a4e8c9}
 @media(max-width:420px){.app-nav{bottom:calc(8px + env(safe-area-inset-bottom));padding:6px}.app-nav button{padding:9px 3px;font-size:9px}.app-nav button .nav-symbol{font-size:17px}}
-</style><script src="https://telegram.org/js/telegram-web-app.js?65"></script></head><body><div class="wrap">
+
+/* IFZI startup veil + crystal token treatment (presentation only; wallet code untouched) */
+body{position:relative;isolation:isolate}
+body:before{content:"";position:fixed;z-index:-1;inset:0;pointer-events:none;background-image:radial-gradient(circle at 50% 45%,rgba(255,255,255,.055),transparent 42%),url("https://fahwaofficial.github.io/images/logo-ifc.jpg");background-repeat:no-repeat;background-position:center;background-size:min(78vw,560px);opacity:.055;filter:grayscale(1) contrast(1.15)}
+.wrap{position:relative;z-index:1}
+.brand img,.mine-orb img,.token-banner{border:1px solid rgba(255,255,255,.45);box-shadow:0 0 0 5px rgba(255,255,255,.035),0 0 38px rgba(211,225,240,.24),inset 0 1px rgba(255,255,255,.7);filter:saturate(.72) contrast(1.08) brightness(1.08)}
+.brand img,.mine-orb img{position:relative;overflow:hidden}
+#tokenWatermark{display:none}
+#ifziBootScreen{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:28px;background:radial-gradient(ellipse at 50% 38%,#252b33 0%,#0a0c10 48%,#030405 100%);color:#f4f6f8;transition:opacity .45s ease,visibility .45s ease}
+#ifziBootScreen.hide{opacity:0;visibility:hidden;pointer-events:none}
+#ifziBootScreen .boot-logo{width:clamp(112px,28vw,168px);aspect-ratio:1;border-radius:34px;object-fit:cover;border:1px solid #ffffff75;box-shadow:0 0 0 9px #ffffff08,0 0 65px #dce5ee30,inset 0 1px #ffffff88;filter:grayscale(.12) saturate(.8) contrast(1.08);animation:ifziCrystalPulse 2.8s ease-in-out infinite}
+#ifziBootScreen .boot-name{font:800 19px "Space Grotesk",Manrope,sans-serif;letter-spacing:.28em;text-shadow:0 0 24px #ffffff40}
+#ifziBootScreen .boot-sub{font:700 10px Manrope,sans-serif;letter-spacing:.25em;color:#aeb8c3}
+#ifziBootScreen .boot-track{width:min(340px,82vw);height:9px;border:1px solid #ffffff35;border-radius:99px;background:#ffffff12;overflow:hidden;box-shadow:inset 0 1px 4px #0009}
+#ifziBootScreen .boot-fill{height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#8e9aa8,#f4f6f8,#aab6c3);box-shadow:0 0 22px #e7edf555;transition:width .16s linear}
+#ifziBootScreen .boot-percent{font:700 12px "Space Grotesk",sans-serif;letter-spacing:.18em;color:#e5e9ed;font-variant-numeric:tabular-nums}
+@keyframes ifziCrystalPulse{0%,100%{transform:translateY(0) scale(1);box-shadow:0 0 0 9px #ffffff08,0 0 55px #dce5ee24}50%{transform:translateY(-5px) scale(1.025);box-shadow:0 0 0 12px #ffffff0c,0 0 78px #dce5ee42}}
+@media(prefers-reduced-motion:reduce){#ifziBootScreen .boot-logo{animation:none}#ifziBootScreen,#ifziBootScreen .boot-fill{transition:none}}
+</style><script src="https://telegram.org/js/telegram-web-app.js?65"></script></head><body><div id="ifziBootScreen" role="status" aria-live="polite"><img class="boot-logo" src="https://fahwaofficial.github.io/images/logo-ifc.jpg" alt="IFZI token"><div class="boot-name">IFZI PROTOCOL</div><div class="boot-sub">SECURE COMMUNITY MINING</div><div class="boot-track"><div class="boot-fill" id="ifziBootFill"></div></div><div class="boot-percent" id="ifziBootPercent">0%</div></div><div class="wrap">
 <header class="top"><div class="brand"><img src="https://fahwaofficial.github.io/images/logo-ifc.jpg" alt="IFZI"><span>IFZI PROTOCOL</span></div><nav class="nav"><a class="btn" href="#mine">MINING</a><a class="btn" href="#tasks">TASKS</a><a class="btn" href="#withdrawalHistoryPanel">WITHDRAWALS</a><a class="btn" href="#buy">BUY IFZI</a><a class="btn" href="#swap">SWAP IFZI</a><a class="btn primary" href="https://fahwaofficial.github.io/IFZI-presale.html">PRIVATE SALE ↗</a><a class="btn" href="https://app.ston.fi/pools/EQBjAe1hG6qi7AqSEXR7B6tueAvY5uONHDAIa8fJuX_B64f8" target="_blank" rel="noopener">LIQUIDITY POOL ↗</a></nav></header>
 <section class="hero" data-screen="mine"><div class="eyebrow">TON ECOSYSTEM · COMMUNITY MINING</div><h1>Mine the next<br>digital frontier.</h1><p>Earn IFZI through transparent 24-hour mining cycles. Connect your TON wallet and track your rewards.</p><button class="btn primary" id="connectWalletBtn" type="button">CONNECT TON WALLET</button></section>
 <div class="stats" data-screen="mine"><div class="stat"><b>84,000,000</b><span>Total supply · IFZI</span></div><div class="stat"><b>8,400,000</b><span>Mining allocation · IFZI</span></div><div class="stat"><b>24 H</b><span>Mining cycle</span></div></div>
@@ -496,4 +514,7 @@ initBottomNavigation();
   msg('walletMsg','err','Wallet SDK could not initialize. Please refresh and retry.');
  }
 })();
+
+/* Startup overlay: normal load completes immediately; 20s is the hard ceiling. */
+(()=>{const overlay=document.getElementById('ifziBootScreen'),fill=document.getElementById('ifziBootFill'),label=document.getElementById('ifziBootPercent');if(!overlay||!fill||!label)return;let value=0,finishing=false,done=false;const started=Date.now();const paint=()=>{fill.style.width=value+'%';label.textContent=Math.round(value)+'%'};const finish=()=>{if(finishing||done)return;finishing=true;const t=setInterval(()=>{value=Math.min(100,value+Math.max(4,(100-value)*.32));paint();if(value>=100){clearInterval(t);done=true;setTimeout(()=>overlay.classList.add('hide'),180)}},55)};const ticker=setInterval(()=>{if(finishing||done){clearInterval(ticker);return}const elapsed=Date.now()-started;value=Math.min(94,elapsed/20000*94);paint()},120);if(document.readyState==='complete')setTimeout(finish,350);else window.addEventListener('load',()=>setTimeout(finish,250),{once:true});setTimeout(finish,20000)})();
 </script></body></html>
