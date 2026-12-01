@@ -15,8 +15,19 @@ type Bindings = {
 type User = { id:string; wallet_raw:string; wallet_status:string; network:string; referred_by:string|null };
 const app = new Hono<{Bindings:Bindings}>();
 app.onError((error,c)=>{
-  console.error('IFZI Worker request exception',error);
-  return c.json({error:'Internal server error',request_id:c.req.header('cf-ray')||null},500);
+  const requestId=c.req.header('cf-ray')||crypto.randomUUID();
+  console.error('IFZI Worker request exception',{requestId,method:c.req.method,path:new URL(c.req.url).pathname,error});
+  // Hono's CORS middleware cannot append headers after a downstream route throws.
+  // Set them directly on the error response so browsers can read the real HTTP
+  // status/body instead of masking the Worker exception as a Network/CORS failure.
+  c.header('Access-Control-Allow-Origin','*');
+  c.header('Access-Control-Allow-Methods','GET, POST, OPTIONS');
+  c.header('Access-Control-Allow-Headers','Content-Type, Authorization, x-admin-secret');
+  c.header('Access-Control-Expose-Headers','cf-ray, x-ifzi-request-id');
+  c.header('Access-Control-Max-Age','86400');
+  c.header('Cache-Control','no-store');
+  c.header('X-IFZI-Request-ID',requestId);
+  return c.json({error:'Internal server error',request_id:requestId},500);
 });
 const DAY = 86400;
 const DECIMALS = 9;
