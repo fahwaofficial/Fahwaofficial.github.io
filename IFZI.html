@@ -140,6 +140,59 @@ body:before{content:"";position:fixed;z-index:0;inset:0;pointer-events:none;back
 /* Remove the old violet/cyan panel halo that caused the blue rectangle behind the miner. */
 .mining:before{display:none!important}
 body:before{display:none!important}
+
+/* Crystal glass controls: raised keys with a restrained metallic highlight */
+.btn,.app-nav button,.task-link,.social-links a{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  border:1px solid rgba(238,244,250,.24);
+  background:
+    linear-gradient(155deg,rgba(255,255,255,.16),rgba(255,255,255,.035) 42%,rgba(0,0,0,.24)),
+    linear-gradient(145deg,rgba(44,49,56,.94),rgba(10,12,15,.97));
+  box-shadow:
+    0 10px 24px rgba(0,0,0,.38),
+    inset 0 1px 0 rgba(255,255,255,.28),
+    inset 0 -1px 0 rgba(0,0,0,.55);
+  -webkit-backdrop-filter:blur(16px);
+  backdrop-filter:blur(16px);
+  transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease,filter .18s ease;
+}
+.btn::before,.app-nav button::before,.task-link::before,.social-links a::before{
+  content:"";
+  position:absolute;
+  inset:1px 1px auto;
+  height:48%;
+  border-radius:inherit;
+  pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,0));
+  z-index:-1;
+}
+.btn:hover:not(:disabled),.app-nav button:hover,.task-link:hover,.social-links a:hover{
+  transform:translateY(-2px);
+  border-color:rgba(245,248,252,.52);
+  box-shadow:0 15px 30px rgba(0,0,0,.48),0 0 20px rgba(225,234,244,.08),inset 0 1px 0 rgba(255,255,255,.34);
+  filter:brightness(1.08);
+}
+.btn:active:not(:disabled),.app-nav button:active{
+  transform:translateY(1px) scale(.985);
+  box-shadow:0 4px 12px rgba(0,0,0,.5),inset 0 2px 6px rgba(0,0,0,.48);
+}
+.btn:focus-visible,.app-nav button:focus-visible{
+  outline:2px solid rgba(235,242,250,.8);
+  outline-offset:3px;
+}
+.btn.primary,.btn.green{
+  color:#090b0e;
+  border-color:rgba(255,255,255,.48);
+  background:linear-gradient(145deg,#f5f7f9 0%,#c4cbd2 48%,#89939d 100%);
+  box-shadow:0 10px 26px rgba(190,205,220,.15),inset 0 1px 0 rgba(255,255,255,.85),inset 0 -2px 0 rgba(43,50,58,.2);
+}
+.btn:disabled{filter:saturate(.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.08);}
+/* Respect reduced-motion preferences and avoid costly animated effects. */
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
+}
 </style><script src="https://telegram.org/js/telegram-web-app.js?65"></script></head><body><div id="ifziBootScreen" role="status" aria-live="polite"><img class="boot-logo" src="https://fahwaofficial.github.io/images/logo-ifc.jpg" alt="IFZI token"><div class="boot-name">IFZI PROTOCOL</div><div class="boot-sub">SECURE COMMUNITY MINING</div><div class="boot-track"><div class="boot-fill" id="ifziBootFill"></div></div><div class="boot-percent" id="ifziBootPercent">0%</div></div><div class="wrap">
 <header class="top"><div class="brand"><img src="https://fahwaofficial.github.io/images/logo-ifc.jpg" alt="IFZI"><span>IFZI PROTOCOL</span></div><nav class="nav"><a class="btn" href="#mine">MINING</a><a class="btn" href="#tasks">TASKS</a><a class="btn" href="#withdrawalHistoryPanel">WITHDRAWALS</a><a class="btn" href="#buy">BUY IFZI</a><a class="btn" href="#swap">SWAP IFZI</a><a class="btn primary" href="https://fahwaofficial.github.io/IFZI-presale.html">PRIVATE SALE ↗</a><a class="btn" href="https://app.ston.fi/pools/EQBjAe1hG6qi7AqSEXR7B6tueAvY5uONHDAIa8fJuX_B64f8" target="_blank" rel="noopener">LIQUIDITY POOL ↗</a></nav></header>
 <section class="hero" data-screen="mine"><div class="eyebrow">TON ECOSYSTEM · COMMUNITY MINING</div><h1>Mine the next<br>digital frontier.</h1><p>Earn IFZI through transparent 24-hour mining cycles. Connect your TON wallet and track your rewards.</p><button class="btn primary" id="connectWalletBtn" type="button">CONNECT TON WALLET</button></section>
@@ -522,8 +575,9 @@ initBottomNavigation();
 // ==================== راه‌اندازی اولیه ====================
 (async()=>{
  try{
+  // Keep wallet SDK initialization, but defer the heavy STON.fi widget until
+  // the user explicitly opens the swap panel. This reduces first-load work.
   await ensureTonConnectUI();
-  await loadIfziSwap();
  }catch(error){
   console.error('TON Connect init failed:',error);
   msg('walletMsg','err','Wallet SDK could not initialize. Please refresh and retry.');
