@@ -48,7 +48,7 @@
 <footer class="footer">IFZI · TON ecosystem · Official private allocation channel<div class="smalllinks"><a href="https://fahwaofficial.github.io/IFZI.html">Mining portal</a><a href="https://t.me/fahwaofficial">Telegram</a><a href="https://app.ston.fi/pools/EQBjAe1hG6qi7AqSEXR7B6tueAvY5uONHDAIa8fJuX_B64f8">Liquidity pool</a></div></footer>
 </main>
 <script>
-const API='https://ifzi-mining-api.fahwaiman.workers.dev';
+const API='https://ifzi-mining-v3.fahwaiman.workers.dev';
 const $=id=>document.getElementById(id);
 $('amount').addEventListener('input',()=>{const n=Number($('amount').value);$('preview').textContent=Number.isInteger(n)&&n>0&&n<=10000000?n.toLocaleString('en-US')+' IFZI':'— IFZI'});
 $('copyTreasury').onclick=()=>navigator.clipboard.writeText($('treasury').textContent).then(()=>{$('copyTreasury').textContent='Copied ✓'}).catch(()=>{$('copyTreasury').textContent='Copy not available'});
