@@ -35,7 +35,7 @@ The deployment workflow uses them to apply the pending D1 migration and then dep
 2. Confirm the D1 backup exists.
 3. Only then mark the draft PR ready and merge it into `main`.
 4. The main-branch deployment workflow applies pending migrations first. If migration application fails, Worker deployment stops.
-5. After deployment, open `https://ifzi-mining-api.fahwaiman.workers.dev/health` and confirm it returns `ok: true`.
+5. After deployment, open `https://ifzi-mining-v3.fahwaiman.workers.dev/health` and confirm it returns `ok: true`.
 
 ## 5. First live checks
 
