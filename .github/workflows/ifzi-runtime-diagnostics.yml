@@ -53,6 +53,9 @@ jobs:
       - name: Capture the minimal Worker exception with Wrangler tail
         shell: bash
         working-directory: worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           set -uo pipefail
           (timeout 12s npx wrangler tail ifzi-v3-diag-minimal --format pretty > /tmp/ifzi-wrangler-tail.log 2>&1) &
