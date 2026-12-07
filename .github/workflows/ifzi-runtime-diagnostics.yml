@@ -50,6 +50,21 @@ jobs:
           workingDirectory: worker
           command: deploy --config wrangler.diag-combined.toml
 
+      - name: Capture the minimal Worker exception with Wrangler tail
+        shell: bash
+        working-directory: worker
+        run: |
+          set -uo pipefail
+          (timeout 12s npx wrangler tail ifzi-v3-diag-minimal --format pretty > /tmp/ifzi-wrangler-tail.log 2>&1) &
+          tail_pid=$!
+          sleep 3
+          curl --silent --show-error --max-time 10 --include "https://ifzi-v3-diag-minimal.fahwaiman.workers.dev/" || true
+          sleep 3
+          kill "$tail_pid" 2>/dev/null || true
+          wait "$tail_pid" 2>/dev/null || true
+          echo "===== WRANGLER TAIL OUTPUT ====="
+          cat /tmp/ifzi-wrangler-tail.log || true
+
       - name: Probe all isolated Workers
         shell: bash
         run: |
