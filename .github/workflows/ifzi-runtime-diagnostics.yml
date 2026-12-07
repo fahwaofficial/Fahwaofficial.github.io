@@ -1,0 +1,58 @@
+name: IFZI Worker Runtime Isolation Diagnostics
+
+on:
+  workflow_dispatch:
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Deploy minimal runtime test (no imports, no D1)
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: worker
+          command: deploy --config wrangler.diag-minimal.toml
+
+      - name: Deploy Hono-only test
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: worker
+          command: deploy --config wrangler.diag-hono.toml
+
+      - name: Deploy TON-core-only test
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: worker
+          command: deploy --config wrangler.diag-ton.toml
+
+      - name: Deploy combined imports test
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: worker
+          command: deploy --config wrangler.diag-combined.toml
+
+      - name: Probe all isolated Workers
+        shell: bash
+        run: |
+          set -euo pipefail
+          declare -A urls=(
+            [minimal]="https://ifzi-v3-diag-minimal.fahwaiman.workers.dev"
+            [hono]="https://ifzi-v3-diag-hono.fahwaiman.workers.dev"
+            [ton]="https://ifzi-v3-diag-ton.fahwaiman.workers.dev"
+            [combined]="https://ifzi-v3-diag-combined.fahwaiman.workers.dev"
+          )
+          for name in minimal hono ton combined; do
+            echo "===== $name ====="
+            curl --silent --show-error --max-time 20 --include "${urls[$name]}/health" || true
+          done
