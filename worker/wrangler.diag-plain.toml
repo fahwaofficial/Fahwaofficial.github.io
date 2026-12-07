@@ -1,0 +1,12 @@
+name = "ifzi-v3-diag-plain"
+main = "src/diag-plain.js"
+compatibility_date = "2025-01-01"
+
+[observability]
+enabled = true
+head_sampling_rate = 1
+
+[observability.logs]
+enabled = true
+invocation_logs = true
+persist = true
