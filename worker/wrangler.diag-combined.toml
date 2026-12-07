@@ -2,3 +2,12 @@ name = "ifzi-v3-diag-combined"
 main = "src/diag-combined.ts"
 compatibility_date = "2026-11-01"
 compatibility_flags = ["nodejs_compat"]
+
+[observability]
+enabled = true
+head_sampling_rate = 1
+
+[observability.logs]
+enabled = true
+invocation_logs = true
+persist = true
