@@ -47,10 +47,10 @@ jobs:
         run: |
           set -euo pipefail
           declare -A urls=(
-            [minimal]="https://ifzi-v3-diag-minimal.${{ secrets.CLOUDFLARE_WORKERS_SUBDOMAIN }}.workers.dev"
-            [hono]="https://ifzi-v3-diag-hono.${{ secrets.CLOUDFLARE_WORKERS_SUBDOMAIN }}.workers.dev"
-            [ton]="https://ifzi-v3-diag-ton.${{ secrets.CLOUDFLARE_WORKERS_SUBDOMAIN }}.workers.dev"
-            [combined]="https://ifzi-v3-diag-combined.${{ secrets.CLOUDFLARE_WORKERS_SUBDOMAIN }}.workers.dev"
+            [minimal]="https://ifzi-v3-diag-minimal.fahwaiman.workers.dev"
+            [hono]="https://ifzi-v3-diag-hono.fahwaiman.workers.dev"
+            [ton]="https://ifzi-v3-diag-ton.fahwaiman.workers.dev"
+            [combined]="https://ifzi-v3-diag-combined.fahwaiman.workers.dev"
           )
           for name in minimal hono ton combined; do
             echo "===== $name ====="
