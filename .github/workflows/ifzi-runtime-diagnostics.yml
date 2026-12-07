@@ -1,5 +1,5 @@
 name: IFZI Worker Runtime Isolation Diagnostics
-# Re-run after updating the dependency-free plain Response probe.
+# Re-run after updating the dependency-free plain Response probe without nodejs_compat.
 
 on:
   workflow_dispatch:
