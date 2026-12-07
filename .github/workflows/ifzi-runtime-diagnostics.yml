@@ -26,6 +26,14 @@ jobs:
           workingDirectory: worker
           command: deploy --config wrangler.diag-minimal.toml
 
+      - name: Deploy plain JavaScript test (no TypeScript or compatibility flags)
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: worker
+          command: deploy --config wrangler.diag-plain.toml
+
       - name: Deploy Hono-only test
         uses: cloudflare/wrangler-action@v4
         with:
@@ -74,11 +82,12 @@ jobs:
           set -euo pipefail
           declare -A urls=(
             [minimal]="https://ifzi-v3-diag-minimal.fahwaiman.workers.dev"
+            [plain]="https://ifzi-v3-diag-plain.fahwaiman.workers.dev"
             [hono]="https://ifzi-v3-diag-hono.fahwaiman.workers.dev"
             [ton]="https://ifzi-v3-diag-ton.fahwaiman.workers.dev"
             [combined]="https://ifzi-v3-diag-combined.fahwaiman.workers.dev"
           )
-          for name in minimal hono ton combined; do
+          for name in minimal plain hono ton combined; do
             echo "===== $name ====="
             curl --silent --show-error --max-time 20 --include "${urls[$name]}/health" || true
           done
