@@ -1,4 +1,5 @@
 name: IFZI Worker Runtime Isolation Diagnostics
+# Re-run after updating the dependency-free plain Response probe.
 
 on:
   workflow_dispatch:
