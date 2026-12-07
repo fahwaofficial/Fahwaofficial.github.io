@@ -1,3 +1,4 @@
+# IFZI Worker v3 configuration. Deploy from this directory via GitHub Actions.
 
 name = "ifzi-mining-v3"
 main = "src/index.ts"
