@@ -24,4 +24,4 @@ jobs:
       - name: Check Supabase access token
         run: test -n "$SUPABASE_ACCESS_TOKEN"
       - name: Deploy IFZI Edge Function
-        run: supabase functions deploy ifzi-api --project-ref "$PROJECT_REF"
+        run: supabase functions deploy ifzi-api --project-ref "$PROJECT_REF" --yes
