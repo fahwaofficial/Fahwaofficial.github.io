@@ -736,6 +736,15 @@ const env: Bindings = {
 };
 Deno.serve(async (request: Request) => {
   try {
+    // Stable gateway-level health probe: answer before framework routing so
+    // deployment verification can distinguish a live bundle from route issues.
+    const probePath = new URL(request.url).pathname;
+    if (request.method === 'GET' && (probePath === '/health' || probePath.endsWith('/functions/v1/ifzi-api/health'))) {
+      return new Response(JSON.stringify({ok:true,service:'ifzi-mining-api',probe:'edge-bundle',ts:Date.now()}), {
+        status:200,
+        headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','access-control-allow-origin':'*'}
+      });
+    }
     // Supabase forwards the full gateway path (for example
     // /functions/v1/ifzi-api/health) to the Edge Function. Hono routes above
     // are intentionally defined relative to the function root (/health,
