@@ -736,23 +736,21 @@ const env: Bindings = {
 };
 Deno.serve(async (request: Request) => {
   try {
-    // Stable gateway-level health probe: answer before framework routing so
-    // deployment verification can distinguish a live bundle from route issues.
-    const probePath = new URL(request.url).pathname;
-    if (request.method === 'GET' && (probePath === '/health' || probePath.endsWith('/functions/v1/ifzi-api/health'))) {
+    // Normalize pathname variants exposed by Supabase's gateway/runtime.
+    // Depending on routing, the function may receive the full gateway path,
+    // the function-name prefix, or an already-stripped path.
+    const requestUrl = new URL(request.url);
+    for (const prefix of ['/functions/v1/ifzi-api', '/ifzi-api']) {
+      if (requestUrl.pathname === prefix || requestUrl.pathname.startsWith(prefix + '/')) {
+        requestUrl.pathname = requestUrl.pathname.slice(prefix.length) || '/';
+        break;
+      }
+    }
+    if (request.method === 'GET' && requestUrl.pathname === '/health') {
       return new Response(JSON.stringify({ok:true,service:'ifzi-mining-api',probe:'edge-bundle',ts:Date.now()}), {
         status:200,
         headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','access-control-allow-origin':'*'}
       });
-    }
-    // Supabase forwards the full gateway path (for example
-    // /functions/v1/ifzi-api/health) to the Edge Function. Hono routes above
-    // are intentionally defined relative to the function root (/health,
-    // /api/...), so strip the gateway/function prefix before routing.
-    const requestUrl = new URL(request.url);
-    const functionPrefix = '/functions/v1/ifzi-api';
-    if (requestUrl.pathname === functionPrefix || requestUrl.pathname.startsWith(functionPrefix + '/')) {
-      requestUrl.pathname = requestUrl.pathname.slice(functionPrefix.length) || '/';
     }
     const routedRequest = requestUrl.href === request.url
       ? request
