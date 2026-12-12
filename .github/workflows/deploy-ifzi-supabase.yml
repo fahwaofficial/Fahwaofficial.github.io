@@ -23,7 +23,7 @@ jobs:
         run: deno check supabase/functions/ifzi-api/index.ts
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 2.67.1
       - name: Check Supabase access token
         run: test -n "$SUPABASE_ACCESS_TOKEN"
       - name: Deploy IFZI Edge Function
