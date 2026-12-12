@@ -1,0 +1,25 @@
+name: IFZI Supabase Edge Function type check
+
+on:
+  push:
+    branches:
+      - supabase-ifzi-migration-foundation
+    paths:
+      - "supabase/functions/ifzi-api/**"
+      - ".github/workflows/ifzi-supabase-edge-check.yml"
+  pull_request:
+    paths:
+      - "supabase/functions/ifzi-api/**"
+      - ".github/workflows/ifzi-supabase-edge-check.yml"
+  workflow_dispatch:
+
+jobs:
+  typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type check IFZI Edge Function
+        run: deno check supabase/functions/ifzi-api/index.ts
