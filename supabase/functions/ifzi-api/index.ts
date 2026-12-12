@@ -52,7 +52,7 @@ class PgD1Compat implements D1DatabaseCompat {
   }
   prepare(query: string) { return new PgStatement(query); }
   async batch(statements: D1PreparedStatement[]): Promise<D1RunResult[]> {
-    return await this.client.begin(async (tx) => {
+    return await this.client.begin(async (tx: any) => {
       const results: D1RunResult[] = [];
       let previousChanges = 0;
       for (const statement of statements as PgStatement[]) {
