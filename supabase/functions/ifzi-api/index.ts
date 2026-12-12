@@ -736,7 +736,19 @@ const env: Bindings = {
 };
 Deno.serve(async (request: Request) => {
   try {
-    return await app.fetch(request, env);
+    // Supabase forwards the full gateway path (for example
+    // /functions/v1/ifzi-api/health) to the Edge Function. Hono routes above
+    // are intentionally defined relative to the function root (/health,
+    // /api/...), so strip the gateway/function prefix before routing.
+    const requestUrl = new URL(request.url);
+    const functionPrefix = '/functions/v1/ifzi-api';
+    if (requestUrl.pathname === functionPrefix || requestUrl.pathname.startsWith(functionPrefix + '/')) {
+      requestUrl.pathname = requestUrl.pathname.slice(functionPrefix.length) || '/';
+    }
+    const routedRequest = requestUrl.href === request.url
+      ? request
+      : new Request(requestUrl, request);
+    return await app.fetch(routedRequest, env);
   } catch (error) {
     const requestId = crypto.randomUUID();
     console.error('IFZI Supabase Edge Function uncaught exception', {
