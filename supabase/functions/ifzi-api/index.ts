@@ -1,7 +1,7 @@
 // IFZI production API: TON address-only sessions, mining rewards, pool accounting and admin registry.
-import { Hono } from 'hono';
-import { cors } from 'hono/cors';
-import { Address } from '@ton/core';
+import { Hono } from 'npm:hono@4.7.7';
+import { cors } from 'npm:hono@4.7.7/cors';
+import { Address } from 'npm:@ton/core@0.62.0';
 
 
 
