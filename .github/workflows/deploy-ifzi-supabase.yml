@@ -1,0 +1,27 @@
+name: Deploy IFZI API to Supabase
+
+on:
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      PROJECT_REF: ujaohrvinlqyicnkqjwi
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: supabase-ifzi-migration-foundation
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type check Edge Function
+        run: deno check supabase/functions/ifzi-api/index.ts
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Check Supabase access token
+        run: test -n "$SUPABASE_ACCESS_TOKEN"
+      - name: Deploy IFZI Edge Function
+        run: supabase functions deploy ifzi-api --project-ref "$PROJECT_REF"
