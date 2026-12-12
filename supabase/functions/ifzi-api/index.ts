@@ -1,0 +1,757 @@
+// IFZI production API: TON address-only sessions, mining rewards, pool accounting and admin registry.
+import { Hono } from 'npm:hono@4.7.7';
+import { cors } from 'npm:hono@4.7.7/cors';
+import { Address } from 'npm:@ton/core@0.62.0';
+
+
+
+import postgres from 'npm:postgres@3.4.7';
+
+type D1RunResult = { meta: { changes: number } };
+type D1AllResult<T> = { results: T[] };
+type D1PreparedStatement = {
+  bind(...values: unknown[]): D1PreparedStatement;
+  first<T = Record<string, unknown>>(): Promise<T | null>;
+  all<T = Record<string, unknown>>(): Promise<D1AllResult<T>>;
+  run(): Promise<D1RunResult>;
+};
+type D1DatabaseCompat = {
+  prepare(query: string): D1PreparedStatement;
+  batch(statements: D1PreparedStatement[]): Promise<D1RunResult[]>;
+};
+type PgResult = { count: number };
+type PgRunner = { unsafe(query: string, values?: unknown[]): Promise<any> };
+
+let activeRunner: PgRunner | null = null;
+class PgStatement implements D1PreparedStatement {
+  query: string;
+  values: unknown[] = [];
+  constructor(query: string) { this.query = query; }
+  bind(...values: unknown[]) { this.values = values; return this; }
+  async first<T = Record<string, unknown>>(): Promise<T | null> {
+    const rows = await executePg<T>(this.query, this.values);
+    return rows[0] ?? null;
+  }
+  async all<T = Record<string, unknown>>(): Promise<D1AllResult<T>> {
+    return { results: await executePg<T>(this.query, this.values) };
+  }
+  async run(): Promise<D1RunResult> {
+    const result = await executePg(this.query, this.values);
+    return { meta: { changes: result.count } };
+  }
+}
+class PgD1Compat implements D1DatabaseCompat {
+  private client: ReturnType<typeof postgres>;
+  constructor(connectionString: string) {
+    if (!connectionString) throw new Error('SUPABASE_DB_URL is not configured for the IFZI Edge Function');
+    this.client = postgres(connectionString, {
+      max: 1, idle_timeout: 20, connect_timeout: 10, prepare: false,
+      max_lifetime: 60, ssl: 'require'
+    });
+    activeRunner = this.client as unknown as PgRunner;
+  }
+  prepare(query: string) { return new PgStatement(query); }
+  async batch(statements: D1PreparedStatement[]): Promise<D1RunResult[]> {
+    return await this.client.begin(async (tx: any) => {
+      const results: D1RunResult[] = [];
+      let previousChanges = 0;
+      for (const statement of statements as PgStatement[]) {
+        const result = await executePg(statement.query, statement.values, tx, previousChanges);
+        previousChanges = result.count;
+        results.push({ meta: { changes: result.count } });
+      }
+      return results;
+    });
+  }
+}
+async function executePg<T = Record<string, unknown>>(
+  rawQuery: string, values: unknown[], tx?: PgRunner, previousChanges = 0
+): Promise<(T[] & PgResult)> {
+  let query = rawQuery.trim().replace(/;\s*$/, '');
+  const ignoreInsert = /^INSERT OR IGNORE INTO/i.test(query);
+  if (ignoreInsert) query = query.replace(/^INSERT OR IGNORE INTO/i, 'INSERT INTO');
+  query = query.replace(/\bAS\s+INTEGER\b/gi, 'AS BIGINT');
+  query = query.replace(/changes\(\)\s*=\s*1/gi, previousChanges === 1 ? 'TRUE' : 'FALSE');
+  if (ignoreInsert) query += ' ON CONFLICT DO NOTHING';
+  let index = 0;
+  query = query.replace(/\?/g, () => '$' + (++index));
+  const runner = tx ?? activeRunner;
+  if (!runner) throw new Error('PostgreSQL connection is not initialized');
+  const rows: any = await runner.unsafe(query, values);
+  const count = Number(rows.count ?? rows.length ?? 0);
+  return Object.assign(rows, { count });
+}
+
+type Bindings = {
+  DB: D1DatabaseCompat; SITE_ORIGIN: string; SITE_DOMAIN: string; JWT_SECRET: string;
+  ADMIN_SECRET: string; TELEGRAM_BOT_TOKEN?: string; JETTON_MASTER: string; JETTON_DECIMALS: string;
+  MINING_POOL_IFZI: string; MIN_WITHDRAW_IFZI: string; TONAPI_BASE: string;
+  TON_BOOST_RECEIVER: string; TON_BOOST_AMOUNT_NANO: string; TON_BOOST_REWARD_IFZI?: string;
+  TASK_REWARD_IFZI: string; DAILY_CHECKIN_REWARD_IFZI: string;
+  PRESALE_TREASURY: string; RESEND_API_KEY: string; PRESALE_NOTIFY_EMAIL: string; PRESALE_FROM_EMAIL: string;
+};
+type User = { id:string; wallet_raw:string; wallet_status:string; network:string; referred_by:string|null };
+const app = new Hono<{Bindings:Bindings}>();
+app.onError((error,c)=>{
+  const requestId=c.req.header('cf-ray')||crypto.randomUUID();
+  console.error('IFZI Supabase Edge Function request exception',{requestId,method:c.req.method,path:new URL(c.req.url).pathname,error});
+  // Hono's CORS middleware cannot append headers after a downstream route throws.
+  // Set them directly on the error response so browsers can read the real HTTP
+  // status/body instead of masking the Worker exception as a Network/CORS failure.
+  c.header('Access-Control-Allow-Origin','*');
+  c.header('Access-Control-Allow-Methods','GET, POST, OPTIONS');
+  c.header('Access-Control-Allow-Headers','Content-Type, Authorization, x-admin-secret');
+  c.header('Access-Control-Expose-Headers','cf-ray, x-ifzi-request-id');
+  c.header('Access-Control-Max-Age','86400');
+  c.header('Cache-Control','no-store');
+  c.header('X-IFZI-Request-ID',requestId);
+  return c.json({error:'Internal server error',request_id:requestId},500);
+});
+const DAY = 86400;
+const DECIMALS = 9;
+const UNIT = 10n ** 9n;
+
+const levels = [
+  [0n,200n],[10_000n,240n],[25_000n,280n],[50_000n,320n],[100_000n,360n],
+  [200_000n,400n],[350_000n,440n],[500_000n,480n],[750_000n,520n],
+  [1_000_000n,560n],[2_000_000n,600n]
+] as const;
+
+app.use('*', cors({
+  // Public mining API: allow browser requests from GitHub Pages and wallet
+  // in-app browsers even when they report a different HTTPS origin.
+  // User/admin authorization is enforced by JWT/admin secrets, not CORS.
+  origin: '*',
+  allowMethods:['GET','POST','OPTIONS'],
+  allowHeaders:['Content-Type','Authorization','x-admin-secret'],
+  maxAge:86400
+}));
+app.get('/health', c => c.json({ok:true, service:'ifzi-mining-api', ts:Date.now()}));
+app.get('/health/ready',async c=>{
+  try{
+    // Probe every production table/column used by public mining, tasks and payouts.
+    // LIMIT 0 validates the schema without reading or changing user records.
+    await c.env.DB.prepare('SELECT total_raw,distributed_raw,reserved_raw FROM pool_state WHERE id=1').first();
+    await c.env.DB.prepare('SELECT referral_code,telegram_id FROM auth_challenges LIMIT 0').all();
+    await c.env.DB.prepare('SELECT wallet_status,network,referral_code,telegram_id,task_boost_multiplier FROM users LIMIT 0').all();
+    await c.env.DB.prepare('SELECT id,level,daily_rate_raw,gross_reward_raw,started_at,ends_at,status FROM mining_cycles LIMIT 0').all();
+    await c.env.DB.prepare('SELECT available_raw,total_earned_raw,total_referral_raw FROM reward_balances LIMIT 0').all();
+    await c.env.DB.prepare('SELECT cycle_id,user_id,gross_raw,user_raw,referral_raw,referral_user_id,created_at FROM claims LIMIT 0').all();
+    await c.env.DB.prepare('SELECT id,user_id,wallet_raw,amount_raw,status,tx_hash,review_note,created_at,updated_at FROM withdrawals LIMIT 0').all();
+    await c.env.DB.prepare('SELECT id,user_id,task_key,proof_url,status,created_at,reviewed_at FROM task_submissions LIMIT 0').all();
+    await c.env.DB.prepare('SELECT user_id,checkin_date,created_at FROM daily_checkins LIMIT 0').all();
+    await c.env.DB.prepare('SELECT user_id,cycle_start_date,milestone_day,reward_raw,created_at FROM streak_rewards LIMIT 0').all();
+    await c.env.DB.prepare('SELECT user_id,cycle_start_date,badge_code,awarded_at FROM monthly_badges LIMIT 0').all();
+    await c.env.DB.prepare('SELECT id,event_type,user_id,amount_raw,reference_id,created_at FROM pool_ledger LIMIT 0').all();
+    await c.env.DB.prepare('SELECT id,user_id,tx_hash,sender_raw,destination_raw,amount_nano,network,status,verified_at,created_at FROM ton_boost_payments LIMIT 0').all();
+    await c.env.DB.prepare('SELECT id,action,target_type,target_id,details,created_at FROM admin_audit LIMIT 0').all();
+    const jwtSecretConfigured=!!c.env.JWT_SECRET&&c.env.JWT_SECRET.length>=32;
+    const adminSecretConfigured=!!c.env.ADMIN_SECRET&&c.env.ADMIN_SECRET.length>=32;
+    const ready=jwtSecretConfigured&&adminSecretConfigured;
+    return c.json({ok:ready,service:'ifzi-mining-api',database:true,migrations:'ready',jwt_secret_configured:jwtSecretConfigured,admin_secret_configured:adminSecretConfigured,ts:Date.now()},ready?200:503);
+  }catch(e){
+    return c.json({ok:false,service:'ifzi-mining-api',database:false,error:e instanceof Error?e.message:'PostgreSQL readiness check failed',ts:Date.now()},503);
+  }
+});
+
+function jsonError(c:any, message:string, status=400) { return c.json({error:message},status); }
+function b64url(data:Uint8Array|string) {
+  const bytes=typeof data==='string'?new TextEncoder().encode(data):data;
+  let binary=''; for(const b of bytes) binary+=String.fromCharCode(b);
+  return btoa(binary).replace(/=/g,'').replace(/\+/g,'-').replace(/\//g,'_');
+}
+function fromB64(value:string):Uint8Array {
+  const raw=atob(value); return Uint8Array.from(raw,c=>c.charCodeAt(0));
+}
+function rawAddress(input:string){return Address.parse(input).toRawString();}
+function parseAmount(value:unknown):bigint {
+  if(typeof value!=='string' && typeof value!=='number') throw new Error('amount must be a decimal number');
+  const s=String(value).trim();
+  if(!/^\d{1,12}(\.\d{1,9})?$/.test(s)) throw new Error('invalid IFZI amount');
+  const [whole,frac='']=s.split('.');
+  return BigInt(whole)*UNIT+BigInt((frac+'000000000').slice(0,9));
+}
+function fmt(raw:string|bigint){const n=BigInt(raw);return (Number(n)/1e9).toLocaleString('en-US',{maximumFractionDigits:9});}
+function nowSec(){return Math.floor(Date.now()/1000);}
+app.post('/api/session/refresh',async c=>{
+  const user=await getUser(c);if(!user)return jsonError(c,'Session expired; reconnect the TON wallet to continue',401);
+  return c.json({ok:true,token:await issueJWT(c.env,user),expires_in:30*DAY});
+});
+async function getUser(c:any):Promise<User|null>{
+  const h=c.req.header('Authorization'); if(!h?.startsWith('Bearer '))return null;
+  const p=await verifyJWT(c.env,h.slice(7)); if(!p)return null;
+  return await c.env.DB.prepare('SELECT id,wallet_raw,wallet_status,network,referred_by FROM users WHERE id=?').bind(p.sub).first() as User|null;
+}
+async function issueJWT(env:Bindings,user:User){
+  if(!env.JWT_SECRET || env.JWT_SECRET.length < 32) throw new Error('JWT_SECRET must be configured as a strong server secret (at least 32 characters)');
+  const head=b64url(JSON.stringify({alg:'HS256',typ:'JWT'}));
+  const body=b64url(JSON.stringify({sub:user.id,wallet:user.wallet_raw,iat:nowSec(),exp:nowSec()+30*DAY}));
+  const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(env.JWT_SECRET),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+  const sig=new Uint8Array(await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(head+'.'+body)));
+  return head+'.'+body+'.'+b64url(sig);
+}
+async function verifyJWT(env:Bindings,token:string):Promise<{sub:string;wallet:string}|null>{
+  try{
+    if(!env.JWT_SECRET||token.length>4096)return null;
+    const parts=token.split('.');if(parts.length!==3)return null;
+    const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(env.JWT_SECRET),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+    const sig=new Uint8Array(await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(parts[0]+'.'+parts[1])));
+    if(b64url(sig)!==parts[2])return null;
+    const p=JSON.parse(new TextDecoder().decode(fromB64(parts[1])));
+    if(!p.sub||!p.wallet||p.exp<nowSec())return null;
+    return {sub:p.sub,wallet:p.wallet};
+  }catch{return null;}
+}
+async function getVerifiedIfziBalanceRaw(env:Bindings,walletRaw:string):Promise<bigint>{
+  const master=Address.parse(env.JETTON_MASTER).toString({urlSafe:true,bounceable:true,testOnly:false});
+  const wallet=Address.parse(walletRaw).toString({urlSafe:true,bounceable:true,testOnly:false});
+  const base=(env.TONAPI_BASE||'https://tonapi.io').replace(/\/$/,'');
+  const response=await fetch(base+'/v2/accounts/'+encodeURIComponent(wallet)+'/jettons/'+encodeURIComponent(master),{signal:AbortSignal.timeout(8000)});
+  if(response.status===404)return 0n;
+  if(!response.ok)throw new Error('Unable to verify IFZI balance from TON mainnet (HTTP '+response.status+')');
+  const data=await response.json() as any;
+  if(!data||data.jetton?.address===undefined)throw new Error('IFZI jetton balance response is incomplete');
+  return BigInt(data.balance||'0');
+}
+async function validateTelegramInitData(raw:string,botToken:string):Promise<string>{
+  if(!raw||raw.length>8192)throw new Error('Telegram Mini App initData is missing or too large');
+  const params=new URLSearchParams(raw),hash=params.get('hash');
+  if(!hash||!/^[0-9a-f]{64}$/i.test(hash))throw new Error('Telegram initData signature is missing');
+  const authDate=Number(params.get('auth_date'));
+  if(!Number.isInteger(authDate)||Math.abs(nowSec()-authDate)>3600)throw new Error('Telegram login expired. Reopen IFZI from Telegram.');
+  const userText=params.get('user');if(!userText)throw new Error('Telegram user identity is missing');
+  let tgUser:any;try{tgUser=JSON.parse(userText)}catch{throw new Error('Telegram user identity is invalid');}
+  const telegramId=String(tgUser?.id??'');
+  if(!/^[0-9]{5,20}$/.test(telegramId))throw new Error('Telegram numeric user ID is invalid');
+  const checkString=[...params.entries()].filter(([key])=>key!=='hash').sort(([a],[b])=>a.localeCompare(b)).map(([key,value])=>key+'='+value).join(String.fromCharCode(10));
+  const encoder=new TextEncoder();
+  const secretKey=await crypto.subtle.importKey('raw',encoder.encode('WebAppData'),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+  const secret=new Uint8Array(await crypto.subtle.sign('HMAC',secretKey,encoder.encode(botToken)));
+  const dataKey=await crypto.subtle.importKey('raw',secret,{name:'HMAC',hash:'SHA-256'},false,['sign']);
+  const expected=new Uint8Array(await crypto.subtle.sign('HMAC',dataKey,encoder.encode(checkString)));
+  const actual=Uint8Array.from(hash.match(/../g)!,x=>parseInt(x,16));
+  if(actual.length!==expected.length||!actual.every((byte,i)=>byte===expected[i]))throw new Error('Telegram initData signature is invalid');
+  return telegramId;
+}
+app.post('/api/wallet/connect',async c=>{
+  const body=await c.req.json().catch(()=>({}));
+  let wallet:string;try{wallet=rawAddress(String(body.address||''))}catch{return jsonError(c,'Invalid TON wallet address');}
+  if(String(body.network)!=='-239')return jsonError(c,'Only TON Mainnet wallets are accepted',400);
+  const referralCode=typeof body.referralCode==='string'&&/^[A-Z0-9]{5,20}$/i.test(body.referralCode)?body.referralCode.toUpperCase():null;
+  let telegramId:string|null=null;
+  if(typeof body.telegramInitData==='string'&&body.telegramInitData&&c.env.TELEGRAM_BOT_TOKEN){
+    try{telegramId=await validateTelegramInitData(body.telegramInitData,c.env.TELEGRAM_BOT_TOKEN)}catch(e){return jsonError(c,e instanceof Error?e.message:'Telegram identity verification failed',401)}
+  }
+  let user=await c.env.DB.prepare('SELECT id,wallet_raw,wallet_status,network,referred_by FROM users WHERE wallet_raw=?').bind(wallet).first() as User|null;
+  if(!user){
+    if(telegramId){const linked=await c.env.DB.prepare('SELECT id FROM users WHERE telegram_id=?').bind(telegramId).first() as any;if(linked)return jsonError(c,'This Telegram account is already linked to another IFZI wallet.',409)}
+    const referral=referralCode?await c.env.DB.prepare('SELECT id FROM users WHERE referral_code=?').bind(referralCode).first() as any:null;
+    const id=crypto.randomUUID(),newCode=crypto.randomUUID().replace(/-/g,'').slice(0,12).toUpperCase();
+    await c.env.DB.prepare("INSERT INTO users(id,wallet_raw,referred_by,created_at,network,wallet_status,updated_at,referral_code,telegram_id) VALUES(?,?,?,?,'-239','approved',?,?,?)").bind(id,wallet,referral?.id||null,nowSec(),nowSec(),newCode,telegramId).run();
+    await c.env.DB.prepare("INSERT OR IGNORE INTO reward_balances(user_id,available_raw,total_earned_raw,total_referral_raw) VALUES(?,'0','0','0')").bind(id).run();
+    user={id,wallet_raw:wallet,wallet_status:'approved',network:'-239',referred_by:referral?.id||null};
+  }else{
+    if(user.wallet_status==='suspended'||user.wallet_status==='under_review')return jsonError(c,'This wallet is restricted and requires administrator review.',403);
+    if(telegramId){
+      const linked=await c.env.DB.prepare('SELECT telegram_id FROM users WHERE id=?').bind(user.id).first() as any;
+      if(linked?.telegram_id&&String(linked.telegram_id)!==telegramId)return jsonError(c,'This Telegram account is already linked to a different identity.',409);
+      const other=await c.env.DB.prepare('SELECT id FROM users WHERE telegram_id=? AND id<>?').bind(telegramId,user.id).first() as any;
+      if(other)return jsonError(c,'This Telegram account is already linked to another IFZI wallet.',409);
+      await c.env.DB.prepare('UPDATE users SET telegram_id=COALESCE(telegram_id,?),updated_at=? WHERE id=?').bind(telegramId,nowSec(),user.id).run();
+    }
+    await c.env.DB.prepare("UPDATE users SET network='-239',wallet_status='approved',updated_at=? WHERE id=?").bind(nowSec(),user.id).run();
+    user=await c.env.DB.prepare('SELECT id,wallet_raw,wallet_status,network,referred_by FROM users WHERE id=?').bind(user.id).first() as User|null;
+  }
+  if(!user)return jsonError(c,'Could not create or load the IFZI wallet account',500);
+  return c.json({ok:true,token:await issueJWT(c.env,user),wallet_status:user.wallet_status,ownership_verified:false});
+});
+app.get('/api/user',async c=>{
+  const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
+  const bal=await c.env.DB.prepare('SELECT available_raw,total_earned_raw,total_referral_raw FROM reward_balances WHERE user_id=?').bind(user.id).first() as any;
+  const totals=await c.env.DB.prepare("SELECT COALESCE(SUM(CAST(gross_raw AS INTEGER)),0) AS gross FROM claims WHERE user_id=?").bind(user.id).first() as any;
+  const profile=await c.env.DB.prepare('SELECT referral_code,telegram_id FROM users WHERE id=?').bind(user.id).first() as any;
+  // Referral codes are app-generated identifiers, never Telegram user IDs.
+  // Repair older accounts created by the previous mapping bug without changing
+  // wallet identity, referral relationships, balances, or mining history.
+  let referralCode=profile?.referral_code||null;
+  if(!referralCode||(profile?.telegram_id&&referralCode===String(profile.telegram_id))){
+    referralCode=crypto.randomUUID().replace(/-/g,'').slice(0,12).toUpperCase();
+    await c.env.DB.prepare('UPDATE users SET referral_code=? WHERE id=? AND (referral_code IS NULL OR referral_code=telegram_id)').bind(referralCode,user.id).run();
+    const saved=await c.env.DB.prepare('SELECT referral_code FROM users WHERE id=?').bind(user.id).first() as any;
+    referralCode=saved?.referral_code||referralCode;
+  }
+  return c.json({address:user.wallet_raw,wallet_status:user.wallet_status,referral_code:referralCode,telegram_id:profile?.telegram_id||null,mining_rewards:fmt(totals?.gross||'0'),available_rewards:fmt(bal?.available_raw||'0'),available_raw:bal?.available_raw||'0',lifetime_mined:fmt(bal?.total_earned_raw||'0'),referral_rewards:fmt(bal?.total_referral_raw||'0')});
+});
+app.get('/api/mining/status',async c=>{
+  const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
+  const cycle=await c.env.DB.prepare("SELECT id,level,daily_rate_raw,gross_reward_raw,started_at,ends_at,status FROM mining_cycles WHERE user_id=? AND status IN ('running','completed') ORDER BY started_at DESC LIMIT 1").bind(user.id).first() as any;
+  if(!cycle)return c.json({status:'idle'});
+  return c.json({status:cycle.ends_at<=nowSec()?'ready':'active',ends_at:cycle.ends_at*1000,level:cycle.level,reward:fmt(cycle.gross_reward_raw),daily_rate:fmt(cycle.daily_rate_raw)});
+});
+app.post('/api/mining/start',async c=>{
+  const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
+  if(user.wallet_status!=='approved')return jsonError(c,'Wallet account is not active.',403);
+  const existing=await c.env.DB.prepare("SELECT id,level,daily_rate_raw,gross_reward_raw,started_at,ends_at,status FROM mining_cycles WHERE user_id=? AND status IN ('running','completed') ORDER BY started_at DESC LIMIT 1").bind(user.id).first() as any;
+  const existingResponse=(cycle:any)=>c.json({ok:true,already_running:true,status:cycle.ends_at<=nowSec()?'ready':'active',cycle_id:cycle.id,ends_at:cycle.ends_at*1000,reward:fmt(cycle.gross_reward_raw),level:cycle.level,daily_rate:fmt(cycle.daily_rate_raw)});
+  if(existing)return existingResponse(existing);
+  // IFZI balance only affects the optional level/holding bonus. A TONAPI outage
+  // must never prevent a connected address-only wallet from starting Level 1.
+  let balanceRaw=0n,balanceVerified=true;
+  try{balanceRaw=await getVerifiedIfziBalanceRaw(c.env,user.wallet_raw)}
+  catch(error){
+    balanceVerified=false;
+    console.warn('IFZI on-chain balance lookup unavailable; using the verified in-site rewards balance for level calculation.',error);
+  }
+  // The user's server-side IFZI rewards balance also counts toward level
+  // progression. Use the larger verified balance; never trust a client value.
+  const siteBalanceRow=await c.env.DB.prepare('SELECT available_raw FROM reward_balances WHERE user_id=?').bind(user.id).first() as any;
+  const siteBalanceRaw=BigInt(siteBalanceRow?.available_raw||'0');
+  const levelBalanceRaw=balanceRaw>siteBalanceRaw?balanceRaw:siteBalanceRaw;
+  const wholeBalance=levelBalanceRaw/UNIT;
+  let level=1,baseRateTokens=200n;for(let i=0;i<levels.length;i++){if(wholeBalance>=levels[i][0]){level=i+1;baseRateTokens=levels[i][1]}}
+  const holdingEligible=levelBalanceRaw>=10_000n*UNIT;
+  const holdingBonusPercent=holdingEligible?(level<=5?50n:25n):0n;
+  const rate=baseRateTokens*UNIT*(100n+holdingBonusPercent)/100n,reward=rate,started=nowSec(),ends=started+DAY,id=crypto.randomUUID();
+  try{
+    const insert=await c.env.DB.prepare("INSERT INTO mining_cycles(id,user_id,level,daily_rate_raw,gross_reward_raw,started_at,ends_at,status) VALUES(?,?,?,?,?,?,?,'running')").bind(id,user.id,level,rate.toString(),reward.toString(),started,ends).run();
+    if(insert.meta.changes!==1)return jsonError(c,'Could not start mining cycle',500);
+  }catch(error){
+    // Concurrent wallet-status callbacks are safe: return the cycle created by
+    // the first request instead of surfacing a duplicate-cycle server error.
+    const raced=await c.env.DB.prepare("SELECT id,level,daily_rate_raw,gross_reward_raw,started_at,ends_at,status FROM mining_cycles WHERE user_id=? AND status IN ('running','completed') ORDER BY started_at DESC LIMIT 1").bind(user.id).first() as any;
+    if(raced)return existingResponse(raced);
+    console.error('IFZI mining cycle insert failed',error);
+    return jsonError(c,'Could not start mining cycle. Please retry.',500);
+  }
+  return c.json({ok:true,already_running:false,status:'active',cycle_id:id,ends_at:ends*1000,reward:fmt(reward),level,daily_rate:fmt(rate),base_daily_rate:fmt(baseRateTokens*UNIT),holding_bonus_percent:Number(holdingBonusPercent),balance_verified:balanceVerified,verified_balance:balanceVerified?fmt(balanceRaw):null,site_rewards_balance:fmt(siteBalanceRaw),level_balance:fmt(levelBalanceRaw)});
+});
+app.post('/api/mining/claim',async c=>{
+  const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
+  if(user.wallet_status!=='approved')return jsonError(c,'Wallet account is not active.',403);
+  const cycle=await c.env.DB.prepare("SELECT * FROM mining_cycles WHERE user_id=? AND status='running' ORDER BY started_at DESC LIMIT 1").bind(user.id).first() as any;
+  if(!cycle)return jsonError(c,'No claimable mining cycle',404);
+  const now=nowSec();if(cycle.ends_at>now)return jsonError(c,'Mining cycle is not complete yet',400);
+  const gross=BigInt(cycle.gross_reward_raw), referral=user.referred_by?gross/10n:0n, own=gross-referral;
+  const distributed=own+referral;
+  const pool=await c.env.DB.prepare('SELECT total_raw,distributed_raw,reserved_raw FROM pool_state WHERE id=1').first() as any;
+  if(!pool)return jsonError(c,'Mining pool is not initialized',503);
+  if(distributed>BigInt(pool.total_raw)-BigInt(pool.distributed_raw)-BigInt(pool.reserved_raw))return jsonError(c,'Mining pool allocation exhausted',409);
+  const statements=[
+    c.env.DB.prepare("UPDATE pool_state SET distributed_raw=CAST(distributed_raw AS INTEGER)+? WHERE id=1 AND CAST(total_raw AS INTEGER)-CAST(distributed_raw AS INTEGER)-CAST(reserved_raw AS INTEGER)>=? AND EXISTS(SELECT 1 FROM mining_cycles WHERE id=? AND status='running' AND ends_at<=?)").bind(distributed.toString(),distributed.toString(),cycle.id,now),
+    c.env.DB.prepare("INSERT INTO pool_ledger(id,event_type,user_id,amount_raw,reference_id,created_at) SELECT ?,'mining_claim',?,?,?,? WHERE changes()=1").bind(crypto.randomUUID(),user.id,distributed.toString(),cycle.id,now),
+    c.env.DB.prepare("UPDATE mining_cycles SET status='claimed' WHERE id=? AND status='running' AND ends_at<=? AND EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='mining_claim' AND reference_id=?)").bind(cycle.id,now,cycle.id),
+    c.env.DB.prepare("INSERT INTO claims(cycle_id,user_id,gross_raw,user_raw,referral_raw,referral_user_id,created_at) SELECT ?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='mining_claim' AND reference_id=?)").bind(cycle.id,user.id,gross.toString(),own.toString(),referral.toString(),user.referred_by,now,cycle.id),
+    c.env.DB.prepare("UPDATE reward_balances SET available_raw=CAST(available_raw AS INTEGER)+?,total_earned_raw=CAST(total_earned_raw AS INTEGER)+? WHERE user_id=? AND EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='mining_claim' AND reference_id=?)").bind(own.toString(),own.toString(),user.id,cycle.id)
+  ];
+  if(user.referred_by){
+    statements.push(c.env.DB.prepare("INSERT INTO pool_ledger(id,event_type,user_id,amount_raw,reference_id,created_at) SELECT ?,'referral',?,?,?,? WHERE EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='mining_claim' AND reference_id=?)").bind(crypto.randomUUID(),user.referred_by,referral.toString(),cycle.id,now,cycle.id));
+    statements.push(c.env.DB.prepare("UPDATE reward_balances SET available_raw=CAST(available_raw AS INTEGER)+?,total_earned_raw=CAST(total_earned_raw AS INTEGER)+?,total_referral_raw=CAST(total_referral_raw AS INTEGER)+? WHERE user_id=? AND EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='referral' AND reference_id=?)").bind(referral.toString(),referral.toString(),referral.toString(),user.referred_by,cycle.id));
+  }
+  const results=await c.env.DB.batch(statements);
+  if(results[0]?.meta?.changes!==1 || results[1]?.meta?.changes!==1)return jsonError(c,'Cycle already claimed or mining pool allocation exhausted',409);
+  return c.json({ok:true,reward:fmt(own),gross_reward:fmt(gross),referral_reward:fmt(referral)});
+});
+app.post('/api/withdrawals/request',async c=>{
+  const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
+  if(user.wallet_status!=='approved')return jsonError(c,'Wallet is not approved.',403);
+  const body=await c.req.json().catch(()=>({}));
+  let amount:bigint;try{amount=parseAmount(body.amount)}catch(e){return jsonError(c,e instanceof Error?e.message:'Invalid amount');}
+  const min=BigInt(c.env.MIN_WITHDRAW_IFZI||'10000')*UNIT;
+  if(amount<min)return jsonError(c,'Minimum withdrawal is '+(c.env.MIN_WITHDRAW_IFZI||'10000')+' IFZI');
+  const pending=await c.env.DB.prepare("SELECT id FROM withdrawals WHERE user_id=? AND status IN ('pending','approved') LIMIT 1").bind(user.id).first();
+  if(pending)return jsonError(c,'You already have a withdrawal awaiting admin review.',409);
+  const id=crypto.randomUUID(),now=nowSec();
+  const balance=await c.env.DB.prepare('SELECT available_raw FROM reward_balances WHERE user_id=?').bind(user.id).first() as any;
+  if(!balance||BigInt(balance.available_raw)<amount)return jsonError(c,'Insufficient available IFZI balance',409);
+  const results=await c.env.DB.batch([
+    c.env.DB.prepare("INSERT INTO withdrawals(id,user_id,wallet_raw,amount_raw,status,created_at,updated_at) SELECT ?,?,?,?,'pending',?,? WHERE EXISTS (SELECT 1 FROM reward_balances WHERE user_id=? AND CAST(available_raw AS INTEGER)>=?) AND NOT EXISTS (SELECT 1 FROM withdrawals WHERE user_id=? AND status IN ('pending','approved'))").bind(id,user.id,user.wallet_raw,amount.toString(),now,now,user.id,amount.toString(),user.id),
+    c.env.DB.prepare('UPDATE reward_balances SET available_raw=CAST(available_raw AS INTEGER)-? WHERE user_id=? AND CAST(available_raw AS INTEGER)>=? AND EXISTS(SELECT 1 FROM withdrawals WHERE id=?)').bind(amount.toString(),user.id,amount.toString(),id)
+  ]);
+  if(results[0]?.meta?.changes!==1 || results[1]?.meta?.changes!==1)return jsonError(c,'Insufficient balance or balance changed; refresh and try again',409);
+  const emailNotified=await sendPresaleEmail(
+    c.env,
+    'New IFZI Airdrop withdrawal request · '+fmt(amount)+' IFZI',
+    '<h2>New IFZI Airdrop withdrawal request</h2>'+
+    '<p><b>Request ID:</b> '+id+'</p>'+
+    '<p><b>Amount:</b> '+fmt(amount)+' IFZI</p>'+
+    '<p><b>TON wallet:</b> '+user.wallet_raw+'</p>'+
+    '<p><b>Status:</b> Pending manual review</p>'+
+    '<p><a href="https://fahwaofficial.github.io/Admin.html">Open IFZI Admin</a> to review the request. Do not send tokens until you approve it.</p>'
+  );
+  return c.json({ok:true,id,amount:fmt(amount),status:'pending',email_notified:emailNotified});
+});
+
+app.get('/api/withdrawals/history',async c=>{
+  const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
+  const rows=await c.env.DB.prepare('SELECT id,amount_raw,status,tx_hash,created_at,updated_at FROM withdrawals WHERE user_id=? ORDER BY created_at DESC LIMIT 100').bind(user.id).all();
+  return c.json({items:(rows.results||[]).map((x:any)=>({...x,amount:fmt(x.amount_raw)}))});
+});
+async function requireAdmin(c:any){return !!c.env.ADMIN_SECRET && c.req.header('x-admin-secret')===c.env.ADMIN_SECRET;}
+app.get('/api/admin/withdrawals',async c=>{
+  if(!await requireAdmin(c))return jsonError(c,'Admin unauthorized',401);
+  const rows=await c.env.DB.prepare("SELECT id,user_id,wallet_raw,amount_raw,status,tx_hash,created_at,updated_at,review_note FROM withdrawals ORDER BY created_at DESC LIMIT 500").all();
+  return c.json({items:(rows.results||[]).map((x:any)=>({...x,amount:fmt(x.amount_raw)}))});
+});
+app.post('/api/admin/withdrawals/:id/:action',async c=>{
+  if(!await requireAdmin(c))return jsonError(c,'Admin unauthorized',401);
+  const {id,action}=c.req.param(),now=nowSec();
+  const w=await c.env.DB.prepare('SELECT * FROM withdrawals WHERE id=?').bind(id).first() as any;
+  if(!w)return jsonError(c,'Withdrawal not found',404);
+  if(action==='approve'){
+    if(w.status!=='pending')return jsonError(c,'Only pending requests can be approved',409);
+    await c.env.DB.prepare("UPDATE withdrawals SET status='approved',updated_at=? WHERE id=? AND status='pending'").bind(now,id).run();
+  }else if(action==='reject'){
+    if(!['pending','approved'].includes(w.status))return jsonError(c,'Request cannot be rejected',409);
+    const results=await c.env.DB.batch([
+      c.env.DB.prepare("UPDATE withdrawals SET status='rejected',updated_at=? WHERE id=? AND status IN ('pending','approved')").bind(now,id),
+      c.env.DB.prepare("INSERT INTO pool_ledger(id,event_type,user_id,amount_raw,reference_id,created_at) SELECT ?,'withdrawal_refund',?,?,?,? WHERE changes()=1").bind(crypto.randomUUID(),w.user_id,w.amount_raw,id,now),
+      c.env.DB.prepare("UPDATE reward_balances SET available_raw=CAST(available_raw AS INTEGER)+? WHERE user_id=? AND EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='withdrawal_refund' AND reference_id=?)").bind(w.amount_raw,w.user_id,id)
+    ]);
+    if(results[0]?.meta?.changes!==1||results[1]?.meta?.changes!==1)return jsonError(c,'Withdrawal was already reviewed',409);
+  }else if(action==='paid'){
+    const body=await c.req.json().catch(()=>({}));
+    if(w.status!=='approved')return jsonError(c,'Only approved requests can be marked paid',409);
+    if(typeof body.txHash!=='string'||body.txHash.length<20||body.txHash.length>160)return jsonError(c,'Valid transaction hash required');
+    await c.env.DB.batch([
+      c.env.DB.prepare("UPDATE withdrawals SET status='paid',tx_hash=?,updated_at=? WHERE id=? AND status='approved'").bind(body.txHash,now,id),
+      c.env.DB.prepare("INSERT INTO pool_ledger(id,event_type,user_id,amount_raw,reference_id,created_at) VALUES(?,?,?,?,?,?)").bind(crypto.randomUUID(),'withdrawal_paid',w.user_id,w.amount_raw,id,now)
+    ]);
+  }else return jsonError(c,'Unknown action');
+  await c.env.DB.prepare('INSERT INTO admin_audit(id,action,target_type,target_id,details,created_at) VALUES(?,?,?,?,?,?)').bind(crypto.randomUUID(),'withdrawal_'+action,'withdrawal',id,null,now).run();
+  return c.json({ok:true});
+});
+app.get('/api/pool/status',async c=>{
+  const pool=await c.env.DB.prepare('SELECT total_raw,distributed_raw,reserved_raw FROM pool_state WHERE id=1').first() as any;
+  if(!pool)return jsonError(c,'Mining pool is not initialized',503);
+  const total=BigInt(pool.total_raw),distributed=BigInt(pool.distributed_raw),reserved=BigInt(pool.reserved_raw);
+  const remaining=total>distributed+reserved?total-distributed-reserved:0n;
+  const percent=total>0n?Number(distributed*10000n/total)/100:0;
+  return c.json({total:fmt(total),distributed:fmt(distributed),reserved:fmt(reserved),remaining:fmt(remaining),distributed_percent:percent,total_raw:total.toString(),distributed_raw:distributed.toString(),reserved_raw:reserved.toString(),remaining_raw:remaining.toString()});
+});
+app.get('/api/admin/wallets/all',async c=>{
+  if(!await requireAdmin(c))return jsonError(c,'Admin unauthorized',401);
+  const rows=await c.env.DB.prepare('SELECT id,wallet_raw,wallet_status,network,created_at,wallet_verified_at FROM users ORDER BY created_at ASC LIMIT 1000').all();
+  return c.json({items:(rows.results||[]).map((x:any)=>({...x,wallet_friendly:Address.parse(x.wallet_raw).toString({urlSafe:true,bounceable:true,testOnly:false})})),total:(rows.results||[]).length});
+});
+app.get('/api/admin/wallets',async c=>{
+  if(!await requireAdmin(c))return jsonError(c,'Admin unauthorized',401);
+  const rows=await c.env.DB.prepare("SELECT id,wallet_raw,wallet_status,network,created_at FROM users WHERE wallet_status IN ('pending','under_review') ORDER BY created_at ASC LIMIT 200").all();
+  return c.json({items:rows.results||[]});
+});
+app.post('/api/admin/wallets/:id/approve',async c=>{
+  if(!await requireAdmin(c))return jsonError(c,'Admin unauthorized',401);
+  const id=c.req.param('id');
+  const r=await c.env.DB.prepare("UPDATE users SET wallet_status='approved',wallet_verified_at=?,updated_at=? WHERE id=? AND wallet_status IN ('pending','under_review')").bind(nowSec(),nowSec(),id).run();
+  if(r.meta.changes!==1)return jsonError(c,'Wallet not found or not pending',409);
+  await c.env.DB.prepare("INSERT INTO admin_audit(id,action,target_type,target_id,created_at) VALUES(?,'wallet_approved','user',?,?)").bind(crypto.randomUUID(),id,nowSec()).run();
+  return c.json({ok:true});
+});
+
+// Community tasks: user submissions are reviewed manually; rewards are server-calculated.
+app.post('/api/tasks/submit',async c=>{
+  const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
+  if(user.wallet_status!=='approved')return jsonError(c,'Wallet approval is required before task rewards.',403);
+  const body=await c.req.json().catch(()=>({}));
+  const key=body.taskKey;
+  if(!['telegram','youtube','x'].includes(key))return jsonError(c,'Unsupported task');
+  let proofUrl:string;try{const u=new URL(String(body.proofUrl||''));if(u.protocol!=='https:')throw 0;proofUrl=u.toString()}catch{return jsonError(c,'A valid HTTPS proof link is required');}
+  const exists=await c.env.DB.prepare("SELECT id FROM task_submissions WHERE user_id=? AND task_key=? AND status IN ('pending','approved') LIMIT 1").bind(user.id,key).first();
+  if(exists)return jsonError(c,'This task has already been submitted or approved.',409);
+  const id=crypto.randomUUID();
+  await c.env.DB.prepare("INSERT INTO task_submissions(id,user_id,task_key,proof_url,status,created_at) VALUES(?,?,?,?,'pending',?)").bind(id,user.id,key,proofUrl,nowSec()).run();
+  return c.json({ok:true,id,status:'pending'});
+});
+app.get('/api/tasks/status',async c=>{
+  const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
+  const rows=await c.env.DB.prepare("SELECT task_key,status,proof_url,created_at,reviewed_at,review_note FROM task_submissions WHERE user_id=? AND task_key IN ('telegram','youtube','x') ORDER BY created_at DESC").bind(user.id).all();
+  const latest=new Map<string,any>();
+  for(const row of (rows.results||[]) as any[]){if(!latest.has(row.task_key))latest.set(row.task_key,row);}
+  return c.json({items:['telegram','youtube','x'].map(task_key=>({task_key,...(latest.get(task_key)||{status:'not_submitted',proof_url:null,created_at:null,reviewed_at:null,review_note:null})}))});
+});
+function utcDateOffset(date:string,days:number){const d=new Date(date+'T00:00:00.000Z');d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10);}
+async function readStreak(c:any,userId:string){
+  const today=new Date().toISOString().slice(0,10);
+  const rows=await c.env.DB.prepare('SELECT checkin_date FROM daily_checkins WHERE user_id=? ORDER BY checkin_date DESC LIMIT 60').bind(userId).all();
+  const dates=(rows.results||[]).map((x:any)=>String(x.checkin_date));
+  const dateSet=new Set(dates);
+  const anchor=dateSet.has(today)?today:utcDateOffset(today,-1);
+  let raw=0;
+  if(dateSet.has(anchor)){let cursor=anchor;while(dateSet.has(cursor)&&raw<365){raw++;cursor=utcDateOffset(cursor,-1)}}
+  const cycleDay=raw?((raw-1)%7)+1:0;
+  const cycleStart=raw?utcDateOffset(anchor,-((raw-1)%7)):null;
+  const calendar=Array.from({length:7},(_,i)=>{const date=utcDateOffset(today,i-6);return {date,checked:dateSet.has(date)}});
+  const badges=await c.env.DB.prepare('SELECT cycle_start_date,badge_code,awarded_at FROM monthly_badges WHERE user_id=? ORDER BY awarded_at DESC LIMIT 12').bind(userId).all();
+  const pendingWeekly=await c.env.DB.prepare("SELECT sr.cycle_start_date,sr.reward_raw FROM streak_rewards sr WHERE sr.user_id=? AND CAST(sr.reward_raw AS INTEGER)>=2500000000000 AND NOT EXISTS(SELECT 1 FROM pool_ledger pl WHERE pl.event_type='daily_checkin' AND pl.reference_id='weekly:'||sr.user_id||':'||sr.cycle_start_date) AND NOT EXISTS(SELECT 1 FROM pool_ledger pl WHERE pl.event_type='daily_checkin' AND pl.reference_id=sr.user_id||':'||sr.cycle_start_date||':7') ORDER BY sr.created_at ASC LIMIT 1").bind(userId).first() as any;
+  return {today,streak_days:cycleDay,continuous_days:raw,last_checkin:dates[0]||null,next_weekly_milestone:cycleDay===0?7:cycleDay<7?7:null,calendar,badges:badges.results||[],badge_count:(badges.results||[]).length,cycle_start_date:cycleStart,weekly_reward_available:!!pendingWeekly,weekly_reward_amount:pendingWeekly?fmt(pendingWeekly.reward_raw):'0'};
+}
+app.get('/api/tasks/streak',async c=>{
+  const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
+  return c.json(await readStreak(c,user.id));
+});
+app.post('/api/tasks/daily-checkin',async c=>{
+  const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
+  if(user.wallet_status!=='approved')return jsonError(c,'Wallet approval is required before task rewards.',403);
+  const date=new Date().toISOString().slice(0,10);
+  const yesterday=utcDateOffset(date,-1);
+  const prior=await readStreak(c,user.id);
+  const nextStreak=prior.last_checkin===yesterday?prior.continuous_days+1:1;
+  const weeklyRewardDue=nextStreak%7===0;
+  const weekStart=weeklyRewardDue?'v2-'+utcDateOffset(date,-6):null;
+  const amount=BigInt(c.env.DAILY_CHECKIN_REWARD_IFZI||'10')*UNIT,now=nowSec(),ref=user.id+':'+date;
+  const statements=[
+    c.env.DB.prepare("UPDATE pool_state SET distributed_raw=CAST(distributed_raw AS INTEGER)+? WHERE id=1 AND CAST(total_raw AS INTEGER)-CAST(distributed_raw AS INTEGER)-CAST(reserved_raw AS INTEGER)>=? AND NOT EXISTS(SELECT 1 FROM daily_checkins WHERE user_id=? AND checkin_date=?)").bind(amount.toString(),amount.toString(),user.id,date),
+    c.env.DB.prepare("INSERT INTO pool_ledger(id,event_type,user_id,amount_raw,reference_id,created_at) SELECT ?,'daily_checkin',?,?,?,? WHERE changes()=1").bind(crypto.randomUUID(),user.id,amount.toString(),ref,now),
+    c.env.DB.prepare("INSERT INTO daily_checkins(user_id,checkin_date,created_at) SELECT ?,?,? WHERE EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='daily_checkin' AND reference_id=?)").bind(user.id,date,now,ref)
+  ];
+  if(weeklyRewardDue&&weekStart){
+    statements.push(c.env.DB.prepare("INSERT OR IGNORE INTO streak_rewards(user_id,cycle_start_date,milestone_day,reward_raw,created_at) SELECT ?,?,7,?,? WHERE EXISTS(SELECT 1 FROM daily_checkins WHERE user_id=? AND checkin_date=?)").bind(user.id,weekStart,(2500n*UNIT).toString(),now,user.id,date));
+  }
+  statements.push(c.env.DB.prepare("UPDATE reward_balances SET available_raw=CAST(available_raw AS INTEGER)+?,total_earned_raw=CAST(total_earned_raw AS INTEGER)+? WHERE user_id=? AND EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='daily_checkin' AND reference_id=?)").bind(amount.toString(),amount.toString(),user.id,ref));
+  const results=await c.env.DB.batch(statements);
+  if(results[0]?.meta?.changes!==1||results[1]?.meta?.changes!==1||results[2]?.meta?.changes!==1)return jsonError(c,'Daily check-in already claimed or community reward allocation exhausted',409);
+  if(results[results.length-1]?.meta?.changes!==1)return jsonError(c,'Daily check-in reward could not be credited. Contact support with your wallet address.',500);
+  const stats=await readStreak(c,user.id);
+  return c.json({ok:true,reward:fmt(amount),weekly_reward_available:stats.weekly_reward_available,weekly_reward_amount:stats.weekly_reward_amount,streak_days:stats.streak_days,continuous_days:stats.continuous_days,date});
+});
+app.post('/api/tasks/weekly-claim',async c=>{
+  const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
+  if(user.wallet_status!=='approved')return jsonError(c,'Wallet approval is required before claiming streak rewards.',403);
+  const pending=await c.env.DB.prepare("SELECT sr.cycle_start_date,sr.reward_raw FROM streak_rewards sr WHERE sr.user_id=? AND CAST(sr.reward_raw AS INTEGER)>=2500000000000 AND NOT EXISTS(SELECT 1 FROM pool_ledger pl WHERE pl.event_type='daily_checkin' AND pl.reference_id='weekly:'||sr.user_id||':'||sr.cycle_start_date) AND NOT EXISTS(SELECT 1 FROM pool_ledger pl WHERE pl.event_type='daily_checkin' AND pl.reference_id=sr.user_id||':'||sr.cycle_start_date||':7') ORDER BY sr.created_at ASC LIMIT 1").bind(user.id).first() as any;
+  if(!pending)return jsonError(c,'No unclaimed 7-day reward is available yet.',409);
+  const reward=BigInt(pending.reward_raw),now=nowSec(),ref='weekly:'+user.id+':'+pending.cycle_start_date;
+  const results=await c.env.DB.batch([
+    c.env.DB.prepare("UPDATE pool_state SET distributed_raw=CAST(distributed_raw AS INTEGER)+? WHERE id=1 AND CAST(total_raw AS INTEGER)-CAST(distributed_raw AS INTEGER)-CAST(reserved_raw AS INTEGER)>=? AND EXISTS(SELECT 1 FROM streak_rewards WHERE user_id=? AND cycle_start_date=? AND milestone_day=7) AND NOT EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='daily_checkin' AND reference_id=?)").bind(reward.toString(),reward.toString(),user.id,pending.cycle_start_date,ref),
+    c.env.DB.prepare("INSERT INTO pool_ledger(id,event_type,user_id,amount_raw,reference_id,created_at) SELECT ?,'daily_checkin',?,?,?,? WHERE changes()=1").bind(crypto.randomUUID(),user.id,reward.toString(),ref,now),
+    c.env.DB.prepare("UPDATE reward_balances SET available_raw=CAST(available_raw AS INTEGER)+?,total_earned_raw=CAST(total_earned_raw AS INTEGER)+? WHERE user_id=? AND EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='daily_checkin' AND reference_id=?)").bind(reward.toString(),reward.toString(),user.id,ref)
+  ]);
+  if(results[0]?.meta?.changes!==1||results[1]?.meta?.changes!==1||results[2]?.meta?.changes!==1)return jsonError(c,'Weekly reward is already claimed or the IFZI reward pool is exhausted.',409);
+  return c.json({ok:true,reward:fmt(reward),cycle_start_date:pending.cycle_start_date,status:'claimed'});
+});
+// One optional, one-time 0.05 TON task. A successful TON Mainnet payment credits 5,000 IFZI immediately.
+app.post('/api/boost/verify',async c=>{
+  const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
+  if(user.wallet_status!=='approved')return jsonError(c,'Wallet approval is required.',403);
+  const body=await c.req.json().catch(()=>({}));
+  const hash=String(body.txHash||'').trim().toLowerCase();
+  if(!/^[0-9a-f]{64}$/.test(hash))return jsonError(c,'Transaction hash must be 64 hexadecimal characters');
+  const already=await c.env.DB.prepare("SELECT id FROM ton_boost_payments WHERE user_id=? AND status='verified' UNION SELECT id FROM pool_ledger WHERE event_type='boost_task' AND reference_id=? LIMIT 1").bind(user.id,user.id).first();
+  if(already)return jsonError(c,'The optional 0.05 TON task has already been used by this wallet.',409);
+  const base=(c.env.TONAPI_BASE||'https://tonapi.io').replace(/\/$/,'');
+  let tx:any;
+  try{const r=await fetch(base+'/v2/blockchain/transactions/'+hash,{signal:AbortSignal.timeout(8000)});if(!r.ok)return jsonError(c,'Transaction not found on TON Mainnet',404);tx=await r.json()}catch{return jsonError(c,'TON Mainnet transaction lookup failed',503);}
+  const msg=tx?.in_msg;
+  if(tx?.success!==true||!msg?.source||!msg?.destination)return jsonError(c,'Transaction is not a successful incoming payment',400);
+  let sender:string,destination:string,expected:string;
+  try{sender=rawAddress(msg.source);destination=rawAddress(msg.destination);expected=rawAddress(c.env.TON_BOOST_RECEIVER)}catch{return jsonError(c,'Transaction address data is invalid',400);}
+  if(sender!==user.wallet_raw)return jsonError(c,'Payment sender does not match your verified wallet',403);
+  if(destination!==expected)return jsonError(c,'Payment destination mismatch',400);
+  if(BigInt(msg.value||'0')!==BigInt(c.env.TON_BOOST_AMOUNT_NANO||'50000000'))return jsonError(c,'Payment must be exactly 0.05 TON',400);
+  const registered=await c.env.DB.prepare('SELECT created_at FROM users WHERE id=?').bind(user.id).first() as any;
+  if(Number(tx.utime||0)<Number(registered?.created_at||0))return jsonError(c,'Payment must be made after wallet registration',400);
+  const reward=BigInt(c.env.TON_BOOST_REWARD_IFZI||'5000')*UNIT,now=nowSec(),paymentId=crypto.randomUUID();
+  const results=await c.env.DB.batch([
+    c.env.DB.prepare("UPDATE pool_state SET distributed_raw=CAST(distributed_raw AS INTEGER)+? WHERE id=1 AND CAST(total_raw AS INTEGER)-CAST(distributed_raw AS INTEGER)-CAST(reserved_raw AS INTEGER)>=? AND NOT EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='boost_task' AND reference_id=?) AND NOT EXISTS(SELECT 1 FROM ton_boost_payments WHERE user_id=? AND status='verified') AND NOT EXISTS(SELECT 1 FROM ton_boost_payments WHERE tx_hash=?)").bind(reward.toString(),reward.toString(),user.id,user.id,hash),
+    c.env.DB.prepare("INSERT INTO ton_boost_payments(id,user_id,tx_hash,sender_raw,destination_raw,amount_nano,network,status,verified_at,created_at) SELECT ?,?,?,?,?,?,'-239','verified',?,? WHERE changes()=1").bind(paymentId,user.id,hash,sender,destination,String(msg.value),now,now),
+    c.env.DB.prepare("INSERT INTO pool_ledger(id,event_type,user_id,amount_raw,reference_id,created_at) SELECT ?,'boost_task',?,?,?,? WHERE changes()=1").bind(crypto.randomUUID(),user.id,reward.toString(),user.id,now),
+    c.env.DB.prepare("UPDATE reward_balances SET available_raw=CAST(available_raw AS INTEGER)+?,total_earned_raw=CAST(total_earned_raw AS INTEGER)+? WHERE user_id=? AND EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='boost_task' AND reference_id=?)").bind(reward.toString(),reward.toString(),user.id,user.id)
+  ]);
+  if(results[0]?.meta?.changes!==1||results[1]?.meta?.changes!==1||results[2]?.meta?.changes!==1||results[3]?.meta?.changes!==1)return jsonError(c,'Payment was already used, the task was already claimed, or the IFZI reward pool is exhausted.',409);
+  await c.env.DB.prepare("INSERT INTO admin_audit(id,action,target_type,target_id,details,created_at) VALUES(?,'optional_boost_paid','user',?,?,?)").bind(crypto.randomUUID(),user.id,'reward_raw='+reward.toString()+';tx='+hash,now).run();
+  return c.json({ok:true,status:'verified',reward:fmt(reward),message:'0.05 TON verified on TON Mainnet. '+fmt(reward)+' IFZI credited to your rewards balance.'});
+});
+app.get('/api/admin/tasks',async c=>{
+  if(!await requireAdmin(c))return jsonError(c,'Admin unauthorized',401);
+  const rows=await c.env.DB.prepare("SELECT t.id,t.user_id,t.task_key,t.proof_url,t.created_at,u.wallet_raw FROM task_submissions t JOIN users u ON u.id=t.user_id WHERE t.status='pending' ORDER BY t.created_at ASC LIMIT 200").all();
+  return c.json({items:rows.results||[]});
+});
+app.post('/api/admin/tasks/:id/:action',async c=>{
+  if(!await requireAdmin(c))return jsonError(c,'Admin unauthorized',401);
+  const id=c.req.param('id'),action=c.req.param('action');
+  if(!['approve','reject'].includes(action))return jsonError(c,'Unknown action');
+  const task=await c.env.DB.prepare("SELECT t.*,u.task_boost_multiplier FROM task_submissions t JOIN users u ON u.id=t.user_id WHERE t.id=? AND t.status='pending'").bind(id).first() as any;
+  if(!task)return jsonError(c,'Pending task not found',404);
+  const now=nowSec();
+  if(action==='reject'){
+    const r=await c.env.DB.prepare("UPDATE task_submissions SET status='rejected',reviewed_at=?,reviewed_by='admin' WHERE id=? AND status='pending'").bind(now,id).run();
+    if(r.meta.changes!==1)return jsonError(c,'Task was already reviewed',409);
+    await c.env.DB.prepare("INSERT INTO admin_audit(id,action,target_type,target_id,created_at) VALUES(?,'task_rejected','task',?,?)").bind(crypto.randomUUID(),id,now).run();
+    return c.json({ok:true});
+  }
+  // Ordinary social tasks have one fixed reward; the optional TON task is credited separately.
+  const multiplier=1;
+  const amount=BigInt(c.env.TASK_REWARD_IFZI||'1000')*BigInt(multiplier)*UNIT;
+  const results=await c.env.DB.batch([
+    c.env.DB.prepare("UPDATE pool_state SET distributed_raw=CAST(distributed_raw AS INTEGER)+? WHERE id=1 AND CAST(total_raw AS INTEGER)-CAST(distributed_raw AS INTEGER)-CAST(reserved_raw AS INTEGER)>=? AND EXISTS(SELECT 1 FROM task_submissions WHERE id=? AND status='pending')").bind(amount.toString(),amount.toString(),id),
+    c.env.DB.prepare("INSERT INTO pool_ledger(id,event_type,user_id,amount_raw,reference_id,created_at) SELECT ?,'task_reward',?,?,?,? WHERE changes()=1").bind(crypto.randomUUID(),task.user_id,amount.toString(),id,now),
+    c.env.DB.prepare("UPDATE task_submissions SET status='approved',reviewed_at=?,reviewed_by='admin' WHERE id=? AND status='pending' AND EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='task_reward' AND reference_id=?)").bind(now,id,id),
+    c.env.DB.prepare("UPDATE reward_balances SET available_raw=CAST(available_raw AS INTEGER)+?,total_earned_raw=CAST(total_earned_raw AS INTEGER)+? WHERE user_id=? AND EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='task_reward' AND reference_id=?)").bind(amount.toString(),amount.toString(),task.user_id,id),
+    c.env.DB.prepare("UPDATE users SET task_boost_multiplier=1 WHERE id=? AND task_boost_multiplier=3 AND EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='task_reward' AND reference_id=?)").bind(task.user_id,id)
+  ]);
+  if(results[0]?.meta?.changes!==1||results[1]?.meta?.changes!==1||results[2]?.meta?.changes!==1)return jsonError(c,'Task already reviewed or community reward allocation exhausted',409);
+  await c.env.DB.prepare('INSERT INTO admin_audit(id,action,target_type,target_id,details,created_at) VALUES(?,?,?,?,?,?)').bind(crypto.randomUUID(),'task_approved','task',id,'reward_raw='+amount.toString(),now).run();
+  return c.json({ok:true,reward:fmt(amount),multiplier});
+});
+app.post('/api/admin/bonus',async c=>{
+  if(!await requireAdmin(c))return jsonError(c,'Admin unauthorized',401);
+  const body=await c.req.json().catch(()=>({}));
+  let amount:bigint;try{amount=parseAmount(body.amount)}catch(e){return jsonError(c,e instanceof Error?e.message:'Invalid amount');}
+  let wallet:string;try{wallet=rawAddress(body.wallet)}catch{return jsonError(c,'Invalid wallet address');}
+  const user=await c.env.DB.prepare('SELECT id FROM users WHERE wallet_raw=? AND wallet_status=?').bind(wallet,'approved').first() as any;
+  if(!user)return jsonError(c,'Approved wallet not found',404);
+  const ref=crypto.randomUUID(),now=nowSec();
+  const results=await c.env.DB.batch([
+    c.env.DB.prepare("UPDATE pool_state SET distributed_raw=CAST(distributed_raw AS INTEGER)+? WHERE id=1 AND CAST(total_raw AS INTEGER)-CAST(distributed_raw AS INTEGER)-CAST(reserved_raw AS INTEGER)>=? AND EXISTS(SELECT 1 FROM users WHERE id=? AND wallet_status='approved')").bind(amount.toString(),amount.toString(),user.id),
+    c.env.DB.prepare("INSERT INTO pool_ledger(id,event_type,user_id,amount_raw,reference_id,created_at) SELECT ?,'manual_bonus',?,?,?,? WHERE changes()=1").bind(crypto.randomUUID(),user.id,amount.toString(),ref,now),
+    c.env.DB.prepare("UPDATE reward_balances SET available_raw=CAST(available_raw AS INTEGER)+?,total_earned_raw=CAST(total_earned_raw AS INTEGER)+? WHERE user_id=? AND EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='manual_bonus' AND reference_id=?)").bind(amount.toString(),amount.toString(),user.id,ref)
+  ]);
+  if(results[0]?.meta?.changes!==1||results[1]?.meta?.changes!==1)return jsonError(c,'Mining allocation limit exceeded',409);
+  await c.env.DB.prepare("INSERT INTO admin_audit(id,action,target_type,target_id,details,created_at) VALUES(?,'manual_bonus','user',?,?,?)").bind(crypto.randomUUID(),user.id,'reward_raw='+amount.toString(),now).run();
+  return c.json({ok:true});
+});
+
+async function sendPresaleEmail(env:Bindings,subject:string,html:string){
+  if(!env.RESEND_API_KEY||!env.PRESALE_NOTIFY_EMAIL||!env.PRESALE_FROM_EMAIL)return false;
+  try{
+    const r=await fetch('https://api.resend.com/emails',{method:'POST',headers:{'Authorization':'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({from:env.PRESALE_FROM_EMAIL,to:[env.PRESALE_NOTIFY_EMAIL],subject,html})});
+    return r.ok;
+  }catch{return false;}
+}
+function safeText(v:unknown,max=500){return String(v??'').replace(/[<>]/g,'').slice(0,max);}
+app.post('/api/presale/orders',async c=>{
+  const body=await c.req.json().catch(()=>({}));
+  if(body.website)return jsonError(c,'Invalid request',400);
+  let amount:bigint;try{amount=BigInt(String(body.amount||''));}catch{return jsonError(c,'Enter a whole IFZI amount',400);}
+  if(amount<1n||amount>10000000n)return jsonError(c,'Amount must be between 1 and 10,000,000 IFZI',400);
+  let wallet:string;try{wallet=rawAddress(String(body.wallet||''));}catch{return jsonError(c,'Enter a valid TON wallet address',400);}
+  const asset=String(body.asset||'TON').toUpperCase();
+  if(!['TON','USDT','OTHER'].includes(asset))return jsonError(c,'Unsupported settlement asset',400);
+  const offer=safeText(body.offer,900),note=safeText(body.note,700);
+  const id=crypto.randomUUID(),now=nowSec();
+  const offerText=[offer,note].filter(Boolean).join(' | ').slice(0,900)||null;
+  const recent=await c.env.DB.prepare("SELECT COUNT(*) AS n FROM presale_orders WHERE buyer_wallet_raw=? AND created_at>?").bind(wallet,now-86400).first() as any;
+  if(Number(recent?.n||0)>=3)return jsonError(c,'Order limit reached for this wallet. Contact the project owner directly.',429);
+  await c.env.DB.prepare("INSERT INTO presale_orders(id,amount_raw,buyer_wallet_raw,settlement_asset,offer_text,status,created_at,updated_at) VALUES(?,?,?,?,?,'new',?,?)").bind(id,(amount*UNIT).toString(),wallet,asset,offerText,now,now).run();
+  const html='<h2>New IFZI private allocation inquiry</h2><p><b>Order:</b> '+id+'</p><p><b>Amount:</b> '+amount.toString()+' IFZI</p><p><b>Buyer wallet:</b> '+wallet+'</p><p><b>Preferred asset:</b> '+asset+'</p><p><b>Offer / note:</b> '+(offerText||'—')+'</p><p>Open the IFZI Admin page to review this inquiry. Do not treat this email as payment confirmation.</p>';
+  const notified=await sendPresaleEmail(c.env,'New IFZI private sale inquiry · '+amount.toString()+' IFZI',html);
+  return c.json({ok:true,id,status:'new',email_notified:notified});
+});
+app.post('/api/presale/orders/:id/payment',async c=>{
+  const id=c.req.param('id'),body=await c.req.json().catch(()=>({}));
+  const hash=String(body.txHash||'').trim().toLowerCase();
+  if(!/^[0-9a-f]{64}$/.test(hash))return jsonError(c,'Transaction hash must be 64 hexadecimal characters');
+  const order=await c.env.DB.prepare('SELECT * FROM presale_orders WHERE id=?').bind(id).first() as any;
+  if(!order)return jsonError(c,'Order not found',404);
+  if(order.status!=='awaiting_payment')return jsonError(c,'This order is not awaiting a TON payment',409);
+  if(order.settlement_asset!=='TON')return jsonError(c,'Automatic verification is currently available for TON only. Contact the owner for USDT or other assets.',400);
+  if(!order.agreed_amount_nano)return jsonError(c,'The owner has not issued a payment quote yet',409);
+  const base=(c.env.TONAPI_BASE||'https://tonapi.io').replace(/\/$/,'');
+  let tx:any;try{const r=await fetch(base+'/v2/blockchain/transactions/'+hash);if(!r.ok)return jsonError(c,'Transaction not found on TON Mainnet',404);tx=await r.json();}catch{return jsonError(c,'TON Mainnet lookup failed',503);}
+  const msg=tx?.in_msg;
+  if(tx?.success!==true||!msg?.source||!msg?.destination)return jsonError(c,'Transaction is not a successful incoming TON payment');
+  let sender:string,destination:string,treasury:string;
+  try{sender=rawAddress(msg.source);destination=rawAddress(msg.destination);treasury=rawAddress(c.env.PRESALE_TREASURY);}catch{return jsonError(c,'Transaction address data is invalid');}
+  if(destination!==treasury)return jsonError(c,'Payment destination does not match the official IFZI treasury');
+  if(sender!==order.buyer_wallet_raw)return jsonError(c,'Payment sender does not match the wallet on this order');
+  if(BigInt(msg.value||'0')!==BigInt(order.agreed_amount_nano))return jsonError(c,'Payment amount does not exactly match the agreed TON quote');
+  if(Number(tx.utime||0)<Number(order.created_at||0))return jsonError(c,'Payment must be made after this order was created');
+  try{await c.env.DB.prepare("UPDATE presale_orders SET status='payment_verified',payment_tx_hash=?,payment_amount_nano=?,updated_at=? WHERE id=? AND status='awaiting_payment'").bind(hash,String(msg.value),nowSec(),id).run();
+    const check=await c.env.DB.prepare('SELECT payment_tx_hash FROM presale_orders WHERE id=?').bind(id).first() as any;
+    if(check?.payment_tx_hash!==hash)return jsonError(c,'Order payment was already updated',409);
+  }catch{return jsonError(c,'This transaction may already be linked to another order',409);}
+  await sendPresaleEmail(c.env,'IFZI payment verified · order '+id,'<h2>IFZI TON payment verified</h2><p><b>Order:</b> '+id+'</p><p><b>Amount:</b> '+fmt(order.amount_raw)+' IFZI</p><p><b>TON tx:</b> '+hash+'</p><p>Manual approval and token delivery are still required.</p>');
+  return c.json({ok:true,status:'payment_verified',message:'TON Mainnet payment verified. The project owner must still approve delivery.'});
+});
+app.get('/api/admin/presale/orders',async c=>{
+  if(!await requireAdmin(c))return jsonError(c,'Admin unauthorized',401);
+  const rows=await c.env.DB.prepare("SELECT * FROM presale_orders WHERE status!='delivered' ORDER BY created_at ASC LIMIT 200").all();
+  return c.json({items:(rows.results||[]).map((x:any)=>({...x,amount:fmt(x.amount_raw)}))});
+});
+app.post('/api/admin/presale/orders/:id/quote',async c=>{
+  if(!await requireAdmin(c))return jsonError(c,'Admin unauthorized',401);
+  const id=c.req.param('id'),body=await c.req.json().catch(()=>({}));
+  const order=await c.env.DB.prepare('SELECT * FROM presale_orders WHERE id=?').bind(id).first() as any;
+  if(!order)return jsonError(c,'Order not found',404);
+  if(order.settlement_asset!=='TON')return jsonError(c,'Automated quote verification is only enabled for TON orders. Handle this asset manually and verify on-chain.',400);
+  const value=String(body.tonAmount||'');
+  if(!/^\d{1,9}(\.\d{1,9})?$/.test(value))return jsonError(c,'Enter a valid TON amount');
+  const [whole,frac='']=value.split('.');
+  const nano=(BigInt(whole)*1000000000n+BigInt((frac+'000000000').slice(0,9))).toString();
+  if(BigInt(nano)<=0n)return jsonError(c,'TON quote must be greater than zero');
+  await c.env.DB.prepare("UPDATE presale_orders SET agreed_amount_nano=?,status='awaiting_payment',updated_at=? WHERE id=? AND status='new'").bind(nano,nowSec(),id).run();
+  await sendPresaleEmail(c.env,'IFZI quote issued · order '+id,'<h2>IFZI order quote issued</h2><p>Order '+id+' is awaiting '+value+' TON. Share the official treasury address and order ID with the buyer directly.</p>');
+  return c.json({ok:true,status:'awaiting_payment',tonAmount:value});
+});
+app.post('/api/admin/presale/orders/:id/:action',async c=>{
+  if(!await requireAdmin(c))return jsonError(c,'Admin unauthorized',401);
+  const id=c.req.param('id'),action=c.req.param('action'),body=await c.req.json().catch(()=>({}));
+  const order=await c.env.DB.prepare('SELECT * FROM presale_orders WHERE id=?').bind(id).first() as any;
+  if(!order)return jsonError(c,'Order not found',404);
+  const now=nowSec();
+  if(action==='approve'){
+    if(order.status!=='payment_verified')return jsonError(c,'Only a verified payment can be approved',409);
+    await c.env.DB.prepare("UPDATE presale_orders SET status='approved',updated_at=? WHERE id=? AND status='payment_verified'").bind(now,id).run();
+  }else if(action==='manual-verify'){
+    if(order.settlement_asset==='TON')return jsonError(c,'TON orders must use automatic on-chain verification',400);
+    const hash=safeText(body.txHash,160);
+    if(hash.length<20)return jsonError(c,'Enter the externally verified transaction hash');
+    await c.env.DB.prepare("UPDATE presale_orders SET status='payment_verified',payment_tx_hash=?,updated_at=? WHERE id=? AND status='new'").bind(hash,now,id).run();
+  }else if(action==='deliver'){
+    if(order.status!=='approved')return jsonError(c,'Approve the order before recording delivery',409);
+    const hash=safeText(body.txHash,160);
+    if(hash.length<20)return jsonError(c,'Enter the outgoing IFZI transaction hash');
+    await c.env.DB.prepare("UPDATE presale_orders SET status='delivered',outgoing_tx_hash=?,updated_at=? WHERE id=? AND status='approved'").bind(hash,now,id).run();
+  }else if(action==='reject'){
+    if(['delivered','rejected'].includes(order.status))return jsonError(c,'This order can no longer be rejected',409);
+    await c.env.DB.prepare("UPDATE presale_orders SET status='rejected',admin_note=?,updated_at=? WHERE id=?").bind(safeText(body.note,500),now,id).run();
+  }else return jsonError(c,'Unknown action');
+  await sendPresaleEmail(c.env,'IFZI order status updated · '+id,'<p>Order '+id+' status changed to '+action+'. Check Admin.html for details.</p>');
+  return c.json({ok:true});
+});
+
+
+function requiredEnv(name: string, fallback = ''): string {
+  return Deno.env.get(name) ?? fallback;
+}
+const env: Bindings = {
+  DB: new PgD1Compat(requiredEnv('SUPABASE_DB_URL')),
+  SITE_ORIGIN: requiredEnv('SITE_ORIGIN', 'https://fahwaofficial.github.io'),
+  SITE_DOMAIN: requiredEnv('SITE_DOMAIN', 'fahwaofficial.github.io'),
+  JWT_SECRET: requiredEnv('JWT_SECRET'),
+  ADMIN_SECRET: requiredEnv('ADMIN_SECRET'),
+  TELEGRAM_BOT_TOKEN: requiredEnv('TELEGRAM_BOT_TOKEN'),
+  JETTON_MASTER: requiredEnv('JETTON_MASTER', 'EQB9KGhnd0PA00ml_eXZoVrQKWrcxRv3NN3LNWoQp_RqDaA0'),
+  JETTON_DECIMALS: requiredEnv('JETTON_DECIMALS', '9'),
+  MINING_POOL_IFZI: requiredEnv('MINING_POOL_IFZI', '8400000'),
+  MIN_WITHDRAW_IFZI: requiredEnv('MIN_WITHDRAW_IFZI', '10000'),
+  TONAPI_BASE: requiredEnv('TONAPI_BASE', 'https://tonapi.io'),
+  TON_BOOST_RECEIVER: requiredEnv('TON_BOOST_RECEIVER'),
+  TON_BOOST_AMOUNT_NANO: requiredEnv('TON_BOOST_AMOUNT_NANO', '50000000'),
+  TON_BOOST_REWARD_IFZI: requiredEnv('TON_BOOST_REWARD_IFZI', '5000'),
+  TASK_REWARD_IFZI: requiredEnv('TASK_REWARD_IFZI', '1000'),
+  DAILY_CHECKIN_REWARD_IFZI: requiredEnv('DAILY_CHECKIN_REWARD_IFZI', '10'),
+  PRESALE_TREASURY: requiredEnv('PRESALE_TREASURY'),
+  RESEND_API_KEY: requiredEnv('RESEND_API_KEY'),
+  PRESALE_NOTIFY_EMAIL: requiredEnv('PRESALE_NOTIFY_EMAIL'),
+  PRESALE_FROM_EMAIL: requiredEnv('PRESALE_FROM_EMAIL')
+};
+Deno.serve(async (request: Request) => {
+  try {
+    return await app.fetch(request, env);
+  } catch (error) {
+    const requestId = crypto.randomUUID();
+    console.error('IFZI Supabase Edge Function uncaught exception', {
+      requestId, method: request.method, path: new URL(request.url).pathname, error
+    });
+    return new Response(JSON.stringify({ error: 'Internal server error', request_id: requestId }), {
+      status: 500,
+      headers: {
+        'content-type': 'application/json; charset=utf-8',
+        'cache-control': 'no-store',
+        'access-control-allow-origin': '*',
+        'access-control-allow-methods': 'GET, POST, OPTIONS',
+        'access-control-allow-headers': 'Content-Type, Authorization, x-admin-secret',
+        'access-control-max-age': '86400'
+      }
+    });
+  }
+});

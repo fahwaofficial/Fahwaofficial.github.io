@@ -1,0 +1,3 @@
+[functions.ifzi-api]
+# IFZI validates its own TON-wallet session tokens in the Edge Function.
+verify_jwt = false
