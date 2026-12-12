@@ -47,6 +47,7 @@ class PgD1Compat implements D1DatabaseCompat {
       max: 1, idle_timeout: 20, connect_timeout: 10, prepare: false,
       max_lifetime: 60, ssl: 'require'
     });
+    activeRunner = this.client as unknown as PgRunner;
   }
   prepare(query: string) { return new PgStatement(query); }
   async batch(statements: D1PreparedStatement[]): Promise<D1RunResult[]> {
@@ -725,11 +726,6 @@ const env: Bindings = {
   PRESALE_NOTIFY_EMAIL: requiredEnv('PRESALE_NOTIFY_EMAIL'),
   PRESALE_FROM_EMAIL: requiredEnv('PRESALE_FROM_EMAIL')
 };
-const pg = postgres(requiredEnv('SUPABASE_DB_URL'), {
-  max: 1, idle_timeout: 20, connect_timeout: 10, prepare: false,
-  max_lifetime: 60, ssl: 'require'
-});
-activeRunner = pg as unknown as PgRunner;
 Deno.serve(async (request: Request) => {
   try {
     return await app.fetch(request, env);
