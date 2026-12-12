@@ -22,6 +22,7 @@ type D1DatabaseCompat = {
 type PgResult = { count: number };
 type PgRunner = { unsafe(query: string, values?: unknown[]): Promise<any> };
 
+let activeRunner: PgRunner | null = null;
 class PgStatement implements D1PreparedStatement {
   query: string;
   values: unknown[] = [];
@@ -63,7 +64,6 @@ class PgD1Compat implements D1DatabaseCompat {
     });
   }
 }
-let activeRunner: PgRunner | null = null;
 async function executePg<T = Record<string, unknown>>(
   rawQuery: string, values: unknown[], tx?: PgRunner, previousChanges = 0
 ): Promise<(T[] & PgResult)> {
@@ -74,7 +74,15 @@ async function executePg<T = Record<string, unknown>>(
   query = query.replace(/changes\(\)\s*=\s*1/gi, previousChanges === 1 ? 'TRUE' : 'FALSE');
   if (ignoreInsert) query += ' ON CONFLICT DO NOTHING';
   let index = 0;
-  query = query.replace(/\?/g, () => '
+  query = query.replace(/\?/g, () => '$' + (++index));
+  const runner = tx ?? activeRunner;
+  if (!runner) throw new Error('PostgreSQL connection is not initialized');
+  const rows: any = await runner.unsafe(query, values);
+  const count = Number(rows.count ?? rows.length ?? 0);
+  return Object.assign(rows, { count });
+}
+
+type Bindings = {
   DB: D1DatabaseCompat; SITE_ORIGIN: string; SITE_DOMAIN: string; JWT_SECRET: string;
   ADMIN_SECRET: string; TELEGRAM_BOT_TOKEN?: string; JETTON_MASTER: string; JETTON_DECIMALS: string;
   MINING_POOL_IFZI: string; MIN_WITHDRAW_IFZI: string; TONAPI_BASE: string;
@@ -86,7 +94,7 @@ type User = { id:string; wallet_raw:string; wallet_status:string; network:string
 const app = new Hono<{Bindings:Bindings}>();
 app.onError((error,c)=>{
   const requestId=c.req.header('cf-ray')||crypto.randomUUID();
-  console.error('IFZI Worker request exception',{requestId,method:c.req.method,path:new URL(c.req.url).pathname,error});
+  console.error('IFZI Supabase Edge Function request exception',{requestId,method:c.req.method,path:new URL(c.req.url).pathname,error});
   // Hono's CORS middleware cannot append headers after a downstream route throws.
   // Set them directly on the error response so browsers can read the real HTTP
   // status/body instead of masking the Worker exception as a Network/CORS failure.
