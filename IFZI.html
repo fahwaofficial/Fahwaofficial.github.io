@@ -550,7 +550,7 @@ html[dir="rtl"] .row{direction:rtl}
 </div>
 <script>
 const API='https://ujaohrvinlqyicnkqjwi.supabase.co/functions/v1/ifzi-api',MASTER='EQB9KGhnd0PA00ml_eXZoVrQKWrcxRv3NN3LNWoQp_RqDaA0',TONAPI='https://tonapi.io/v2';
-const $=id=>document.getElementById(id);let token=null,wallet=null,cycleEnd=0,tick=null,currentTelegramId=null;
+const $=id=>document.getElementById(id);let token=null,wallet=null,cycleEnd=0,tick=null;
 let ui=null,tonConnectLoadPromise=null,tonConnectListenersReady=false;
 
 function telegramHaptic(kind='success'){try{const h=window.Telegram?.WebApp?.HapticFeedback;if(kind==='error')h?.notificationOccurred('error');else h?.notificationOccurred('success')}catch{}}
@@ -574,8 +574,8 @@ async function api(path,method='GET',body){
  return d
 }
 function short(s){return s?s.slice(0,8)+'…'+s.slice(-6):'—'}
-function saveSession(address,jwt,telegramId){const key=String(telegramId||'unknown');localStorage.setItem('ifzi_session_wallet_'+key,address);localStorage.setItem('ifzi_session_token_'+key,jwt);localStorage.setItem('ifzi_last_telegram_id',key)}
-function clearSession(telegramId){const key=String(telegramId||currentTelegramId||localStorage.getItem('ifzi_last_telegram_id')||'unknown');localStorage.removeItem('ifzi_session_wallet_'+key);localStorage.removeItem('ifzi_session_token_'+key);if(localStorage.getItem('ifzi_last_telegram_id')===key)localStorage.removeItem('ifzi_last_telegram_id')}
+function saveSession(address,jwt){localStorage.setItem('ifzi_session_wallet',address);localStorage.setItem('ifzi_session_token',jwt)}
+function clearSession(){localStorage.removeItem('ifzi_session_wallet');localStorage.removeItem('ifzi_session_token')}
 function fmt(n){return Number(n||0).toLocaleString(undefined,{maximumFractionDigits:4})}
 
 // ==================== TON Connect ====================
@@ -631,14 +631,8 @@ async function onWallet(w){
  }
  wallet=w;const a=w.account;
  $('connectWalletBtn').textContent='WALLET CONNECTED · SETTING UP';
- // Never reuse a session across Telegram identities, even if TonConnect restores the same wallet.
- const telegramIdentity=String(window.Telegram?.WebApp?.initDataUnsafe?.user?.id||'');
- const previousTelegramIdentity=String(localStorage.getItem('ifzi_last_telegram_id')||'');
- if(!telegramIdentity||currentTelegramId!==telegramIdentity||previousTelegramIdentity!==telegramIdentity||localStorage.getItem('ifzi_session_wallet_'+telegramIdentity)!==a.address){
-  token=null;
-  if(previousTelegramIdentity&&previousTelegramIdentity!==telegramIdentity)clearSession(previousTelegramIdentity);
- }
- currentTelegramId=telegramIdentity;
+ // Never let a previous wallet's bearer token remain active after account switching.
+ if(localStorage.getItem('ifzi_session_wallet')!==a.address){token=null;clearSession()}
  $('wallet').textContent=short(a.address);$('network').textContent=a.chain==='-239'?'TON Mainnet':'Unsupported network';
  $('disconnectWalletBtn').style.display='block';
  if(a.chain!=='-239'){
@@ -647,15 +641,12 @@ async function onWallet(w){
   msg('walletMsg','err','Please switch your wallet to TON Mainnet.');syncMineAction();return;
  }
  try{
-  const queryReferral=new URLSearchParams(location.search).get('ref');
-  const startParam=window.Telegram?.WebApp?.initDataUnsafe?.start_param||'';
-  const deepReferral=(startParam.match(/^ref_([0-9]{5,20})$/)||[])[1]||null;
-  const referralCode=(queryReferral||deepReferral||'').trim()||null;
-  const telegramInitData=window.Telegram?.WebApp?.initData||'';
-  if(!telegramIdentity||!telegramInitData)throw new Error('Open IFZI inside @ifzi_bot in Telegram so your balance is linked to the correct Telegram account.');
+  const tgApp=window.Telegram?.WebApp;
+  const telegramInitData=tgApp?.initData||'';
+  const startParam=String(tgApp?.initDataUnsafe?.start_param||'');
+  const referralCode=new URLSearchParams(location.search).get('ref')||(startParam.startsWith('ref_')?startParam.slice(4):null);
   const d=await api('/api/wallet/connect','POST',{address:a.address,network:a.chain,referralCode,telegramInitData});
-  token=d.token;saveSession(a.address,token,telegramIdentity);
-  if(telegramInitData)void api('/api/telegram/setup','POST',{telegramInitData}).catch(e=>console.warn('IFZI Telegram bot setup:',e.message));
+  token=d.token;saveSession(a.address,token);
   $('approval').textContent='Connected · address-only (ownership not verified)';
   $('startBtn').disabled=false;$('withdrawBtn').disabled=false;
   // Start immediately after account creation. /api/mining/start is idempotent:
