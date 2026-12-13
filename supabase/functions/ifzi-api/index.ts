@@ -523,8 +523,33 @@ app.post('/api/tasks/telegram/verify',async c=>{
   const task=taskConfig[taskKey];
   if(!task)return jsonError(c,'Unsupported Telegram channel task.');
   let telegramId:string;
-  try{telegramId=await validateTelegramInitData(String(body.telegramInitData||''),botToken)}
-  catch(e){return jsonError(c,e instanceof Error?e.message:'Telegram identity verification failed',401)}
+  const rawInitData=String(body.telegramInitData||'');
+  try{telegramId=await validateTelegramInitData(rawInitData,botToken)}
+  catch(e){
+    // Safe diagnostics only: never expose initData, its hash/signature, or the bot token.
+    const params=new URLSearchParams(rawInitData);
+    let botIdentity:any={verified:false,username:null,id:null};
+    try{
+      const identityResponse=await fetch('https://api.telegram.org/bot'+botToken+'/getMe',{signal:AbortSignal.timeout(6000)});
+      const identityData=await identityResponse.json();
+      if(identityResponse.ok&&identityData?.ok===true){
+        botIdentity={verified:true,username:String(identityData.result?.username||''),id:String(identityData.result?.id||'')};
+      }
+    }catch{}
+    return c.json({
+      error:e instanceof Error?e.message:'Telegram identity verification failed',
+      diagnostics:{
+        bot_identity_verified:botIdentity.verified,
+        bot_username:botIdentity.username,
+        bot_id:botIdentity.id,
+        init_data_length:rawInitData.length,
+        has_hash:params.has('hash'),
+        has_signature:params.has('signature'),
+        has_auth_date:params.has('auth_date'),
+        has_user:params.has('user')
+      }
+    },401);
+  }
   const profile=await c.env.DB.prepare('SELECT telegram_id FROM users WHERE id=?').bind(user.id).first() as any;
   if(profile?.telegram_id&&String(profile.telegram_id)!==telegramId)return jsonError(c,'This Telegram account is already linked to a different identity.',409);
   const other=await c.env.DB.prepare('SELECT id FROM users WHERE telegram_id=? AND id<>?').bind(telegramId,user.id).first() as any;
