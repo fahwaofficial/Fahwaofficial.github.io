@@ -511,7 +511,7 @@ app.post('/api/tasks/submit',async c=>{
 // Telegram membership is checked server-side; the client cannot self-award points.
 app.post('/api/tasks/telegram/verify',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
-  if(user.wallet_status!=='approved')return jsonError(c,'Wallet approval is required before task rewards.',403);
+  // Telegram task points are credited to the internal IFZI balance; wallet approval is only needed for withdrawals.
   const botToken=c.env.TELEGRAM_BOT_TOKEN;
   if(!botToken)return jsonError(c,'Telegram verification is not configured yet.',503);
   const body=await c.req.json().catch(()=>({}));
@@ -563,7 +563,7 @@ app.post('/api/tasks/telegram/verify',async c=>{
     c.env.DB.prepare("UPDATE pool_state SET distributed_raw=CAST(distributed_raw AS INTEGER)+? WHERE id=1 AND CAST(total_raw AS INTEGER)-CAST(distributed_raw AS INTEGER)-CAST(reserved_raw AS INTEGER)>=? AND EXISTS(SELECT 1 FROM task_submissions WHERE id=? AND status='pending')").bind(amount.toString(),amount.toString(),taskId),
     c.env.DB.prepare("INSERT INTO pool_ledger(id,event_type,user_id,amount_raw,reference_id,created_at) SELECT ?,'task_reward',?,?,?,? WHERE changes()=1").bind(crypto.randomUUID(),user.id,amount.toString(),taskId,now),
     c.env.DB.prepare("UPDATE task_submissions SET status='approved',reviewed_at=?,reviewed_by='telegram_bot' WHERE id=? AND status='pending' AND EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='task_reward' AND reference_id=?)").bind(now,taskId,taskId),
-    c.env.DB.prepare("UPDATE reward_balances SET available_raw=CAST(available_raw AS INTEGER)+?,total_earned_raw=CAST(total_earned_raw AS INTEGER)+? WHERE user_id=? AND EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='task_reward' AND reference_id=?)").bind(amount.toString(),amount.toString(),user.id,taskId)
+    c.env.DB.prepare("INSERT INTO reward_balances(user_id,available_raw,total_earned_raw,total_referral_raw) SELECT ?,? ,?,'0' WHERE EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='task_reward' AND reference_id=?) ON CONFLICT(user_id) DO UPDATE SET available_raw=(CAST(reward_balances.available_raw AS BIGINT)+CAST(EXCLUDED.available_raw AS BIGINT))::text,total_earned_raw=(CAST(reward_balances.total_earned_raw AS BIGINT)+CAST(EXCLUDED.total_earned_raw AS BIGINT))::text").bind(user.id,amount.toString(),amount.toString(),taskId)
   ]);
   if(results[0]?.meta?.changes!==1||results[1]?.meta?.changes!==1||results[2]?.meta?.changes!==1||results[3]?.meta?.changes!==1)return jsonError(c,'Task reward could not be allocated. Please retry later.',409);
   await c.env.DB.prepare("INSERT INTO admin_audit(id,action,target_type,target_id,details,created_at) VALUES(?,'telegram_task_auto_approved','task',?,?,?)").bind(crypto.randomUUID(),taskId,'telegram_id='+telegramId,now).run();
