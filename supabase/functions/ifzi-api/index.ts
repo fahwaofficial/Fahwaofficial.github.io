@@ -545,12 +545,18 @@ app.post('/api/tasks/telegram/verify',async c=>{
     await c.env.DB.prepare('UPDATE users SET referral_code=?,updated_at=? WHERE id=?').bind(telegramId,nowSec(),user.id).run();
   }
   try{await ensureTelegramWebhook(botToken)}catch(e){console.error('IFZI Telegram webhook setup failed:',e instanceof Error?e.message:e)}
-  const existing=await c.env.DB.prepare("SELECT id,status FROM task_submissions WHERE user_id=? AND task_key=? AND status IN ('pending','approved') ORDER BY created_at DESC LIMIT 1").bind(user.id,taskKey).first() as any;
+  let existing=await c.env.DB.prepare("SELECT id,status FROM task_submissions WHERE user_id=? AND task_key=? AND status IN ('pending','approved') ORDER BY created_at DESC LIMIT 1").bind(user.id,taskKey).first() as any;
   if(existing?.status==='approved')return c.json({ok:true,already:true,reward:'0',message:'Telegram membership is already verified in '+task.channel+'.'});
-  const taskId=existing?.id||crypto.randomUUID(),now=nowSec();
+  const now=nowSec();
   if(!existing){
-    await c.env.DB.prepare("INSERT INTO task_submissions(id,user_id,task_key,proof_url,status,created_at) VALUES(?,?,?,?,'pending',?)").bind(taskId,user.id,taskKey,task.proof,now).run();
+    const taskId=crypto.randomUUID();
+    const inserted=await c.env.DB.prepare("INSERT OR IGNORE INTO task_submissions(id,user_id,task_key,proof_url,status,created_at) VALUES(?,?,?,?,'pending',?)").bind(taskId,user.id,taskKey,task.proof,now).run();
+    if(inserted.meta.changes!==1)existing=await c.env.DB.prepare("SELECT id,status FROM task_submissions WHERE user_id=? AND task_key=? AND status IN ('pending','approved') ORDER BY created_at DESC LIMIT 1").bind(user.id,taskKey).first() as any;
+    else existing={id:taskId,status:'pending'};
   }
+  if(existing?.status==='approved')return c.json({ok:true,already:true,reward:'0',message:'Telegram membership is already verified in '+task.channel+'.'});
+  if(!existing?.id)return jsonError(c,'Could not create or load this Telegram task. Please retry.',409);
+  const taskId=String(existing.id);
   const amount=1000n*UNIT;
   const results=await c.env.DB.batch([
     c.env.DB.prepare("UPDATE pool_state SET distributed_raw=CAST(distributed_raw AS INTEGER)+? WHERE id=1 AND CAST(total_raw AS INTEGER)-CAST(distributed_raw AS INTEGER)-CAST(reserved_raw AS INTEGER)>=? AND EXISTS(SELECT 1 FROM task_submissions WHERE id=? AND status='pending')").bind(amount.toString(),amount.toString(),taskId),
