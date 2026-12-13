@@ -555,7 +555,7 @@ async function refresh(){
    ?'https://t.me/ifzi_bot?start=ref_'+encodeURIComponent(u.telegram_id)
    :location.origin+location.pathname+'?ref='+encodeURIComponent(u.referral_code);
  }
- $('available').textContent=(u.available_rewards||'0')+' IFZI';
+
  $('availableVault').textContent=(u.available_rewards||'0')+' IFZI';
  $('lifetime').textContent=(u.lifetime_mined||'0')+' IFZI';
  const withdrawReady=BigInt(u.available_raw||'0')>=10000000000000n;
