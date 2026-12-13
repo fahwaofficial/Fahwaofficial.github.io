@@ -512,7 +512,7 @@ app.post('/api/tasks/submit',async c=>{
 app.post('/api/tasks/telegram/verify',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
   // Telegram task points are credited to the internal IFZI balance; wallet approval is only needed for withdrawals.
-  const botToken=c.env.TELEGRAM_BOT_TOKEN;
+  const botToken=(c.env.TELEGRAM_BOT_TOKEN||'').trim();
   if(!botToken)return jsonError(c,'Telegram verification is not configured yet.',503);
   const body=await c.req.json().catch(()=>({}));
   const taskKey=String(body.taskKey||'telegram');
