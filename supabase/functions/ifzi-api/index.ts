@@ -451,7 +451,7 @@ app.post('/api/admin/withdrawals/:id/:action',async c=>{
 });
 app.get('/api/admin/boost-payments',async c=>{
   if(!await requireAdmin(c))return jsonError(c,'Admin unauthorized',401);
-  const rows=await c.env.DB.prepare("SELECT p.id,p.user_id,p.tx_hash,p.sender_raw,p.destination_raw,p.amount_nano,p.status,p.created_at,p.verified_at,p.payout_tx_hash,u.wallet_raw FROM ton_boost_payments p JOIN users u ON u.id=p.user_id ORDER BY p.created_at DESC LIMIT 300").all();
+  const rows=await c.env.DB.prepare("SELECT p.id,p.user_id,p.tx_hash,p.sender_raw,p.destination_raw,p.amount_nano,p.status,p.created_at,p.verified_at,p.payout_tx_hash,u.wallet_raw FROM ton_boost_payments p JOIN users u ON u.id=p.user_id WHERE p.status IN ('pending_manual','paid') ORDER BY p.created_at DESC LIMIT 300").all();
   return c.json({items:rows.results||[]});
 });
 app.post('/api/admin/boost-payments/:id/paid',async c=>{
