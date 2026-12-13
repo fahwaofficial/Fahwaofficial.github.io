@@ -504,7 +504,7 @@ html[dir="rtl"] .row{direction:rtl}
  <label class="muted" for="adTarget">Advertising link or TON address</label>
  <input class="input" id="adTarget" maxlength="500" autocomplete="url" placeholder="https://t.me/yourchannel  یا  TON wallet address">
  <div class="row"><span>Monthly placement</span><b>10 TON · 30 days</b></div>
- <div class="row"><span>Payment receiver</span><b style="font-size:10px;max-width:65%;overflow-wrap:anywhere">Official IFZI project wallet</b></div>
+ <div class="row"><span>Payment receiver</span><b id="adReceiverAddress" style="font-size:10px;max-width:65%;overflow-wrap:anywhere">UQAzPsvm5wnLdBiVqNV07mJvDEDZEfT1fQb08tw0oE4Lb40D</b></div>
  <button class="btn ad-pay-btn" id="adPayBtn" type="button">PAY 10 TON · PUBLISH AD</button>
  <div id="adPayMsg" aria-live="polite"></div>
  <div class="row" style="margin-top:18px"><span>LIVE COMMUNITY ADS</span><b id="adCount">Loading…</b></div>
@@ -911,6 +911,7 @@ $('adPayBtn').onclick=async()=>{
   if(!target)throw new Error('لینک یا آدرس TON تبلیغ را وارد کنید.');
   $('adPayBtn').textContent='CREATING PAYMENT…';
   const order=await api('/api/ads/order','POST',{target});
+  $('adReceiverAddress').textContent=order.receiver;
   const client=await ensureTonConnectUI();
   if(!client.wallet?.account?.address)throw new Error('کیف پول قطع شده است؛ دوباره متصل کنید.');
   $('adPayBtn').textContent='CONFIRM 10 TON IN YOUR WALLET…';
