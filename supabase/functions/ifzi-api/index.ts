@@ -240,10 +240,10 @@ async function validateTelegramInitData(raw:string,botToken:string):Promise<stri
   if(!/^[0-9]{5,20}$/.test(telegramId))throw new Error('Telegram numeric user ID is invalid');
   const checkString=[...params.entries()].filter(([key])=>key!=='hash').sort(([a],[b])=>a.localeCompare(b)).map(([key,value])=>key+'='+value).join(String.fromCharCode(10));
   const encoder=new TextEncoder();
-  // Telegram Mini App HMAC: HMAC_SHA256(key=bot_token, message="WebAppData").
-  // The previous implementation reversed key/message and rejected every valid initData.
-  const secretKey=await crypto.subtle.importKey('raw',encoder.encode(botToken),{name:'HMAC',hash:'SHA-256'},false,['sign']);
-  const secret=new Uint8Array(await crypto.subtle.sign('HMAC',secretKey,encoder.encode('WebAppData')));
+  // Telegram Mini App HMAC: secret_key = HMAC_SHA256(key="WebAppData", message=bot_token).
+  // Then expected_hash = HMAC_SHA256(key=secret_key, message=data_check_string).
+  const secretKey=await crypto.subtle.importKey('raw',encoder.encode('WebAppData'),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+  const secret=new Uint8Array(await crypto.subtle.sign('HMAC',secretKey,encoder.encode(botToken)));
   const dataKey=await crypto.subtle.importKey('raw',secret,{name:'HMAC',hash:'SHA-256'},false,['sign']);
   const expected=new Uint8Array(await crypto.subtle.sign('HMAC',dataKey,encoder.encode(checkString)));
   const actual=Uint8Array.from(hash.match(/../g)!,x=>parseInt(x,16));
