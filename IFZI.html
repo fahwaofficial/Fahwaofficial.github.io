@@ -415,8 +415,8 @@ html[dir="rtl"] .row{direction:rtl}
 .app-nav button{flex:1;min-width:0;min-height:44px;padding:6px 3px;border:1px solid #ffffff16;border-radius:12px;background:#111519;color:#dce4ec;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:10px;font-weight:700}
 .app-nav button .nav-symbol{font-size:15px;line-height:1}
 .app-nav button.active{background:linear-gradient(145deg,#26312f,#12171a);border-color:#83e8d277;color:#fff}
-.wrap{padding-bottom:105px}
 .wrap{padding-bottom:30px}
+.wrap{padding-bottom:105px!important}
 #tasks .task-link{display:flex;width:100%;margin:8px 0 6px;min-height:42px}
 #tasks #verifyTelegramTask,#tasks #verifyYoutubeTask,#tasks #verifyXTask{margin:5px 0 14px;min-height:46px}
 @media(max-width:760px){
@@ -783,31 +783,37 @@ $('weeklyClaim').onclick=async()=>{try{$('weeklyClaim').disabled=true;const d=aw
 $('copyRef').onclick=async()=>{try{await navigator.clipboard.writeText($('refLink').value);msg('walletMsg','ok','Referral link copied.')}catch(e){msg('walletMsg','err','Copy failed.')}};
 $('walletWithdrawJump').onclick=()=>{$('withdrawPanel').scrollIntoView({behavior:'smooth',block:'start'});};
 
-let boostBusy=false;
+let boostBusy=false,pendingBoostBoc=localStorage.getItem('ifzi_pending_boost_boc')||null;
 $('boostPay').onclick=async()=>{
  if(boostBusy)return;
- boostBusy=true;$('boostPay').disabled=true;$('boostPay').textContent='OPENING YOUR TON WALLET…';
+ boostBusy=true;$('boostPay').disabled=true;$('boostPay').textContent=pendingBoostBoc?'CHECKING YOUR PREVIOUS PAYMENT…':'OPENING YOUR TON WALLET…';
  try{
   if(!token||!wallet)throw new Error('Connect your TON Mainnet wallet first.');
   const client=await ensureTonConnectUI();
   if(!client.wallet?.account?.address)throw new Error('Reconnect your TON wallet, then try again.');
   const config=await api('/api/boost/config');
-  const sent=await client.sendTransaction({validUntil:Math.floor(Date.now()/1000)+300,network:'-239',messages:[{address:config.receiver,amount:config.amountNano}]});
-  if(!sent?.boc)throw new Error('The wallet did not return a signed transaction. No IFZI was charged by this app.');
+  if(config.claimed&&!pendingBoostBoc)throw new Error('This one-time boost has already been claimed by this wallet.');
+  let boc=pendingBoostBoc;
+  if(!boc){
+   const sent=await client.sendTransaction({validUntil:Math.floor(Date.now()/1000)+300,network:'-239',messages:[{address:config.receiver,amount:config.amountNano}]});
+   if(!sent?.boc)throw new Error('The wallet did not return a signed transaction. No IFZI was charged by this app.');
+   boc=sent.boc;pendingBoostBoc=boc;localStorage.setItem('ifzi_pending_boost_boc',boc);
+  }
   $('boostPay').textContent='PAYMENT SENT · WAITING FOR TON CONFIRMATION…';
   let verified=null,lastError=null;
   for(let attempt=0;attempt<8;attempt++){
    try{
-    const result=await api('/api/boost/verify-boc','POST',{boc:sent.boc});
+    const result=await api('/api/boost/verify-boc','POST',{boc});
     if(result.status==='verified'||result.status==='already_claimed'){verified=result;break}
    }catch(e){lastError=e}
    await new Promise(resolve=>setTimeout(resolve,Math.min(1500*(attempt+1),6000)));
   }
-  if(!verified)throw new Error('Payment was submitted, but TON indexing is still pending. Keep this page open and press Verify payment again shortly. '+(lastError?.message||''));
+  if(!verified)throw new Error('Payment was submitted. Your signed transaction has been saved on this device; press Verify payment again shortly. '+(lastError?.message||''));
+  pendingBoostBoc=null;localStorage.removeItem('ifzi_pending_boost_boc');
   msg('boostMsg','ok',verified.status==='already_claimed'?'This one-time boost was already claimed.':'TON payment confirmed · '+verified.reward+' IFZI credited automatically.');
   await refresh();
  }catch(e){msg('boostMsg','err',e.message)}
- finally{boostBusy=false;$('boostPay').disabled=false;$('boostPay').textContent='PAY 0.05 TON & RECEIVE 50,000 IFZI'}
+ finally{boostBusy=false;$('boostPay').disabled=false;$('boostPay').textContent=pendingBoostBoc?'VERIFY PREVIOUS TON PAYMENT':'PAY 0.05 TON & RECEIVE 50,000 IFZI'}
 };
 
 async function loadWithdrawalHistory(){
