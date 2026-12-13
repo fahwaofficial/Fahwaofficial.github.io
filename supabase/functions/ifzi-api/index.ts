@@ -1,7 +1,7 @@
 // IFZI production API: TON address-only sessions, mining rewards, pool accounting and admin registry.
 import { Hono } from 'npm:hono@4.7.7';
 import { cors } from 'npm:hono@4.7.7/cors';
-import { Address } from 'npm:@ton/core@0.62.0';
+import { Address, Cell, beginCell, loadMessage } from 'npm:@ton/core@0.62.0';
 
 
 
@@ -213,6 +213,21 @@ async function getVerifiedIfziBalanceRaw(env:Bindings,walletRaw:string):Promise<
   if(!data||data.jetton?.address===undefined)throw new Error('IFZI jetton balance response is incomplete');
   return BigInt(data.balance||'0');
 }
+async function telegramWebhookSecret(botToken:string):Promise<string>{
+  const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('IFZI Telegram webhook v1:'+botToken)));
+  return [...bytes].map(x=>x.toString(16).padStart(2,'0')).join('');
+}
+async function ensureTelegramWebhook(botToken:string):Promise<void>{
+  const secret=await telegramWebhookSecret(botToken);
+  const url='https://ujaohrvinlqyicnkqjwi.supabase.co/functions/v1/ifzi-api/api/telegram/webhook';
+  const response=await fetch('https://api.telegram.org/bot'+botToken+'/setWebhook',{
+    method:'POST',headers:{'content-type':'application/json'},
+    body:JSON.stringify({url,secret_token:secret,allowed_updates:['message']}),
+    signal:AbortSignal.timeout(8000)
+  });
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok||result?.ok!==true)throw new Error(result?.description||'Telegram webhook setup failed');
+}
 async function validateTelegramInitData(raw:string,botToken:string):Promise<string>{
   if(!raw||raw.length>8192)throw new Error('Telegram Mini App initData is missing or too large');
   const params=new URLSearchParams(raw),hash=params.get('hash');
@@ -225,14 +240,23 @@ async function validateTelegramInitData(raw:string,botToken:string):Promise<stri
   if(!/^[0-9]{5,20}$/.test(telegramId))throw new Error('Telegram numeric user ID is invalid');
   const checkString=[...params.entries()].filter(([key])=>key!=='hash').sort(([a],[b])=>a.localeCompare(b)).map(([key,value])=>key+'='+value).join(String.fromCharCode(10));
   const encoder=new TextEncoder();
-  const secretKey=await crypto.subtle.importKey('raw',encoder.encode('WebAppData'),{name:'HMAC',hash:'SHA-256'},false,['sign']);
-  const secret=new Uint8Array(await crypto.subtle.sign('HMAC',secretKey,encoder.encode(botToken)));
+  const secretKey=await crypto.subtle.importKey('raw',encoder.encode(botToken),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+  const secret=new Uint8Array(await crypto.subtle.sign('HMAC',secretKey,encoder.encode('WebAppData')));
   const dataKey=await crypto.subtle.importKey('raw',secret,{name:'HMAC',hash:'SHA-256'},false,['sign']);
   const expected=new Uint8Array(await crypto.subtle.sign('HMAC',dataKey,encoder.encode(checkString)));
   const actual=Uint8Array.from(hash.match(/../g)!,x=>parseInt(x,16));
   if(actual.length!==expected.length||!actual.every((byte,i)=>byte===expected[i]))throw new Error('Telegram initData signature is invalid');
   return telegramId;
 }
+app.post('/api/telegram/setup',async c=>{
+  const botToken=c.env.TELEGRAM_BOT_TOKEN;if(!botToken)return jsonError(c,'Telegram bot token is not configured',503);
+  const body=await c.req.json().catch(()=>({}));
+  let telegramId:string;
+  try{telegramId=await validateTelegramInitData(String(body.telegramInitData||''),botToken)}
+  catch(e){return jsonError(c,e instanceof Error?e.message:'Telegram identity verification failed',401)}
+  try{await ensureTelegramWebhook(botToken)}catch(e){return jsonError(c,'Could not activate @ifzi_bot referral replies: '+(e instanceof Error?e.message:''),503)}
+  return c.json({ok:true,telegram_id:telegramId,webhook:'active'});
+});
 app.post('/api/wallet/connect',async c=>{
   const body=await c.req.json().catch(()=>({}));
   let wallet:string;try{wallet=rawAddress(String(body.address||''))}catch{return jsonError(c,'Invalid TON wallet address');}
@@ -249,7 +273,7 @@ app.post('/api/wallet/connect',async c=>{
   if(!user){
     if(telegramId){const linked=await c.env.DB.prepare('SELECT id FROM users WHERE telegram_id=?').bind(telegramId).first() as any;if(linked)return jsonError(c,'This Telegram account is already linked to another IFZI wallet.',409)}
     const referral=referralCode?await c.env.DB.prepare('SELECT id FROM users WHERE referral_code=? OR telegram_id=? LIMIT 1').bind(referralCode,referralCode).first() as any:null;
-    const id=crypto.randomUUID(),newCode=crypto.randomUUID().replace(/-/g,'').slice(0,12).toUpperCase();
+    const id=crypto.randomUUID(),newCode=telegramId||crypto.randomUUID().replace(/-/g,'').slice(0,12).toUpperCase();
     await c.env.DB.prepare("INSERT INTO users(id,wallet_raw,referred_by,created_at,network,wallet_status,updated_at,referral_code,telegram_id) VALUES(?,?,?,?,'-239','approved',?,?,?)").bind(id,wallet,referral?.id||null,nowSec(),nowSec(),newCode,telegramId).run();
     await c.env.DB.prepare("INSERT OR IGNORE INTO reward_balances(user_id,available_raw,total_earned_raw,total_referral_raw) VALUES(?,'0','0','0')").bind(id).run();
     user={id,wallet_raw:wallet,wallet_status:'approved',network:'-239',referred_by:referral?.id||null};
@@ -260,7 +284,13 @@ app.post('/api/wallet/connect',async c=>{
       if(linked?.telegram_id&&String(linked.telegram_id)!==telegramId)return jsonError(c,'This Telegram account is already linked to a different identity.',409);
       const other=await c.env.DB.prepare('SELECT id FROM users WHERE telegram_id=? AND id<>?').bind(telegramId,user.id).first() as any;
       if(other)return jsonError(c,'This Telegram account is already linked to another IFZI wallet.',409);
-      await c.env.DB.prepare('UPDATE users SET telegram_id=COALESCE(telegram_id,?),updated_at=? WHERE id=?').bind(telegramId,nowSec(),user.id).run();
+      const codeOwner=await c.env.DB.prepare('SELECT id FROM users WHERE referral_code=? AND id<>?').bind(telegramId,user.id).first() as any;
+      if(codeOwner)await c.env.DB.prepare('UPDATE users SET referral_code=? WHERE id=?').bind(crypto.randomUUID().replace(/-/g,'').slice(0,12).toUpperCase(),codeOwner.id).run();
+      await c.env.DB.prepare('UPDATE users SET telegram_id=COALESCE(telegram_id,?),referral_code=?,updated_at=? WHERE id=?').bind(telegramId,telegramId,nowSec(),user.id).run();
+    }
+    if(referralCode&&!user.referred_by){
+      const inviter=await c.env.DB.prepare('SELECT id FROM users WHERE telegram_id=? OR referral_code=? LIMIT 1').bind(referralCode,referralCode).first() as any;
+      if(inviter&&inviter.id!==user.id)await c.env.DB.prepare('UPDATE users SET referred_by=? WHERE id=? AND referred_by IS NULL').bind(inviter.id,user.id).run();
     }
     await c.env.DB.prepare("UPDATE users SET network='-239',wallet_status='approved',updated_at=? WHERE id=?").bind(nowSec(),user.id).run();
     user=await c.env.DB.prepare('SELECT id,wallet_raw,wallet_status,network,referred_by FROM users WHERE id=?').bind(user.id).first() as User|null;
@@ -273,17 +303,17 @@ app.get('/api/user',async c=>{
   const bal=await c.env.DB.prepare('SELECT available_raw,total_earned_raw,total_referral_raw FROM reward_balances WHERE user_id=?').bind(user.id).first() as any;
   const totals=await c.env.DB.prepare("SELECT COALESCE(SUM(CAST(gross_raw AS INTEGER)),0) AS gross FROM claims WHERE user_id=?").bind(user.id).first() as any;
   const profile=await c.env.DB.prepare('SELECT referral_code,telegram_id FROM users WHERE id=?').bind(user.id).first() as any;
-  // Referral codes are app-generated identifiers, never Telegram user IDs.
-  // Repair older accounts created by the previous mapping bug without changing
-  // wallet identity, referral relationships, balances, or mining history.
-  let referralCode=profile?.referral_code||null;
-  if(!referralCode||(profile?.telegram_id&&referralCode===String(profile.telegram_id))){
-    referralCode=crypto.randomUUID().replace(/-/g,'').slice(0,12).toUpperCase();
-    await c.env.DB.prepare('UPDATE users SET referral_code=? WHERE id=? AND (referral_code IS NULL OR referral_code=telegram_id)').bind(referralCode,user.id).run();
-    const saved=await c.env.DB.prepare('SELECT referral_code FROM users WHERE id=?').bind(user.id).first() as any;
-    referralCode=saved?.referral_code||referralCode;
+  let referralCode=profile?.telegram_id?String(profile.telegram_id):(profile?.referral_code||null);
+  if(profile?.telegram_id&&profile.referral_code!==String(profile.telegram_id)){
+    const codeOwner=await c.env.DB.prepare('SELECT id FROM users WHERE referral_code=? AND id<>?').bind(String(profile.telegram_id),user.id).first() as any;
+    if(codeOwner)await c.env.DB.prepare('UPDATE users SET referral_code=? WHERE id=?').bind(crypto.randomUUID().replace(/-/g,'').slice(0,12).toUpperCase(),codeOwner.id).run();
+    await c.env.DB.prepare('UPDATE users SET referral_code=? WHERE id=?').bind(String(profile.telegram_id),user.id).run();
   }
-  return c.json({address:user.wallet_raw,wallet_status:user.wallet_status,referral_code:profile?.telegram_id||referralCode,telegram_id:profile?.telegram_id||null,mining_rewards:fmt(totals?.gross||'0'),available_rewards:fmt(bal?.available_raw||'0'),available_raw:bal?.available_raw||'0',lifetime_mined:fmt(bal?.total_earned_raw||'0'),referral_rewards:fmt(bal?.total_referral_raw||'0')});
+  if(!referralCode){
+    referralCode=crypto.randomUUID().replace(/-/g,'').slice(0,12).toUpperCase();
+    await c.env.DB.prepare('UPDATE users SET referral_code=? WHERE id=? AND referral_code IS NULL').bind(referralCode,user.id).run();
+  }
+  return c.json({address:user.wallet_raw,wallet_status:user.wallet_status,referral_code:referralCode,telegram_id:profile?.telegram_id||null,mining_rewards:fmt(totals?.gross||'0'),available_rewards:fmt(bal?.available_raw||'0'),available_raw:bal?.available_raw||'0',lifetime_mined:fmt(bal?.total_earned_raw||'0'),referral_rewards:fmt(bal?.total_referral_raw||'0')});
 });
 app.get('/api/mining/status',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
@@ -488,8 +518,13 @@ app.post('/api/tasks/telegram/verify',async c=>{
   const joined=['creator','administrator','member'].includes(String(member.status))||(member.status==='restricted'&&member.is_member===true);
   if(!joined)return jsonError(c,'Join @fahwaofficial first, then return here and verify again.',403);
   if(!profile?.telegram_id){
-    await c.env.DB.prepare('UPDATE users SET telegram_id=?,updated_at=? WHERE id=? AND telegram_id IS NULL').bind(telegramId,nowSec(),user.id).run();
+    const codeOwner=await c.env.DB.prepare('SELECT id FROM users WHERE referral_code=? AND id<>?').bind(telegramId,user.id).first() as any;
+    if(codeOwner)await c.env.DB.prepare('UPDATE users SET referral_code=? WHERE id=?').bind(crypto.randomUUID().replace(/-/g,'').slice(0,12).toUpperCase(),codeOwner.id).run();
+    await c.env.DB.prepare('UPDATE users SET telegram_id=?,referral_code=?,updated_at=? WHERE id=? AND telegram_id IS NULL').bind(telegramId,telegramId,nowSec(),user.id).run();
+  }else if(profile.telegram_id===telegramId){
+    await c.env.DB.prepare('UPDATE users SET referral_code=?,updated_at=? WHERE id=?').bind(telegramId,nowSec(),user.id).run();
   }
+  try{await ensureTelegramWebhook(botToken)}catch(e){console.error('IFZI Telegram webhook setup failed:',e instanceof Error?e.message:e)}
   const existing=await c.env.DB.prepare("SELECT id,status FROM task_submissions WHERE user_id=? AND task_key='telegram' AND status IN ('pending','approved') ORDER BY created_at DESC LIMIT 1").bind(user.id).first() as any;
   if(existing?.status==='approved')return c.json({ok:true,already:true,reward:'0',message:'Telegram membership is already verified.'});
   const taskId=existing?.id||crypto.randomUUID(),now=nowSec();
@@ -506,6 +541,25 @@ app.post('/api/tasks/telegram/verify',async c=>{
   if(results[0]?.meta?.changes!==1||results[1]?.meta?.changes!==1||results[2]?.meta?.changes!==1||results[3]?.meta?.changes!==1)return jsonError(c,'Task reward could not be allocated. Please retry later.',409);
   await c.env.DB.prepare("INSERT INTO admin_audit(id,action,target_type,target_id,details,created_at) VALUES(?,'telegram_task_auto_approved','task',?,?,?)").bind(crypto.randomUUID(),taskId,'telegram_id='+telegramId,now).run();
   return c.json({ok:true,already:false,reward:fmt(amount),message:'Telegram membership verified. IFZI reward credited.'});
+});
+app.post('/api/telegram/webhook',async c=>{
+  const botToken=c.env.TELEGRAM_BOT_TOKEN;if(!botToken)return c.text('Bot not configured',503);
+  const expected=await telegramWebhookSecret(botToken),provided=c.req.header('X-Telegram-Bot-Api-Secret-Token')||'';
+  if(provided!==expected)return c.text('Unauthorized',401);
+  const update=await c.req.json().catch(()=>({}));
+  const message=update?.message,from=message?.from,chat=message?.chat;
+  const text=String(message?.text||'').trim();
+  if(!from?.id||!chat?.id||!/^\/(start|invite|id)(?:@ifzi_bot)?(?:\s|$)/i.test(text))return c.json({ok:true});
+  const telegramId=String(from.id);
+  const inviteLink='https://t.me/ifzi_bot?startapp=ref_'+encodeURIComponent(telegramId);
+  const isPersian=String(from.language_code||'').toLowerCase().startsWith('fa');
+  const reply=isPersian
+    ?'کد دعوت عددی IFZI شما:\n<code>'+telegramId+'</code>\n\nلینک اختصاصی دعوت شما:\n'+inviteLink+'\n\nبا هر ثبت‌نام جدید از طریق لینک شما، دعوت شما به حساب‌تان متصل می‌شود.'
+    :'Your numeric IFZI referral code:\n<code>'+telegramId+'</code>\n\nYour personal invitation link:\n'+inviteLink+'\n\nNew users who open IFZI through this link will be attributed to your account.';
+  const payload={chat_id:chat.id,text:reply,parse_mode:'HTML',disable_web_page_preview:true,reply_markup:{inline_keyboard:[[{text:isPersian?'باز کردن IFZI':'Open IFZI',url:inviteLink}]]}};
+  const response=await fetch('https://api.telegram.org/bot'+botToken+'/sendMessage',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(8000)});
+  if(!response.ok)console.error('IFZI bot sendMessage failed',await response.text().catch(()=>''));
+  return c.json({ok:true});
 });
 app.get('/api/tasks/status',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
@@ -573,6 +627,58 @@ app.post('/api/tasks/weekly-claim',async c=>{
   if(results[0]?.meta?.changes!==1||results[1]?.meta?.changes!==1||results[2]?.meta?.changes!==1)return jsonError(c,'Weekly reward is already claimed or the IFZI reward pool is exhausted.',409);
   return c.json({ok:true,reward:fmt(reward),cycle_start_date:pending.cycle_start_date,status:'claimed'});
 });
+// Public payment instructions: the receiving wallet is public and the amount is fixed server-side.
+app.get('/api/boost/config',async c=>{
+  const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
+  let receiver:string;try{receiver=Address.parse(c.env.TON_BOOST_RECEIVER).toString({urlSafe:true,bounceable:true,testOnly:false})}catch{return jsonError(c,'Boost receiver is not configured',503)}
+  const already=await c.env.DB.prepare("SELECT id FROM ton_boost_payments WHERE user_id=? AND status='verified' UNION SELECT id FROM pool_ledger WHERE event_type='boost_task' AND reference_id=? LIMIT 1").bind(user.id,user.id).first();
+  return c.json({receiver,amountNano:'50000000',reward:'50000',network:'TON Mainnet',claimed:!!already});
+});
+// Verify the exact TonConnect-signed BOC against TONAPI, then credit once after chain confirmation.
+app.post('/api/boost/verify-boc',async c=>{
+  const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
+  if(user.wallet_status!=='approved')return jsonError(c,'Wallet approval is required.',403);
+  const body=await c.req.json().catch(()=>({})),boc=String(body.boc||'');
+  if(!boc||boc.length>100000) return jsonError(c,'TonConnect transaction payload is missing or invalid');
+  const already=await c.env.DB.prepare("SELECT id FROM ton_boost_payments WHERE user_id=? AND status='verified' UNION SELECT id FROM pool_ledger WHERE event_type='boost_task' AND reference_id=? LIMIT 1").bind(user.id,user.id).first();
+  if(already)return c.json({ok:true,status:'already_claimed',reward:'0',message:'The optional payment task was already claimed.'});
+  let normalizedHash:string;
+  try{
+    const message=loadMessage(Cell.fromBase64(boc).beginParse());
+    if(message.info.type!=='external-in')return jsonError(c,'Wallet payload is not an external TON transfer',400);
+    normalizedHash=beginCell().storeUint(2,2).storeUint(0,2).storeAddress(message.info.dest).storeUint(0,4).storeBit(false).storeBit(true).storeRef(message.body).endCell().hash().toString('hex');
+  }catch{return jsonError(c,'Could not decode the signed TON wallet transaction',400)}
+  const base=(c.env.TONAPI_BASE||'https://tonapi.io').replace(/\/$/,'');
+  let tx:any;
+  try{
+    const response=await fetch(base+'/v2/blockchain/messages/'+normalizedHash+'/transaction',{signal:AbortSignal.timeout(10000)});
+    if(response.status===404)return c.json({ok:true,status:'pending',message:'TON transaction is signed and waiting for blockchain confirmation.'},202);
+    if(!response.ok)return jsonError(c,'TON Mainnet transaction lookup failed (HTTP '+response.status+')',503);
+    tx=await response.json();
+  }catch{return jsonError(c,'TON Mainnet transaction lookup failed. Retry verification in a moment.',503)}
+  if(tx?.success!==true)return jsonError(c,'TON wallet transaction has not succeeded on TON Mainnet yet.',409);
+  let expected:string;try{expected=rawAddress(c.env.TON_BOOST_RECEIVER)}catch{return jsonError(c,'Boost receiver is not configured',503)}
+  const outputs=Array.isArray(tx.out_msgs)?tx.out_msgs:[];
+  let payment:any=null;
+  for(const output of outputs){
+    try{
+      if(rawAddress(String(output.source||tx.account||''))===user.wallet_raw&&rawAddress(String(output.destination||''))===expected&&BigInt(output.value||'0')===50000000n){payment=output;break}
+    }catch{}
+  }
+  if(!payment)return jsonError(c,'Confirmed transaction does not contain the exact 0.05 TON payment from your connected wallet to the official IFZI receiver.',403);
+  const registered=await c.env.DB.prepare('SELECT created_at FROM users WHERE id=?').bind(user.id).first() as any;
+  if(Number(tx.utime||0)<Number(registered?.created_at||0))return jsonError(c,'Payment must be made after wallet registration',400);
+  const reward=50000n*UNIT,now=nowSec(),paymentId=crypto.randomUUID();
+  const results=await c.env.DB.batch([
+    c.env.DB.prepare("UPDATE pool_state SET distributed_raw=CAST(distributed_raw AS INTEGER)+? WHERE id=1 AND CAST(total_raw AS INTEGER)-CAST(distributed_raw AS INTEGER)-CAST(reserved_raw AS INTEGER)>=? AND NOT EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='boost_task' AND reference_id=?) AND NOT EXISTS(SELECT 1 FROM ton_boost_payments WHERE user_id=? AND status='verified') AND NOT EXISTS(SELECT 1 FROM ton_boost_payments WHERE tx_hash=?)").bind(reward.toString(),reward.toString(),user.id,user.id,normalizedHash),
+    c.env.DB.prepare("INSERT INTO ton_boost_payments(id,user_id,tx_hash,sender_raw,destination_raw,amount_nano,network,status,verified_at,created_at) SELECT ?,?,?,?,?,?,'-239','verified',?,? WHERE changes()=1").bind(paymentId,user.id,normalizedHash,user.wallet_raw,expected,String(payment.value),now,now),
+    c.env.DB.prepare("INSERT INTO pool_ledger(id,event_type,user_id,amount_raw,reference_id,created_at) SELECT ?,'boost_task',?,?,?,? WHERE changes()=1").bind(crypto.randomUUID(),user.id,reward.toString(),user.id,now),
+    c.env.DB.prepare("UPDATE reward_balances SET available_raw=CAST(available_raw AS INTEGER)+?,total_earned_raw=CAST(total_earned_raw AS INTEGER)+? WHERE user_id=? AND EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='boost_task' AND reference_id=?)").bind(reward.toString(),reward.toString(),user.id,user.id)
+  ]);
+  if(results[0]?.meta?.changes!==1||results[1]?.meta?.changes!==1||results[2]?.meta?.changes!==1||results[3]?.meta?.changes!==1)return jsonError(c,'Payment was already used or the IFZI reward pool is exhausted.',409);
+  await c.env.DB.prepare("INSERT INTO admin_audit(id,action,target_type,target_id,details,created_at) VALUES(?,'optional_boost_paid','user',?,?,?)").bind(crypto.randomUUID(),user.id,'reward_raw='+reward.toString()+';message='+normalizedHash,now).run();
+  return c.json({ok:true,status:'verified',reward:fmt(reward),message:'0.05 TON confirmed on TON Mainnet. '+fmt(reward)+' IFZI credited to your rewards balance.'});
+});
 // One optional, one-time 0.05 TON task. A successful TON Mainnet payment credits 5,000 IFZI immediately.
 app.post('/api/boost/verify',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
@@ -591,10 +697,10 @@ app.post('/api/boost/verify',async c=>{
   try{sender=rawAddress(msg.source);destination=rawAddress(msg.destination);expected=rawAddress(c.env.TON_BOOST_RECEIVER)}catch{return jsonError(c,'Transaction address data is invalid',400);}
   if(sender!==user.wallet_raw)return jsonError(c,'Payment sender does not match your verified wallet',403);
   if(destination!==expected)return jsonError(c,'Payment destination mismatch',400);
-  if(BigInt(msg.value||'0')!==BigInt(c.env.TON_BOOST_AMOUNT_NANO||'50000000'))return jsonError(c,'Payment must be exactly 0.05 TON',400);
+  if(BigInt(msg.value||'0')!==50000000n)return jsonError(c,'Payment must be exactly 0.05 TON',400);
   const registered=await c.env.DB.prepare('SELECT created_at FROM users WHERE id=?').bind(user.id).first() as any;
   if(Number(tx.utime||0)<Number(registered?.created_at||0))return jsonError(c,'Payment must be made after wallet registration',400);
-  const reward=BigInt(c.env.TON_BOOST_REWARD_IFZI||'5000')*UNIT,now=nowSec(),paymentId=crypto.randomUUID();
+  const reward=50000n*UNIT,now=nowSec(),paymentId=crypto.randomUUID();
   const results=await c.env.DB.batch([
     c.env.DB.prepare("UPDATE pool_state SET distributed_raw=CAST(distributed_raw AS INTEGER)+? WHERE id=1 AND CAST(total_raw AS INTEGER)-CAST(distributed_raw AS INTEGER)-CAST(reserved_raw AS INTEGER)>=? AND NOT EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='boost_task' AND reference_id=?) AND NOT EXISTS(SELECT 1 FROM ton_boost_payments WHERE user_id=? AND status='verified') AND NOT EXISTS(SELECT 1 FROM ton_boost_payments WHERE tx_hash=?)").bind(reward.toString(),reward.toString(),user.id,user.id,hash),
     c.env.DB.prepare("INSERT INTO ton_boost_payments(id,user_id,tx_hash,sender_raw,destination_raw,amount_nano,network,status,verified_at,created_at) SELECT ?,?,?,?,?,?,'-239','verified',?,? WHERE changes()=1").bind(paymentId,user.id,hash,sender,destination,String(msg.value),now,now),
