@@ -244,10 +244,10 @@ async function validateTelegramInitData(raw:string,botToken:string):Promise<stri
   const encoder=new TextEncoder();
   const normalizedBotToken=botToken.trim();
   if(!normalizedBotToken)throw new Error('Telegram bot token is empty');
-  // Telegram Web Apps validation: secret_key = HMAC_SHA256(key=bot_token, data="WebAppData").
-  // Telegram specifies the bot token as the HMAC key and "WebAppData" as the message.
-  const secretKey=await crypto.subtle.importKey('raw',encoder.encode(normalizedBotToken),{name:'HMAC',hash:'SHA-256'},false,['sign']);
-  const secret=new Uint8Array(await crypto.subtle.sign('HMAC',secretKey,encoder.encode('WebAppData')));
+  // Telegram Mini Apps validation: secret_key = HMAC_SHA256(key="WebAppData", data=bot_token).
+  // The fixed WebAppData string is the HMAC key; the bot token is the message.
+  const secretKey=await crypto.subtle.importKey('raw',encoder.encode('WebAppData'),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+  const secret=new Uint8Array(await crypto.subtle.sign('HMAC',secretKey,encoder.encode(normalizedBotToken)));
   const dataKey=await crypto.subtle.importKey('raw',secret,{name:'HMAC',hash:'SHA-256'},false,['sign']);
   const expected=new Uint8Array(await crypto.subtle.sign('HMAC',dataKey,encoder.encode(checkString)));
   const actual=Uint8Array.from(hash.match(/../g)!,x=>parseInt(x,16));
