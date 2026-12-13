@@ -10,3 +10,8 @@ ALTER TABLE public.task_submissions
   CHECK (task_key IN ('telegram','telegram_ifzi_token','youtube','x'));
 
 CREATE INDEX IF NOT EXISTS idx_users_wallet_raw ON public.users(wallet_raw);
+
+-- Prevent simultaneous verification clicks from creating multiple active rewards for one account/task.
+CREATE UNIQUE INDEX IF NOT EXISTS idx_task_submissions_one_active_per_user_task
+  ON public.task_submissions(user_id,task_key)
+  WHERE status IN ('pending','approved');
