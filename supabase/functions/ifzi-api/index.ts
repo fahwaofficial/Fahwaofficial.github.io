@@ -713,7 +713,7 @@ function requiredEnv(name: string, fallback = ''): string {
   return Deno.env.get(name) ?? fallback;
 }
 const env: Bindings = {
-  DB: new PgD1Compat(requiredEnv('DB_CONNECTION_URL')),
+  DB: new PgD1Compat(requiredEnv('DB_CONNECTION_URL') || requiredEnv('SUPABASE_DB_URL')),
   SITE_ORIGIN: requiredEnv('SITE_ORIGIN', 'https://fahwaofficial.github.io'),
   SITE_DOMAIN: requiredEnv('SITE_DOMAIN', 'fahwaofficial.github.io'),
   JWT_SECRET: requiredEnv('JWT_SECRET'),
