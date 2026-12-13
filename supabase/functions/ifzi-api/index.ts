@@ -545,8 +545,8 @@ app.post('/api/telegram/webhook',async c=>{
   const inviteLink='https://t.me/ifzi_bot?startapp=ref_'+encodeURIComponent(telegramId);
   const isPersian=String(from.language_code||'').toLowerCase().startsWith('fa');
   const reply=isPersian
-    ?'کد دعوت عددی IFZI شما:\\n<code>'+telegramId+'</code>\\n\\nلینک اختصاصی دعوت شما:\\n'+inviteLink+'\\n\\nبا هر ثبت‌نام جدید از طریق لینک شما، دعوت شما به حساب‌تان متصل می‌شود.'
-    :'Your numeric IFZI referral code:\\n<code>'+telegramId+'</code>\\n\\nYour personal invitation link:\\n'+inviteLink+'\\n\\nNew users who open IFZI through this link will be attributed to your account.';
+    ?'کد دعوت عددی IFZI شما:\n<code>'+telegramId+'</code>\n\nلینک اختصاصی دعوت شما:\n'+inviteLink+'\n\nبا هر ثبت‌نام جدید از طریق لینک شما، دعوت شما به حساب‌تان متصل می‌شود.'
+    :'Your numeric IFZI referral code:\n<code>'+telegramId+'</code>\n\nYour personal invitation link:\n'+inviteLink+'\n\nNew users who open IFZI through this link will be attributed to your account.';
   const payload={chat_id:chat.id,text:reply,parse_mode:'HTML',disable_web_page_preview:true,reply_markup:{inline_keyboard:[[{text:isPersian?'باز کردن IFZI':'Open IFZI',url:inviteLink}]]}};
   const response=await fetch('https://api.telegram.org/bot'+botToken+'/sendMessage',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(8000)});
   if(!response.ok)console.error('IFZI bot sendMessage failed',await response.text().catch(()=>''));
