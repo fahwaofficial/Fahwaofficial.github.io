@@ -411,8 +411,12 @@ html[dir="rtl"] .row{direction:rtl}
 /* Compact equal-width top navigation; keep all four destinations on one row. */
 .top .nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;flex:1;min-width:0}
 .top .nav .btn{width:100%;min-width:0;min-height:36px;padding:7px 4px;font-size:10px;letter-spacing:.015em;white-space:nowrap}
-.app-nav{display:none!important}
+.app-nav{display:flex!important;position:fixed;z-index:90;left:50%;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(560px,calc(100% - 24px));padding:7px;gap:6px;justify-content:space-between;border:1px solid #ffffff25;border-radius:18px;background:rgba(7,9,11,.97);box-shadow:0 12px 38px #000d}
+.app-nav button{flex:1;min-width:0;min-height:44px;padding:6px 3px;border:1px solid #ffffff16;border-radius:12px;background:#111519;color:#dce4ec;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:10px;font-weight:700}
+.app-nav button .nav-symbol{font-size:15px;line-height:1}
+.app-nav button.active{background:linear-gradient(145deg,#26312f,#12171a);border-color:#83e8d277;color:#fff}
 .wrap{padding-bottom:30px}
+.wrap{padding-bottom:105px!important}
 #tasks .task-link{display:flex;width:100%;margin:8px 0 6px;min-height:42px}
 #tasks #verifyTelegramTask,#tasks #verifyYoutubeTask,#tasks #verifyXTask{margin:5px 0 14px;min-height:46px}
 @media(max-width:760px){
@@ -431,7 +435,7 @@ html[dir="rtl"] .row{direction:rtl}
  <div class="ifzi-guide-step"><b>1 · Connect wallet</b><span>Open IFZI inside Telegram, connect a TON Mainnet wallet and approve the connection request.</span></div>
  <div class="ifzi-guide-step"><b>2 · Start mining</b><span>After the wallet is connected, the app creates your 24-hour mining cycle automatically.</span></div>
  <div class="ifzi-guide-step"><b>3 · Claim & repeat</b><span>When the timer finishes, return to IFZI and tap the mining control to claim. Start the next cycle when prompted.</span></div>
- <div class="ifzi-guide-note">Community tasks are optional. Submit the public proof link and wait for review where required. Withdrawals are requests reviewed manually, not instant transfers. Share your personal referral link with new users: the inviter receives 10% of the invitee's gross mining reward when the invitee claims a completed cycle.</div>
+ <div class="ifzi-guide-note">Community tasks are optional. Join the official Telegram channel and verify membership in IFZI. The optional TON task is paid directly from your connected wallet. Withdrawals are requests reviewed manually, not instant transfers. Share your personal referral link with new users: the inviter receives 10% of the invitee's gross mining reward when the invitee claims a completed cycle.</div>
 </section>
 
 <section class="hero" data-screen="mine"><div class="eyebrow">TON ECOSYSTEM · COMMUNITY MINING</div><h1>Mine the next<br>digital frontier.</h1><p>Earn IFZI through transparent 24-hour mining cycles. Connect your TON wallet and track your rewards.</p><button class="btn primary" id="connectWalletBtn" type="button">CONNECT TON WALLET</button></section>
@@ -464,12 +468,12 @@ html[dir="rtl"] .row{direction:rtl}
 
 </aside></div>
 <section class="panel" id="tasks" data-screen="tasks"><h2>05 / Community tasks</h2>
-<p class="task-help">Open the official platform, complete the task, return here and tap Verify. IFZI is credited automatically only after the platform confirms your membership or follow. No screenshots, proof links or manual submissions.</p>
-<div class="row"><span>Telegram</span><b>1,000 IFZI · automatic check</b></div><a class="task-link" href="https://t.me/fahwaofficial" target="_blank" rel="noopener">JOIN OFFICIAL TELEGRAM ↗</a><button class="btn green" id="verifyTelegramTask" type="button" style="width:100%">VERIFY TELEGRAM & CLAIM 1,000 IFZI</button>
-<div class="row"><span>YouTube</span><b>1,000 IFZI · Google authorization required</b></div><a class="task-link" href="https://www.youtube.com/channel/UCqLJehqjOYOh9NVv5Ducj_Q" target="_blank" rel="noopener">OPEN OFFICIAL YOUTUBE ↗</a><button class="btn" id="verifyYoutubeTask" type="button" disabled style="width:100%">GOOGLE VERIFICATION SETUP REQUIRED</button>
-<div class="row"><span>X / Twitter</span><b>1,000 IFZI · X authorization required</b></div><a class="task-link" href="https://x.com/fahwaofficial" target="_blank" rel="noopener">OPEN OFFICIAL X PROFILE ↗</a><button class="btn" id="verifyXTask" type="button" disabled style="width:100%">X VERIFICATION SETUP REQUIRED</button>
+<p class="task-help">Join the official Telegram channel and return to IFZI to verify membership automatically. The optional TON task opens your connected wallet and credits IFZI after on-chain confirmation. YouTube and X checks will unlock when their official OAuth connections are configured.</p>
+<div class="row"><span>Telegram</span><b>1,000 IFZI · automatic membership check</b></div><a class="task-link" href="https://t.me/fahwaofficial" target="_blank" rel="noopener">JOIN OFFICIAL TELEGRAM ↗</a><button class="btn green" id="verifyTelegramTask" type="button" style="width:100%">VERIFY TELEGRAM & CLAIM 1,000 IFZI</button>
+<div class="row"><span>YouTube</span><b>Not active · Google OAuth setup pending</b></div><a class="task-link" href="https://www.youtube.com/channel/UCqLJehqjOYOh9NVv5Ducj_Q" target="_blank" rel="noopener">OPEN OFFICIAL YOUTUBE ↗</a><button class="btn" id="verifyYoutubeTask" type="button" disabled style="width:100%">GOOGLE VERIFICATION SETUP REQUIRED</button>
+<div class="row"><span>X / Twitter</span><b>Not active · X OAuth setup pending</b></div><a class="task-link" href="https://x.com/fahwaofficial" target="_blank" rel="noopener">OPEN OFFICIAL X PROFILE ↗</a><button class="btn" id="verifyXTask" type="button" disabled style="width:100%">X VERIFICATION SETUP REQUIRED</button>
 <div class="social-links"><a href="https://t.me/fahwaofficial" target="_blank" rel="noopener">TELEGRAM</a><a href="https://www.youtube.com/channel/UCqLJehqjOYOh9NVv5Ducj_Q" target="_blank" rel="noopener">YOUTUBE</a><a href="https://x.com/fahwaofficial" target="_blank" rel="noopener">X / TWITTER</a><a href="https://instagram.com/fahwaofficial" target="_blank" rel="noopener">INSTAGRAM</a><a href="https://tiktok.com/@fahwaofficial" target="_blank" rel="noopener">TIKTOK</a></div>
-<div class="row"><span>Daily Check-in</span><b>10 IFZI + 2,500 IFZI every 7 consecutive days</b></div><button class="btn green" id="dailyCheck" style="width:100%">CLAIM DAILY CHECK-IN</button><div id="taskMsg"></div></section><section class="panel" id="streakPanel" data-screen="tasks"><h2>06 / Daily streak & achievements</h2><p class="muted">Check in once every UTC day to keep your streak alive. Weekly milestones pay directly to your IFZI rewards balance; complete seven consecutive days to earn a 2,500 IFZI weekly reward.</p><div class="streak-meta"><div class="streak-stat"><b id="streakCount">—</b><span>Current 7-day streak</span></div><div class="streak-stat"><b id="streakNext">7 days</b><span>Next weekly milestone</span></div><div class="streak-stat"><b id="badgeCount">0</b><span>Weekly reward · IFZI</span></div></div><div class="streak-grid" id="streakCalendar" aria-live="polite"></div><button class="btn primary" id="weeklyClaim" type="button" disabled style="width:100%;margin:8px 0">2,500 IFZI · COMPLETE 7 DAYS</button><div id="streakBadges"><span class="muted">Weekly streak rewards are credited automatically after seven consecutive check-ins.</span></div><p class="muted">Complete all 7 daily check-ins without a missed day to receive 2,500 IFZI automatically on day 7. The same 7-day streak reward repeats each consecutive week.</p></section><section class="panel" id="optionalTask" data-screen="tasks"><h2>07 / Optional one-time IFZI task</h2><p class="muted">This is the only paid task on the platform and it is completely optional. Pay exactly 0.05 TON from the TON wallet connected to your IFZI account. After the TON Mainnet transaction is verified, 5,000 IFZI is credited immediately to your rewards balance. This reward can be claimed once per wallet.</p><div class="row"><span>Payment</span><b>0.05 TON · optional</b></div><div class="row"><span>Instant reward</span><b>5,000 IFZI</b></div><div class="row"><span>Official receiver</span><b style="max-width:62%;font-size:10px;overflow-wrap:anywhere">UQAzPsvm5wnLdBiVqNV07mJvDEDZEfT1fQb08tw0oE4Lb40D</b></div><p class="muted">Send only from the wallet connected above. Never send a second payment if the first transaction is still being checked.</p><input class="input" id="boostHash" placeholder="Paste the 64-character TON transaction hash"><button class="btn primary" id="boostVerify" style="width:100%">VERIFY PAYMENT & CREDIT 5,000 IFZI</button><div id="boostMsg"></div></section><section class="panel" data-screen="more"><h2>08 / Partner advertising</h2><div class="ad">AD SPACE AVAILABLE · Official project and TON ecosystem partners<br><span>Advertising integrations will be enabled after review.</span></div></section>
+<div class="row"><span>Daily Check-in</span><b>10 IFZI + 2,500 IFZI every 7 consecutive days</b></div><button class="btn green" id="dailyCheck" style="width:100%">CLAIM DAILY CHECK-IN</button><div id="taskMsg"></div></section><section class="panel" id="streakPanel" data-screen="tasks"><h2>06 / Daily streak & achievements</h2><p class="muted">Check in once every UTC day to keep your streak alive. Weekly milestones pay directly to your IFZI rewards balance; complete seven consecutive days to earn a 2,500 IFZI weekly reward.</p><div class="streak-meta"><div class="streak-stat"><b id="streakCount">—</b><span>Current 7-day streak</span></div><div class="streak-stat"><b id="streakNext">7 days</b><span>Next weekly milestone</span></div><div class="streak-stat"><b id="badgeCount">0</b><span>Weekly reward · IFZI</span></div></div><div class="streak-grid" id="streakCalendar" aria-live="polite"></div><button class="btn primary" id="weeklyClaim" type="button" disabled style="width:100%;margin:8px 0">2,500 IFZI · COMPLETE 7 DAYS</button><div id="streakBadges"><span class="muted">Weekly streak rewards are credited automatically after seven consecutive check-ins.</span></div><p class="muted">Complete all 7 daily check-ins without a missed day to receive 2,500 IFZI automatically on day 7. The same 7-day streak reward repeats each consecutive week.</p></section><section class="panel" id="optionalTask" data-screen="tasks"><h2>07 / Optional one-time TON boost</h2><p class="muted">Completely optional. Tap the button, confirm exactly 0.05 TON in your connected TON wallet, and return here. IFZI checks the signed transaction on TON Mainnet and credits 50,000 IFZI automatically after confirmation. One claim per wallet.</p><div class="row"><span>Wallet payment</span><b>0.05 TON · optional</b></div><div class="row"><span>Automatic reward</span><b>50,000 IFZI</b></div><div class="row"><span>Official receiver</span><b style="max-width:62%;font-size:10px;overflow-wrap:anywhere">UQAzPsvm5wnLdBiVqNV07mJvDEDZEfT1fQb08tw0oE4Lb40D</b></div><button class="btn primary" id="boostPay" type="button" style="width:100%">PAY 0.05 TON & RECEIVE 50,000 IFZI</button><div id="boostMsg"></div></section><section class="panel" data-screen="more"><h2>08 / Partner advertising</h2><div class="ad">AD SPACE AVAILABLE · Official project and TON ecosystem partners<br><span>Advertising integrations will be enabled after review.</span></div></section>
 <section class="panel" data-screen="more"><h2>09 / Two-year roadmap</h2><div class="roadmap"><div class="phase"><b>MONTHS 1–6 · COMMUNITY</b><p>Community growth, fundraising, platform hardening and completion of the initial mining phase.</p></div><div class="phase"><b>MONTHS 7–12 · BUILD</b><p>Product development, utility design, integrations and technical infrastructure.</p></div><div class="phase"><b>MONTHS 13–18 · PARTNERSHIPS</b><p>Explore partnerships and potential investment with established projects and companies.</p></div><div class="phase"><b>MONTHS 19–24 · EXPANSION</b><p>Evaluate staking, revenue features and a gradual, transparent release of remaining allocations.</p></div></div><p class="muted">Roadmap items are goals, not guarantees. Timing depends on resources, security reviews and market conditions.</p></section>
 <section class="panel" data-screen="more"><h2>10 / Token contract</h2><div class="row"><span>Jetton master</span><b style="font-size:10px">EQB9KGhnd0PA00ml_eXZoVrQKWrcxRv3NN3LNWoQp_RqDaA0</b></div><div class="row"><span>Decimals</span><b>9</b></div><div class="row"><span>Network</span><b>TON Mainnet</b></div></section>
 <section class="panel" id="coinvote" data-screen="more"><h2>11 / IFZI community votes · CoinVote</h2><p class="muted">Vote for IFZI on CoinVote. The project badge and vote counter are provided by CoinVote.</p><iframe class="vote-frame" src="about:blank" data-src="https://coinvote.cc/coin/IFZI" title="IFZI CoinVote listing and community voting" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe><p class="vote-fallback">If CoinVote does not allow embedding in this browser, <a href="https://coinvote.cc/coin/IFZI" target="_blank" rel="noopener">open the official IFZI voting page directly ↗</a>.</p></section><footer class="foot">IFZI COMMUNITY MINING · Built on TON · Never share your seed phrase or private key.</footer>
@@ -572,6 +576,7 @@ async function onWallet(w){
   const telegramInitData=window.Telegram?.WebApp?.initData||'';
   const d=await api('/api/wallet/connect','POST',{address:a.address,network:a.chain,referralCode,telegramInitData});
   token=d.token;saveSession(a.address,token);
+  if(telegramInitData)void api('/api/telegram/setup','POST',{telegramInitData}).catch(e=>console.warn('IFZI Telegram bot setup:',e.message));
   $('approval').textContent='Connected · address-only (ownership not verified)';
   $('startBtn').disabled=false;$('withdrawBtn').disabled=false;
   // Start immediately after account creation. /api/mining/start is idempotent:
@@ -779,7 +784,38 @@ $('weeklyClaim').onclick=async()=>{try{$('weeklyClaim').disabled=true;const d=aw
 $('copyRef').onclick=async()=>{try{await navigator.clipboard.writeText($('refLink').value);msg('walletMsg','ok','Referral link copied.')}catch(e){msg('walletMsg','err','Copy failed.')}};
 $('walletWithdrawJump').onclick=()=>{$('withdrawPanel').scrollIntoView({behavior:'smooth',block:'start'});};
 
-$('boostVerify').onclick=async()=>{try{if(!token)throw new Error('Connect wallet first');const txHash=$('boostHash').value.trim();if(!txHash)throw new Error('Enter transaction hash');const d=await api('/api/boost/verify','POST',{txHash});msg('boostMsg','ok','Payment verified. '+d.reward+' IFZI credited.');$('boostHash').value='';await refresh()}catch(e){msg('boostMsg','err',e.message)}};
+let boostBusy=false,pendingBoostBoc=localStorage.getItem('ifzi_pending_boost_boc')||null;
+$('boostPay').onclick=async()=>{
+ if(boostBusy)return;
+ boostBusy=true;$('boostPay').disabled=true;$('boostPay').textContent=pendingBoostBoc?'CHECKING YOUR PREVIOUS PAYMENT…':'OPENING YOUR TON WALLET…';
+ try{
+  if(!token||!wallet)throw new Error('Connect your TON Mainnet wallet first.');
+  const client=await ensureTonConnectUI();
+  if(!client.wallet?.account?.address)throw new Error('Reconnect your TON wallet, then try again.');
+  const config=await api('/api/boost/config');
+  if(config.claimed&&!pendingBoostBoc)throw new Error('This one-time boost has already been claimed by this wallet.');
+  let boc=pendingBoostBoc;
+  if(!boc){
+   const sent=await client.sendTransaction({validUntil:Math.floor(Date.now()/1000)+300,network:'-239',messages:[{address:config.receiver,amount:config.amountNano}]});
+   if(!sent?.boc)throw new Error('The wallet did not return a signed transaction. No IFZI was charged by this app.');
+   boc=sent.boc;pendingBoostBoc=boc;localStorage.setItem('ifzi_pending_boost_boc',boc);
+  }
+  $('boostPay').textContent='PAYMENT SENT · WAITING FOR TON CONFIRMATION…';
+  let verified=null,lastError=null;
+  for(let attempt=0;attempt<8;attempt++){
+   try{
+    const result=await api('/api/boost/verify-boc','POST',{boc});
+    if(result.status==='verified'||result.status==='already_claimed'){verified=result;break}
+   }catch(e){lastError=e}
+   await new Promise(resolve=>setTimeout(resolve,Math.min(1500*(attempt+1),6000)));
+  }
+  if(!verified)throw new Error('Payment was submitted. Your signed transaction has been saved on this device; press Verify payment again shortly. '+(lastError?.message||''));
+  pendingBoostBoc=null;localStorage.removeItem('ifzi_pending_boost_boc');
+  msg('boostMsg','ok',verified.status==='already_claimed'?'This one-time boost was already claimed.':'TON payment confirmed · '+verified.reward+' IFZI credited automatically.');
+  await refresh();
+ }catch(e){msg('boostMsg','err',e.message)}
+ finally{boostBusy=false;$('boostPay').disabled=false;$('boostPay').textContent=pendingBoostBoc?'VERIFY PREVIOUS TON PAYMENT':'PAY 0.05 TON & RECEIVE 50,000 IFZI'}
+};
 
 async function loadWithdrawalHistory(){
  const host=$('withdrawalHistory');if(!host)return;
