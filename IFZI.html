@@ -688,7 +688,7 @@ async function refresh(){
  // task rewards and referral attribution are still validated server-side from initData.
  const miniAppId=window.Telegram?.WebApp?.initDataUnsafe?.user?.id;
  const telegramId=String(u.telegram_id||miniAppId||'');
- if(/^\\d{1,20}$/.test(telegramId)){
+ if(/^\d{1,20}$/.test(telegramId)){
   const invite='https://t.me/ifzi_bot?startapp=ref_'+telegramId;
   $('refCode').textContent='ID: '+telegramId+'  |  '+invite;
   $('refLink').value=invite;
