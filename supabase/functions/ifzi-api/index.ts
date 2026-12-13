@@ -241,8 +241,9 @@ async function validateTelegramInitData(raw:string,botToken:string):Promise<stri
   if(!/^[0-9]{5,20}$/.test(telegramId))throw new Error('Telegram numeric user ID is invalid');
   const checkString=[...params.entries()].filter(([key])=>key!=='hash').sort(([a],[b])=>a.localeCompare(b)).map(([key,value])=>key+'='+value).join(String.fromCharCode(10));
   const encoder=new TextEncoder();
-  const secretKey=await crypto.subtle.importKey('raw',encoder.encode('WebAppData'),{name:'HMAC',hash:'SHA-256'},false,['sign']);
-  const secret=new Uint8Array(await crypto.subtle.sign('HMAC',secretKey,encoder.encode(botToken)));
+  // Telegram Web Apps validation: secret_key = HMAC_SHA256(key=bot_token, data="WebAppData").
+  const secretKey=await crypto.subtle.importKey('raw',encoder.encode(botToken),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+  const secret=new Uint8Array(await crypto.subtle.sign('HMAC',secretKey,encoder.encode('WebAppData')));
   const dataKey=await crypto.subtle.importKey('raw',secret,{name:'HMAC',hash:'SHA-256'},false,['sign']);
   const expected=new Uint8Array(await crypto.subtle.sign('HMAC',dataKey,encoder.encode(checkString)));
   const actual=Uint8Array.from(hash.match(/../g)!,x=>parseInt(x,16));
@@ -569,23 +570,19 @@ app.post('/api/ads/order',async c=>{
   if(user.wallet_status!=='approved')return jsonError(c,'Wallet approval is required.',403);
   const body=await c.req.json().catch(()=>({}));
   const rawTarget=String(body.target||'').trim();
-  if(!rawTarget||rawTarget.length>500)return jsonError(c,'Enter a valid TON address or HTTPS link (maximum 500 characters).',400);
-  let target:string,targetType:'address'|'link';
+  if(!rawTarget||rawTarget.length>500)return jsonError(c,'Enter a Telegram channel or group link (maximum 500 characters).',400);
+  let target:string;
   try{
-    target=Address.parse(rawTarget).toString({urlSafe:true,bounceable:true,testOnly:false});
-    targetType='address';
-  }catch{
-    try{
-      const parsed=new URL(rawTarget);
-      if(parsed.protocol!=='https:'||!parsed.hostname||parsed.username||parsed.password)throw new Error('invalid');
-      target=parsed.toString();targetType='link';
-    }catch{return jsonError(c,'Only a valid TON address or secure HTTPS link is accepted.',400);}
-  }
+    const parsed=new URL(rawTarget);
+    const host=parsed.hostname.toLowerCase();
+    if(parsed.protocol!=='https:'||!['t.me','www.t.me','telegram.me','www.telegram.me'].includes(host)||parsed.username||parsed.password||parsed.pathname==='/'||parsed.pathname.length<2)throw new Error('invalid');
+    target=parsed.toString();
+  }catch{return jsonError(c,'Only a valid https://t.me/ or https://telegram.me/ channel/group link is accepted.',400);}
   let receiver:string;
   try{receiver=Address.parse(c.env.TON_BOOST_RECEIVER).toString({urlSafe:true,bounceable:true,testOnly:false})}
   catch{return jsonError(c,'The IFZI advertising receiver is not configured.',503)}
   const id=crypto.randomUUID(),now=nowSec(),expires=now+3600;
-  await c.env.DB.prepare("INSERT INTO ad_campaigns(id,user_id,wallet_raw,target,target_type,amount_nano,status,created_at,expires_at) VALUES(?,?,?,?,?,'10000000000','awaiting_payment',?,?)").bind(id,user.id,user.wallet_raw,target,targetType,now,expires).run();
+  await c.env.DB.prepare("INSERT INTO ad_campaigns(id,user_id,wallet_raw,target,target_type,amount_nano,status,created_at,expires_at) undefined").bind(id,user.id,user.wallet_raw,target,'link',now,expires).run();
   return c.json({ok:true,id,receiver,amountNano:'10000000000',amount:'10 TON',expires_at:expires,network:'TON Mainnet'});
 });
 app.post('/api/ads/:id/verify-boc',async c=>{
