@@ -608,7 +608,7 @@ async function api(path,method='GET',body){
  try{d=raw?JSON.parse(raw):{}}catch{d={error:'Worker returned a non-JSON response (HTTP '+r.status+'). '+raw.slice(0,180)}}
  if(!r.ok){
   const q=d.diagnostics;
-  const diagnostic=q?' · bot=@'+(q.bot_username||'unknown')+' · bot identity='+(q.bot_identity_verified?'verified':'not verified')+' · initData(hash='+!!q.has_hash+', signature='+!!q.has_signature+', auth_date='+!!q.has_auth_date+', user='+!!q.has_user+')':'';
+  const diagnostic=q?' · bot=@'+(q.bot_username||'unknown')+' · bot identity='+(q.bot_identity_verified?'verified':'not verified')+' · Telegram getMe HTTP='+(q.telegram_api_http_status??'n/a')+' · Telegram error='+(q.telegram_api_error_code??'none')+' '+(q.telegram_api_error||'')+' · initData(hash='+!!q.has_hash+', signature='+!!q.has_signature+', auth_date='+!!q.has_auth_date+', user='+!!q.has_user+')':'';
   throw new Error(path+' · HTTP '+r.status+' · '+(d.error||'Request failed')+diagnostic+(d.request_id?' · request_id: '+d.request_id:''));
  }
  return d
