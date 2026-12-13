@@ -248,6 +248,15 @@ async function validateTelegramInitData(raw:string,botToken:string):Promise<stri
   if(actual.length!==expected.length||!actual.every((byte,i)=>byte===expected[i]))throw new Error('Telegram initData signature is invalid');
   return telegramId;
 }
+app.post('/api/telegram/setup',async c=>{
+  const botToken=c.env.TELEGRAM_BOT_TOKEN;if(!botToken)return jsonError(c,'Telegram bot token is not configured',503);
+  const body=await c.req.json().catch(()=>({}));
+  let telegramId:string;
+  try{telegramId=await validateTelegramInitData(String(body.telegramInitData||''),botToken)}
+  catch(e){return jsonError(c,e instanceof Error?e.message:'Telegram identity verification failed',401)}
+  try{await ensureTelegramWebhook(botToken)}catch(e){return jsonError(c,'Could not activate @ifzi_bot referral replies: '+(e instanceof Error?e.message:''),503)}
+  return c.json({ok:true,telegram_id:telegramId,webhook:'active'});
+});
 app.post('/api/wallet/connect',async c=>{
   const body=await c.req.json().catch(()=>({}));
   let wallet:string;try{wallet=rawAddress(String(body.address||''))}catch{return jsonError(c,'Invalid TON wallet address');}
