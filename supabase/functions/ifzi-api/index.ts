@@ -240,7 +240,7 @@ async function validateTelegramInitData(raw:string,botToken:string):Promise<stri
   const telegramId=String(tgUser?.id??'');
   if(!/^[0-9]{5,20}$/.test(telegramId))throw new Error('Telegram numeric user ID is invalid');
   // Canonical Telegram data-check-string: all fields except hash, sorted by key.
-  const checkString=[...params.entries()].filter(([key])=>key!=='hash'&&key!=='signature').sort(([a],[b])=>a<b?-1:a>b?1:0).map(([key,value])=>key+'='+value).join(String.fromCharCode(10));
+  const checkString=[...params.entries()].filter(([key])=>key!=='hash').sort(([a],[b])=>a<b?-1:a>b?1:0).map(([key,value])=>key+'='+value).join(String.fromCharCode(10));
   const encoder=new TextEncoder();
   const normalizedBotToken=botToken.trim();
   if(!normalizedBotToken)throw new Error('Telegram bot token is empty');
