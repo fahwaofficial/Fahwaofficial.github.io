@@ -43,7 +43,7 @@ class PgStatement implements D1PreparedStatement {
 class PgD1Compat implements D1DatabaseCompat {
   private client: ReturnType<typeof postgres>;
   constructor(connectionString: string) {
-    if (!connectionString) throw new Error('DB_CONNECTION_URL is not configured for the IFZI Edge Function');
+    if (!connectionString) throw new Error('Supabase database connection URL is not available (SUPABASE_DB_URL / DB_CONNECTION_URL)');
     this.client = postgres(connectionString, {
       max: 1, idle_timeout: 20, connect_timeout: 10, prepare: false,
       max_lifetime: 60, ssl: 'require'
@@ -713,7 +713,7 @@ function requiredEnv(name: string, fallback = ''): string {
   return Deno.env.get(name) ?? fallback;
 }
 const env: Bindings = {
-  DB: new PgD1Compat(requiredEnv('DB_CONNECTION_URL') || requiredEnv('SUPABASE_DB_URL')),
+  DB: new PgD1Compat(requiredEnv('SUPABASE_DB_URL') || requiredEnv('DB_CONNECTION_URL')),
   SITE_ORIGIN: requiredEnv('SITE_ORIGIN', 'https://fahwaofficial.github.io'),
   SITE_DOMAIN: requiredEnv('SITE_DOMAIN', 'fahwaofficial.github.io'),
   JWT_SECRET: requiredEnv('JWT_SECRET'),
