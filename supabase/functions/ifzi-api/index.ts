@@ -582,7 +582,7 @@ app.post('/api/ads/order',async c=>{
     }catch{return jsonError(c,'Only a valid TON address or secure HTTPS link is accepted.',400);}
   }
   let receiver:string;
-  try{receiver=Address.parse(c.env.TON_BOOST_RECEIVER).toString({urlSafe:true,bounceable:true,testOnly:false)}}
+  try{receiver=Address.parse(c.env.TON_BOOST_RECEIVER).toString({urlSafe:true,bounceable:true,testOnly:false})}
   catch{return jsonError(c,'The IFZI advertising receiver is not configured.',503)}
   const id=crypto.randomUUID(),now=nowSec(),expires=now+3600;
   await c.env.DB.prepare("INSERT INTO ad_campaigns(id,user_id,wallet_raw,target,target_type,amount_nano,status,created_at,expires_at) VALUES(?,?,?,?,?,'10000000000','awaiting_payment',?,?)").bind(id,user.id,user.wallet_raw,target,targetType,now,expires).run();
