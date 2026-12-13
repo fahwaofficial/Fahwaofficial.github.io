@@ -240,7 +240,10 @@ app.post('/api/wallet/connect',async c=>{
   const referralCode=typeof body.referralCode==='string'&&/^[A-Z0-9]{5,20}$/i.test(body.referralCode)?body.referralCode.toUpperCase():null;
   let telegramId:string|null=null;
   if(typeof body.telegramInitData==='string'&&body.telegramInitData&&c.env.TELEGRAM_BOT_TOKEN){
-    try{telegramId=await validateTelegramInitData(body.telegramInitData,c.env.TELEGRAM_BOT_TOKEN)}catch(e){return jsonError(c,e instanceof Error?e.message:'Telegram identity verification failed',401)}
+    // Telegram identity is optional for address-only mining. A stale or mismatched
+    // Mini App signature must never prevent a TON wallet from connecting.
+    try{telegramId=await validateTelegramInitData(body.telegramInitData,c.env.TELEGRAM_BOT_TOKEN)}
+    catch(e){console.warn('IFZI Telegram identity was not linked during wallet bootstrap:',e instanceof Error?e.message:'verification failed');telegramId=null}
   }
   let user=await c.env.DB.prepare('SELECT id,wallet_raw,wallet_status,network,referred_by FROM users WHERE wallet_raw=?').bind(wallet).first() as User|null;
   if(!user){
@@ -460,6 +463,49 @@ app.post('/api/tasks/submit',async c=>{
   const id=crypto.randomUUID();
   await c.env.DB.prepare("INSERT INTO task_submissions(id,user_id,task_key,proof_url,status,created_at) VALUES(?,?,?,?,'pending',?)").bind(id,user.id,key,proofUrl,nowSec()).run();
   return c.json({ok:true,id,status:'pending'});
+});
+// Telegram membership is checked server-side; the client cannot self-award points.
+app.post('/api/tasks/telegram/verify',async c=>{
+  const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
+  if(user.wallet_status!=='approved')return jsonError(c,'Wallet approval is required before task rewards.',403);
+  const botToken=c.env.TELEGRAM_BOT_TOKEN;
+  if(!botToken)return jsonError(c,'Telegram verification is not configured yet.',503);
+  const body=await c.req.json().catch(()=>({}));
+  let telegramId:string;
+  try{telegramId=await validateTelegramInitData(String(body.telegramInitData||''),botToken)}
+  catch(e){return jsonError(c,e instanceof Error?e.message:'Telegram identity verification failed',401)}
+  const profile=await c.env.DB.prepare('SELECT telegram_id FROM users WHERE id=?').bind(user.id).first() as any;
+  if(profile?.telegram_id&&String(profile.telegram_id)!==telegramId)return jsonError(c,'This Telegram account is already linked to a different identity.',409);
+  const other=await c.env.DB.prepare('SELECT id FROM users WHERE telegram_id=? AND id<>?').bind(telegramId,user.id).first() as any;
+  if(other)return jsonError(c,'This Telegram account is already linked to another IFZI wallet.',409);
+  let memberData:any;
+  try{
+    const memberResponse=await fetch('https://api.telegram.org/bot'+botToken+'/getChatMember?chat_id='+encodeURIComponent('@fahwaofficial')+'&user_id='+encodeURIComponent(telegramId),{signal:AbortSignal.timeout(8000)});
+    memberData=await memberResponse.json();
+    if(!memberResponse.ok||memberData?.ok!==true)throw new Error(memberData?.description||'Telegram membership lookup failed');
+  }catch(e){return jsonError(c,'Telegram could not verify membership. Confirm the bot is an administrator in @fahwaofficial and try again. '+(e instanceof Error?e.message:''),503)}
+  const member=memberData.result||{};
+  const joined=['creator','administrator','member'].includes(String(member.status))||(member.status==='restricted'&&member.is_member===true);
+  if(!joined)return jsonError(c,'Join @fahwaofficial first, then return here and verify again.',403);
+  if(!profile?.telegram_id){
+    await c.env.DB.prepare('UPDATE users SET telegram_id=?,updated_at=? WHERE id=? AND telegram_id IS NULL').bind(telegramId,nowSec(),user.id).run();
+  }
+  const existing=await c.env.DB.prepare("SELECT id,status FROM task_submissions WHERE user_id=? AND task_key='telegram' AND status IN ('pending','approved') ORDER BY created_at DESC LIMIT 1").bind(user.id).first() as any;
+  if(existing?.status==='approved')return c.json({ok:true,already:true,reward:'0',message:'Telegram membership is already verified.'});
+  const taskId=existing?.id||crypto.randomUUID(),now=nowSec();
+  if(!existing){
+    await c.env.DB.prepare("INSERT INTO task_submissions(id,user_id,task_key,proof_url,status,created_at) VALUES(?,?,'telegram','https://t.me/fahwaofficial','pending',?)").bind(taskId,user.id,now).run();
+  }
+  const amount=BigInt(c.env.TASK_REWARD_IFZI||'1000')*UNIT;
+  const results=await c.env.DB.batch([
+    c.env.DB.prepare("UPDATE pool_state SET distributed_raw=CAST(distributed_raw AS INTEGER)+? WHERE id=1 AND CAST(total_raw AS INTEGER)-CAST(distributed_raw AS INTEGER)-CAST(reserved_raw AS INTEGER)>=? AND EXISTS(SELECT 1 FROM task_submissions WHERE id=? AND status='pending')").bind(amount.toString(),amount.toString(),taskId),
+    c.env.DB.prepare("INSERT INTO pool_ledger(id,event_type,user_id,amount_raw,reference_id,created_at) SELECT ?,'task_reward',?,?,?,? WHERE changes()=1").bind(crypto.randomUUID(),user.id,amount.toString(),taskId,now),
+    c.env.DB.prepare("UPDATE task_submissions SET status='approved',reviewed_at=?,reviewed_by='telegram_bot' WHERE id=? AND status='pending' AND EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='task_reward' AND reference_id=?)").bind(now,taskId,taskId),
+    c.env.DB.prepare("UPDATE reward_balances SET available_raw=CAST(available_raw AS INTEGER)+?,total_earned_raw=CAST(total_earned_raw AS INTEGER)+? WHERE user_id=? AND EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='task_reward' AND reference_id=?)").bind(amount.toString(),amount.toString(),user.id,taskId)
+  ]);
+  if(results[0]?.meta?.changes!==1||results[1]?.meta?.changes!==1||results[2]?.meta?.changes!==1||results[3]?.meta?.changes!==1)return jsonError(c,'Task reward could not be allocated. Please retry later.',409);
+  await c.env.DB.prepare("INSERT INTO admin_audit(id,action,target_type,target_id,details,created_at) VALUES(?,'telegram_task_auto_approved','task',?,?,?)").bind(crypto.randomUUID(),taskId,'telegram_id='+telegramId,now).run();
+  return c.json({ok:true,already:false,reward:fmt(amount),message:'Telegram membership verified. IFZI reward credited.'});
 });
 app.get('/api/tasks/status',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
