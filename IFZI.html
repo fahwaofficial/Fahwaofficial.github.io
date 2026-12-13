@@ -193,6 +193,125 @@ body:before{display:none!important}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
 }
+
+/* IFZI · refined community-app skin (visual-only; no application logic changed) */
+:root{
+ --bg:#0b1220;--panel:#111d2d;--panel2:#0e1928;--line:#26394d;
+ --muted:#a1b1c3;--white:#f2f7fb;--cyan:#76d9d2;--violet:#9aaeea;
+ --green:#79d7ad;--red:#f18a91;
+}
+body{
+ background:
+  radial-gradient(ellipse at 12% 0%,rgba(55,105,129,.22),transparent 38%),
+  radial-gradient(ellipse at 92% 18%,rgba(71,83,133,.16),transparent 34%),
+  linear-gradient(180deg,#0d1725 0%,#080e18 100%);
+ color:var(--white);font-family:Inter,ui-sans-serif,system-ui,sans-serif;
+}
+body:before{opacity:.025;background-size:min(62vw,460px)}
+.wrap{max-width:1120px;padding:18px 22px 118px}
+.top{background:rgba(10,18,29,.82);border-bottom:1px solid rgba(174,199,220,.1)}
+.brand{letter-spacing:.08em;font-size:13px}
+.brand img{border-radius:13px;box-shadow:0 5px 18px #0007;border:1px solid #d5e7ee35}
+.hero{padding:34px 12px 26px}
+.hero h1{background:linear-gradient(100deg,#f6fbff 15%,#9fe2df 60%,#b5c5ee 100%);background-clip:text}
+.hero p{color:#aab9c9;line-height:1.85}
+.panel,.stat{
+ background:linear-gradient(155deg,rgba(20,34,51,.96),rgba(12,22,35,.98));
+ border:1px solid rgba(161,190,212,.15);border-radius:20px;
+ box-shadow:0 14px 36px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.035);
+ backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)
+}
+.panel{padding:22px}
+.panel h2{color:#b8cce0;letter-spacing:.09em;font-size:12px}
+.stat{border-radius:16px;padding:16px 12px}
+.stat b{font-size:clamp(20px,3vw,27px);color:#f4f8fc}
+.stat span{color:#91a5b9;letter-spacing:.09em}
+.btn{
+ min-height:46px;padding:12px 17px;border-radius:13px;
+ border:1px solid rgba(174,204,226,.22);
+ background:linear-gradient(180deg,#24364a,#19283a);
+ color:#f3f8fc;font-weight:750;letter-spacing:.015em;
+ box-shadow:0 5px 13px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.08);
+ transition:transform .18s ease,filter .18s ease,border-color .18s ease,box-shadow .18s ease
+}
+.btn:hover:not(:disabled){transform:translateY(-2px);filter:brightness(1.09);border-color:#8ecbc9aa;box-shadow:0 9px 20px #0005,inset 0 1px #ffffff18}
+.btn:active:not(:disabled){transform:translateY(0) scale(.985)}
+.primary{background:linear-gradient(120deg,#9ce3dc,#75c8c8);color:#10232b;border:0;box-shadow:0 7px 18px #55bdb52b,inset 0 1px #ffffff80}
+.green{background:linear-gradient(120deg,#a8e7c9,#72cda6);color:#10271d;border:0;box-shadow:0 7px 18px #56bd8b26,inset 0 1px #ffffff80}
+.btn:disabled{filter:saturate(.55);opacity:.48;box-shadow:none}
+.input{
+ min-height:47px;border-radius:12px;background:#0a1421;
+ border:1px solid #34495e;color:#eff7fc;padding:12px 14px;
+ box-shadow:inset 0 2px 6px #0004
+}
+.input:focus{outline:none;border-color:#76d9d2;box-shadow:0 0 0 3px #76d9d222}
+.input::placeholder{color:#74899e}
+.row{border-bottom-color:#ffffff12;padding:12px 0}
+.row span:first-child,.muted{color:#a0b1c2}
+.mining{min-height:510px}
+.mine-orb{
+ background:radial-gradient(circle at 50% 30%,#7edbd21c,transparent 65%),linear-gradient(145deg,#1b2b3c,#0a1420);
+ border:1px solid #8ccdc866;
+ box-shadow:0 0 0 7px #8bd7d20b,0 16px 40px #0007,inset 0 1px #ffffff20;
+}
+.mine-orb:hover:not(:disabled){border-color:#a9e8e2;box-shadow:0 0 0 9px #8bd7d211,0 18px 44px #0008,inset 0 1px #ffffff2a}
+.mine-orb img{border-color:#b8dcd877;box-shadow:0 7px 22px #0009,0 0 25px #77d7d52b}
+.mine-orb span{color:#c3f1eb;text-shadow:0 1px 5px #000}
+.bigtime{color:#eff8fb;text-shadow:0 0 22px #7edbd21b}
+.task-link,.social-links a{
+ min-height:38px;display:inline-flex;align-items:center;justify-content:center;
+ padding:9px 13px;border-radius:11px;background:#18283a;
+ border:1px solid #3c586d;color:#b9e8e2;font-weight:750;
+ transition:.18s ease
+}
+.task-link:hover,.social-links a:hover{background:#21384a;border-color:#7bcfc8;color:#efffff;transform:translateY(-1px)}
+#tasks .row{margin-top:14px;padding-top:14px}
+#tasks .btn{width:100%;margin:5px 0 12px;min-height:49px;font-size:12px;letter-spacing:.045em}
+#tasks .btn:not(:disabled){border-color:#638d9a88}
+#tasks .btn.green{border-color:#83d6b788}
+#tasks .input{margin:8px 0 10px}
+#tasks .social-links{gap:9px;margin:12px 0 6px}
+#tasks .social-links a{flex:1 1 105px}
+.private-callout,.ad{border-radius:15px}
+.poolbar{background:#17283a;border-color:#40576c}
+.poolbar>i{background:linear-gradient(90deg,#8fe0d8,#87a9df);box-shadow:0 0 14px #83d8d044}
+.streak-day{background:#0d1927;border-color:#31465a;border-radius:11px}
+.streak-day.done{background:linear-gradient(145deg,#17392f,#10271f);border-color:#69c99b77;color:#b1ebcc}
+.streak-day.today{outline-color:#a6d9d5}
+.app-nav{
+ background:rgba(13,24,37,.96);border:1px solid #49607588;
+ box-shadow:0 12px 38px #000a,inset 0 1px #ffffff13;
+}
+.app-nav button{color:#91a4b7}
+.app-nav button .nav-symbol{color:#b9c9d7}
+.app-nav button.active{background:linear-gradient(145deg,#2c4657,#172a3a);border-color:#78c9c477;color:#f4fbff}
+.app-nav button.active .nav-symbol{color:#9fe4dc;text-shadow:0 0 12px #80d5ce66}
+.ifzi-guide{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;
+ margin:0 0 14px;padding:16px;border:1px solid #7abdb344;border-radius:18px;
+ background:linear-gradient(130deg,#142a39,#101d2c 70%);box-shadow:0 10px 28px #0003
+}
+.ifzi-guide-head{grid-column:1/-1;display:flex;align-items:center;gap:9px;color:#d9eeef;font-size:12px;font-weight:800;letter-spacing:.06em}
+.ifzi-guide-step{padding:11px 12px;border:1px solid #ffffff12;border-radius:12px;background:#08152288}
+.ifzi-guide-step b{display:block;color:#a8e4dc;font-size:12px;margin-bottom:4px}
+.ifzi-guide-step span{display:block;color:#9eafbf;font-size:11px;line-height:1.65}
+.ifzi-guide-note{grid-column:1/-1;color:#aebdcc;font-size:11px;line-height:1.7;padding-top:3px}
+#tasks>p:first-of-type{padding:12px 14px;border:1px solid #6abfb633;border-radius:13px;background:#15304466;line-height:1.75}
+@media(max-width:760px){
+ .wrap{padding:12px 13px 112px}.panel{padding:19px 16px}.hero{padding:28px 8px 22px}
+ .ifzi-guide{grid-template-columns:1fr;gap:8px;padding:13px}
+ .ifzi-guide-head,.ifzi-guide-note{grid-column:auto}
+ .ifzi-guide-step{display:grid;grid-template-columns:95px 1fr;gap:8px;align-i
+<section class="ifzi-guide" aria-label="Quick start guide">
+ <div class="ifzi-guide-head">✦ QUICK START · HOW TO USE IFZI</div>
+ <div class="ifzi-guide-step"><b>1 · Connect wallet</b><span>Choose your TON wallet and approve the connection. Use TON Mainnet.</span></div>
+ <div class="ifzi-guide-step"><b>2 · Mining starts</b><span>Your 24-hour cycle starts automatically after your wallet is connected successfully.</span></div>
+ <div class="ifzi-guide-step"><b>3 · Return to claim</b><span>When the timer reaches zero, tap the IFZI logo to claim, then the next cycle begins.</span></div>
+ <div class="ifzi-guide-note">No TON deposit is needed to use ordinary mining or community tasks. Withdrawals are submitted as requests and reviewed manually. Keep your referral link private to your own account and share it with friends who are joining for the first time.</div>
+</section>
+tems:start}
+ .ifzi-guide-step b{margin:0}
+}
 </style><script src="https://telegram.org/js/telegram-web-app.js?65"></script></head><body><div id="ifziBootScreen" role="status" aria-live="polite"><img class="boot-logo" src="https://fahwaofficial.github.io/images/logo-ifc.jpg" alt="IFZI token"><div class="boot-name">IFZI PROTOCOL</div><div class="boot-sub">SECURE COMMUNITY MINING</div><div class="boot-track"><div class="boot-fill" id="ifziBootFill"></div></div><div class="boot-percent" id="ifziBootPercent">0%</div></div><div class="wrap">
 <header class="top"><div class="brand"><img src="https://fahwaofficial.github.io/images/logo-ifc.jpg" alt="IFZI"><span>IFZI PROTOCOL</span></div><nav class="nav"><a class="btn" href="#mine">MINING</a><a class="btn" href="#tasks">TASKS</a><a class="btn" href="#withdrawalHistoryPanel">WITHDRAWALS</a><a class="btn" href="#buy">BUY IFZI</a><a class="btn" href="#swap">SWAP IFZI</a><a class="btn primary" href="https://fahwaofficial.github.io/IFZI-presale.html">PRIVATE SALE ↗</a><a class="btn" href="https://app.ston.fi/pools/EQBjAe1hG6qi7AqSEXR7B6tueAvY5uONHDAIa8fJuX_B64f8" target="_blank" rel="noopener">LIQUIDITY POOL ↗</a></nav></header>
 <section class="hero" data-screen="mine"><div class="eyebrow">TON ECOSYSTEM · COMMUNITY MINING</div><h1>Mine the next<br>digital frontier.</h1><p>Earn IFZI through transparent 24-hour mining cycles. Connect your TON wallet and track your rewards.</p><button class="btn primary" id="connectWalletBtn" type="button">CONNECT TON WALLET</button></section>
