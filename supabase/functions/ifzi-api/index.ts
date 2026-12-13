@@ -528,20 +528,29 @@ app.post('/api/tasks/telegram/verify',async c=>{
   catch(e){
     // Safe diagnostics only: never expose initData, its hash/signature, or the bot token.
     const params=new URLSearchParams(rawInitData);
-    let botIdentity:any={verified:false,username:null,id:null};
+    let botIdentity:any={verified:false,username:null,id:null,api_http_status:null,api_error_code:null,api_error:null};
     try{
-      const identityResponse=await fetch('https://api.telegram.org/bot'+botToken+'/getMe',{signal:AbortSignal.timeout(6000)});
-      const identityData=await identityResponse.json();
+      const identityResponse=await fetch('https://api.telegram.org/bot'+botToken+'/getMe',{signal:AbortSignal.timeout(8000)});
+      botIdentity.api_http_status=identityResponse.status;
+      const identityData=await identityResponse.json().catch(()=>({}));
       if(identityResponse.ok&&identityData?.ok===true){
-        botIdentity={verified:true,username:String(identityData.result?.username||''),id:String(identityData.result?.id||'')};
+        botIdentity={verified:true,username:String(identityData.result?.username||''),id:String(identityData.result?.id||''),api_http_status:identityResponse.status,api_error_code:null,api_error:null};
+      }else{
+        botIdentity.api_error_code=Number(identityData?.error_code)||null;
+        botIdentity.api_error=String(identityData?.description||'Telegram getMe rejected the configured bot token').slice(0,180);
       }
-    }catch{}
+    }catch(err){
+      botIdentity.api_error=String(err instanceof Error?err.message:'Telegram API request failed').slice(0,180);
+    }
     return c.json({
       error:e instanceof Error?e.message:'Telegram identity verification failed',
       diagnostics:{
         bot_identity_verified:botIdentity.verified,
         bot_username:botIdentity.username,
         bot_id:botIdentity.id,
+        telegram_api_http_status:botIdentity.api_http_status,
+        telegram_api_error_code:botIdentity.api_error_code,
+        telegram_api_error:botIdentity.api_error,
         init_data_length:rawInitData.length,
         has_hash:params.has('hash'),
         has_signature:params.has('signature'),
