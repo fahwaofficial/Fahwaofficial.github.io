@@ -547,7 +547,20 @@ app.post('/api/tasks/telegram/verify',async c=>{
   }
   try{await ensureTelegramWebhook(botToken)}catch(e){console.error('IFZI Telegram webhook setup failed:',e instanceof Error?e.message:e)}
   let existing=await c.env.DB.prepare("SELECT id,status FROM task_submissions WHERE user_id=? AND task_key=? AND status IN ('pending','approved') ORDER BY created_at DESC LIMIT 1").bind(user.id,taskKey).first() as any;
-  if(existing?.status==='approved')return c.json({ok:true,already:true,reward:'0',message:'Telegram membership is already verified in '+task.channel+'.'});
+  if(existing?.status==='approved'){
+    // Repair legacy approved Telegram tasks whose reward ledger was written
+    // but whose balance row did not yet exist during the earlier D1-to-Postgres migration.
+    const credited=await c.env.DB.prepare("SELECT id FROM pool_ledger WHERE event_type='task_reward' AND user_id=? AND reference_id=? LIMIT 1").bind(user.id,String(existing.id)).first() as any;
+    if(credited){
+      const balance=await c.env.DB.prepare('SELECT user_id FROM reward_balances WHERE user_id=?').bind(user.id).first() as any;
+      if(!balance){
+        const total=await c.env.DB.prepare("SELECT COALESCE(SUM(CAST(amount_raw AS BIGINT)),0)::text AS amount FROM pool_ledger WHERE event_type='task_reward' AND user_id=?").bind(user.id).first() as any;
+        const recovered=String(total?.amount||'0');
+        await c.env.DB.prepare("INSERT INTO reward_balances(user_id,available_raw,total_earned_raw,total_referral_raw) VALUES(?,?,?,'0') ON CONFLICT(user_id) DO NOTHING").bind(user.id,recovered,recovered).run();
+      }
+    }
+    return c.json({ok:true,already:true,reward:'0',message:'Telegram membership is already verified in '+task.channel+'.'});
+  }
   const now=nowSec();
   if(!existing){
     const taskId=crypto.randomUUID();
