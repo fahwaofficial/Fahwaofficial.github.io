@@ -500,9 +500,10 @@ html[dir="rtl"] .row{direction:rtl}
 <div class="row"><span>Daily Check-in</span><b>10 IFZI + 2,500 IFZI every 7 consecutive days</b></div><button class="btn green" id="dailyCheck" style="width:100%">CLAIM DAILY CHECK-IN</button><div id="taskMsg"></div>
 <div class="ad-buy-card" id="adMarketplace">
  <div class="ad-buy-head"><div class="ad-buy-title">✦ IFZI COMMUNITY ADVERTISING</div><div class="ad-price">10 TON / 30 DAYS</div></div>
- <p class="muted" style="line-height:1.8">لینک سایت، کانال، پروژه یا آدرس TON خود را وارد کنید. پس از پرداخت و تأیید تراکنش روی شبکه TON، تبلیغ شما به مدت ۳۰ روز فعال می‌شود و جدیدترین تبلیغ در ابتدای فهرست قرار می‌گیرد.</p>
- <label class="muted" for="adTarget">Advertising link or TON address</label>
- <input class="input" id="adTarget" maxlength="500" autocomplete="url" placeholder="https://t.me/yourchannel  یا  TON wallet address">
+ <p class="muted" style="line-height:1.8">فقط لینک کانال یا گروه تلگرام خود را وارد کنید. پس از پرداخت و تأیید تراکنش روی شبکه TON، لینک شما به مدت ۳۰ روز در همین بخش تسک‌ها نمایش داده می‌شود و جدیدترین تبلیغ در ابتدای فهرست قرار می‌گیرد.</p>
+ <label class="muted" for="adTarget">لینک کانال یا گروه تلگرام</label>
+ <input class="input" id="adTarget" maxlength="500" type="url" autocomplete="url" placeholder="https://t.me/yourchannel">
+ <p class="muted" style="margin-top:5px">فقط لینک‌های t.me یا telegram.me پذیرفته می‌شوند؛ آدرس کیف پول یا وب‌سایت قابل ثبت نیست.</p>
  <div class="row"><span>Monthly placement</span><b>10 TON · 30 days</b></div>
  <div class="row"><span>Payment receiver</span><b id="adReceiverAddress" style="font-size:10px;max-width:65%;overflow-wrap:anywhere">UQAzPsvm5wnLdBiVqNV07mJvDEDZEfT1fQb08tw0oE4Lb40D</b></div>
  <button class="btn ad-pay-btn" id="adPayBtn" type="button">PAY 10 TON · PUBLISH AD</button>
@@ -875,8 +876,8 @@ async function loadAds(){
    const meta=document.createElement('span');meta.className='ad-meta';meta.textContent='PAID PLACEMENT · EXPIRES '+new Date(Number(ad.expires_at)*1000).toLocaleDateString();
    info.append(label,meta);
    const link=document.createElement('a');link.className='ad-open';link.target='_blank';link.rel='noopener';
-   link.href=ad.target_type==='address'?'https://tonviewer.com/'+encodeURIComponent(ad.target):ad.target;
-   link.textContent=ad.target_type==='address'?'VIEW WALLET ↗':'OPEN ↗';
+   link.href=ad.target;
+   link.textContent='OPEN TELEGRAM ↗';
    item.append(info,link);host.append(item);
   }
  }catch(e){$('adCount').textContent='Unavailable';host.innerHTML='';const p=document.createElement('p');p.className='muted';p.textContent='Could not load advertisements. Refresh the page and try again.';host.append(p)}
@@ -908,7 +909,9 @@ $('adPayBtn').onclick=async()=>{
    await verifyPendingAd();return;
   }
   const target=$('adTarget').value.trim();
-  if(!target)throw new Error('لینک یا آدرس TON تبلیغ را وارد کنید.');
+  if(!target)throw new Error('لینک کانال یا گروه تلگرام را وارد کنید.');
+  let adUrl;try{adUrl=new URL(target)}catch{throw new Error('لینک معتبر تلگرام را وارد کنید؛ مانند https://t.me/yourchannel')}
+  if(adUrl.protocol!=='https:'||!['t.me','www.t.me','telegram.me','www.telegram.me'].includes(adUrl.hostname.toLowerCase())||adUrl.pathname==='/')throw new Error('فقط لینک کانال یا گروه تلگرام با دامنه t.me یا telegram.me پذیرفته می‌شود.');
   $('adPayBtn').textContent='CREATING PAYMENT…';
   const order=await api('/api/ads/order','POST',{target});
   $('adReceiverAddress').textContent=order.receiver;
