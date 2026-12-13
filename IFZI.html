@@ -645,11 +645,14 @@ function countdown(){
 async function refresh(){
  if(!token)return;
  const u=await api('/api/user');
- if(u.referral_code||u.telegram_id){
-  $('refCode').textContent=u.telegram_id||u.referral_code;
-  $('refLink').value=u.telegram_id
-   ?'https://t.me/ifzi_bot?startapp=ref_'+encodeURIComponent(u.telegram_id)
-   :location.origin+location.pathname+'?ref='+encodeURIComponent(u.referral_code);
+ if(u.telegram_id){
+  $('refCode').textContent=String(u.telegram_id);
+  $('refLink').value='https://t.me/ifzi_bot?startapp=ref_'+encodeURIComponent(String(u.telegram_id));
+  $('refLink').placeholder='Your personal Telegram bot invitation link';
+ }else{
+  $('refCode').textContent='Open IFZI inside Telegram';
+  $('refLink').value='';
+  $('refLink').placeholder='Open IFZI from @ifzi_bot to generate your numeric Telegram referral link';
  }
 
  $('availableVault').textContent=(u.available_rewards||'0')+' IFZI';
