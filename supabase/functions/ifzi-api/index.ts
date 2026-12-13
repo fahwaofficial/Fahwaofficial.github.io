@@ -245,7 +245,7 @@ app.post('/api/wallet/connect',async c=>{
   let user=await c.env.DB.prepare('SELECT id,wallet_raw,wallet_status,network,referred_by FROM users WHERE wallet_raw=?').bind(wallet).first() as User|null;
   if(!user){
     if(telegramId){const linked=await c.env.DB.prepare('SELECT id FROM users WHERE telegram_id=?').bind(telegramId).first() as any;if(linked)return jsonError(c,'This Telegram account is already linked to another IFZI wallet.',409)}
-    const referral=referralCode?await c.env.DB.prepare('SELECT id FROM users WHERE referral_code=?').bind(referralCode).first() as any:null;
+    const referral=referralCode?await c.env.DB.prepare('SELECT id FROM users WHERE referral_code=? OR telegram_id=? LIMIT 1').bind(referralCode,referralCode).first() as any:null;
     const id=crypto.randomUUID(),newCode=crypto.randomUUID().replace(/-/g,'').slice(0,12).toUpperCase();
     await c.env.DB.prepare("INSERT INTO users(id,wallet_raw,referred_by,created_at,network,wallet_status,updated_at,referral_code,telegram_id) VALUES(?,?,?,?,'-239','approved',?,?,?)").bind(id,wallet,referral?.id||null,nowSec(),nowSec(),newCode,telegramId).run();
     await c.env.DB.prepare("INSERT OR IGNORE INTO reward_balances(user_id,available_raw,total_earned_raw,total_referral_raw) VALUES(?,'0','0','0')").bind(id).run();
@@ -280,7 +280,7 @@ app.get('/api/user',async c=>{
     const saved=await c.env.DB.prepare('SELECT referral_code FROM users WHERE id=?').bind(user.id).first() as any;
     referralCode=saved?.referral_code||referralCode;
   }
-  return c.json({address:user.wallet_raw,wallet_status:user.wallet_status,referral_code:referralCode,telegram_id:profile?.telegram_id||null,mining_rewards:fmt(totals?.gross||'0'),available_rewards:fmt(bal?.available_raw||'0'),available_raw:bal?.available_raw||'0',lifetime_mined:fmt(bal?.total_earned_raw||'0'),referral_rewards:fmt(bal?.total_referral_raw||'0')});
+  return c.json({address:user.wallet_raw,wallet_status:user.wallet_status,referral_code:profile?.telegram_id||referralCode,telegram_id:profile?.telegram_id||null,mining_rewards:fmt(totals?.gross||'0'),available_rewards:fmt(bal?.available_raw||'0'),available_raw:bal?.available_raw||'0',lifetime_mined:fmt(bal?.total_earned_raw||'0'),referral_rewards:fmt(bal?.total_referral_raw||'0')});
 });
 app.get('/api/mining/status',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
