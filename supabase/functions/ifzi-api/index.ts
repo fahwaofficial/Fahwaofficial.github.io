@@ -144,6 +144,7 @@ app.get('/health/ready',async c=>{
     await c.env.DB.prepare('SELECT user_id,cycle_start_date,badge_code,awarded_at FROM monthly_badges LIMIT 0').all();
     await c.env.DB.prepare('SELECT id,event_type,user_id,amount_raw,reference_id,created_at FROM pool_ledger LIMIT 0').all();
     await c.env.DB.prepare('SELECT id,user_id,tx_hash,sender_raw,destination_raw,amount_nano,network,status,verified_at,created_at FROM ton_boost_payments LIMIT 0').all();
+    await c.env.DB.prepare('SELECT id,user_id,wallet_raw,target,target_type,amount_nano,status,tx_hash,created_at,paid_at,expires_at FROM ad_campaigns LIMIT 0').all();
     await c.env.DB.prepare('SELECT id,action,target_type,target_id,details,created_at FROM admin_audit LIMIT 0').all();
     const jwtSecretConfigured=!!c.env.JWT_SECRET&&c.env.JWT_SECRET.length>=32;
     const adminSecretConfigured=!!c.env.ADMIN_SECRET&&c.env.ADMIN_SECRET.length>=32;
@@ -555,6 +556,83 @@ app.post('/api/telegram/webhook',async c=>{
   if(!response.ok)console.error('IFZI bot sendMessage failed',await response.text().catch(()=>''));
   return c.json({ok:true});
 });
+
+// Paid community advertising: each 10 TON payment activates one 30-day listing.
+// The wallet signs the payment; this API verifies the signed message against TON Mainnet.
+app.get('/api/ads',async c=>{
+  const now=nowSec();
+  const rows=await c.env.DB.prepare("SELECT id,target,target_type,paid_at,expires_at FROM ad_campaigns WHERE status='active' AND expires_at>? ORDER BY paid_at DESC,created_at DESC LIMIT 100").bind(now).all();
+  return c.json({items:rows.results||[]});
+});
+app.post('/api/ads/order',async c=>{
+  const user=await getUser(c);if(!user)return jsonError(c,'Connect your TON wallet before ordering an advertisement.',401);
+  if(user.wallet_status!=='approved')return jsonError(c,'Wallet approval is required.',403);
+  const body=await c.req.json().catch(()=>({}));
+  const rawTarget=String(body.target||'').trim();
+  if(!rawTarget||rawTarget.length>500)return jsonError(c,'Enter a valid TON address or HTTPS link (maximum 500 characters).',400);
+  let target:string,targetType:'address'|'link';
+  try{
+    target=Address.parse(rawTarget).toString({urlSafe:true,bounceable:true,testOnly:false});
+    targetType='address';
+  }catch{
+    try{
+      const parsed=new URL(rawTarget);
+      if(parsed.protocol!=='https:'||!parsed.hostname||parsed.username||parsed.password)throw new Error('invalid');
+      target=parsed.toString();targetType='link';
+    }catch{return jsonError(c,'Only a valid TON address or secure HTTPS link is accepted.',400);}
+  }
+  let receiver:string;
+  try{receiver=Address.parse(c.env.TON_BOOST_RECEIVER).toString({urlSafe:true,bounceable:true,testOnly:false)}}
+  catch{return jsonError(c,'The IFZI advertising receiver is not configured.',503)}
+  const id=crypto.randomUUID(),now=nowSec(),expires=now+3600;
+  await c.env.DB.prepare("INSERT INTO ad_campaigns(id,user_id,wallet_raw,target,target_type,amount_nano,status,created_at,expires_at) VALUES(?,?,?,?,?,'10000000000','awaiting_payment',?,?)").bind(id,user.id,user.wallet_raw,target,targetType,now,expires).run();
+  return c.json({ok:true,id,receiver,amountNano:'10000000000',amount:'10 TON',expires_at:expires,network:'TON Mainnet'});
+});
+app.post('/api/ads/:id/verify-boc',async c=>{
+  const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
+  if(user.wallet_status!=='approved')return jsonError(c,'Wallet approval is required.',403);
+  const id=c.req.param('id'),body=await c.req.json().catch(()=>({})),boc=String(body.boc||'');
+  if(!boc||boc.length>100000)return jsonError(c,'TonConnect transaction payload is missing or invalid.',400);
+  const order=await c.env.DB.prepare('SELECT * FROM ad_campaigns WHERE id=? AND user_id=?').bind(id,user.id).first() as any;
+  if(!order)return jsonError(c,'Advertising order not found.',404);
+  if(order.status==='active'&&order.tx_hash)return c.json({ok:true,status:'active',expires_at:order.expires_at,message:'Advertisement is already active.'});
+  if(order.status!=='awaiting_payment')return jsonError(c,'This advertising order is not awaiting payment.',409);
+  let normalizedHash:string;
+  try{
+    const message=loadMessage(Cell.fromBase64(boc).beginParse());
+    if(message.info.type!=='external-in')return jsonError(c,'Wallet payload is not an external TON transfer.',400);
+    normalizedHash=beginCell().storeUint(2,2).storeUint(0,2).storeAddress(message.info.dest).storeUint(0,4).storeBit(false).storeBit(true).storeRef(message.body).endCell().hash().toString('hex');
+  }catch{return jsonError(c,'Could not decode the signed TON wallet transaction.',400)}
+  const base=(c.env.TONAPI_BASE||'https://tonapi.io').replace(/\/$/,'');
+  let tx:any;
+  try{
+    const response=await fetch(base+'/v2/blockchain/messages/'+normalizedHash+'/transaction',{signal:AbortSignal.timeout(10000)});
+    if(response.status===404)return c.json({ok:true,status:'pending',message:'Payment is signed and waiting for TON Mainnet confirmation.'},202);
+    if(!response.ok)return jsonError(c,'TON Mainnet transaction lookup failed (HTTP '+response.status+').',503);
+    tx=await response.json();
+  }catch{return jsonError(c,'TON Mainnet lookup failed. Retry verification shortly.',503)}
+  if(tx?.success!==true)return jsonError(c,'TON transaction has not succeeded on Mainnet.',409);
+  let expected:string;try{expected=rawAddress(c.env.TON_BOOST_RECEIVER)}catch{return jsonError(c,'The IFZI advertising receiver is not configured.',503)}
+  const outputs=Array.isArray(tx.out_msgs)?tx.out_msgs:[];
+  let payment:any=null;
+  for(const output of outputs){
+    try{
+      const sender=rawAddress(String(output.source||tx.account||''));
+      const destination=rawAddress(String(output.destination||''));
+      if(sender===order.wallet_raw&&sender===user.wallet_raw&&destination===expected&&BigInt(output.value||'0')===10000000000n){payment=output;break;}
+    }catch{}
+  }
+  if(!payment)return jsonError(c,'Confirmed transaction must send exactly 10 TON from your connected wallet to the official IFZI advertising receiver.',403);
+  const paidAt=Number(tx.utime||0);
+  if(paidAt<Number(order.created_at)||paidAt>Number(order.expires_at))return jsonError(c,'Payment must be made within one hour of creating this advertising order.',400);
+  const now=nowSec(),expiresAt=paidAt+30*DAY;
+  try{
+    const result=await c.env.DB.prepare("UPDATE ad_campaigns SET status='active',tx_hash=?,paid_at=?,expires_at=?,updated_at=? WHERE id=? AND user_id=? AND status='awaiting_payment' AND NOT EXISTS(SELECT 1 FROM ad_campaigns WHERE tx_hash=?)").bind(normalizedHash,paidAt,expiresAt,now,id,user.id,normalizedHash).run();
+    if(result.meta.changes!==1)return jsonError(c,'This payment was already used or the order was updated. Refresh your advertising list.',409);
+  }catch{return jsonError(c,'This TON transaction is already linked to another advertisement.',409)}
+  return c.json({ok:true,status:'active',paid_at:paidAt,expires_at:expiresAt,message:'10 TON payment verified on TON Mainnet. Your advertisement is now live for 30 days.'});
+});
+
 app.get('/api/tasks/status',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
   const rows=await c.env.DB.prepare("SELECT task_key,status,proof_url,created_at,reviewed_at,review_note FROM task_submissions WHERE user_id=? AND task_key IN ('telegram','youtube','x') ORDER BY created_at DESC").bind(user.id).all();
