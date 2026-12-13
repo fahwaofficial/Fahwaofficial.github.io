@@ -619,9 +619,11 @@ app.post('/api/tasks/weekly-claim',async c=>{
   return c.json({ok:true,reward:fmt(reward),cycle_start_date:pending.cycle_start_date,status:'claimed'});
 });
 // Public payment instructions: the receiving wallet is public and the amount is fixed server-side.
-app.get('/api/boost/config',c=>{
+app.get('/api/boost/config',async c=>{
+  const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
   let receiver:string;try{receiver=Address.parse(c.env.TON_BOOST_RECEIVER).toString({urlSafe:true,bounceable:true,testOnly:false})}catch{return jsonError(c,'Boost receiver is not configured',503)}
-  return c.json({receiver,amountNano:c.env.TON_BOOST_AMOUNT_NANO||'50000000',reward:'50000',network:'TON Mainnet'});
+  const already=await c.env.DB.prepare("SELECT id FROM ton_boost_payments WHERE user_id=? AND status='verified' UNION SELECT id FROM pool_ledger WHERE event_type='boost_task' AND reference_id=? LIMIT 1").bind(user.id,user.id).first();
+  return c.json({receiver,amountNano:'50000000',reward:'50000',network:'TON Mainnet',claimed:!!already});
 });
 // Verify the exact TonConnect-signed BOC against TONAPI, then credit once after chain confirmation.
 app.post('/api/boost/verify-boc',async c=>{
@@ -651,7 +653,7 @@ app.post('/api/boost/verify-boc',async c=>{
   let payment:any=null;
   for(const output of outputs){
     try{
-      if(rawAddress(String(output.source||tx.account||''))===user.wallet_raw&&rawAddress(String(output.destination||''))===expected&&BigInt(output.value||'0')===BigInt(c.env.TON_BOOST_AMOUNT_NANO||'50000000')){payment=output;break}
+      if(rawAddress(String(output.source||tx.account||''))===user.wallet_raw&&rawAddress(String(output.destination||''))===expected&&BigInt(output.value||'0')===50000000n){payment=output;break}
     }catch{}
   }
   if(!payment)return jsonError(c,'Confirmed transaction does not contain the exact 0.05 TON payment from your connected wallet to the official IFZI receiver.',403);
@@ -686,7 +688,7 @@ app.post('/api/boost/verify',async c=>{
   try{sender=rawAddress(msg.source);destination=rawAddress(msg.destination);expected=rawAddress(c.env.TON_BOOST_RECEIVER)}catch{return jsonError(c,'Transaction address data is invalid',400);}
   if(sender!==user.wallet_raw)return jsonError(c,'Payment sender does not match your verified wallet',403);
   if(destination!==expected)return jsonError(c,'Payment destination mismatch',400);
-  if(BigInt(msg.value||'0')!==BigInt(c.env.TON_BOOST_AMOUNT_NANO||'50000000'))return jsonError(c,'Payment must be exactly 0.05 TON',400);
+  if(BigInt(msg.value||'0')!==50000000n)return jsonError(c,'Payment must be exactly 0.05 TON',400);
   const registered=await c.env.DB.prepare('SELECT created_at FROM users WHERE id=?').bind(user.id).first() as any;
   if(Number(tx.utime||0)<Number(registered?.created_at||0))return jsonError(c,'Payment must be made after wallet registration',400);
   const reward=50000n*UNIT,now=nowSec(),paymentId=crypto.randomUUID();
