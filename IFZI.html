@@ -428,8 +428,33 @@ html[dir="rtl"] .row{direction:rtl}
  .language-switch{max-width:76px;margin-left:4px}
 }
 @media(max-width:360px){.top .nav .btn{font-size:8px;letter-spacing:0;padding:7px 1px}}
+
+/* Paid community ads + first-screen support drawer */
+.ad-buy-card{margin-top:22px;padding:20px;border:1px solid #c7a66a66;border-radius:22px;background:radial-gradient(circle at 95% 0%,#d9b66b1c,transparent 42%),linear-gradient(145deg,#282219,#0b0c0e);box-shadow:0 18px 48px #0008,inset 0 1px #f4d89b18}
+.ad-buy-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.ad-buy-title{font:800 15px "Space Grotesk",sans-serif;letter-spacing:.06em;color:#f4dfb0}
+.ad-price{padding:8px 13px;border:1px solid #e6c47b66;border-radius:999px;background:#d7ad5418;color:#f3d89a;font-weight:900;font-size:13px}
+.ad-buy-card .input{border-color:#9c824e66;background:#090a0b}
+.ad-pay-btn{width:100%;min-height:52px;margin-top:8px!important;background:linear-gradient(110deg,#f4d99a,#b78c43)!important;color:#17120a!important;border:0!important;font-weight:900!important;letter-spacing:.04em}
+.ad-pay-btn:disabled{opacity:.55}
+.ad-list{display:grid;gap:10px;margin-top:14px}
+.ad-list-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 14px;border:1px solid #ffffff20;border-radius:15px;background:linear-gradient(145deg,#171a1e,#090a0c)}
+.ad-list-item .ad-target{min-width:0;overflow-wrap:anywhere;font-size:12px;color:#e8edf2}
+.ad-list-item .ad-meta{display:block;color:#9da6af;font-size:10px;margin-top:4px}
+.ad-open{flex:0 0 auto;padding:8px 11px;border:1px solid #d6bd7b55;border-radius:10px;color:#f2d89a;font-size:10px;font-weight:900}
+.support-drawer{margin:12px 0 18px;border:1px solid #72d9c477;border-radius:18px;background:linear-gradient(120deg,#102b29,#111a1e 58%,#17151f);box-shadow:0 12px 34px #0008,inset 0 1px #ffffff18;overflow:hidden}
+.support-drawer summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:15px 17px;cursor:pointer;color:#d9fff5;font-weight:900;font-size:13px}
+.support-drawer summary::-webkit-details-marker{display:none}
+.support-drawer summary:after{content:"＋";font-size:20px;color:#83e8d2}
+.support-drawer[open] summary:after{content:"−"}
+.support-drawer p{margin:0;padding:0 17px 13px;color:#b9c9c7;font-size:12px}
+.support-drawer a{display:flex;align-items:center;justify-content:center;margin:0 14px 14px;padding:12px;border-radius:12px;background:linear-gradient(110deg,#9bf0d8,#58bfa9);color:#06221b;font-weight:900;font-size:12px}
+@media(max-width:520px){.ad-buy-card{padding:16px}.ad-list-item{align-items:flex-start}.ad-open{padding:8px}}
+
 </style><script src="https://telegram.org/js/telegram-web-app.js?65"></script></head><body><div id="ifziBootScreen" role="status" aria-live="polite"><img class="boot-logo" src="https://fahwaofficial.github.io/images/logo-ifc.jpg" alt="IFZI token"><div class="boot-name">IFZI PROTOCOL</div><div class="boot-sub">SECURE COMMUNITY MINING</div><div class="boot-track"><div class="boot-fill" id="ifziBootFill"></div></div><div class="boot-percent" id="ifziBootPercent">0%</div></div><div class="wrap">
 <header class="top"><div class="brand"><img src="https://fahwaofficial.github.io/images/logo-ifc.jpg" alt="IFZI"><span>IFZI PROTOCOL</span><select id="languageSelect" class="language-switch" aria-label="Choose language"><option value="en">EN</option><option value="fa">فارسی</option><option value="ar">العربية</option><option value="ru">РУС</option></select></div><nav class="nav" aria-label="Main navigation"><a class="btn" href="#mine">MINING</a><a class="btn" href="#tasks">TASKS</a><a class="btn" href="#withdrawalHistoryPanel">WALLET</a><a class="btn" href="#buy">MORE</a></nav></header>
+<details class="support-drawer" data-screen="mine"><summary>✦ IFZI SUPPORT · پشتیبانی مستقیم</summary><p>برای راهنمایی، گزارش مشکل یا پیگیری پرداخت، مستقیم با پشتیبانی رسمی پروژه در تلگرام در ارتباط باشید.</p><a href="https://t.me/fahwaam" target="_blank" rel="noopener">OPEN SUPPORT · @fahwaam ↗</a></details>
+
 <section class="ifzi-guide" data-screen="mine" aria-label="Quick start guide">
  <div class="ifzi-guide-head">✦ QUICK START · YOUR FIRST MINING CYCLE</div>
  <div class="ifzi-guide-step"><b>1 · Connect wallet</b><span>Open IFZI inside Telegram, connect a TON Mainnet wallet and approve the connection request.</span></div>
@@ -472,7 +497,21 @@ html[dir="rtl"] .row{direction:rtl}
 <div class="row"><span>YouTube</span><b>Not active · Google OAuth setup pending</b></div><a class="task-link" href="https://www.youtube.com/channel/UCqLJehqjOYOh9NVv5Ducj_Q" target="_blank" rel="noopener">OPEN OFFICIAL YOUTUBE ↗</a><button class="btn" id="verifyYoutubeTask" type="button" disabled style="width:100%">GOOGLE VERIFICATION SETUP REQUIRED</button>
 <div class="row"><span>X / Twitter</span><b>Not active · X OAuth setup pending</b></div><a class="task-link" href="https://x.com/fahwaofficial" target="_blank" rel="noopener">OPEN OFFICIAL X PROFILE ↗</a><button class="btn" id="verifyXTask" type="button" disabled style="width:100%">X VERIFICATION SETUP REQUIRED</button>
 <div class="social-links"><a href="https://t.me/fahwaofficial" target="_blank" rel="noopener">TELEGRAM</a><a href="https://www.youtube.com/channel/UCqLJehqjOYOh9NVv5Ducj_Q" target="_blank" rel="noopener">YOUTUBE</a><a href="https://x.com/fahwaofficial" target="_blank" rel="noopener">X / TWITTER</a><a href="https://instagram.com/fahwaofficial" target="_blank" rel="noopener">INSTAGRAM</a><a href="https://tiktok.com/@fahwaofficial" target="_blank" rel="noopener">TIKTOK</a></div>
-<div class="row"><span>Daily Check-in</span><b>10 IFZI + 2,500 IFZI every 7 consecutive days</b></div><button class="btn green" id="dailyCheck" style="width:100%">CLAIM DAILY CHECK-IN</button><div id="taskMsg"></div></section><section class="panel" id="streakPanel" data-screen="tasks"><h2>06 / Daily streak & achievements</h2><p class="muted">Check in once every UTC day to keep your streak alive. Weekly milestones pay directly to your IFZI rewards balance; complete seven consecutive days to earn a 2,500 IFZI weekly reward.</p><div class="streak-meta"><div class="streak-stat"><b id="streakCount">—</b><span>Current 7-day streak</span></div><div class="streak-stat"><b id="streakNext">7 days</b><span>Next weekly milestone</span></div><div class="streak-stat"><b id="badgeCount">0</b><span>Weekly reward · IFZI</span></div></div><div class="streak-grid" id="streakCalendar" aria-live="polite"></div><button class="btn primary" id="weeklyClaim" type="button" disabled style="width:100%;margin:8px 0">2,500 IFZI · COMPLETE 7 DAYS</button><div id="streakBadges"><span class="muted">Weekly streak rewards are credited automatically after seven consecutive check-ins.</span></div><p class="muted">Complete all 7 daily check-ins without a missed day to receive 2,500 IFZI automatically on day 7. The same 7-day streak reward repeats each consecutive week.</p></section><section class="panel" id="optionalTask" data-screen="tasks"><h2>07 / Optional one-time TON boost</h2><p class="muted">Completely optional. Tap the button, confirm exactly 0.05 TON in your connected TON wallet, and return here. IFZI checks the signed transaction on TON Mainnet and credits 50,000 IFZI automatically after confirmation. One claim per wallet.</p><div class="row"><span>Wallet payment</span><b>0.05 TON · optional</b></div><div class="row"><span>Automatic reward</span><b>50,000 IFZI</b></div><div class="row"><span>Official receiver</span><b style="max-width:62%;font-size:10px;overflow-wrap:anywhere">UQAzPsvm5wnLdBiVqNV07mJvDEDZEfT1fQb08tw0oE4Lb40D</b></div><button class="btn primary" id="boostPay" type="button" style="width:100%">PAY 0.05 TON & RECEIVE 50,000 IFZI</button><div id="boostMsg"></div></section><section class="panel" data-screen="more"><h2>08 / Partner advertising</h2><div class="ad">AD SPACE AVAILABLE · Official project and TON ecosystem partners<br><span>Advertising integrations will be enabled after review.</span></div></section>
+<div class="row"><span>Daily Check-in</span><b>10 IFZI + 2,500 IFZI every 7 consecutive days</b></div><button class="btn green" id="dailyCheck" style="width:100%">CLAIM DAILY CHECK-IN</button><div id="taskMsg"></div>
+<div class="ad-buy-card" id="adMarketplace">
+ <div class="ad-buy-head"><div class="ad-buy-title">✦ IFZI COMMUNITY ADVERTISING</div><div class="ad-price">10 TON / 30 DAYS</div></div>
+ <p class="muted" style="line-height:1.8">لینک سایت، کانال، پروژه یا آدرس TON خود را وارد کنید. پس از پرداخت و تأیید تراکنش روی شبکه TON، تبلیغ شما به مدت ۳۰ روز فعال می‌شود و جدیدترین تبلیغ در ابتدای فهرست قرار می‌گیرد.</p>
+ <label class="muted" for="adTarget">Advertising link or TON address</label>
+ <input class="input" id="adTarget" maxlength="500" autocomplete="url" placeholder="https://t.me/yourchannel  یا  TON wallet address">
+ <div class="row"><span>Monthly placement</span><b>10 TON · 30 days</b></div>
+ <div class="row"><span>Payment receiver</span><b style="font-size:10px;max-width:65%;overflow-wrap:anywhere">Official IFZI project wallet</b></div>
+ <button class="btn ad-pay-btn" id="adPayBtn" type="button">PAY 10 TON · PUBLISH AD</button>
+ <div id="adPayMsg" aria-live="polite"></div>
+ <div class="row" style="margin-top:18px"><span>LIVE COMMUNITY ADS</span><b id="adCount">Loading…</b></div>
+ <div id="adListings" class="ad-list"><p class="muted">Loading currently active advertisements…</p></div>
+ <p class="muted" style="margin-top:12px">Renewal is not charged silently. Each 30-day renewal requires you to approve a new 10 TON transaction in your connected wallet. Expired ads are removed from the public list.</p>
+</div>
+</section><section class="panel" id="streakPanel" data-screen="tasks"><h2>06 / Daily streak & achievements</h2><p class="muted">Check in once every UTC day to keep your streak alive. Weekly milestones pay directly to your IFZI rewards balance; complete seven consecutive days to earn a 2,500 IFZI weekly reward.</p><div class="streak-meta"><div class="streak-stat"><b id="streakCount">—</b><span>Current 7-day streak</span></div><div class="streak-stat"><b id="streakNext">7 days</b><span>Next weekly milestone</span></div><div class="streak-stat"><b id="badgeCount">0</b><span>Weekly reward · IFZI</span></div></div><div class="streak-grid" id="streakCalendar" aria-live="polite"></div><button class="btn primary" id="weeklyClaim" type="button" disabled style="width:100%;margin:8px 0">2,500 IFZI · COMPLETE 7 DAYS</button><div id="streakBadges"><span class="muted">Weekly streak rewards are credited automatically after seven consecutive check-ins.</span></div><p class="muted">Complete all 7 daily check-ins without a missed day to receive 2,500 IFZI automatically on day 7. The same 7-day streak reward repeats each consecutive week.</p></section><section class="panel" id="optionalTask" data-screen="tasks"><h2>07 / Optional one-time TON boost</h2><p class="muted">Completely optional. Tap the button, confirm exactly 0.05 TON in your connected TON wallet, and return here. IFZI checks the signed transaction on TON Mainnet and credits 50,000 IFZI automatically after confirmation. One claim per wallet.</p><div class="row"><span>Wallet payment</span><b>0.05 TON · optional</b></div><div class="row"><span>Automatic reward</span><b>50,000 IFZI</b></div><div class="row"><span>Official receiver</span><b style="max-width:62%;font-size:10px;overflow-wrap:anywhere">UQAzPsvm5wnLdBiVqNV07mJvDEDZEfT1fQb08tw0oE4Lb40D</b></div><button class="btn primary" id="boostPay" type="button" style="width:100%">PAY 0.05 TON & RECEIVE 50,000 IFZI</button><div id="boostMsg"></div></section><section class="panel" data-screen="more"><h2>08 / Partner advertising</h2><div class="ad">AD SPACE AVAILABLE · Official project and TON ecosystem partners<br><span>Advertising integrations will be enabled after review.</span></div></section>
 <section class="panel" data-screen="more"><h2>09 / Two-year roadmap</h2><div class="roadmap"><div class="phase"><b>MONTHS 1–6 · COMMUNITY</b><p>Community growth, fundraising, platform hardening and completion of the initial mining phase.</p></div><div class="phase"><b>MONTHS 7–12 · BUILD</b><p>Product development, utility design, integrations and technical infrastructure.</p></div><div class="phase"><b>MONTHS 13–18 · PARTNERSHIPS</b><p>Explore partnerships and potential investment with established projects and companies.</p></div><div class="phase"><b>MONTHS 19–24 · EXPANSION</b><p>Evaluate staking, revenue features and a gradual, transparent release of remaining allocations.</p></div></div><p class="muted">Roadmap items are goals, not guarantees. Timing depends on resources, security reviews and market conditions.</p></section>
 <section class="panel" data-screen="more"><h2>10 / Token contract</h2><div class="row"><span>Jetton master</span><b style="font-size:10px">EQB9KGhnd0PA00ml_eXZoVrQKWrcxRv3NN3LNWoQp_RqDaA0</b></div><div class="row"><span>Decimals</span><b>9</b></div><div class="row"><span>Network</span><b>TON Mainnet</b></div></section>
 <footer class="foot">IFZI COMMUNITY MINING · Built on TON · Never share your seed phrase or private key.</footer>
@@ -818,6 +857,76 @@ $('boostPay').onclick=async()=>{
  }catch(e){msg('boostMsg','err',e.message)}
  finally{boostBusy=false;$('boostPay').disabled=false;$('boostPay').textContent=pendingBoostBoc?'VERIFY PREVIOUS TON PAYMENT':'PAY 0.05 TON & RECEIVE 50,000 IFZI'}
 };
+
+
+let adBusy=false,pendingAdPayment=null;
+try{pendingAdPayment=JSON.parse(localStorage.getItem('ifzi_pending_ad_payment')||'null')}catch(e){pendingAdPayment=null}
+async function loadAds(){
+ const host=$('adListings');if(!host)return;
+ try{
+  const data=await api('/api/ads');host.innerHTML='';
+  const items=Array.isArray(data.items)?data.items:[];
+  $('adCount').textContent=items.length+' active';
+  if(!items.length){const p=document.createElement('p');p.className='muted';p.textContent='No paid community advertisements are active yet.';host.append(p);return}
+  for(const ad of items){
+   const item=document.createElement('div');item.className='ad-list-item';
+   const info=document.createElement('div');info.style.minWidth='0';
+   const label=document.createElement('div');label.className='ad-target';label.textContent=ad.target;
+   const meta=document.createElement('span');meta.className='ad-meta';meta.textContent='PAID PLACEMENT · EXPIRES '+new Date(Number(ad.expires_at)*1000).toLocaleDateString();
+   info.append(label,meta);
+   const link=document.createElement('a');link.className='ad-open';link.target='_blank';link.rel='noopener';
+   link.href=ad.target_type==='address'?'https://tonviewer.com/'+encodeURIComponent(ad.target):ad.target;
+   link.textContent=ad.target_type==='address'?'VIEW WALLET ↗':'OPEN ↗';
+   item.append(info,link);host.append(item);
+  }
+ }catch(e){$('adCount').textContent='Unavailable';host.innerHTML='';const p=document.createElement('p');p.className='muted';p.textContent='Could not load advertisements. Refresh the page and try again.';host.append(p)}
+}
+async function verifyPendingAd(){
+ if(!pendingAdPayment?.id||!pendingAdPayment?.boc)throw new Error('No signed advertising payment is waiting for verification.');
+ let verified=null,lastError=null;
+ for(let attempt=0;attempt<8;attempt++){
+  try{
+   const result=await api('/api/ads/'+encodeURIComponent(pendingAdPayment.id)+'/verify-boc','POST',{boc:pendingAdPayment.boc});
+   if(result.status==='active'){verified=result;break}
+  }catch(e){lastError=e}
+  await new Promise(resolve=>setTimeout(resolve,Math.min(1500*(attempt+1),6000)));
+ }
+ if(!verified)throw new Error('Payment was submitted. Keep this page open and press Verify payment again shortly. '+(lastError?.message||''));
+ pendingAdPayment=null;localStorage.removeItem('ifzi_pending_ad_payment');
+ $('adTarget').value='';
+ msg('adPayMsg','ok','10 TON confirmed on TON Mainnet. Your advertisement is live for 30 days.');
+ await loadAds();
+ $('adListings').scrollIntoView({behavior:'smooth',block:'center'});
+}
+$('adPayBtn').onclick=async()=>{
+ if(adBusy)return;
+ adBusy=true;$('adPayBtn').disabled=true;
+ try{
+  if(!token||!wallet)throw new Error('ابتدا کیف پول TON را متصل کنید.');
+  if(pendingAdPayment?.id&&pendingAdPayment?.boc){
+   $('adPayBtn').textContent='VERIFYING PREVIOUS PAYMENT…';
+   await verifyPendingAd();return;
+  }
+  const target=$('adTarget').value.trim();
+  if(!target)throw new Error('لینک یا آدرس TON تبلیغ را وارد کنید.');
+  $('adPayBtn').textContent='CREATING PAYMENT…';
+  const order=await api('/api/ads/order','POST',{target});
+  const client=await ensureTonConnectUI();
+  if(!client.wallet?.account?.address)throw new Error('کیف پول قطع شده است؛ دوباره متصل کنید.');
+  $('adPayBtn').textContent='CONFIRM 10 TON IN YOUR WALLET…';
+  const sent=await client.sendTransaction({validUntil:Math.floor(Date.now()/1000)+300,network:'-239',messages:[{address:order.receiver,amount:order.amountNano}]});
+  if(!sent?.boc)throw new Error('کیف پول تراکنش امضاشده برنگرداند. تبلیغ هنوز فعال نشده است.');
+  pendingAdPayment={id:order.id,boc:sent.boc,target};
+  localStorage.setItem('ifzi_pending_ad_payment',JSON.stringify(pendingAdPayment));
+  $('adPayBtn').textContent='PAYMENT SENT · VERIFYING ON TON…';
+  await verifyPendingAd();
+ }catch(e){msg('adPayMsg','err',e.message||String(e))}
+ finally{
+  adBusy=false;$('adPayBtn').disabled=false;
+  $('adPayBtn').textContent=pendingAdPayment?'VERIFY PREVIOUS 10 TON PAYMENT':'PAY 10 TON · PUBLISH AD';
+ }
+};
+loadAds();
 
 async function loadWithdrawalHistory(){
  const host=$('withdrawalHistory');if(!host)return;
