@@ -530,7 +530,7 @@ app.post('/api/tasks/telegram/verify',async c=>{
     const memberResponse=await fetch('https://api.telegram.org/bot'+botToken+'/getChatMember?chat_id='+encodeURIComponent(task.channel)+'&user_id='+encodeURIComponent(telegramId),{signal:AbortSignal.timeout(8000)});
     memberData=await memberResponse.json();
     if(!memberResponse.ok||memberData?.ok!==true)throw new Error(memberData?.description||'Telegram membership lookup failed');
-  }catch(e){return jsonError(c,'Telegram could not verify membership. Confirm the bot is an administrator in @fahwaofficial and try again. '+(e instanceof Error?e.message:''),503)}
+  }catch(e){return jsonError(c,'Telegram could not verify membership in '+task.channel+'. Confirm @ifzi_bot is an administrator in that channel and try again. '+(e instanceof Error?e.message:''),503)}
   const member=memberData.result||{};
   const joined=['creator','administrator','member'].includes(String(member.status))||(member.status==='restricted'&&member.is_member===true);
   if(!joined)return jsonError(c,'Join '+task.channel+' first, then return here and verify again.',403);
