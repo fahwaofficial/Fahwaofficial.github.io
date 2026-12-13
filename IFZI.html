@@ -536,7 +536,7 @@ function countdown(){
  const draw=()=>{
   const ms=Math.max(0,cycleEnd-Date.now());
   const h=String(Math.floor(ms/3600000)).padStart(2,'0'),m=String(Math.floor(ms%3600000/60000)).padStart(2,'0'),s=String(Math.floor(ms%60000/1000)).padStart(2,'0');
-  $('timer').textContent=h+':'+m+':'+s;const ring=$('mineProgressRing');if(ring){const progress=Math.max(0,Math.min(1,1-ms/86400000));ring.style.strokeDashoffset=String(527.79*(1-progress));}
+  $('timer').textContent=h+':'+m+':'+s;const progress=Math.max(0,Math.min(1,1-ms/86400000));const ring=$('mineProgressRing');if(ring){ring.style.strokeDashoffset=String(527.79*(1-progress));}
   const progressFill=$('cycleProgressFill'),progressLabel=$('cycleProgressLabel');
   if(progressFill)progressFill.style.width=(progress*100).toFixed(2)+'%';
   if(progressLabel)progressLabel.textContent=(progress*100).toFixed(0)+'% elapsed';
