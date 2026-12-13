@@ -239,10 +239,13 @@ async function validateTelegramInitData(raw:string,botToken:string):Promise<stri
   let tgUser:any;try{tgUser=JSON.parse(userText)}catch{throw new Error('Telegram user identity is invalid');}
   const telegramId=String(tgUser?.id??'');
   if(!/^[0-9]{5,20}$/.test(telegramId))throw new Error('Telegram numeric user ID is invalid');
-  const checkString=[...params.entries()].filter(([key])=>key!=='hash').sort(([a],[b])=>a.localeCompare(b)).map(([key,value])=>key+'='+value).join(String.fromCharCode(10));
+  // Canonical Telegram data-check-string: all fields except hash, sorted by key.
+  const checkString=[...params.entries()].filter(([key])=>key!=='hash').sort(([a],[b])=>a<b?-1:a>b?1:0).map(([key,value])=>key+'='+value).join(String.fromCharCode(10));
   const encoder=new TextEncoder();
+  const normalizedBotToken=botToken.trim();
+  if(!normalizedBotToken)throw new Error('Telegram bot token is empty');
   // Telegram Web Apps validation: secret_key = HMAC_SHA256(key=bot_token, data="WebAppData").
-  const secretKey=await crypto.subtle.importKey('raw',encoder.encode(botToken),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+  const secretKey=await crypto.subtle.importKey('raw',encoder.encode(normalizedBotToken),{name:'HMAC',hash:'SHA-256'},false,['sign']);
   const secret=new Uint8Array(await crypto.subtle.sign('HMAC',secretKey,encoder.encode('WebAppData')));
   const dataKey=await crypto.subtle.importKey('raw',secret,{name:'HMAC',hash:'SHA-256'},false,['sign']);
   const expected=new Uint8Array(await crypto.subtle.sign('HMAC',dataKey,encoder.encode(checkString)));
