@@ -1055,11 +1055,23 @@ async function loadIfziSwap(){
 
 // ==================== Bottom app navigation ====================
 function initBottomNavigation(){
+ // Keep every app area explicitly mapped to its own screen. This prevents
+ // task panels from inheriting the mining view after layout edits.
+ const screenGroups={
+  tasks:['tasks','streakPanel','optionalTask'],
+  mine:['mine','poolPanel','levelLadder'],
+  wallet:['walletPanel','withdrawPanel','withdrawalHistoryPanel'],
+  more:['swap','buy']
+ };
+ for(const [screen,ids] of Object.entries(screenGroups)){
+  for(const id of ids){const el=document.getElementById(id);if(el)el.dataset.screen=screen;}
+ }
  const nav=document.createElement('nav');nav.className='app-nav';nav.setAttribute('aria-label','IFZI app navigation');
  const items=[['tasks','✓','TASKS'],['mine','◈','MINING'],['wallet','▣','WALLET'],['more','◇','MORE']];
- for(const [key,symbol,label] of items){const b=document.createElement('button');b.type='button';b.dataset.screenNav=key;const i=document.createElement('span');i.className='nav-symbol';i.textContent=symbol;const t=document.createElement('span');t.textContent=label;b.append(i,t);nav.append(b)}
+ for(const [key,symbol,label] of items){const b=document.createElement('button');b.type='button';b.dataset.screenNav=key;b.setAttribute('aria-label',label);const i=document.createElement('span');i.className='nav-symbol';i.textContent=symbol;const t=document.createElement('span');t.textContent=label;b.append(i,t);nav.append(b)}
  document.querySelector('.wrap').append(nav);
  const show=(screen)=>{
+  if(!screenGroups[screen])screen='tasks';
   document.querySelectorAll('[data-screen]').forEach(el=>el.classList.toggle('screen-hidden',el.dataset.screen!==screen));
   nav.querySelectorAll('button').forEach(b=>{const active=b.dataset.screenNav===screen;b.classList.toggle('active',active);b.setAttribute('aria-current',active?'page':'false')});
   window.scrollTo(0,0);if(screen==='more'){const vote=document.querySelector('.vote-frame[data-src]');if(vote){vote.src=vote.dataset.src;delete vote.dataset.src;}}
