@@ -1273,7 +1273,7 @@ function initBottomNavigation(){
   if(!screenGroups[screen])screen='mine';
   document.querySelectorAll('[data-screen]').forEach(el=>{const visible=el.dataset.screen===screen;el.classList.toggle('screen-hidden',!visible);if(visible){el.classList.remove('screen-enter');void el.offsetWidth;el.classList.add('screen-enter')}});
   nav.querySelectorAll('button[data-screen-nav]').forEach(b=>{const active=b.dataset.screenNav===screen;b.classList.toggle('active',active);b.setAttribute('aria-current',active?'page':'false')});
-  window.scrollTo({top:0,behavior:'instant'});
+  window.scrollTo(0,0);
   if(screen==='wallet')void loadIfziSwap();
   if(screen==='more'){const vote=document.querySelector('.vote-frame[data-src]');if(vote){vote.src=vote.dataset.src;delete vote.dataset.src;}}
  };
