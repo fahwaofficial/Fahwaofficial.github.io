@@ -655,7 +655,7 @@ app.post('/api/tasks/telegram/verify',async c=>{
   if(!existing){
     const taskId=crypto.randomUUID();
     const inserted=await c.env.DB.prepare("INSERT OR IGNORE INTO task_submissions(id,user_id,task_key,proof_url,status,created_at) VALUES(?,?,?,?,'pending',?)").bind(taskId,rewardUserId,task.storageKey,taskProof,now).run();
-    if(inserted.meta.changes!==1)existing=await c.env.DB.prepare("SELECT id,status,user_id FROM task_submissions WHERE user_id=? AND task_key=? AND status IN ('pending','approved') ORDER BY created_at DESC LIMIT 1").bind(rewardUserId,taskKey).first() as any;
+    if(inserted.meta.changes!==1)existing=await c.env.DB.prepare("SELECT id,status,user_id FROM task_submissions WHERE user_id=? AND task_key=? AND proof_url=? AND status IN ('pending','approved') ORDER BY created_at DESC LIMIT 1").bind(rewardUserId,task.storageKey,taskProof).first() as any;
     else existing={id:taskId,status:'pending'};
   }
   if(existing?.status==='approved')return c.json({ok:true,already:true,reward:'0',credited_to_linked_wallet:rewardUserId!==user.id,message:'Telegram membership is already verified in '+task.channel+'.'});
