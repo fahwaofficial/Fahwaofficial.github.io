@@ -568,7 +568,7 @@ section[data-screen]>*{position:relative;z-index:1}
 <div class="task-item"><div class="row"><span>IFZI Token channel</span><b>1,000 IFZI</b></div><div class="task-actions"><button class="task-link" id="openVerifyIfziTelegramTask" type="button">JOIN / VERIFY ↗</button><button class="btn green" id="verifyIfziTelegramTask" type="button">CLAIM 1,000 IFZI</button></div></div>
 <div class="row"><span>YouTube</span><b>1,000 IFZI · 30 seconds</b></div><button class="task-link" id="openYoutubeTask" type="button" style="width:100%">OPEN OFFICIAL YOUTUBE ↗</button><button class="btn green" id="verifyYoutubeTask" type="button" disabled style="width:100%">OPEN YOUTUBE FIRST</button>
 <div class="row"><span>X / Twitter</span><b>1,000 IFZI · 30 seconds</b></div><button class="task-link" id="openXTask" type="button" style="width:100%">OPEN OFFICIAL X ↗</button><button class="btn green" id="verifyXTask" type="button" disabled style="width:100%">OPEN X FIRST</button>
-<div class="social-links"><a href="https://t.me/fahwaofficial" target="_blank" rel="noopener">TELEGRAM</a><a href="https://www.youtube.com/channel/UCqLJehqjOYOh9NVv5Ducj_Q" target="_blank" rel="noopener">YOUTUBE</a><a href="https://x.com/fahwaofficial" target="_blank" rel="noopener">X / TWITTER</a><a href="https://instagram.com/fahwaofficial" target="_blank" rel="noopener">INSTAGRAM</a><a href="https://tiktok.com/@fahwaofficial" target="_blank" rel="noopener">TIKTOK</a></div>
+<div class="social-links"><a href="https://t.me/fahwaofficial" target="_blank" rel="noopener">TELEGRAM</a><a href="https://www.youtube.com/channel/UCqLJehqjOYOh9NVv5Ducj_Q?sub_confirmation=1" target="_blank" rel="noopener">YOUTUBE</a><a href="https://x.com/intent/follow?screen_name=fahwaofficial" target="_blank" rel="noopener">X / TWITTER</a><a href="https://instagram.com/fahwaofficial" target="_blank" rel="noopener">INSTAGRAM</a><a href="https://tiktok.com/@fahwaofficial" target="_blank" rel="noopener">TIKTOK</a></div>
 <div class="row"><span>Daily Check-in</span><b>10 IFZI + 2,500 IFZI every 7 consecutive days</b></div><button class="btn green" id="dailyCheck" style="width:100%">CLAIM DAILY CHECK-IN</button><div id="taskMsg"></div>
 <div class="referral-card">
  <div class="eyebrow">INVITE & EARN</div>
@@ -590,7 +590,15 @@ const $=id=>document.getElementById(id);let token=null,wallet=null,cycleEnd=0,ti
 let ui=null,tonConnectLoadPromise=null,tonConnectListenersReady=false;
 
 function telegramHaptic(kind='success'){try{const webApp=window.Telegram?.WebApp;const h=webApp?.HapticFeedback;if(kind==='tap')h?.impactOccurred?.('light');else if(kind==='error')h?.notificationOccurred?.('error');else h?.notificationOccurred?.('success')}catch{}try{if(kind==='tap')navigator.vibrate?.(22);else if(kind==='error')navigator.vibrate?.([35,35,35]);else navigator.vibrate?.([18,30,18])}catch{}}
-function openTelegramChannel(url){try{if(window.Telegram?.WebApp?.openTelegramLink)window.Telegram.WebApp.openTelegramLink(url);else window.open(url,'_blank','noopener')}catch{window.open(url,'_blank','noopener')}}
+function openTelegramChannel(url){
+ try{
+  const webApp=window.Telegram?.WebApp;
+  if(webApp?.openTelegramLink){webApp.openTelegramLink(url);return true}
+  const tab=window.open(url,'_blank','noopener');
+  if(!tab)window.location.assign(url);
+  return true;
+ }catch(e){try{window.location.assign(url)}catch{}return false}
+}
 function msg(id,type,text){$(id).innerHTML='';const d=document.createElement('div');d.className='status '+type;d.textContent=text;$(id).append(d)}
 async function api(path,method='GET',body){
  // Wallet connection is a public address-only bootstrap endpoint. Do not send a
@@ -938,11 +946,13 @@ $('openVerifyIfziTelegramTask').onclick=()=>{telegramHaptic('tap');openTelegramC
 async function startTimedSocialTask(key,openButton,claimButton,url,label){
  telegramHaptic('tap');
  if(!token){msg('taskMsg','err','ابتدا کیف پول TON را متصل کنید.');return}
+ // Open synchronously inside the original tap handler. Waiting for the API first
+ // causes Android/Telegram WebView popup blockers to swallow the app deep link.
+ openExternalSocial(url);
  try{
   openButton.disabled=true;
   const d=await api('/api/tasks/social/start','POST',{taskKey:key});
   if(d.completed){claimButton.disabled=true;claimButton.dataset.completed='true';claimButton.textContent='تسک تکمیل شد · ۱٬۰۰۰ IFZI';msg('taskMsg','ok','این تسک قبلاً انجام شده و پاداش آن ثبت شده است.');return}
-  openExternalSocial(url);
   claimButton.disabled=true;
   const until=Date.now()+Math.max(0,Number(d.wait_seconds||30))*1000;
   claimButton.textContent='۳۰ ثانیه حضور در '+label;
@@ -954,7 +964,13 @@ async function startTimedSocialTask(key,openButton,claimButton,url,label){
  finally{openButton.disabled=false}
 }
 function openExternalSocial(url){
- try{if(window.Telegram?.WebApp?.openLink)window.Telegram.WebApp.openLink(url);else window.open(url,'_blank','noopener')}catch(_){window.open(url,'_blank','noopener')}
+ try{
+  const webApp=window.Telegram?.WebApp;
+  if(webApp?.openLink){webApp.openLink(url,{try_instant_view:false});return true}
+  const tab=window.open(url,'_blank','noopener');
+  if(!tab)window.location.assign(url);
+  return true;
+ }catch(e){try{window.location.assign(url)}catch{}return false}
 }
 async function claimTimedSocialTask(key,button,label){
  telegramHaptic('tap');
@@ -966,8 +982,8 @@ async function claimTimedSocialTask(key,button,label){
   msg('taskMsg','ok',d.already?'این تسک قبلاً پاداش گرفته است.':d.reward+' IFZI بابت تسک '+label+' به موجودی اضافه شد.');
  }catch(e){telegramHaptic('error');button.disabled=false;button.textContent=e.message.includes('wait')?'کمی دیگر صبر کنید و دوباره بزنید':'دریافت ۱٬۰۰۰ IFZI';msg('taskMsg','err',e.message)}
 }
-$('openYoutubeTask').onclick=()=>startTimedSocialTask('youtube',$('openYoutubeTask'),$('verifyYoutubeTask'),'https://www.youtube.com/channel/UCqLJehqjOYOh9NVv5Ducj_Q','YouTube');
-$('openXTask').onclick=()=>startTimedSocialTask('x',$('openXTask'),$('verifyXTask'),'https://x.com/fahwaofficial','X');
+$('openYoutubeTask').onclick=()=>startTimedSocialTask('youtube',$('openYoutubeTask'),$('verifyYoutubeTask'),'https://www.youtube.com/channel/UCqLJehqjOYOh9NVv5Ducj_Q?sub_confirmation=1','YouTube');
+$('openXTask').onclick=()=>startTimedSocialTask('x',$('openXTask'),$('verifyXTask'),'https://x.com/intent/follow?screen_name=fahwaofficial','X');
 $('verifyYoutubeTask').onclick=()=>claimTimedSocialTask('youtube',$('verifyYoutubeTask'),'YouTube');
 $('verifyXTask').onclick=()=>claimTimedSocialTask('x',$('verifyXTask'),'X');
 
