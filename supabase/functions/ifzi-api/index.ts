@@ -229,6 +229,12 @@ async function ensureTelegramWebhook(botToken:string):Promise<void>{
   const result=await response.json().catch(()=>({}));
   if(!response.ok||result?.ok!==true)throw new Error(result?.description||'Telegram webhook setup failed');
 }
+function normalizeTelegramBotToken(value:string):string{
+  let token=String(value||'').trim();
+  // Accept either the raw BotFather token or the commonly pasted `bot<TOKEN>` form.
+  if(token.startsWith('bot')&&/^\\d+:[A-Za-z0-9_-]{20,}$/.test(token.slice(3)))token=token.slice(3);
+  return token;
+}
 async function validateTelegramInitData(raw:string,botToken:string):Promise<string>{
   if(!raw||raw.length>8192)throw new Error('Telegram Mini App initData is missing or too large');
   const params=new URLSearchParams(raw),hash=params.get('hash');
@@ -255,7 +261,7 @@ async function validateTelegramInitData(raw:string,botToken:string):Promise<stri
   return telegramId;
 }
 app.post('/api/telegram/setup',async c=>{
-  const botToken=c.env.TELEGRAM_BOT_TOKEN;if(!botToken)return jsonError(c,'Telegram bot token is not configured',503);
+  const botToken=normalizeTelegramBotToken(c.env.TELEGRAM_BOT_TOKEN||'');if(!botToken)return jsonError(c,'Telegram bot token is not configured or has an invalid format',503);
   const body=await c.req.json().catch(()=>({}));
   let telegramId:string;
   try{telegramId=await validateTelegramInitData(String(body.telegramInitData||''),botToken)}
@@ -512,7 +518,7 @@ app.post('/api/tasks/submit',async c=>{
 app.post('/api/tasks/telegram/verify',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
   // Telegram task points are credited to the internal IFZI balance; wallet approval is only needed for withdrawals.
-  const botToken=(c.env.TELEGRAM_BOT_TOKEN||'').trim();
+  const botToken=normalizeTelegramBotToken(c.env.TELEGRAM_BOT_TOKEN||'');
   if(!botToken)return jsonError(c,'Telegram verification is not configured yet.',503);
   const body=await c.req.json().catch(()=>({}));
   const taskKey=String(body.taskKey||'telegram');
