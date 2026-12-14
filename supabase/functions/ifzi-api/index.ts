@@ -245,19 +245,28 @@ async function validateTelegramInitData(raw:string,botToken:string):Promise<stri
   let tgUser:any;try{tgUser=JSON.parse(userText)}catch{throw new Error('Telegram user identity is invalid');}
   const telegramId=String(tgUser?.id??'');
   if(!/^[0-9]{5,20}$/.test(telegramId))throw new Error('Telegram numeric user ID is invalid');
-  // Canonical Telegram data-check-string: all fields except hash, sorted by key.
-  const checkString=[...params.entries()].filter(([key])=>key!=='hash').sort(([a],[b])=>a<b?-1:a>b?1:0).map(([key,value])=>key+'='+value).join(String.fromCharCode(10));
   const encoder=new TextEncoder();
   const normalizedBotToken=botToken.trim();
   if(!normalizedBotToken)throw new Error('Telegram bot token is empty');
-  // Telegram Mini Apps validation: secret_key = HMAC_SHA256(key="WebAppData", data=bot_token).
-  // The constant WebAppData is the HMAC key; the bot token is the message.
+  // Keep the canonical Telegram HMAC check first. Some Telegram clients/SDK
+  // versions include the newer Ed25519 "signature" field in initData while
+  // others expose the HMAC-compatible payload without it. Try both layouts;
+  // neither bypasses the bot-token HMAC verification.
   const secretKey=await crypto.subtle.importKey('raw',encoder.encode('WebAppData'),{name:'HMAC',hash:'SHA-256'},false,['sign']);
   const secret=new Uint8Array(await crypto.subtle.sign('HMAC',secretKey,encoder.encode(normalizedBotToken)));
   const dataKey=await crypto.subtle.importKey('raw',secret,{name:'HMAC',hash:'SHA-256'},false,['sign']);
-  const expected=new Uint8Array(await crypto.subtle.sign('HMAC',dataKey,encoder.encode(checkString)));
   const actual=Uint8Array.from(hash.match(/../g)!,x=>parseInt(x,16));
-  if(actual.length!==expected.length||!actual.every((byte,i)=>byte===expected[i]))throw new Error('Telegram initData signature is invalid');
+  const candidates=[
+    [...params.entries()].filter(([key])=>key!=='hash'),
+    [...params.entries()].filter(([key])=>key!=='hash'&&key!=='signature')
+  ];
+  let valid=false;
+  for(const entries of candidates){
+    const checkString=entries.sort(([a],[b])=>a<b?-1:a>b?1:0).map(([key,value])=>key+'='+value).join(String.fromCharCode(10));
+    const expected=new Uint8Array(await crypto.subtle.sign('HMAC',dataKey,encoder.encode(checkString)));
+    if(actual.length===expected.length&&actual.every((byte,i)=>byte===expected[i])){valid=true;break}
+  }
+  if(!valid)throw new Error('Telegram initData signature is invalid. Confirm TELEGRAM_BOT_TOKEN is the current token for @ifzi_bot.');
   return telegramId;
 }
 app.post('/api/telegram/setup',async c=>{
@@ -280,6 +289,12 @@ app.post('/api/wallet/connect',async c=>{
     // Mini App signature must never prevent a TON wallet from connecting.
     try{telegramId=await validateTelegramInitData(body.telegramInitData,c.env.TELEGRAM_BOT_TOKEN)}
     catch(e){console.warn('IFZI Telegram identity was not linked during wallet bootstrap:',e instanceof Error?e.message:'verification failed');telegramId=null}
+    // Activate the bot webhook opportunistically. A Telegram outage must never
+    // block wallet authentication, account recovery, or mining.
+    if(telegramId){
+      try{await ensureTelegramWebhook(normalizeTelegramBotToken(c.env.TELEGRAM_BOT_TOKEN))}
+      catch(e){console.warn('IFZI Telegram webhook setup deferred:',e instanceof Error?e.message:'verification failed')}
+    }
   }
   let user=await c.env.DB.prepare('SELECT id,wallet_raw,wallet_status,network,referred_by FROM users WHERE wallet_raw=?').bind(wallet).first() as User|null;
   if(!user){
