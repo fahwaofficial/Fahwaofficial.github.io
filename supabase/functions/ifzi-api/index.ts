@@ -667,6 +667,52 @@ app.post('/api/tasks/telegram/verify',async c=>{
   await c.env.DB.prepare("INSERT INTO admin_audit(id,action,target_type,target_id,details,created_at) VALUES(?,'telegram_task_auto_approved','task',?,?,?)").bind(crypto.randomUUID(),taskId,'telegram_id='+telegramId+'; reward_user_id='+rewardUserId,now).run();
   return c.json({ok:true,already:false,reward:fmt(amount),credited_to_linked_wallet:rewardUserId!==user.id,message:'Membership in '+task.channel+' verified. IFZI reward credited.'});
 });
+// YouTube/X social tasks: open the official profile, wait 30 seconds, then claim once.
+// This is intentionally a timed honor-system task; no Google/X OAuth or follow check is performed.
+const socialTaskConfig:Record<string,{proof:string;label:string}> = {
+  youtube:{proof:'https://www.youtube.com/channel/UCqLJehqjOYOh9NVv5Ducj_Q',label:'YouTube'},
+  x:{proof:'https://x.com/fahwaofficial',label:'X'}
+};
+app.post('/api/tasks/social/start',async c=>{
+  const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
+  const body=await c.req.json().catch(()=>({}));
+  const key=String(body.taskKey||'');
+  const task=socialTaskConfig[key];
+  if(!task)return jsonError(c,'Unsupported social task.');
+  const existing=await c.env.DB.prepare("SELECT id,status,created_at FROM task_submissions WHERE user_id=? AND task_key=? AND proof_url=? AND status IN ('pending','approved') ORDER BY created_at DESC LIMIT 1").bind(user.id,key,task.proof).first() as any;
+  if(existing?.status==='approved')return c.json({ok:true,already:true,completed:true,wait_seconds:0});
+  if(existing?.id){
+    const elapsed=Math.max(0,nowSec()-Number(existing.created_at||nowSec()));
+    return c.json({ok:true,already:false,completed:false,wait_seconds:Math.max(0,30-elapsed)});
+  }
+  const id=crypto.randomUUID();
+  await c.env.DB.prepare("INSERT INTO task_submissions(id,user_id,task_key,proof_url,status,created_at) VALUES(?,?,?,?,'pending',?)").bind(id,user.id,key,task.proof,nowSec()).run();
+  return c.json({ok:true,already:false,completed:false,wait_seconds:30});
+});
+app.post('/api/tasks/social/claim',async c=>{
+  const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
+  const body=await c.req.json().catch(()=>({}));
+  const key=String(body.taskKey||'');
+  const task=socialTaskConfig[key];
+  if(!task)return jsonError(c,'Unsupported social task.');
+  const existing=await c.env.DB.prepare("SELECT id,status,created_at FROM task_submissions WHERE user_id=? AND task_key=? AND proof_url=? AND status IN ('pending','approved') ORDER BY created_at DESC LIMIT 1").bind(user.id,key,task.proof).first() as any;
+  if(!existing?.id)return jsonError(c,'First open the official '+task.label+' page, then return here.',409);
+  if(existing.status==='approved')return c.json({ok:true,already:true,reward:'0',completed:true});
+  const wait=Math.max(0,30-(nowSec()-Number(existing.created_at||nowSec())));
+  if(wait>0)return c.json({error:'Please wait '+wait+' more seconds before claiming.',wait_seconds:wait},429);
+  const amount=parseAmount(c.env.TASK_REWARD_IFZI||'1000');
+  if(amount<=0n)return jsonError(c,'Social task reward is not configured.',503);
+  const now=nowSec(),taskId=String(existing.id);
+  const results=await c.env.DB.batch([
+    c.env.DB.prepare("UPDATE pool_state SET distributed_raw=CAST(distributed_raw AS INTEGER)+? WHERE id=1 AND CAST(total_raw AS INTEGER)-CAST(distributed_raw AS INTEGER)-CAST(reserved_raw AS INTEGER)>=? AND EXISTS(SELECT 1 FROM task_submissions WHERE id=? AND user_id=? AND status='pending' AND created_at<=?)").bind(amount.toString(),amount.toString(),taskId,user.id,now-30),
+    c.env.DB.prepare("INSERT INTO pool_ledger(id,event_type,user_id,amount_raw,reference_id,created_at) SELECT ?,'task_reward',?,?,?,? WHERE changes()=1").bind(crypto.randomUUID(),user.id,amount.toString(),taskId,now),
+    c.env.DB.prepare("UPDATE task_submissions SET status='approved',reviewed_at=?,reviewed_by='timed_social_task' WHERE id=? AND user_id=? AND status='pending' AND EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='task_reward' AND reference_id=? AND user_id=?)").bind(now,taskId,user.id,taskId,user.id),
+    c.env.DB.prepare("INSERT INTO reward_balances(user_id,available_raw,total_earned_raw,total_referral_raw) SELECT ?,?,?,'0' WHERE EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='task_reward' AND reference_id=? AND user_id=?) ON CONFLICT(user_id) DO UPDATE SET available_raw=(CAST(reward_balances.available_raw AS BIGINT)+CAST(EXCLUDED.available_raw AS BIGINT))::text,total_earned_raw=(CAST(reward_balances.total_earned_raw AS BIGINT)+CAST(EXCLUDED.total_earned_raw AS BIGINT))::text").bind(user.id,amount.toString(),amount.toString(),taskId,user.id)
+  ]);
+  if(results[0]?.meta?.changes!==1||results[1]?.meta?.changes!==1||results[2]?.meta?.changes!==1||results[3]?.meta?.changes!==1)return jsonError(c,'Social task reward could not be allocated. Check the pool balance and retry.',409);
+  await c.env.DB.prepare("INSERT INTO admin_audit(id,action,target_type,target_id,details,created_at) VALUES(?,'social_task_auto_approved','task',?,?,?)").bind(crypto.randomUUID(),taskId,'task='+key+'; reward_user_id='+user.id,now).run();
+  return c.json({ok:true,already:false,completed:true,reward:fmt(amount)});
+});
 app.post('/api/telegram/webhook',async c=>{
   const botToken=c.env.TELEGRAM_BOT_TOKEN;if(!botToken)return c.text('Bot not configured',503);
   const expected=await telegramWebhookSecret(botToken),provided=c.req.header('X-Telegram-Bot-Api-Secret-Token')||'';
