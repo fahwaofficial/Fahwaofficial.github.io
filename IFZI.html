@@ -108,7 +108,7 @@ body{background:radial-gradient(ellipse at 50% -24%,#171a1e 0%,#08090b 38%,#0304
 .streak-day.missed{border-color:#ff7b8955;background:#ff7b8914;color:#ff9aa5}.streak-day.done{border-color:#78dfb288;background:#78dfb018;color:#a4e8c9}
 @media(max-width:420px){.app-nav{bottom:calc(8px + env(safe-area-inset-bottom));padding:6px}.app-nav button{padding:9px 3px;font-size:9px}.app-nav button .nav-symbol{font-size:17px}}
 /* Clear in-app IFZI vault and 24-hour cycle progress */
-.app-nav{grid-template-columns:repeat(4,minmax(0,1fr))}
+.app-nav{grid-template-columns:repeat(4,minmax(0,1fr))}.top .nav{display:none!important}.app-nav button.active{transform:translateY(-5px) scale(1.055);background:linear-gradient(145deg,#3b4148,#14171b);border-color:#ffffff55;box-shadow:0 8px 22px #000b,inset 0 1px #ffffff30}.app-nav button:active{transform:scale(.96)}.app-nav button{min-height:58px}.screen-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;padding:0 0 12px;border-bottom:1px solid #ffffff16}.screen-toolbar button{border:1px solid #ffffff25;border-radius:12px;padding:9px 13px;background:#171b20;color:#f4f6f8;font:700 11px Manrope;cursor:pointer}.screen-toolbar span{color:#aab4bf;font-size:10px;font-weight:800;letter-spacing:.1em}.screen-enter{animation:ifziScreenEnter .24s ease both}@keyframes ifziScreenEnter{from{opacity:.35;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}.reward-celebration{position:fixed;z-index:3000;left:50%;top:42%;transform:translate(-50%,-50%);width:min(310px,calc(100vw - 42px));padding:20px 18px;text-align:center;border:1px solid #ffffff45;border-radius:22px;background:linear-gradient(145deg,rgba(37,43,50,.97),rgba(8,11,15,.97));box-shadow:0 22px 80px #000d,0 0 36px #dce8f522;pointer-events:none;animation:ifziRewardPop .38s cubic-bezier(.2,.8,.2,1) both}.reward-celebration strong{display:block;color:#f5f7fa;font:800 15px Manrope}.reward-celebration b{display:block;margin:7px 0;color:#d9e3ed;font:800 27px "Space Grotesk",sans-serif}.reward-celebration small{color:#aab6c2;font-size:11px}.reward-spark{position:absolute;width:6px;height:6px;border-radius:50%;background:#eef4fa;box-shadow:0 0 12px #fff;animation:ifziSpark .8s ease-out forwards;pointer-events:none}@keyframes ifziRewardPop{0%{opacity:0;transform:translate(-50%,-42%) scale(.82)}65%{opacity:1;transform:translate(-50%,-52%) scale(1.035)}100%{opacity:1;transform:translate(-50%,-50%) scale(1)}}@keyframes ifziSpark{0%{opacity:0;transform:translate(0,0) scale(.5)}20%{opacity:1}100%{opacity:0;transform:translate(var(--sx),var(--sy)) scale(.1)}}@media(prefers-reduced-motion:reduce){.screen-enter,.reward-celebration,.reward-spark{animation:none!important}}
 .vault-balance-card{position:relative;overflow:hidden;margin:2px 0 18px;padding:20px;border:1px solid #dfe5eb35;border-radius:21px;background:radial-gradient(circle at 90% 0%,#dce4ec18,transparent 42%),linear-gradient(145deg,#20252b,#090b0e);box-shadow:inset 0 1px #ffffff18,0 16px 38px #0007}
 .vault-balance-card:after{content:"";position:absolute;width:130px;height:130px;right:-42px;bottom:-72px;border:1px solid #ffffff18;border-radius:50%;box-shadow:0 0 0 15px #ffffff05,0 0 0 30px #ffffff03;pointer-events:none}
 .vault-balance-card>span{display:block;color:#aeb8c2;font-size:10px;font-weight:800;letter-spacing:.18em}
@@ -539,7 +539,7 @@ section[data-screen]>*{position:relative;z-index:1}
 <div class="stats screen-hidden" data-screen="mine"><div class="stat"><b>84,000,000</b><span>Total supply · IFZI</span></div><div class="stat"><b>8,400,000</b><span>Mining allocation · IFZI</span></div><div class="stat"><b>24 H</b><span>Mining cycle</span></div></div>
 <section class="panel screen-hidden" id="poolPanel" data-screen="mine"><h2>Mining pool transparency</h2><div class="poolmeta"><span>Total allocation: <b>8,400,000 IFZI</b></span><span>Remaining: <b id="poolRemaining">Loading…</b></span></div><div class="poolbar"><i id="poolProgress"></i></div><div class="poolmeta"><span>Distributed: <b id="poolDistributed">—</b></span><span>Reserved: <b id="poolReserved">—</b></span><span id="poolPercent">—</span></div><p class="muted">The remaining amount is calculated from server-recorded claims and approved pool emissions. It updates automatically; no manual estimate is used.</p></section>
 
-<section class="panel screen-hidden wallet-shell" id="walletPanel" data-screen="wallet">
+<section class="panel screen-hidden wallet-shell" id="walletPanel" data-screen="wallet"><div class="screen-toolbar"><span>IFZI · WALLET</span><button type="button" data-back-to-mining>← BACK TO MINING</button></div>
  <div class="wallet-heading"><div><div class="eyebrow">PERSONAL TON WALLET · SELF-CUSTODY</div><h2>IFZI WALLET</h2><p class="muted">Your connected wallet assets and IFZI app rewards, together in one dashboard.</p></div><button class="btn" id="walletRefreshBtn" type="button">↻ REFRESH</button></div>
  <div class="vault-balance-card wallet-reward-card"><span>IFZI REWARDS IN YOUR IFZI ACCOUNT</span><strong id="availableVault">0 IFZI</strong><small>Mining and task rewards earned in the bot. This is your in-app IFZI ledger balance; it is separate from the on-chain IFZI in your connected wallet and can be requested for withdrawal below.</small></div>
  <section class="panel screen-hidden" id="withdrawPanel" data-screen="wallet"><h2>WITHDRAW IN-APP IFZI REWARDS</h2><p class="muted">Your mining claims and approved task rewards accumulate in the Available rewards balance above. This is your IFZI rewards balance inside the site; it does not appear in Tonkeeper until a payout is sent. Minimum withdrawal: 10,000 IFZI. Enter the exact amount you want to request. Once your available site balance reaches 10,000 IFZI, withdrawal becomes available. Requests remain manually reviewed and paid. Requested funds are reserved while the administrator reviews and manually pays the connected address. Address-only mode does not cryptographically verify wallet ownership.</p><label class="muted" for="withdrawAmount">Withdrawal amount (IFZI)</label><input class="input" id="withdrawAmount" type="number" min="10000" step="0.000000001" placeholder="Enter exact IFZI amount"><button class="btn primary" id="withdrawBtn" style="width:100%" disabled>REQUEST WITHDRAWAL</button><div id="withdrawMsg"></div></section>
@@ -605,7 +605,7 @@ section[data-screen]>*{position:relative;z-index:1}
 </main><aside>
 
 
-<section class="panel screen-hidden" id="buy" data-screen="more">
+<section class="panel screen-hidden" id="buy" data-screen="more"><div class="screen-toolbar"><span>IFZI · MORE</span><button type="button" data-back-to-mining>← BACK TO MINING</button></div>
  <h2>IFZI market</h2>
  <p class="muted">Use the official STON.fi route or view the IFZI / TON liquidity pool. Always verify the IFZI master address before confirming a transaction.</p>
  <div class="buy">
@@ -615,7 +615,7 @@ section[data-screen]>*{position:relative;z-index:1}
 </section>
 
 </aside></div>
-<section class="panel screen-hidden" id="tasks" data-screen="tasks"><h2>01 / Community tasks</h2>
+<section class="panel screen-hidden" id="tasks" data-screen="tasks"><div class="screen-toolbar"><span>IFZI · COMMUNITY</span><button type="button" data-back-to-mining>← BACK TO MINING</button></div><h2>01 / Community tasks</h2>
 <div class="live-ads-top"><div class="live-ads-heading"><span>✦ LIVE COMMUNITY ADS</span><b id="adCount">Loading…</b></div><div id="adListings" class="ad-list"><p class="muted">Loading currently active advertisements…</p></div></div>
 <div class="ad-buy-card" id="adMarketplace">
  <div class="ad-buy-head"><div class="ad-buy-title">✦ IFZI COMMUNITY ADVERTISING</div><div class="ad-price">10 TON / 30 DAYS</div></div>
@@ -651,13 +651,26 @@ section[data-screen]>*{position:relative;z-index:1}
 <section class="panel screen-hidden" data-screen="more"><h2>09 / Two-year roadmap</h2><div class="roadmap"><div class="phase"><b>MONTHS 1–6 · COMMUNITY</b><p>Community growth, fundraising, platform hardening and completion of the initial mining phase.</p></div><div class="phase"><b>MONTHS 7–12 · BUILD</b><p>Product development, utility design, integrations and technical infrastructure.</p></div><div class="phase"><b>MONTHS 13–18 · PARTNERSHIPS</b><p>Explore partnerships and potential investment with established projects and companies.</p></div><div class="phase"><b>MONTHS 19–24 · EXPANSION</b><p>Evaluate staking, revenue features and a gradual, transparent release of remaining allocations.</p></div></div><p class="muted">Roadmap items are goals, not guarantees. Timing depends on resources, security reviews and market conditions.</p></section>
 <section class="panel screen-hidden" data-screen="more"><h2>10 / Token contract</h2><div class="row"><span>Jetton master</span><b style="font-size:10px">EQB9KGhnd0PA00ml_eXZoVrQKWrcxRv3NN3LNWoQp_RqDaA0</b></div><div class="row"><span>Decimals</span><b>9</b></div><div class="row"><span>Network</span><b>TON Mainnet</b></div></section>
 <footer class="foot">IFZI COMMUNITY MINING · Built on TON · Never share your seed phrase or private key.</footer>
+<nav class="app-nav" aria-label="IFZI app navigation"><button type="button" data-screen-nav="mine" aria-label="Mining"><span class="nav-symbol">◈</span><span>MINING</span></button><button type="button" data-screen-nav="tasks" aria-label="Tasks"><span class="nav-symbol">✓</span><span>TASKS</span></button><button type="button" data-screen-nav="wallet" aria-label="Wallet"><span class="nav-symbol">▣</span><span>WALLET</span></button><button type="button" data-screen-nav="more" aria-label="More"><span class="nav-symbol">◇</span><span>MORE</span></button></nav>
 </div>
 <script>
 const API='https://ujaohrvinlqyicnkqjwi.supabase.co/functions/v1/ifzi-api',MASTER='EQB9KGhnd0PA00ml_eXZoVrQKWrcxRv3NN3LNWoQp_RqDaA0',TONAPI='https://tonapi.io/v2';
 const $=id=>document.getElementById(id);let token=null,wallet=null,cycleEnd=0,tick=null;
 let ui=null,tonConnectLoadPromise=null,tonConnectListenersReady=false;
+// Initialize navigation before any wallet or task setup can fail.
+initBottomNavigation();
 
 function telegramHaptic(kind='success'){try{const webApp=window.Telegram?.WebApp;const h=webApp?.HapticFeedback;if(kind==='tap')h?.impactOccurred?.('light');else if(kind==='error')h?.notificationOccurred?.('error');else h?.notificationOccurred?.('success')}catch{}try{if(kind==='tap')navigator.vibrate?.(22);else if(kind==='error')navigator.vibrate?.([35,35,35]);else navigator.vibrate?.([18,30,18])}catch{}}
+function showRewardCelebration(amount,label='پاداش IFZI'){
+ const old=document.getElementById('rewardCelebration');if(old)old.remove();
+ const box=document.createElement('div');box.id='rewardCelebration';box.className='reward-celebration';box.setAttribute('role','status');box.setAttribute('aria-live','polite');
+ const title=document.createElement('strong');title.textContent='تبریک! پاداش دریافت شد';
+ const value=document.createElement('b');value.textContent=(amount==null?'':Number(amount).toLocaleString())+' IFZI';
+ const note=document.createElement('small');note.textContent=label;
+ box.append(title,value,note);document.body.append(box);
+ for(let i=0;i<14;i++){const p=document.createElement('i');p.className='reward-spark';p.style.left='50%';p.style.top='50%';p.style.setProperty('--sx',(Math.cos(i*Math.PI/7)*92)+'px');p.style.setProperty('--sy',(Math.sin(i*Math.PI/7)*72)+'px');box.append(p)}
+ telegramHaptic('success');window.setTimeout(()=>box.remove(),2100);
+}
 function openTelegramChannel(url){
  telegramHaptic('tap');
  try{
@@ -901,6 +914,7 @@ $('startBtn').onclick=async()=>{try{$('startBtn').disabled=true;const d=await ap
 $('claimBtn').onclick=async()=>{
  $('claimBtn').disabled=true;let d;
  try{d=await api('/api/mining/claim','POST',{})}catch(e){msg('mineMsg','err',e.message);$('claimBtn').disabled=false;syncMineAction();return}
+ if(!d.already)showRewardCelebration(d.reward,'پاداش استخراج ۲۴ ساعته');
  // Start the next cycle immediately after a successful claim. A secondary
  // profile/status refresh must never block the next mining cycle.
  let next;
@@ -1030,6 +1044,7 @@ async function verifyTelegramMembership(button,taskKey,channelUrl,checkingText,b
   button.disabled=true;button.textContent=checkingText;
   const d=await api('/api/tasks/telegram/verify','POST',{telegramInitData,taskKey});
   telegramHaptic('success');
+  if(!d.already)showRewardCelebration(d.reward,'پاداش تکمیل تسک');
   button.disabled=true;button.dataset.completed='true';button.textContent=taskKey==='telegram_reza_hlp1'?'تسک تکمیل شد · ۵۰۰ IFZI':'تسک تکمیل شد · ۱٬۰۰۰ IFZI';
   await refresh();
   if(d.credited_to_linked_wallet)msg('taskMsg','ok','عضویت تأیید شد؛ پاداش فقط یک‌بار به حساب کیف پولی که قبلاً به این شناسه تلگرام متصل بوده واریز شده است.');
@@ -1086,6 +1101,7 @@ async function claimTimedSocialTask(key,button,label){
   button.disabled=true;button.textContent='در حال ثبت پاداش…';
   const d=await api('/api/tasks/social/claim','POST',{taskKey:key});
   button.dataset.completed='true';button.textContent='تسک تکمیل شد · ۱٬۰۰۰ IFZI';
+  if(!d.already)showRewardCelebration(d.reward,'پاداش تکمیل تسک '+label);
   telegramHaptic('success');await refresh();
   msg('taskMsg','ok',d.already?'این تسک قبلاً پاداش گرفته است.':d.reward+' IFZI بابت تسک '+label+' به موجودی اضافه شد.');
  }catch(e){telegramHaptic('error');button.disabled=false;button.textContent=e.message.includes('wait')?'کمی دیگر صبر کنید و دوباره بزنید':'دریافت ۱٬۰۰۰ IFZI';msg('taskMsg','err',e.message)}
@@ -1095,8 +1111,8 @@ $('openXTask').onclick=()=>startTimedSocialTask('x',$('openXTask'),$('verifyXTas
 $('verifyYoutubeTask').onclick=()=>claimTimedSocialTask('youtube',$('verifyYoutubeTask'),'YouTube');
 $('verifyXTask').onclick=()=>claimTimedSocialTask('x',$('verifyXTask'),'X');
 
-$('dailyCheck').onclick=async()=>{try{const d=await api('/api/tasks/daily-checkin','POST',{});msg('taskMsg','ok','Daily check-in: '+d.reward+' IFZI'+(d.weekly_reward_available?' · Your 2,500 IFZI weekly reward is ready to claim':'')+'.');await refresh();await loadStreak()}catch(e){msg('taskMsg','err',e.message)}};
-$('weeklyClaim').onclick=async()=>{try{$('weeklyClaim').disabled=true;const d=await api('/api/tasks/weekly-claim','POST',{});msg('taskMsg','ok','Weekly streak reward claimed: '+d.reward+' IFZI.');await refresh();await loadStreak()}catch(e){msg('taskMsg','err',e.message);await loadStreak()}};
+$('dailyCheck').onclick=async()=>{try{const d=await api('/api/tasks/daily-checkin','POST',{});if(!d.already)showRewardCelebration(d.reward,'پاداش حضور روزانه');msg('taskMsg','ok','Daily check-in: '+d.reward+' IFZI'+(d.weekly_reward_available?' · Your 2,500 IFZI weekly reward is ready to claim':'')+'.');await refresh();await loadStreak()}catch(e){msg('taskMsg','err',e.message)}};
+$('weeklyClaim').onclick=async()=>{try{$('weeklyClaim').disabled=true;const d=await api('/api/tasks/weekly-claim','POST',{});if(!d.already)showRewardCelebration(d.reward,'پاداش استمرار هفتگی');msg('taskMsg','ok','Weekly streak reward claimed: '+d.reward+' IFZI.');await refresh();await loadStreak()}catch(e){msg('taskMsg','err',e.message);await loadStreak()}};
 
 $('copyRef').onclick=async()=>{try{await navigator.clipboard.writeText($('refLink').value);msg('taskMsg','ok','Referral link copied.')}catch(e){msg('taskMsg','err','Copy failed.')}};
 $('walletWithdrawJump').onclick=()=>{$('withdrawPanel').scrollIntoView({behavior:'smooth',block:'start'});};
@@ -1250,29 +1266,20 @@ async function loadIfziSwap(){
 
 // ==================== Bottom app navigation ====================
 function initBottomNavigation(){
- // Keep every app area explicitly mapped to its own screen. This prevents
- // task panels from inheriting the mining view after layout edits.
- const screenGroups={
-  tasks:['tasks','streakPanel','optionalTask'],
-  mine:['mine','poolPanel','levelLadder'],
-  wallet:['walletPanel','withdrawPanel','withdrawalHistoryPanel','swap'],
-  more:['buy']
- };
- for(const [screen,ids] of Object.entries(screenGroups)){
-  for(const id of ids){const el=document.getElementById(id);if(el)el.dataset.screen=screen;}
- }
- const nav=document.createElement('nav');nav.className='app-nav';nav.setAttribute('aria-label','IFZI app navigation');
- const items=[['mine','◈','MINING'],['tasks','✓','TASKS'],['wallet','▣','WALLET'],['more','◇','MORE']];
- for(const [key,symbol,label] of items){const b=document.createElement('button');b.type='button';b.dataset.screenNav=key;b.setAttribute('aria-label',label);const i=document.createElement('span');i.className='nav-symbol';i.textContent=symbol;const t=document.createElement('span');t.textContent=label;b.append(i,t);nav.append(b)}
- document.querySelector('.wrap').append(nav);
+ const screenGroups={tasks:['tasks','streakPanel','optionalTask'],mine:['mine','poolPanel','levelLadder'],wallet:['walletPanel','withdrawPanel','withdrawalHistoryPanel','swap'],more:['buy']};
+ for(const [screen,ids] of Object.entries(screenGroups)){for(const id of ids){const el=document.getElementById(id);if(el)el.dataset.screen=screen;}}
+ const nav=document.querySelector('.app-nav');if(!nav)return;
  const show=(screen)=>{
   if(!screenGroups[screen])screen='mine';
-  document.querySelectorAll('[data-screen]').forEach(el=>el.classList.toggle('screen-hidden',el.dataset.screen!==screen));
-  nav.querySelectorAll('button').forEach(b=>{const active=b.dataset.screenNav===screen;b.classList.toggle('active',active);b.setAttribute('aria-current',active?'page':'false')});
-  window.scrollTo(0,0);if(screen==='wallet')void loadIfziSwap();if(screen==='more'){const vote=document.querySelector('.vote-frame[data-src]');if(vote){vote.src=vote.dataset.src;delete vote.dataset.src;}}
+  document.querySelectorAll('[data-screen]').forEach(el=>{const visible=el.dataset.screen===screen;el.classList.toggle('screen-hidden',!visible);if(visible){el.classList.remove('screen-enter');void el.offsetWidth;el.classList.add('screen-enter')}});
+  nav.querySelectorAll('button[data-screen-nav]').forEach(b=>{const active=b.dataset.screenNav===screen;b.classList.toggle('active',active);b.setAttribute('aria-current',active?'page':'false')});
+  window.scrollTo({top:0,behavior:'instant'});
+  if(screen==='wallet')void loadIfziSwap();
+  if(screen==='more'){const vote=document.querySelector('.vote-frame[data-src]');if(vote){vote.src=vote.dataset.src;delete vote.dataset.src;}}
  };
+ window.IFZI_NAV=show;
  nav.addEventListener('click',event=>{const b=event.target.closest('button[data-screen-nav]');if(b)show(b.dataset.screenNav)});
- document.querySelectorAll('.top .nav a[href^="#"]').forEach(a=>a.addEventListener('click',event=>{event.preventDefault();const target=a.getAttribute('href');show(target==='#tasks'?'tasks':target==='#withdrawalHistoryPanel'?'wallet':target==='#mine'||target==='#poolPanel'?'mine':'more')}));
+ document.querySelectorAll('[data-back-to-mining]').forEach(b=>b.addEventListener('click',()=>show('mine')));
  show('mine');
 }
 initBottomNavigation();
