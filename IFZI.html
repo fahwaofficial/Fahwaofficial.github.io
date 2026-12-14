@@ -763,7 +763,7 @@ async function refresh(){
  const miniAppId=window.Telegram?.WebApp?.initDataUnsafe?.user?.id;
  const telegramId=String(u.telegram_id||miniAppId||'');
  if(/^\d{1,20}$/.test(telegramId)){
-  const invite='https://t.me/ifzi_bot?startapp=ref_'+telegramId;
+  const invite='https://t.me/ifzi_bot?start=ref_'+telegramId;
   $('refCode').textContent='ID: '+telegramId+'  |  '+invite;
   $('refLink').value=invite;
   $('refLink').placeholder='Your personal Telegram bot invitation link';
