@@ -1035,7 +1035,7 @@ async function loadTelegramTaskStatus(){
   }
  }catch(e){console.warn('IFZI Telegram task status unavailable:',e?.message||String(e))}
 }
-async async function verifyTelegramMembership(button,taskKey,channelUrl,checkingText,buttonText){
+async function verifyTelegramMembership(button,taskKey,channelUrl,checkingText,buttonText){
  telegramHaptic('tap');
  try{
   if(!token)throw new Error('Connect your TON wallet first.');
@@ -1067,7 +1067,7 @@ $('openVerifyIfziTelegramTask').onclick=()=>{telegramHaptic('tap');openTelegramC
 $('verifyRezaTelegramTask').onclick=()=>verifyTelegramMembership($('verifyRezaTelegramTask'),'telegram_reza_hlp1','https://t.me/reza_hlp1','در حال بررسی عضویت…','تأیید عضویت و دریافت ۵۰۰ IFZI');
 $('openRezaTelegramTask').onclick=()=>{telegramHaptic('tap');openTelegramChannel('https://t.me/reza_hlp1');msg('taskMsg','ok','کانال Reza HLP1 باز شد. پس از عضویت، به سایت برگردید و دکمه دریافت ۵۰۰ امتیاز را بزنید.');};
 
-async async function startTimedSocialTask(key,openButton,claimButton,url,label){
+async function startTimedSocialTask(key,openButton,claimButton,url,label){
  telegramHaptic('tap');
  // Open immediately on the original tap, even if the wallet is not connected.
  openExternalSocial(url);
