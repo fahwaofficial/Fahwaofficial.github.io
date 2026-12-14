@@ -563,11 +563,11 @@ section[data-screen]>*{position:relative;z-index:1}
 
  <p class="muted" style="margin-top:12px">Renewal is not charged silently. Each 30-day renewal requires you to approve a new 10 TON transaction in your connected wallet. Expired ads are removed from the public list.</p>
 </div>
-<p class="task-help">Join the official Telegram channel and return to IFZI to verify membership automatically. The optional TON task opens your connected wallet and credits IFZI after on-chain confirmation. YouTube and X checks will unlock when their official OAuth connections are configured.</p>
+<p class="task-help">برای تسک‌های تلگرام عضویت واقعی بررسی می‌شود. برای YouTube و X فعلاً کافی است صفحه رسمی را باز کنید، حداقل ۳۰ ثانیه بمانید و به IFZI برگردید؛ فعلاً اتصال OAuth یا بررسی دنبال‌کردن فعال نیست. هر تسک فقط یک‌بار پاداش می‌دهد.</p>
 <div class="task-item"><div class="row"><span>Official Telegram channel</span><b>1,000 IFZI</b></div><div class="task-actions"><button class="task-link" id="openVerifyTelegramTask" type="button">JOIN / VERIFY ↗</button><button class="btn green" id="verifyTelegramTask" type="button">CLAIM 1,000 IFZI</button></div></div>
 <div class="task-item"><div class="row"><span>IFZI Token channel</span><b>1,000 IFZI</b></div><div class="task-actions"><button class="task-link" id="openVerifyIfziTelegramTask" type="button">JOIN / VERIFY ↗</button><button class="btn green" id="verifyIfziTelegramTask" type="button">CLAIM 1,000 IFZI</button></div></div>
-<div class="row"><span>YouTube</span><b>Not active · Google OAuth setup pending</b></div><a class="task-link" href="https://www.youtube.com/channel/UCqLJehqjOYOh9NVv5Ducj_Q" target="_blank" rel="noopener">OPEN OFFICIAL YOUTUBE ↗</a><button class="btn" id="verifyYoutubeTask" type="button" disabled style="width:100%">GOOGLE VERIFICATION SETUP REQUIRED</button>
-<div class="row"><span>X / Twitter</span><b>Not active · X OAuth setup pending</b></div><a class="task-link" href="https://x.com/fahwaofficial" target="_blank" rel="noopener">OPEN OFFICIAL X ↗</a><button class="btn" id="verifyXTask" type="button" disabled style="width:100%">X VERIFICATION SETUP REQUIRED</button>
+<div class="row"><span>YouTube</span><b>1,000 IFZI · 30 seconds</b></div><button class="task-link" id="openYoutubeTask" type="button" style="width:100%">OPEN OFFICIAL YOUTUBE ↗</button><button class="btn green" id="verifyYoutubeTask" type="button" disabled style="width:100%">OPEN YOUTUBE FIRST</button>
+<div class="row"><span>X / Twitter</span><b>1,000 IFZI · 30 seconds</b></div><button class="task-link" id="openXTask" type="button" style="width:100%">OPEN OFFICIAL X ↗</button><button class="btn green" id="verifyXTask" type="button" disabled style="width:100%">OPEN X FIRST</button>
 <div class="social-links"><a href="https://t.me/fahwaofficial" target="_blank" rel="noopener">TELEGRAM</a><a href="https://www.youtube.com/channel/UCqLJehqjOYOh9NVv5Ducj_Q" target="_blank" rel="noopener">YOUTUBE</a><a href="https://x.com/fahwaofficial" target="_blank" rel="noopener">X / TWITTER</a><a href="https://instagram.com/fahwaofficial" target="_blank" rel="noopener">INSTAGRAM</a><a href="https://tiktok.com/@fahwaofficial" target="_blank" rel="noopener">TIKTOK</a></div>
 <div class="row"><span>Daily Check-in</span><b>10 IFZI + 2,500 IFZI every 7 consecutive days</b></div><button class="btn green" id="dailyCheck" style="width:100%">CLAIM DAILY CHECK-IN</button><div id="taskMsg"></div>
 <div class="referral-card">
@@ -935,6 +935,42 @@ $('verifyIfziTelegramTask').onclick=()=>verifyTelegramMembership($('verifyIfziTe
 $('openVerifyTelegramTask').onclick=()=>{telegramHaptic('tap');openTelegramChannel('https://t.me/fahwaofficial');msg('taskMsg','ok','کانال رسمی باز شد. پس از عضویت، به سایت برگردید و دکمه دریافت امتیاز را بزنید.');};
 $('openVerifyIfziTelegramTask').onclick=()=>{telegramHaptic('tap');openTelegramChannel('https://t.me/IFZI_Token');msg('taskMsg','ok','کانال IFZI باز شد. پس از عضویت، به سایت برگردید و دکمه CLAIM را بزنید.');};
 
+async function startTimedSocialTask(key,openButton,claimButton,url,label){
+ telegramHaptic('tap');
+ if(!token){msg('taskMsg','err','ابتدا کیف پول TON را متصل کنید.');return}
+ try{
+  openButton.disabled=true;
+  const d=await api('/api/tasks/social/start','POST',{taskKey:key});
+  if(d.completed){claimButton.disabled=true;claimButton.dataset.completed='true';claimButton.textContent='تسک تکمیل شد · ۱٬۰۰۰ IFZI';msg('taskMsg','ok','این تسک قبلاً انجام شده و پاداش آن ثبت شده است.');return}
+  openExternalSocial(url);
+  claimButton.disabled=true;
+  const until=Date.now()+Math.max(0,Number(d.wait_seconds||30))*1000;
+  claimButton.textContent='۳۰ ثانیه حضور در '+label;
+  const tick=()=>{const left=Math.max(0,Math.ceil((until-Date.now())/1000));if(left>0){claimButton.textContent='دریافت پس از '+left+' ثانیه';return}claimButton.disabled=false;claimButton.textContent='دریافت ۱٬۰۰۰ IFZI'};
+  tick();
+  const timer=setInterval(()=>{tick();if(Date.now()>=until)clearInterval(timer)},250);
+  msg('taskMsg','ok','صفحه رسمی '+label+' باز شد. پس از ۳۰ ثانیه به اینجا برگردید و دکمه دریافت را بزنید.');
+ }catch(e){msg('taskMsg','err',e.message)}
+ finally{openButton.disabled=false}
+}
+function openExternalSocial(url){
+ try{if(window.Telegram?.WebApp?.openLink)window.Telegram.WebApp.openLink(url);else window.open(url,'_blank','noopener')}catch(_){window.open(url,'_blank','noopener')}
+}
+async function claimTimedSocialTask(key,button,label){
+ telegramHaptic('tap');
+ try{
+  button.disabled=true;button.textContent='در حال ثبت پاداش…';
+  const d=await api('/api/tasks/social/claim','POST',{taskKey:key});
+  button.dataset.completed='true';button.textContent='تسک تکمیل شد · ۱٬۰۰۰ IFZI';
+  telegramHaptic('success');await refresh();
+  msg('taskMsg','ok',d.already?'این تسک قبلاً پاداش گرفته است.':d.reward+' IFZI بابت تسک '+label+' به موجودی اضافه شد.');
+ }catch(e){telegramHaptic('error');button.disabled=false;button.textContent=e.message.includes('wait')?'کمی دیگر صبر کنید و دوباره بزنید':'دریافت ۱٬۰۰۰ IFZI';msg('taskMsg','err',e.message)}
+}
+$('openYoutubeTask').onclick=()=>startTimedSocialTask('youtube',$('openYoutubeTask'),$('verifyYoutubeTask'),'https://www.youtube.com/channel/UCqLJehqjOYOh9NVv5Ducj_Q','YouTube');
+$('openXTask').onclick=()=>startTimedSocialTask('x',$('openXTask'),$('verifyXTask'),'https://x.com/fahwaofficial','X');
+$('verifyYoutubeTask').onclick=()=>claimTimedSocialTask('youtube',$('verifyYoutubeTask'),'YouTube');
+$('verifyXTask').onclick=()=>claimTimedSocialTask('x',$('verifyXTask'),'X');
+
 $('dailyCheck').onclick=async()=>{try{const d=await api('/api/tasks/daily-checkin','POST',{});msg('taskMsg','ok','Daily check-in: '+d.reward+' IFZI'+(d.weekly_reward_available?' · Your 2,500 IFZI weekly reward is ready to claim':'')+'.');await refresh();await loadStreak()}catch(e){msg('taskMsg','err',e.message)}};
 $('weeklyClaim').onclick=async()=>{try{$('weeklyClaim').disabled=true;const d=await api('/api/tasks/weekly-claim','POST',{});msg('taskMsg','ok','Weekly streak reward claimed: '+d.reward+' IFZI.');await refresh();await loadStreak()}catch(e){msg('taskMsg','err',e.message);await loadStreak()}};
 
@@ -1144,7 +1180,7 @@ initBottomNavigation();
    tasksTitle:'05 / Community tasks',streakTitle:'06 / Daily streak & achievements',boostTitle:'07 / Optional one-time IFZI task',swapTitle:'STON.fi · IFZI SWAP TERMINAL',
    walletJump:'GO TO WITHDRAWAL',disconnect:'DISCONNECT / CHANGE WALLET',copyRef:'COPY REFERRAL LINK',withdraw:'REQUEST WITHDRAWAL',
    telegram:'JOIN OFFICIAL TELEGRAM ↗',youtube:'OPEN OFFICIAL YOUTUBE ↗',x:'OPEN OFFICIAL X PROFILE ↗',
-   submitTelegram:'VERIFY TELEGRAM & CLAIM 1,000 IFZI',submitYoutube:'GOOGLE VERIFICATION SETUP REQUIRED',submitX:'X VERIFICATION SETUP REQUIRED',
+   submitTelegram:'VERIFY TELEGRAM & CLAIM 1,000 IFZI',submitYoutube:'CLAIM 1,000 IFZI',submitX:'CLAIM 1,000 IFZI',
    daily:'CLAIM DAILY CHECK-IN',weekly:'2,500 IFZI · COMPLETE 7 DAYS',boost:'VERIFY PAYMENT & CREDIT 5,000 IFZI',
    loadSwap:'LOAD SECURE SWAP WIDGET',loadHistory:'REFRESH MY WITHDRAWALS',
    taskHelp:'Open the official platform, complete the task, return here and tap Verify. Rewards are credited only after the platform confirms the action. Daily check-in is available once per day.',
@@ -1159,7 +1195,7 @@ initBottomNavigation();
    tasksTitle:'۰۵ / وظایف اجتماعی',streakTitle:'۰۶ / استمرار روزانه و دستاوردها',boostTitle:'۰۷ / وظیفه اختیاری یک‌باره IFZI',swapTitle:'STON.fi · پنل تبدیل IFZI',
    walletJump:'رفتن به بخش برداشت',disconnect:'قطع اتصال / تغییر کیف پول',copyRef:'کپی لینک دعوت',withdraw:'ثبت درخواست برداشت',
    telegram:'باز کردن تلگرام رسمی ↗',youtube:'باز کردن یوتیوب رسمی ↗',x:'باز کردن صفحه رسمی X ↗',
-   submitTelegram:'تأیید تلگرام و دریافت ۱٬۰۰۰ IFZI',submitYoutube:'نیازمند راه‌اندازی تأیید گوگل',submitX:'نیازمند راه‌اندازی تأیید X',
+   submitTelegram:'تأیید تلگرام و دریافت ۱٬۰۰۰ IFZI',submitYoutube:'دریافت ۱٬۰۰۰ IFZI',submitX:'دریافت ۱٬۰۰۰ IFZI',
    daily:'دریافت پاداش روزانه',weekly:'۲٬۵۰۰ IFZI · تکمیل ۷ روز',boost:'تأیید پرداخت و دریافت ۵٬۰۰۰ IFZI',
    loadSwap:'بارگذاری صرافی امن',loadHistory:'به‌روزرسانی تاریخچه برداشت',
    taskHelp:'صفحه رسمی پلتفرم را باز کن، عضویت یا دنبال‌کردن را انجام بده و به اینجا برگرد؛ سپس دکمه تأیید را بزن. پاداش فقط پس از تأیید خود پلتفرم واریز می‌شود. ورود روزانه روزی یک‌بار فعال است.',
