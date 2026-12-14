@@ -584,10 +584,13 @@ app.post('/api/tasks/telegram/verify',async c=>{
       }
     },401);
   }
-  const profile=await c.env.DB.prepare('SELECT telegram_id FROM users WHERE id=?').bind(user.id).first() as any;
-  if(profile?.telegram_id&&String(profile.telegram_id)!==telegramId)return jsonError(c,'This Telegram account is already linked to a different identity.',409);
-  const other=await c.env.DB.prepare('SELECT id FROM users WHERE telegram_id=? AND id<>?').bind(telegramId,user.id).first() as any;
-  if(other)return jsonError(c,'This Telegram account is already linked to another IFZI wallet.',409);
+  const profile=await c.env.DB.prepare('SELECT telegram_id FROM users WHERE id=?').bind(rewardUserId).first() as any;
+  // Telegram identity can already belong to an older wallet session. In that
+  // case keep the original account as the single reward owner instead of
+  // rejecting a real member with HTTP 409 or moving identity between wallets.
+  const identityOwner=await c.env.DB.prepare('SELECT id FROM users WHERE telegram_id=? LIMIT 1').bind(telegramId).first() as any;
+  let rewardUserId=identityOwner?.id||user.id;
+  const taskProof=task.proof+'?telegram_id='+encodeURIComponent(telegramId);
   let memberData:any;
   try{
     const memberResponse=await fetch('https://api.telegram.org/bot'+botToken+'/getChatMember?chat_id='+encodeURIComponent(task.channel)+'&user_id='+encodeURIComponent(telegramId),{signal:AbortSignal.timeout(8000)});
@@ -597,37 +600,40 @@ app.post('/api/tasks/telegram/verify',async c=>{
   const member=memberData.result||{};
   const joined=['creator','administrator','member'].includes(String(member.status))||(member.status==='restricted'&&member.is_member===true);
   if(!joined)return jsonError(c,'Join '+task.channel+' first, then return here and verify again.',403);
-  if(!profile?.telegram_id){
+  if(!identityOwner&&!profile?.telegram_id){
+    // Attach the Telegram ID only when no other account owns it. Never rewrite
+    // an existing user's referral code to force a task claim through.
     const codeOwner=await c.env.DB.prepare('SELECT id FROM users WHERE referral_code=? AND id<>?').bind(telegramId,user.id).first() as any;
-    if(codeOwner)await c.env.DB.prepare('UPDATE users SET referral_code=? WHERE id=?').bind(crypto.randomUUID().replace(/-/g,'').slice(0,12).toUpperCase(),codeOwner.id).run();
-    await c.env.DB.prepare('UPDATE users SET telegram_id=?,referral_code=?,updated_at=? WHERE id=? AND telegram_id IS NULL').bind(telegramId,telegramId,nowSec(),user.id).run();
-  }else if(profile.telegram_id===telegramId){
-    await c.env.DB.prepare('UPDATE users SET referral_code=?,updated_at=? WHERE id=?').bind(telegramId,nowSec(),user.id).run();
+    if(!codeOwner)await c.env.DB.prepare('UPDATE users SET telegram_id=?,referral_code=?,updated_at=? WHERE id=? AND telegram_id IS NULL').bind(telegramId,telegramId,nowSec(),user.id).run();
   }
   try{await ensureTelegramWebhook(botToken)}catch(e){console.error('IFZI Telegram webhook setup failed:',e instanceof Error?e.message:e)}
-  let existing=await c.env.DB.prepare("SELECT id,status FROM task_submissions WHERE user_id=? AND task_key=? AND status IN ('pending','approved') ORDER BY created_at DESC LIMIT 1").bind(user.id,taskKey).first() as any;
+  // This marker makes each Telegram identity eligible once per channel even if
+  // the same Telegram account is opened with a different TON wallet later.
+  let existing=await c.env.DB.prepare("SELECT id,status,user_id FROM task_submissions WHERE task_key=? AND proof_url=? AND status IN ('pending','approved') ORDER BY created_at DESC LIMIT 1").bind(taskKey,taskProof).first() as any;
+  if(existing?.user_id)rewardUserId=existing.user_id;
+  if(!existing)existing=await c.env.DB.prepare("SELECT id,status,user_id FROM task_submissions WHERE user_id=? AND task_key=? AND status IN ('pending','approved') ORDER BY created_at DESC LIMIT 1").bind(rewardUserId,taskKey).first() as any;
   if(existing?.status==='approved'){
     // A previous deployment could mark a task approved before its reward ledger was committed.
     // If the ledger is absent, reopen only that orphaned task and let the normal atomic payout run.
-    const credited=await c.env.DB.prepare("SELECT id FROM pool_ledger WHERE event_type='task_reward' AND user_id=? AND reference_id=? LIMIT 1").bind(user.id,String(existing.id)).first() as any;
+    const credited=await c.env.DB.prepare("SELECT id FROM pool_ledger WHERE event_type='task_reward' AND user_id=? AND reference_id=? LIMIT 1").bind(rewardUserId,String(existing.id)).first() as any;
     if(!credited){
-      await c.env.DB.prepare("UPDATE task_submissions SET status='pending',reviewed_at=NULL,reviewed_by=NULL WHERE id=? AND user_id=? AND status='approved' AND NOT EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='task_reward' AND user_id=? AND reference_id=?)").bind(existing.id,user.id,user.id,String(existing.id)).run();
+      await c.env.DB.prepare("UPDATE task_submissions SET status='pending',reviewed_at=NULL,reviewed_by=NULL WHERE id=? AND user_id=? AND status='approved' AND NOT EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='task_reward' AND user_id=? AND reference_id=?)").bind(existing.id,rewardUserId,rewardUserId,String(existing.id)).run();
       existing.status='pending';
     }else{
-      const balance=await c.env.DB.prepare('SELECT user_id FROM reward_balances WHERE user_id=?').bind(user.id).first() as any;
+      const balance=await c.env.DB.prepare('SELECT user_id FROM reward_balances WHERE user_id=?').bind(rewardUserId).first() as any;
       if(!balance){
-        const total=await c.env.DB.prepare("SELECT COALESCE(SUM(CAST(amount_raw AS BIGINT)),0)::text AS amount FROM pool_ledger WHERE event_type='task_reward' AND user_id=?").bind(user.id).first() as any;
+        const total=await c.env.DB.prepare("SELECT COALESCE(SUM(CAST(amount_raw AS BIGINT)),0)::text AS amount FROM pool_ledger WHERE event_type='task_reward' AND user_id=?").bind(rewardUserId).first() as any;
         const recovered=String(total?.amount||'0');
-        await c.env.DB.prepare("INSERT INTO reward_balances(user_id,available_raw,total_earned_raw,total_referral_raw) VALUES(?,?,?,'0') ON CONFLICT(user_id) DO NOTHING").bind(user.id,recovered,recovered).run();
+        await c.env.DB.prepare("INSERT INTO reward_balances(user_id,available_raw,total_earned_raw,total_referral_raw) VALUES(?,?,?,'0') ON CONFLICT(user_id) DO NOTHING").bind(rewardUserId,recovered,recovered).run();
       }
-      return c.json({ok:true,already:true,reward:'0',message:'Membership already verified and the reward is already recorded.'});
+      return c.json({ok:true,already:true,reward:'0',credited_to_linked_wallet:rewardUserId!==user.id,message:'Membership already verified and the reward is already recorded.'});
     }
   }
   const now=nowSec();
   if(!existing){
     const taskId=crypto.randomUUID();
     const inserted=await c.env.DB.prepare("INSERT OR IGNORE INTO task_submissions(id,user_id,task_key,proof_url,status,created_at) VALUES(?,?,?,?,'pending',?)").bind(taskId,user.id,taskKey,task.proof,now).run();
-    if(inserted.meta.changes!==1)existing=await c.env.DB.prepare("SELECT id,status FROM task_submissions WHERE user_id=? AND task_key=? AND status IN ('pending','approved') ORDER BY created_at DESC LIMIT 1").bind(user.id,taskKey).first() as any;
+    if(inserted.meta.changes!==1)existing=await c.env.DB.prepare("SELECT id,status FROM task_submissions WHERE user_id=? AND task_key=? AND status IN ('pending','approved') ORDER BY created_at DESC LIMIT 1") .bind(rewardUserId,taskKey).first() as any;
     else existing={id:taskId,status:'pending'};
   }
   if(existing?.status==='approved')return c.json({ok:true,already:true,reward:'0',message:'Telegram membership is already verified in '+task.channel+'.'});
@@ -636,13 +642,13 @@ app.post('/api/tasks/telegram/verify',async c=>{
   const amount=1000n*UNIT;
   const results=await c.env.DB.batch([
     c.env.DB.prepare("UPDATE pool_state SET distributed_raw=CAST(distributed_raw AS INTEGER)+? WHERE id=1 AND CAST(total_raw AS INTEGER)-CAST(distributed_raw AS INTEGER)-CAST(reserved_raw AS INTEGER)>=? AND EXISTS(SELECT 1 FROM task_submissions WHERE id=? AND status='pending')").bind(amount.toString(),amount.toString(),taskId),
-    c.env.DB.prepare("INSERT INTO pool_ledger(id,event_type,user_id,amount_raw,reference_id,created_at) SELECT ?,'task_reward',?,?,?,? WHERE changes()=1").bind(crypto.randomUUID(),user.id,amount.toString(),taskId,now),
+    c.env.DB.prepare("INSERT INTO pool_ledger(id,event_type,user_id,amount_raw,reference_id,created_at) SELECT ?,'task_reward',?,?,?,? WHERE changes()=1").bind(crypto.randomUUID(),rewardUserId,amount.toString(),taskId,now),
     c.env.DB.prepare("UPDATE task_submissions SET status='approved',reviewed_at=?,reviewed_by='telegram_bot' WHERE id=? AND status='pending' AND EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='task_reward' AND reference_id=?)").bind(now,taskId,taskId),
-    c.env.DB.prepare("INSERT INTO reward_balances(user_id,available_raw,total_earned_raw,total_referral_raw) SELECT ?,? ,?,'0' WHERE EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='task_reward' AND reference_id=?) ON CONFLICT(user_id) DO UPDATE SET available_raw=(CAST(reward_balances.available_raw AS BIGINT)+CAST(EXCLUDED.available_raw AS BIGINT))::text,total_earned_raw=(CAST(reward_balances.total_earned_raw AS BIGINT)+CAST(EXCLUDED.total_earned_raw AS BIGINT))::text").bind(user.id,amount.toString(),amount.toString(),taskId)
+    c.env.DB.prepare("INSERT INTO reward_balances(user_id,available_raw,total_earned_raw,total_referral_raw) SELECT ?,? ,?,'0' WHERE EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='task_reward' AND reference_id=?) ON CONFLICT(user_id) DO UPDATE SET available_raw=(CAST(reward_balances.available_raw AS BIGINT)+CAST(EXCLUDED.available_raw AS BIGINT))::text,total_earned_raw=(CAST(reward_balances.total_earned_raw AS BIGINT)+CAST(EXCLUDED.total_earned_raw AS BIGINT))::text").bind(rewardUserId,amount.toString(),amount.toString(),taskId)
   ]);
   if(results[0]?.meta?.changes!==1||results[1]?.meta?.changes!==1||results[2]?.meta?.changes!==1||results[3]?.meta?.changes!==1)return jsonError(c,'Task reward could not be allocated. Please retry later.',409);
-  await c.env.DB.prepare("INSERT INTO admin_audit(id,action,target_type,target_id,details,created_at) VALUES(?,'telegram_task_auto_approved','task',?,?,?)").bind(crypto.randomUUID(),taskId,'telegram_id='+telegramId,now).run();
-  return c.json({ok:true,already:false,reward:fmt(amount),message:'Membership in '+task.channel+' verified. IFZI reward credited.'});
+  await c.env.DB.prepare("INSERT INTO admin_audit(id,action,target_type,target_id,details,created_at) VALUES(?,'telegram_task_auto_approved','task',?,?,?)").bind(crypto.randomUUID(),taskId,'telegram_id='+telegramId+'; reward_user_id='+rewardUserId,now).run();
+  return c.json({ok:true,already:false,reward:fmt(amount),credited_to_linked_wallet:rewardUserId!==user.id,message:'Membership in '+task.channel+' verified. IFZI reward credited.'});
 });
 app.post('/api/telegram/webhook',async c=>{
   const botToken=c.env.TELEGRAM_BOT_TOKEN;if(!botToken)return c.text('Bot not configured',503);
