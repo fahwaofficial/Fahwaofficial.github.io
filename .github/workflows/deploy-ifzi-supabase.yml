@@ -26,6 +26,9 @@ jobs:
           version: 2.67.1
       - name: Check Supabase access token
         run: test -n "$SUPABASE_ACCESS_TOKEN"
+      - name: Apply database migrations
+        run: supabase db push --project-ref "$PROJECT_REF" --yes
+
       - name: Deploy IFZI Edge Function
         run: supabase functions deploy ifzi-api --project-ref "$PROJECT_REF" --yes
 
