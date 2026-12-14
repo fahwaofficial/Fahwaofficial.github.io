@@ -534,6 +534,23 @@ app.post('/api/tasks/submit',async c=>{
   return c.json({ok:true,id,status:'pending'});
 });
 // Telegram membership is checked server-side; the client cannot self-award points.
+app.post('/api/tasks/telegram/status',async c=>{
+  const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
+  const botToken=normalizeTelegramBotToken(c.env.TELEGRAM_BOT_TOKEN||'');
+  if(!botToken)return jsonError(c,'Telegram verification is not configured yet.',503);
+  const body=await c.req.json().catch(()=>({}));
+  let telegramId:string;
+  try{telegramId=await validateTelegramInitData(String(body.telegramInitData||''),botToken)}
+  catch(e){return jsonError(c,e instanceof Error?e.message:'Telegram identity verification failed',401)}
+  const owner=await c.env.DB.prepare('SELECT id FROM users WHERE telegram_id=? LIMIT 1').bind(telegramId).first() as any;
+  const ownerId=owner?.id||user.id;
+  const officialProof='https://t.me/fahwaofficial?telegram_id='+encodeURIComponent(telegramId);
+  const ifziProof='https://t.me/IFZI_Token?telegram_id='+encodeURIComponent(telegramId);
+  const rows=await c.env.DB.prepare("SELECT task_key,status FROM task_submissions WHERE status IN ('pending','approved') AND ((user_id=? AND task_key IN ('telegram','telegram_ifzi_token')) OR (task_key='telegram' AND proof_url=?) OR (task_key='telegram_ifzi_token' AND proof_url=?))").bind(ownerId,officialProof,ifziProof).all();
+  const completed={telegram:false,telegram_ifzi_token:false};
+  for(const row of rows.results||[])completed[row.task_key as keyof typeof completed]=row.status==='approved';
+  return c.json({ok:true,completed});
+});
 app.post('/api/tasks/telegram/verify',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
   // Telegram task points are credited to the internal IFZI balance; wallet approval is only needed for withdrawals.
@@ -584,7 +601,7 @@ app.post('/api/tasks/telegram/verify',async c=>{
       }
     },401);
   }
-  const profile=await c.env.DB.prepare('SELECT telegram_id FROM users WHERE id=?').bind(rewardUserId).first() as any;
+  const profile=await c.env.DB.prepare('SELECT telegram_id FROM users WHERE id=?').bind(user.id).first() as any;
   // Telegram identity can already belong to an older wallet session. In that
   // case keep the original account as the single reward owner instead of
   // rejecting a real member with HTTP 409 or moving identity between wallets.
@@ -632,11 +649,11 @@ app.post('/api/tasks/telegram/verify',async c=>{
   const now=nowSec();
   if(!existing){
     const taskId=crypto.randomUUID();
-    const inserted=await c.env.DB.prepare("INSERT OR IGNORE INTO task_submissions(id,user_id,task_key,proof_url,status,created_at) VALUES(?,?,?,?,'pending',?)").bind(taskId,user.id,taskKey,task.proof,now).run();
-    if(inserted.meta.changes!==1)existing=await c.env.DB.prepare("SELECT id,status FROM task_submissions WHERE user_id=? AND task_key=? AND status IN ('pending','approved') ORDER BY created_at DESC LIMIT 1") .bind(rewardUserId,taskKey).first() as any;
+    const inserted=await c.env.DB.prepare("INSERT OR IGNORE INTO task_submissions(id,user_id,task_key,proof_url,status,created_at) VALUES(?,?,?,?,'pending',?)").bind(taskId,rewardUserId,taskKey,taskProof,now).run();
+    if(inserted.meta.changes!==1)existing=await c.env.DB.prepare("SELECT id,status,user_id FROM task_submissions WHERE user_id=? AND task_key=? AND status IN ('pending','approved') ORDER BY created_at DESC LIMIT 1").bind(rewardUserId,taskKey).first() as any;
     else existing={id:taskId,status:'pending'};
   }
-  if(existing?.status==='approved')return c.json({ok:true,already:true,reward:'0',message:'Telegram membership is already verified in '+task.channel+'.'});
+  if(existing?.status==='approved')return c.json({ok:true,already:true,reward:'0',credited_to_linked_wallet:rewardUserId!==user.id,message:'Telegram membership is already verified in '+task.channel+'.'});
   if(!existing?.id)return jsonError(c,'Could not create or load this Telegram task. Please retry.',409);
   const taskId=String(existing.id);
   const amount=1000n*UNIT;
