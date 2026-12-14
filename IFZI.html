@@ -592,13 +592,14 @@ let ui=null,tonConnectLoadPromise=null,tonConnectListenersReady=false;
 
 function telegramHaptic(kind='success'){try{const webApp=window.Telegram?.WebApp;const h=webApp?.HapticFeedback;if(kind==='tap')h?.impactOccurred?.('light');else if(kind==='error')h?.notificationOccurred?.('error');else h?.notificationOccurred?.('success')}catch{}try{if(kind==='tap')navigator.vibrate?.(22);else if(kind==='error')navigator.vibrate?.([35,35,35]);else navigator.vibrate?.([18,30,18])}catch{}}
 function openTelegramChannel(url){
+ telegramHaptic('tap');
  try{
   const webApp=window.Telegram?.WebApp;
   if(webApp?.openTelegramLink){webApp.openTelegramLink(url);return true}
-  const tab=window.open(url,'_blank','noopener');
-  if(!tab)window.location.assign(url);
+  const tab=window.open(url,'_blank');
+  if(!tab)window.location.href=url;
   return true;
- }catch(e){try{window.location.assign(url)}catch{}return false}
+ }catch(e){try{window.location.href=url}catch{}return false}
 }
 function msg(id,type,text){$(id).innerHTML='';const d=document.createElement('div');d.className='status '+type;d.textContent=text;$(id).append(d)}
 async function api(path,method='GET',body){
@@ -970,10 +971,10 @@ function openExternalSocial(url){
  try{
   const webApp=window.Telegram?.WebApp;
   if(webApp?.openLink){webApp.openLink(url,{try_instant_view:false});return true}
-  const tab=window.open(url,'_blank','noopener');
-  if(!tab)window.location.assign(url);
+  const tab=window.open(url,'_blank');
+  if(!tab)window.location.href=url;
   return true;
- }catch(e){try{window.location.assign(url)}catch{}return false}
+ }catch(e){try{window.location.href=url}catch{}return false}
 }
 async function claimTimedSocialTask(key,button,label){
  telegramHaptic('tap');
