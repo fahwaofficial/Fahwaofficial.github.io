@@ -334,7 +334,9 @@ app.get('/api/user',async c=>{
   const profile=await c.env.DB.prepare('SELECT referral_code,telegram_id FROM users WHERE id=?').bind(user.id).first() as any;
   const telegramId=profile?.telegram_id?String(profile.telegram_id):null;
   const referralCode=telegramId;
-  const botLink=telegramId?'https://t.me/ifzi_bot?startapp=ref_'+encodeURIComponent(telegramId):'https://t.me/ifzi_bot';
+  // Standard bot deep link triggers /start ref_<numeric-id>; the webhook
+  // then opens the Mini App with the same startapp payload for attribution.
+  const botLink=telegramId?'https://t.me/ifzi_bot?start=ref_'+encodeURIComponent(telegramId):'https://t.me/ifzi_bot';
   return c.json({address:user.wallet_raw,wallet_status:user.wallet_status,referral_code:referralCode,telegram_id:telegramId,referral_bot:'@ifzi_bot',referral_link:botLink,mining_rewards:fmt(totals?.gross||'0'),available_rewards:fmt(bal?.available_raw||'0'),available_raw:bal?.available_raw||'0',lifetime_mined:fmt(bal?.total_earned_raw||'0'),referral_rewards:fmt(bal?.total_referral_raw||'0')});
 });
 app.get('/api/mining/status',async c=>{
@@ -651,12 +653,22 @@ app.post('/api/telegram/webhook',async c=>{
   const text=String(message?.text||'').trim();
   if(!from?.id||!chat?.id||!/^\/(start|invite|id)(?:@ifzi_bot)?(?:\s|$)/i.test(text))return c.json({ok:true});
   const telegramId=String(from.id);
-  const inviteLink='https://t.me/ifzi_bot?startapp=ref_'+encodeURIComponent(telegramId);
+  const command=text.match(/^\\/(start|invite|id)(?:@ifzi_bot)?(?:\\s+([A-Za-z0-9_-]+))?/i);
+  const incomingPayload=command?.[2]||'';
+  const invitedBy=/^ref_([0-9]{5,20})$/.exec(incomingPayload)?.[1]||null;
+  const appLink=invitedBy
+    ?'https://t.me/ifzi_bot?startapp=ref_'+encodeURIComponent(invitedBy)
+    :'https://t.me/ifzi_bot?startapp';
+  const personalLink='https://t.me/ifzi_bot?start=ref_'+encodeURIComponent(telegramId);
   const isPersian=String(from.language_code||'').toLowerCase().startsWith('fa');
-  const reply=isPersian
-    ?'کد دعوت عددی IFZI شما:\n<code>'+telegramId+'</code>\n\nلینک اختصاصی دعوت شما:\n'+inviteLink+'\n\nبا هر ثبت‌نام جدید از طریق لینک شما، دعوت شما به حساب‌تان متصل می‌شود.'
-    :'Your numeric IFZI referral code:\n<code>'+telegramId+'</code>\n\nYour personal invitation link:\n'+inviteLink+'\n\nNew users who open IFZI through this link will be attributed to your account.';
-  const payload={chat_id:chat.id,text:reply,parse_mode:'HTML',disable_web_page_preview:true,reply_markup:{inline_keyboard:[[{text:isPersian?'باز کردن IFZI':'Open IFZI',url:inviteLink}]]}};
+  const reply=invitedBy
+    ?(isPersian
+      ?'دعوت شما دریافت شد. برای باز کردن IFZI و ثبت دعوت، دکمه زیر را بزنید.\nکد دعوت‌کننده: <code>'+invitedBy+'</code>'
+      :'Your invitation was received. Tap below to open IFZI and complete referral registration.\nInviter code: <code>'+invitedBy+'</code>')
+    :(isPersian
+      ?'کد دعوت عددی IFZI شما:\n<code>'+telegramId+'</code>\n\nلینک اختصاصی دعوت شما:\n'+personalLink
+      :'Your numeric IFZI referral code:\n<code>'+telegramId+'</code>\n\nYour personal invitation link:\n'+personalLink);
+  const payload={chat_id:chat.id,text:reply,parse_mode:'HTML',disable_web_page_preview:true,reply_markup:{inline_keyboard:[[{text:isPersian?'باز کردن IFZI':'Open IFZI',url:appLink}]]}};
   const response=await fetch('https://api.telegram.org/bot'+botToken+'/sendMessage',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(8000)});
   if(!response.ok)console.error('IFZI bot sendMessage failed',await response.text().catch(()=>''));
   return c.json({ok:true});
