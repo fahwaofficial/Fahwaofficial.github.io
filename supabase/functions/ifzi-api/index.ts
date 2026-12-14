@@ -617,18 +617,18 @@ app.post('/api/tasks/telegram/verify',async c=>{
   const member=memberData.result||{};
   const joined=['creator','administrator','member'].includes(String(member.status))||(member.status==='restricted'&&member.is_member===true);
   if(!joined)return jsonError(c,'Join '+task.channel+' first, then return here and verify again.',403);
-  if(!identityOwner&&!profile?.telegram_id){
-    // Attach the Telegram ID only when no other account owns it. Never rewrite
-    // an existing user's referral code to force a task claim through.
-    const codeOwner=await c.env.DB.prepare('SELECT id FROM users WHERE referral_code=? AND id<>?').bind(telegramId,user.id).first() as any;
-    if(!codeOwner)await c.env.DB.prepare('UPDATE users SET telegram_id=?,referral_code=?,updated_at=? WHERE id=? AND telegram_id IS NULL').bind(telegramId,telegramId,nowSec(),user.id).run();
-  }
   try{await ensureTelegramWebhook(botToken)}catch(e){console.error('IFZI Telegram webhook setup failed:',e instanceof Error?e.message:e)}
   // This marker makes each Telegram identity eligible once per channel even if
   // the same Telegram account is opened with a different TON wallet later.
   let existing=await c.env.DB.prepare("SELECT id,status,user_id FROM task_submissions WHERE task_key=? AND proof_url=? AND status IN ('pending','approved') ORDER BY created_at DESC LIMIT 1").bind(taskKey,taskProof).first() as any;
   if(existing?.user_id)rewardUserId=existing.user_id;
   if(!existing)existing=await c.env.DB.prepare("SELECT id,status,user_id FROM task_submissions WHERE user_id=? AND task_key=? AND status IN ('pending','approved') ORDER BY created_at DESC LIMIT 1").bind(rewardUserId,taskKey).first() as any;
+  if(!identityOwner&&!existing&&!profile?.telegram_id){
+    // Attach the Telegram ID only for a first-time task identity. Never rewrite
+    // an existing user's referral code or duplicate an already-used identity.
+    const codeOwner=await c.env.DB.prepare('SELECT id FROM users WHERE referral_code=? AND id<>?').bind(telegramId,user.id).first() as any;
+    if(!codeOwner)await c.env.DB.prepare('UPDATE users SET telegram_id=?,referral_code=?,updated_at=? WHERE id=? AND telegram_id IS NULL').bind(telegramId,telegramId,nowSec(),user.id).run();
+  }
   if(existing?.status==='approved'){
     // A previous deployment could mark a task approved before its reward ledger was committed.
     // If the ledger is absent, reopen only that orphaned task and let the normal atomic payout run.
