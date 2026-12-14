@@ -653,7 +653,7 @@ app.post('/api/telegram/webhook',async c=>{
   const text=String(message?.text||'').trim();
   if(!from?.id||!chat?.id||!/^\/(start|invite|id)(?:@ifzi_bot)?(?:\s|$)/i.test(text))return c.json({ok:true});
   const telegramId=String(from.id);
-  const command=text.match(/^\\/(start|invite|id)(?:@ifzi_bot)?(?:\\s+([A-Za-z0-9_-]+))?/i);
+  const command=text.match(/^\/(start|invite|id)(?:@ifzi_bot)?(?:\s+([A-Za-z0-9_-]+))?/i);
   const incomingPayload=command?.[2]||'';
   const invitedBy=/^ref_([0-9]{5,20})$/.exec(incomingPayload)?.[1]||null;
   const appLink=invitedBy
