@@ -690,6 +690,9 @@ async function onWallet(w){
   const referralCode=launchParams.get('ref')||(startParam.startsWith('ref_')?startParam.slice(4):null);
   const d=await api('/api/wallet/connect','POST',{address:a.address,network:a.chain,referralCode,telegramInitData});
   token=d.token;saveSession(a.address,token);
+   // Configure the referral bot separately and in the background. Bot/webhook
+   // availability must never block TON wallet authentication or mining.
+   if(telegramInitData)void api('/api/telegram/setup','POST',{telegramInitData}).catch(e=>console.warn('IFZI referral bot setup deferred:',e?.message||String(e)));
   $('approval').textContent='Connected · address-only (ownership not verified)';
   $('startBtn').disabled=false;$('withdrawBtn').disabled=false;
   // Start immediately after account creation. /api/mining/start is idempotent:
