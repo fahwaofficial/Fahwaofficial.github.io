@@ -10,8 +10,3 @@ ALTER TABLE public.task_submissions DROP CONSTRAINT IF EXISTS task_submissions_t
 ALTER TABLE public.task_submissions
   ADD CONSTRAINT task_submissions_task_key_check
   CHECK (task_key IN ('telegram','telegram_ifzi_token','youtube','x'));
-
--- Prevent duplicate active submissions for one account and task.
-CREATE UNIQUE INDEX IF NOT EXISTS idx_task_submissions_one_active_per_user_task
-  ON public.task_submissions(user_id,task_key)
-  WHERE status IN ('pending','approved');
