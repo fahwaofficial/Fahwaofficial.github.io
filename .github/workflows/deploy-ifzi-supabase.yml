@@ -27,7 +27,11 @@ jobs:
       - name: Check Supabase access token
         run: test -n "$SUPABASE_ACCESS_TOKEN"
       - name: Apply database migrations
-        run: supabase db push --project-ref "$PROJECT_REF" --yes
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          test -n "$SUPABASE_DB_URL"
+          supabase db push --db-url "$SUPABASE_DB_URL" --yes
 
       - name: Deploy IFZI Edge Function
         run: supabase functions deploy ifzi-api --project-ref "$PROJECT_REF" --yes
