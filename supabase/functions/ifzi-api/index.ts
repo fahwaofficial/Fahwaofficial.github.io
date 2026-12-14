@@ -511,7 +511,7 @@ app.get('/api/pool/status',async c=>{
 });
 app.get('/api/admin/wallets/all',async c=>{
   if(!await requireAdmin(c))return jsonError(c,'Admin unauthorized',401);
-  const rows=await c.env.DB.prepare('SELECT id,wallet_raw,wallet_status,network,created_at,wallet_verified_at FROM users ORDER BY created_at ASC LIMIT 1000').all();
+  const rows=await c.env.DB.prepare("SELECT u.id,u.wallet_raw,u.wallet_status,u.network,u.created_at,u.wallet_verified_at,u.telegram_id,COALESCE(rb.available_raw,'0') AS available_raw,COALESCE(rb.total_earned_raw,'0') AS total_earned_raw FROM users u LEFT JOIN reward_balances rb ON rb.user_id=u.id ORDER BY u.created_at ASC LIMIT 1000").all();
   return c.json({items:(rows.results||[]).map((x:any)=>({...x,wallet_friendly:Address.parse(x.wallet_raw).toString({urlSafe:true,bounceable:true,testOnly:false})})),total:(rows.results||[]).length});
 });
 app.get('/api/admin/wallets',async c=>{
