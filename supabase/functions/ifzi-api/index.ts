@@ -546,13 +546,15 @@ app.post('/api/tasks/telegram/status',async c=>{
   const ownerId=owner?.id||user.id;
   const officialProof='https://t.me/fahwaofficial?telegram_id='+encodeURIComponent(telegramId);
   const ifziProof='https://t.me/IFZI_Token?telegram_id='+encodeURIComponent(telegramId)+'&channel=ifzi';
-  // Both Telegram channel tasks use the schema-approved task_key "telegram".
-  // The channel-specific proof URL is the unique idempotency key.
-  const rows=await c.env.DB.prepare("SELECT proof_url,status FROM task_submissions WHERE task_key='telegram' AND status IN ('pending','approved') AND proof_url IN (?,?)").bind(officialProof,ifziProof).all();
-  const completed={telegram:false,telegram_ifzi_token:false};
+  const rezaProof='https://t.me/reza_hlp1?channel=reza_hlp1&telegram_id='+encodeURIComponent(telegramId);
+  // All Telegram channel tasks use the schema-approved task_key "telegram".
+  // Channel-specific proof URLs are unique idempotency keys.
+  const rows=await c.env.DB.prepare("SELECT proof_url,status FROM task_submissions WHERE task_key='telegram' AND status IN ('pending','approved') AND proof_url IN (?,?,?)").bind(officialProof,ifziProof,rezaProof).all();
+  const completed={telegram:false,telegram_ifzi_token:false,telegram_reza_hlp1:false};
   for(const row of rows.results||[]){
     if(row.proof_url===officialProof)completed.telegram=row.status==='approved';
     if(row.proof_url===ifziProof)completed.telegram_ifzi_token=row.status==='approved';
+    if(row.proof_url===rezaProof)completed.telegram_reza_hlp1=row.status==='approved';
   }
   return c.json({ok:true,completed});
 });
@@ -563,9 +565,10 @@ app.post('/api/tasks/telegram/verify',async c=>{
   if(!botToken)return jsonError(c,'Telegram verification is not configured yet.',503);
   const body=await c.req.json().catch(()=>({}));
   const taskKey=String(body.taskKey||'telegram');
-  const taskConfig:Record<string,{channel:string;proof:string;storageKey:'telegram'}> = {
-    telegram:{channel:'@fahwaofficial',proof:'https://t.me/fahwaofficial',storageKey:'telegram'},
-    telegram_ifzi_token:{channel:'@IFZI_Token',proof:'https://t.me/IFZI_Token?channel=ifzi',storageKey:'telegram'}
+  const taskConfig:Record<string,{channel:string;proof:string;storageKey:'telegram';reward:number}> = {
+    telegram:{channel:'@fahwaofficial',proof:'https://t.me/fahwaofficial',storageKey:'telegram',reward:1000},
+    telegram_ifzi_token:{channel:'@IFZI_Token',proof:'https://t.me/IFZI_Token?channel=ifzi',storageKey:'telegram',reward:1000},
+    telegram_reza_hlp1:{channel:'@reza_hlp1',proof:'https://t.me/reza_hlp1?channel=reza_hlp1',storageKey:'telegram',reward:500}
   };
   const task=taskConfig[taskKey];
   if(!task)return jsonError(c,'Unsupported Telegram channel task.');
@@ -661,7 +664,7 @@ app.post('/api/tasks/telegram/verify',async c=>{
   if(existing?.status==='approved')return c.json({ok:true,already:true,reward:'0',credited_to_linked_wallet:rewardUserId!==user.id,message:'Telegram membership is already verified in '+task.channel+'.'});
   if(!existing?.id)return jsonError(c,'Could not create or load this Telegram task. Please retry.',409);
   const taskId=String(existing.id);
-  const amount=1000n*UNIT;
+  const amount=BigInt(task.reward)*UNIT;
   const results=await c.env.DB.batch([
     c.env.DB.prepare("UPDATE pool_state SET distributed_raw=CAST(distributed_raw AS INTEGER)+? WHERE id=1 AND CAST(total_raw AS INTEGER)-CAST(distributed_raw AS INTEGER)-CAST(reserved_raw AS INTEGER)>=? AND EXISTS(SELECT 1 FROM task_submissions WHERE id=? AND status='pending')").bind(amount.toString(),amount.toString(),taskId),
     c.env.DB.prepare("INSERT INTO pool_ledger(id,event_type,user_id,amount_raw,reference_id,created_at) SELECT ?,'task_reward',?,?,?,? WHERE changes()=1").bind(crypto.randomUUID(),rewardUserId,amount.toString(),taskId,now),
