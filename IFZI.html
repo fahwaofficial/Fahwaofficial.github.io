@@ -941,7 +941,7 @@ async function verifyTelegramMembership(button,taskKey,channelUrl,checkingText,b
   button.disabled=true;button.textContent=checkingText;
   const d=await api('/api/tasks/telegram/verify','POST',{telegramInitData,taskKey});
   telegramHaptic('success');
-  button.disabled=true;button.dataset.completed='true';button.textContent='تسک تکمیل شد · ۱٬۰۰۰ IFZI';
+  button.disabled=true;button.dataset.completed='true';button.textContent=taskKey==='telegram_reza_hlp1'?'تسک تکمیل شد · ۵۰۰ IFZI':'تسک تکمیل شد · ۱٬۰۰۰ IFZI';
   await refresh();
   if(d.credited_to_linked_wallet)msg('taskMsg','ok','عضویت تأیید شد؛ پاداش فقط یک‌بار به حساب کیف پولی که قبلاً به این شناسه تلگرام متصل بوده واریز شده است.');
   else msg('taskMsg','ok',d.already?'این تسک قبلاً انجام شده و پاداش آن قبلاً ثبت شده است.':'عضویت تأیید شد؛ '+d.reward+' IFZI به موجودی شما اضافه شد.');
@@ -950,6 +950,7 @@ async function verifyTelegramMembership(button,taskKey,channelUrl,checkingText,b
   const message=e?.message||String(e);
   if(message.includes('Join @fahwaofficial first')){msg('taskMsg','err','هنوز عضو کانال رسمی نیستید؛ کانال باز می‌شود. پس از عضویت دوباره بررسی کنید.');openTelegramChannel(channelUrl)}
   else if(message.includes('Join @IFZI_Token first')){msg('taskMsg','err','هنوز عضو کانال IFZI Token نیستید؛ کانال باز می‌شود. پس از عضویت دوباره بررسی کنید.');openTelegramChannel(channelUrl)}
+  else if(message.includes('Join @reza_hlp1 first')){msg('taskMsg','err','هنوز عضو کانال Reza HLP1 نیستید؛ کانال باز می‌شود. پس از عضویت دوباره بررسی کنید.');openTelegramChannel(channelUrl)}
   else msg('taskMsg','err',message);
  }finally{
   if(button.dataset.completed!=='true'){button.disabled=false;button.textContent=buttonText}
