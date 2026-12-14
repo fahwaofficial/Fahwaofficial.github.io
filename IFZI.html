@@ -1269,7 +1269,7 @@ function initBottomNavigation(){
   if(!screenGroups[screen])screen='mine';
   document.querySelectorAll('[data-screen]').forEach(el=>el.classList.toggle('screen-hidden',el.dataset.screen!==screen));
   nav.querySelectorAll('button').forEach(b=>{const active=b.dataset.screenNav===screen;b.classList.toggle('active',active);b.setAttribute('aria-current',active?'page':'false')});
-  window.scrollTo(0,0);if(screen==='more'){const vote=document.querySelector('.vote-frame[data-src]');if(vote){vote.src=vote.dataset.src;delete vote.dataset.src;}}
+  window.scrollTo(0,0);if(screen==='wallet')void loadIfziSwap();if(screen==='more'){const vote=document.querySelector('.vote-frame[data-src]');if(vote){vote.src=vote.dataset.src;delete vote.dataset.src;}}
  };
  nav.addEventListener('click',event=>{const b=event.target.closest('button[data-screen-nav]');if(b)show(b.dataset.screenNav)});
  document.querySelectorAll('.top .nav a[href^="#"]').forEach(a=>a.addEventListener('click',event=>{event.preventDefault();const target=a.getAttribute('href');show(target==='#tasks'?'tasks':target==='#withdrawalHistoryPanel'?'wallet':target==='#mine'||target==='#poolPanel'?'mine':'more')}));
@@ -1286,7 +1286,6 @@ initBottomNavigation();
   console.error('TON Connect init failed:',error);
   msg('walletMsg','err','Wallet SDK could not initialize. Please refresh and retry.');
  }
- loadIfziSwap();
 })();
 
 /* Startup overlay: normal load completes immediately; 20s is the hard ceiling. */
