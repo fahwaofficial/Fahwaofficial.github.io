@@ -545,10 +545,15 @@ app.post('/api/tasks/telegram/status',async c=>{
   const owner=await c.env.DB.prepare('SELECT id FROM users WHERE telegram_id=? LIMIT 1').bind(telegramId).first() as any;
   const ownerId=owner?.id||user.id;
   const officialProof='https://t.me/fahwaofficial?telegram_id='+encodeURIComponent(telegramId);
-  const ifziProof='https://t.me/IFZI_Token?telegram_id='+encodeURIComponent(telegramId);
-  const rows=await c.env.DB.prepare("SELECT task_key,status FROM task_submissions WHERE status IN ('pending','approved') AND ((user_id=? AND task_key IN ('telegram','telegram_ifzi_token')) OR (task_key='telegram' AND proof_url=?) OR (task_key='telegram_ifzi_token' AND proof_url=?))").bind(ownerId,officialProof,ifziProof).all();
+  const ifziProof='https://t.me/IFZI_Token?telegram_id='+encodeURIComponent(telegramId)+'&channel=ifzi';
+  // Both Telegram channel tasks use the schema-approved task_key "telegram".
+  // The channel-specific proof URL is the unique idempotency key.
+  const rows=await c.env.DB.prepare("SELECT proof_url,status FROM task_submissions WHERE task_key='telegram' AND status IN ('pending','approved') AND proof_url IN (?,?)").bind(officialProof,ifziProof).all();
   const completed={telegram:false,telegram_ifzi_token:false};
-  for(const row of rows.results||[])completed[row.task_key as keyof typeof completed]=row.status==='approved';
+  for(const row of rows.results||[]){
+    if(row.proof_url===officialProof)completed.telegram=row.status==='approved';
+    if(row.proof_url===ifziProof)completed.telegram_ifzi_token=row.status==='approved';
+  }
   return c.json({ok:true,completed});
 });
 app.post('/api/tasks/telegram/verify',async c=>{
@@ -558,9 +563,9 @@ app.post('/api/tasks/telegram/verify',async c=>{
   if(!botToken)return jsonError(c,'Telegram verification is not configured yet.',503);
   const body=await c.req.json().catch(()=>({}));
   const taskKey=String(body.taskKey||'telegram');
-  const taskConfig:Record<string,{channel:string;proof:string}> = {
-    telegram:{channel:'@fahwaofficial',proof:'https://t.me/fahwaofficial'},
-    telegram_ifzi_token:{channel:'@IFZI_Token',proof:'https://t.me/IFZI_Token'}
+  const taskConfig:Record<string,{channel:string;proof:string;storageKey:'telegram'}> = {
+    telegram:{channel:'@fahwaofficial',proof:'https://t.me/fahwaofficial',storageKey:'telegram'},
+    telegram_ifzi_token:{channel:'@IFZI_Token',proof:'https://t.me/IFZI_Token?channel=ifzi',storageKey:'telegram'}
   };
   const task=taskConfig[taskKey];
   if(!task)return jsonError(c,'Unsupported Telegram channel task.');
@@ -607,7 +612,7 @@ app.post('/api/tasks/telegram/verify',async c=>{
   // rejecting a real member with HTTP 409 or moving identity between wallets.
   const identityOwner=await c.env.DB.prepare('SELECT id FROM users WHERE telegram_id=? LIMIT 1').bind(telegramId).first() as any;
   let rewardUserId=identityOwner?.id||user.id;
-  const taskProof=task.proof+'?telegram_id='+encodeURIComponent(telegramId);
+  const taskProof=task.proof+(task.proof.includes('?')?'&':'?')+'telegram_id='+encodeURIComponent(telegramId);
   let memberData:any;
   try{
     const memberResponse=await fetch('https://api.telegram.org/bot'+botToken+'/getChatMember?chat_id='+encodeURIComponent(task.channel)+'&user_id='+encodeURIComponent(telegramId),{signal:AbortSignal.timeout(8000)});
@@ -620,9 +625,9 @@ app.post('/api/tasks/telegram/verify',async c=>{
   try{await ensureTelegramWebhook(botToken)}catch(e){console.error('IFZI Telegram webhook setup failed:',e instanceof Error?e.message:e)}
   // This marker makes each Telegram identity eligible once per channel even if
   // the same Telegram account is opened with a different TON wallet later.
-  let existing=await c.env.DB.prepare("SELECT id,status,user_id FROM task_submissions WHERE task_key=? AND proof_url=? AND status IN ('pending','approved') ORDER BY created_at DESC LIMIT 1").bind(taskKey,taskProof).first() as any;
+  let existing=await c.env.DB.prepare("SELECT id,status,user_id FROM task_submissions WHERE task_key=? AND proof_url=? AND status IN ('pending','approved') ORDER BY created_at DESC LIMIT 1").bind(task.storageKey,taskProof).first() as any;
   if(existing?.user_id)rewardUserId=existing.user_id;
-  if(!existing)existing=await c.env.DB.prepare("SELECT id,status,user_id FROM task_submissions WHERE user_id=? AND task_key=? AND status IN ('pending','approved') ORDER BY created_at DESC LIMIT 1").bind(rewardUserId,taskKey).first() as any;
+  if(!existing)existing=await c.env.DB.prepare("SELECT id,status,user_id FROM task_submissions WHERE user_id=? AND task_key=? AND proof_url=? AND status IN ('pending','approved') ORDER BY created_at DESC LIMIT 1").bind(rewardUserId,task.storageKey,taskProof).first() as any;
   if(!identityOwner&&!existing&&!profile?.telegram_id){
     // Attach the Telegram ID only for a first-time task identity. Never rewrite
     // an existing user's referral code or duplicate an already-used identity.
@@ -649,7 +654,7 @@ app.post('/api/tasks/telegram/verify',async c=>{
   const now=nowSec();
   if(!existing){
     const taskId=crypto.randomUUID();
-    const inserted=await c.env.DB.prepare("INSERT OR IGNORE INTO task_submissions(id,user_id,task_key,proof_url,status,created_at) VALUES(?,?,?,?,'pending',?)").bind(taskId,rewardUserId,taskKey,taskProof,now).run();
+    const inserted=await c.env.DB.prepare("INSERT OR IGNORE INTO task_submissions(id,user_id,task_key,proof_url,status,created_at) VALUES(?,?,?,?,'pending',?)").bind(taskId,rewardUserId,task.storageKey,taskProof,now).run();
     if(inserted.meta.changes!==1)existing=await c.env.DB.prepare("SELECT id,status,user_id FROM task_submissions WHERE user_id=? AND task_key=? AND status IN ('pending','approved') ORDER BY created_at DESC LIMIT 1").bind(rewardUserId,taskKey).first() as any;
     else existing={id:taskId,status:'pending'};
   }
