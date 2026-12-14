@@ -287,18 +287,19 @@ app.post('/api/wallet/connect',async c=>{
   if(typeof body.telegramInitData==='string'&&body.telegramInitData&&c.env.TELEGRAM_BOT_TOKEN){
     // Telegram identity is optional for address-only mining. A stale or mismatched
     // Mini App signature must never prevent a TON wallet from connecting.
-    try{telegramId=await validateTelegramInitData(body.telegramInitData,c.env.TELEGRAM_BOT_TOKEN)}
+    // Telegram identity/referral is auxiliary metadata. Normalize the token,
+    // but never let Telegram validation or webhook setup delay/block TON wallet login.
+    try{telegramId=await validateTelegramInitData(body.telegramInitData,normalizeTelegramBotToken(c.env.TELEGRAM_BOT_TOKEN))}
     catch(e){console.warn('IFZI Telegram identity was not linked during wallet bootstrap:',e instanceof Error?e.message:'verification failed');telegramId=null}
-    // Activate the bot webhook opportunistically. A Telegram outage must never
-    // block wallet authentication, account recovery, or mining.
-    if(telegramId){
-      try{await ensureTelegramWebhook(normalizeTelegramBotToken(c.env.TELEGRAM_BOT_TOKEN))}
-      catch(e){console.warn('IFZI Telegram webhook setup deferred:',e instanceof Error?e.message:'verification failed')}
-    }
   }
   let user=await c.env.DB.prepare('SELECT id,wallet_raw,wallet_status,network,referred_by FROM users WHERE wallet_raw=?').bind(wallet).first() as User|null;
   if(!user){
-    if(telegramId){const linked=await c.env.DB.prepare('SELECT id FROM users WHERE telegram_id=?').bind(telegramId).first() as any;if(linked)return jsonError(c,'This Telegram account is already linked to another IFZI wallet.',409)}
+    // A Telegram ID already attached to another wallet must not prevent this
+    // TON wallet from signing in. Keep the existing identity untouched.
+    if(telegramId){
+      const linked=await c.env.DB.prepare('SELECT id FROM users WHERE telegram_id=?').bind(telegramId).first() as any;
+      if(linked)telegramId=null;
+    }
     const referral=referralCode?await c.env.DB.prepare('SELECT id FROM users WHERE referral_code=? OR telegram_id=? LIMIT 1').bind(referralCode,referralCode).first() as any:null;
     const id=crypto.randomUUID(),newCode=telegramId||crypto.randomUUID().replace(/-/g,'').slice(0,12).toUpperCase();
     await c.env.DB.prepare("INSERT INTO users(id,wallet_raw,referred_by,created_at,network,wallet_status,updated_at,referral_code,telegram_id) VALUES(?,?,?,?,'-239','approved',?,?,?)").bind(id,wallet,referral?.id||null,nowSec(),nowSec(),newCode,telegramId).run();
@@ -308,12 +309,13 @@ app.post('/api/wallet/connect',async c=>{
     if(user.wallet_status==='suspended'||user.wallet_status==='under_review')return jsonError(c,'This wallet is restricted and requires administrator review.',403);
     if(telegramId){
       const linked=await c.env.DB.prepare('SELECT telegram_id FROM users WHERE id=?').bind(user.id).first() as any;
-      if(linked?.telegram_id&&String(linked.telegram_id)!==telegramId)return jsonError(c,'This Telegram account is already linked to a different identity.',409);
       const other=await c.env.DB.prepare('SELECT id FROM users WHERE telegram_id=? AND id<>?').bind(telegramId,user.id).first() as any;
-      if(other)return jsonError(c,'This Telegram account is already linked to another IFZI wallet.',409);
       const codeOwner=await c.env.DB.prepare('SELECT id FROM users WHERE referral_code=? AND id<>?').bind(telegramId,user.id).first() as any;
-      if(codeOwner)await c.env.DB.prepare('UPDATE users SET referral_code=? WHERE id=?').bind(crypto.randomUUID().replace(/-/g,'').slice(0,12).toUpperCase(),codeOwner.id).run();
-      await c.env.DB.prepare('UPDATE users SET telegram_id=COALESCE(telegram_id,?),referral_code=?,updated_at=? WHERE id=?').bind(telegramId,telegramId,nowSec(),user.id).run();
+      // Do not reject wallet login or rewrite another user's referral code on
+      // an identity collision. Only attach the Telegram ID when it is safe.
+      if(!other&&(!linked?.telegram_id||String(linked.telegram_id)===telegramId)&&!codeOwner){
+        await c.env.DB.prepare('UPDATE users SET telegram_id=COALESCE(telegram_id,?),referral_code=?,updated_at=? WHERE id=?').bind(telegramId,telegramId,nowSec(),user.id).run();
+      }
     }
     if(referralCode&&!user.referred_by){
       const inviter=await c.env.DB.prepare('SELECT id FROM users WHERE telegram_id=? OR referral_code=? LIMIT 1').bind(referralCode,referralCode).first() as any;
