@@ -1459,7 +1459,6 @@ initBottomNavigation();
    taskHelp:'Открой официальную платформу, выполни действие, вернись сюда и нажми «Проверить». Награда начисляется только после подтверждения платформой. Ежедневная отметка доступна раз в день.',
    taskFree:'Обычные социальные задания бесплатны. Один клик по ссылке не даёт баллы. Отправь подтверждение и дождись одобрения администратора. Для Telegram, YouTube, X и ежедневной отметки TON не нужен.',
    available:'ДОСТУПНЫЙ БАЛАНС IFZI',cycle:'ПРОГРЕСС ЦИКЛА 24 ЧАСА',taskTg:'Официальный Telegram-канал ↗',taskIfzi:'Канал токена IFZI ↗',taskReza:'Telegram-канал Reza HLP1 ↗',taskYt:'YouTube ↗',taskX:'X / Twitter ↗',join:'ПОДПИСАТЬСЯ / ПРОВЕРИТЬ ↗',openYt:'ОТКРЫТЬ YOUTUBE ↗',openX:'ОТКРЫТЬ X ↗',profileId:'Числовой ID Telegram',profileLevel:'Текущий уровень майнинга',tokenomics:'ТОКЕНОМИКА IFZI'
-  }
   },
   hi:{
    brand:'IFZI प्रोटोकॉल',lang:'भाषा',mine:'माइनिंग',tasks:'कार्य',wallet:'वॉलेट',more:'और',
@@ -1494,6 +1493,15 @@ initBottomNavigation();
    tapHint:'挖矿会在后台自动持续运行。点击中间的 IFZI 标志一次即可显示已累积余额。您的奖励是安全的。'
   }
  };
+
+ const tapHints={
+  en:'Mining continues automatically in the background. Tap the IFZI logo in the center once to display your accumulated reward. Your balance is safe.',
+  fa:'استخراج به‌صورت خودکار در پس‌زمینه ادامه دارد. برای نمایش موجودی استخراج‌شده، فقط یک‌بار روی لوگوی IFZI وسط صفحه بزن. موجودی و پاداشت محفوظ است.',
+  ar:'يستمر التعدين تلقائياً في الخلفية. اضغط مرة واحدة على شعار IFZI في الوسط لعرض رصيدك المتراكم. رصيدك ومكافآتك محفوظة.',
+  ru:'Майнинг автоматически продолжается в фоновом режиме. Нажмите один раз на логотип IFZI в центре, чтобы увидеть накопленную награду. Ваш баланс сохранён.',
+  hi:'माइनिंग बैकग्राउंड में अपने आप चलती रहती है। जमा हुआ रिवॉर्ड देखने के लिए बीच में IFZI लोगो पर एक बार टैप करें। आपका बैलेंस सुरक्षित है।',
+  zh:'挖矿会在后台自动持续运行。点击中间的 IFZI 标志一次即可显示已累积奖励。您的余额安全保存。'
+ };
  const selectors={
   '.brand > span':'brand','.hero .eyebrow':'heroEyebrow','.hero h1':'heroTitle','.hero p':'heroText',
   '#connectWalletBtn':'connect','.ifzi-guide-head':'guide',
@@ -1522,6 +1530,7 @@ initBottomNavigation();
   document.documentElement.lang=lang;
   document.documentElement.dir=(lang==='fa'||lang==='ar')?'rtl':'ltr';
   for(const [selector,key] of Object.entries(selectors)){const el=document.querySelector(selector);if(el&&d[key])el.textContent=d[key]}
+  const miningHint=document.getElementById('mineActionHint');if(miningHint)miningHint.textContent=tapHints[lang]||tapHints.en;
   for(const [selector,key] of Object.entries(navLinks)){const el=document.querySelector(selector);if(el&&d[key])el.textContent=d[key]}
   for(const [selector,key] of Object.entries(taskLinks)){const el=document.querySelector(selector);if(el&&d[key])el.textContent=d[key]}
   document.querySelectorAll('.app-nav button').forEach((b,i)=>{const span=b.querySelector('span:last-child');if(span)span.textContent=(navLabels[lang]||navLabels.en)[i]});
