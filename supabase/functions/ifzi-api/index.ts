@@ -584,6 +584,15 @@ app.post('/api/tasks/telegram/status',async c=>{
     if(row.proof_url===ifziProof)completed.telegram_ifzi_token=row.status==='approved';
     if(row.proof_url===rezaProof)completed.telegram_reza_hlp1=row.status==='approved';
   }
+  // Also recognize the earlier query-parameter ordering used by a previous
+  // deployment, so an already-earned IFZI channel reward stays locked.
+  const legacyIfziRows=await c.env.DB.prepare("SELECT proof_url,status FROM task_submissions WHERE user_id=? AND task_key='telegram' AND status IN ('pending','approved') AND proof_url LIKE 'https://t.me/IFZI_Token%'").bind(user.id).all();
+  for(const row of legacyIfziRows.results||[]){
+    try{
+      const proof=new URL(String(row.proof_url));
+      if(proof.searchParams.get('telegram_id')===telegramId&&proof.searchParams.get('channel')==='ifzi'&&row.status==='approved')completed.telegram_ifzi_token=true;
+    }catch{}
+  }
   // Restore YouTube/X one-time task state from the server on every visit.
   // Pending tasks retain their server timestamp so the client cannot restart
   // the 30-second wait by refreshing or switching screens.
@@ -862,7 +871,7 @@ app.post('/api/ads/:id/verify-boc',async c=>{
   }
   if(!payment)return jsonError(c,'Confirmed transaction must send exactly the quoted TON amount ('+fmt(order.amount_nano)+' TON for USD 10) from your connected wallet to the official IFZI advertising receiver.',403);
   const paidAt=Number(tx.utime||0);
-  if(paidAt<Number(order.created_at)||paidAt>Number(order.expires_at))return jsonError(c,'Payment must be made within one hour of creating this advertising order.',400);
+  if(paidAt<Number(order.created_at)||paidAt>Number(order.expires_at))return jsonError(c,'Payment must be made within 10 minutes of creating this advertising order.',400);
   const now=nowSec(),expiresAt=paidAt+30*DAY;
   try{
     const result=await c.env.DB.prepare("UPDATE ad_campaigns SET status='active',tx_hash=?,paid_at=?,expires_at=?,updated_at=? WHERE id=? AND user_id=? AND status='awaiting_payment' AND NOT EXISTS(SELECT 1 FROM ad_campaigns WHERE tx_hash=?)").bind(normalizedHash,paidAt,expiresAt,now,id,user.id,normalizedHash).run();
