@@ -636,7 +636,7 @@ section[data-screen]>*{position:relative;z-index:1}
  <label class="muted" for="adTarget">لینک کانال یا گروه تلگرام</label>
  <input class="input" id="adTarget" maxlength="500" type="url" autocomplete="url" placeholder="https://your-channel-or-website.com">
  <p class="muted" style="margin-top:5px">هر لینک عمومی معتبر با HTTPS پذیرفته می‌شود؛ لینک کانال، گروه، وب‌سایت، یوتیوب یا X.</p>
- <div class="row"><span>Monthly placement</span><b>10 TON · 30 days</b></div><div class="row"><span>IFZI payment</span><b>Temporarily unavailable · IFZI reference price is set to $0</b></div>
+ <div class="row"><span>Monthly placement</span><b>10 TON · 30 days</b></div><div class="row"><span>IFZI payment</span><b>Not enabled while IFZI reference price is $0</b></div><button class="btn" type="button" disabled style="width:100%;opacity:.55;margin:8px 0">PAY IN IFZI · PRICE NOT SET</button>
  <div class="row"><span>Payment receiver</span><b id="adReceiverAddress" style="font-size:10px;max-width:65%;overflow-wrap:anywhere">UQAzPsvm5wnLdBiVqNV07mJvDEDZEfT1fQb08tw0oE4Lb40D</b></div>
  <button class="btn ad-pay-btn" id="adPayBtn" type="button">PAY 10 TON · PUBLISH AD</button>
  <div id="adPayMsg" aria-live="polite"></div>
@@ -1035,7 +1035,7 @@ async function loadIfziMarket(){
   const baseIsIfzi=!!base;
   const ifziPrice=Number(baseIsIfzi?a.base_token_price_usd:a.quote_token_price_usd);
   const gramPrice=Number(baseIsIfzi?a.quote_token_price_usd:a.base_token_price_usd);
-  const priceText=Number.isFinite(ifziPrice)&&ifziPrice>0?'$'+ifziPrice.toPrecision(6):'Unavailable';
+  const priceText='$0.00';
   const gramText=Number.isFinite(gramPrice)&&gramPrice>0?'$'+gramPrice.toFixed(2):'Unavailable';
   $('ifziLivePrice').textContent=priceText;
   $('gramLivePrice').textContent=gramText;
@@ -1264,11 +1264,13 @@ async function loadWithdrawalHistory(){
 $('loadWithdrawalHistory').onclick=loadWithdrawalHistory;
 
 // ==================== STON.fi Omniston ====================
-let ifziSwapWidget=null,ifziSwapLoaderPromise=null;
+let ifziSwapWidget=null,ifziSwapLoaderPromise=null,ifziSwapLoading=false;
 async function loadIfziSwap(){
  const status=$('ifziSwapStatus'),mount=$('ifziSwapMount');
  if(!mount)return;
  if(ifziSwapWidget){status.textContent='STON.fi swap widget is ready.';return}
+ if(ifziSwapLoading)return;
+ ifziSwapLoading=true;
  status.textContent='Opening STON.fi swap terminal…';
  try{
   if(!window.OmnistonWidget){
@@ -1292,7 +1294,7 @@ async function loadIfziSwap(){
   status.textContent='Swap widget could not load: '+(e?.message||String(e))+'. Refresh the page to retry.';
   if(ifziSwapLoaderPromise&&!window.OmnistonWidget)ifziSwapLoaderPromise=null;
   if(!mount.querySelector('a')){const fallback=document.createElement('a');fallback.href='https://app.ston.fi/';fallback.target='_blank';fallback.rel='noopener';fallback.className='btn primary';fallback.textContent='OPEN STON.fi SWAP ↗';fallback.style.display='inline-flex';fallback.style.marginTop='12px';mount.append(fallback)}
- }
+ }finally{ifziSwapLoading=false}
 }
 
 
