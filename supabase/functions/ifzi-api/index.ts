@@ -271,48 +271,113 @@ app.post('/api/telegram/setup',async c=>{
 });
 app.post('/api/wallet/connect',async c=>{
   const body=await c.req.json().catch(()=>({}));
-  let wallet:string;try{wallet=rawAddress(String(body.address||''))}catch{return jsonError(c,'Invalid TON wallet address');}
+  let wallet:string;
+  try{wallet=rawAddress(String(body.address||''))}
+  catch{return jsonError(c,'Invalid TON wallet address');}
   if(String(body.network)!=='-239')return jsonError(c,'Only TON Mainnet wallets are accepted',400);
-  const referralCode=typeof body.referralCode==='string'&&/^[A-Z0-9]{5,20}$/i.test(body.referralCode)?body.referralCode.toUpperCase():null;
+
+  // Telegram numeric ID is the primary account key inside the Mini App.
+  // Never trust a client-supplied numeric ID: accept it only from signed initData.
+  const telegramContext=body.telegramContext===true||!!body.telegramInitData;
   let telegramId:string|null=null;
-  if(typeof body.telegramInitData==='string'&&body.telegramInitData&&c.env.TELEGRAM_BOT_TOKEN){
-    // Telegram identity is optional for address-only mining. A stale or mismatched
-    // Mini App signature must never prevent a TON wallet from connecting.
+  if(telegramContext){
+    if(typeof body.telegramInitData!=='string'||!body.telegramInitData||!c.env.TELEGRAM_BOT_TOKEN)
+      return jsonError(c,'Open IFZI from the official Telegram Mini App to securely identify your Telegram account.',401);
     try{telegramId=await validateTelegramInitData(body.telegramInitData,c.env.TELEGRAM_BOT_TOKEN)}
-    catch(e){console.warn('IFZI Telegram identity was not linked during wallet bootstrap:',e instanceof Error?e.message:'verification failed');telegramId=null}
-    // Keep the bot's /start and referral replies configured without making webhook
-    // availability a prerequisite for wallet connection or mining.
+    catch(e){return jsonError(c,e instanceof Error?e.message:'Telegram identity verification failed',401)}
+    // Webhook setup is secondary; it must not block a valid account login.
     try{await ensureTelegramWebhook(c.env.TELEGRAM_BOT_TOKEN)}
     catch(e){console.warn('IFZI Telegram webhook setup deferred:',e instanceof Error?e.message:'verification failed')}
   }
-  let user=await c.env.DB.prepare('SELECT id,wallet_raw,wallet_status,network,referred_by FROM users WHERE wallet_raw=?').bind(wallet).first() as User|null;
-  if(!user){
-    if(telegramId){const linked=await c.env.DB.prepare('SELECT id FROM users WHERE telegram_id=?').bind(telegramId).first() as any;if(linked)return jsonError(c,'This Telegram account is already linked to another IFZI wallet.',409)}
-    const referral=referralCode?await c.env.DB.prepare('SELECT id FROM users WHERE referral_code=? OR telegram_id=? LIMIT 1').bind(referralCode,referralCode).first() as any:null;
-    const id=crypto.randomUUID(),newCode=telegramId||crypto.randomUUID().replace(/-/g,'').slice(0,12).toUpperCase();
-    await c.env.DB.prepare("INSERT INTO users(id,wallet_raw,referred_by,created_at,network,wallet_status,updated_at,referral_code,telegram_id) VALUES(?,?,?,?,'-239','approved',?,?,?)").bind(id,wallet,referral?.id||null,nowSec(),nowSec(),newCode,telegramId).run();
-    await c.env.DB.prepare("INSERT OR IGNORE INTO reward_balances(user_id,available_raw,total_earned_raw,total_referral_raw) VALUES(?,'0','0','0')").bind(id).run();
-    user={id,wallet_raw:wallet,wallet_status:'approved',network:'-239',referred_by:referral?.id||null};
+
+  const referralCode=typeof body.referralCode==='string'&&/^[A-Z0-9]{5,20}$/i.test(body.referralCode)?body.referralCode.toUpperCase():null;
+  const walletQuery=await c.env.DB.prepare(
+    'SELECT id,wallet_raw,wallet_status,network,referred_by,telegram_id FROM users WHERE wallet_raw=? ORDER BY created_at ASC LIMIT 20'
+  ).bind(wallet).all() as any;
+  const walletUsers=(walletQuery?.results||[]) as any[];
+  let user:User|null=null;
+
+  if(telegramId){
+    // Resolve the stable Telegram identity first. The TON address is a linked
+    // payout wallet and may legitimately be shared by separate Telegram accounts.
+    user=await c.env.DB.prepare(
+      'SELECT id,wallet_raw,wallet_status,network,referred_by,telegram_id FROM users WHERE telegram_id=?'
+    ).bind(telegramId).first() as User|null;
+
+    if(user){
+      const samePair=walletUsers.some(row=>row.id===user!.id);
+      const legacyWalletOnly=walletUsers.filter(row=>!row.telegram_id&&row.id!==user!.id);
+      // Do not silently abandon a pre-existing wallet-only balance. A separate
+      // recovery/merge must reconcile that legacy row before the pair is linked.
+      if(!samePair&&legacyWalletOnly.length)
+        return jsonError(c,'This wallet has an older wallet-only IFZI account with saved history. Account linking is paused to protect its balance; administrator recovery is required.',409);
+      if(user.wallet_status==='suspended'||user.wallet_status==='under_review')
+        return jsonError(c,'This IFZI account is restricted and requires administrator review.',403);
+      if(user.wallet_raw!==wallet){
+        await c.env.DB.prepare('UPDATE users SET wallet_raw=?,network=?,updated_at=? WHERE id=?')
+          .bind(wallet,'-239',nowSec(),user.id).run();
+      }
+    }else{
+      const legacyWalletOnly=walletUsers.filter(row=>!row.telegram_id);
+      if(legacyWalletOnly.length>1)
+        return jsonError(c,'More than one older wallet-only account matches this wallet. No account was changed; administrator recovery is required.',409);
+      if(legacyWalletOnly.length===1){
+        // Upgrade the existing wallet account in place so its balance, claims,
+        // mining cycles, referrals and tasks remain attached to the same user_id.
+        user=legacyWalletOnly[0] as User;
+        if(user.wallet_status==='suspended'||user.wallet_status==='under_review')
+          return jsonError(c,'This wallet account is restricted and requires administrator review.',403);
+        await c.env.DB.prepare('UPDATE users SET telegram_id=?,network=?,wallet_status=CASE WHEN wallet_status=\'pending\' THEN \'approved\' ELSE wallet_status END,updated_at=? WHERE id=? AND telegram_id IS NULL')
+          .bind(telegramId,nowSec(),user.id).run();
+      }else{
+        const referral=referralCode?await c.env.DB.prepare('SELECT id FROM users WHERE referral_code=? OR telegram_id=? LIMIT 1').bind(referralCode,referralCode).first() as any:null;
+        const id=crypto.randomUUID(),newCode=crypto.randomUUID().replace(/-/g,'').slice(0,12).toUpperCase();
+        await c.env.DB.prepare("INSERT INTO users(id,wallet_raw,referred_by,created_at,network,wallet_status,updated_at,referral_code,telegram_id) VALUES(?,?,?,?,'-239','approved',?,?,?)")
+          .bind(id,wallet,referral?.id||null,nowSec(),nowSec(),newCode,telegramId).run();
+        await c.env.DB.prepare("INSERT OR IGNORE INTO reward_balances(user_id,available_raw,total_earned_raw,total_referral_raw) VALUES(?,'0','0','0')").bind(id).run();
+      }
+    }
   }else{
-    if(user.wallet_status==='suspended'||user.wallet_status==='under_review')return jsonError(c,'This wallet is restricted and requires administrator review.',403);
-    if(telegramId){
-      const linked=await c.env.DB.prepare('SELECT telegram_id FROM users WHERE id=?').bind(user.id).first() as any;
-      if(linked?.telegram_id&&String(linked.telegram_id)!==telegramId)return jsonError(c,'This Telegram account is already linked to a different identity.',409);
-      const other=await c.env.DB.prepare('SELECT id FROM users WHERE telegram_id=? AND id<>?').bind(telegramId,user.id).first() as any;
-      if(other)return jsonError(c,'This Telegram account is already linked to another IFZI wallet.',409);
-      const codeOwner=await c.env.DB.prepare('SELECT id FROM users WHERE referral_code=? AND id<>?').bind(telegramId,user.id).first() as any;
-      if(codeOwner)await c.env.DB.prepare('UPDATE users SET referral_code=? WHERE id=?').bind(crypto.randomUUID().replace(/-/g,'').slice(0,12).toUpperCase(),codeOwner.id).run();
-      await c.env.DB.prepare('UPDATE users SET telegram_id=COALESCE(telegram_id,?),referral_code=?,updated_at=? WHERE id=?').bind(telegramId,telegramId,nowSec(),user.id).run();
+    // Outside Telegram, wallet-only login is supported only when the address
+    // identifies exactly one account. Never pick an arbitrary account when a
+    // shared wallet belongs to multiple Telegram identities.
+    if(walletUsers.length>1)
+      return jsonError(c,'This wallet is linked to multiple Telegram accounts. Open IFZI from Telegram so your numeric ID selects the correct balance.',409);
+    if(walletUsers.length===1){
+      user=walletUsers[0] as User;
+      if(user.wallet_status==='suspended'||user.wallet_status==='under_review')
+        return jsonError(c,'This wallet account is restricted and requires administrator review.',403);
+    }else{
+      const referral=referralCode?await c.env.DB.prepare('SELECT id FROM users WHERE referral_code=? OR telegram_id=? LIMIT 1').bind(referralCode,referralCode).first() as any:null;
+      const id=crypto.randomUUID(),newCode=crypto.randomUUID().replace(/-/g,'').slice(0,12).toUpperCase();
+      await c.env.DB.prepare("INSERT INTO users(id,wallet_raw,referred_by,created_at,network,wallet_status,updated_at,referral_code,telegram_id) VALUES(?,?,?,?,'-239','approved',?,?,NULL)")
+        .bind(id,wallet,referral?.id||null,nowSec(),nowSec(),newCode).run();
+      await c.env.DB.prepare("INSERT OR IGNORE INTO reward_balances(user_id,available_raw,total_earned_raw,total_referral_raw) VALUES(?,'0','0','0')").bind(id).run();
     }
-    if(referralCode&&!user.referred_by){
-      const inviter=await c.env.DB.prepare('SELECT id FROM users WHERE telegram_id=? OR referral_code=? LIMIT 1').bind(referralCode,referralCode).first() as any;
-      if(inviter&&inviter.id!==user.id)await c.env.DB.prepare('UPDATE users SET referred_by=? WHERE id=? AND referred_by IS NULL').bind(inviter.id,user.id).run();
-    }
-    await c.env.DB.prepare("UPDATE users SET network='-239',wallet_status='approved',updated_at=? WHERE id=?").bind(nowSec(),user.id).run();
+  }
+
+  // Resolve the exact canonical row after any safe in-place link/update.
+  if(!user){
+    user=telegramId
+      ? await c.env.DB.prepare('SELECT id,wallet_raw,wallet_status,network,referred_by FROM users WHERE telegram_id=?').bind(telegramId).first() as User|null
+      : await c.env.DB.prepare('SELECT id,wallet_raw,wallet_status,network,referred_by FROM users WHERE wallet_raw=? ORDER BY created_at ASC LIMIT 1').bind(wallet).first() as User|null;
+  }else{
     user=await c.env.DB.prepare('SELECT id,wallet_raw,wallet_status,network,referred_by FROM users WHERE id=?').bind(user.id).first() as User|null;
   }
-  if(!user)return jsonError(c,'Could not create or load the IFZI wallet account',500);
-  return c.json({ok:true,token:await issueJWT(c.env,user),wallet_status:user.wallet_status,ownership_verified:false});
+  if(!user)return jsonError(c,'Could not create or load the IFZI account',500);
+
+  if(referralCode&&!user.referred_by){
+    const inviter=await c.env.DB.prepare('SELECT id FROM users WHERE referral_code=? OR telegram_id=? LIMIT 1').bind(referralCode,referralCode).first() as any;
+    if(inviter&&inviter.id!==user.id)
+      await c.env.DB.prepare('UPDATE users SET referred_by=? WHERE id=? AND referred_by IS NULL').bind(inviter.id,user.id).run();
+  }
+  return c.json({
+    ok:true,
+    token:await issueJWT(c.env,user),
+    wallet_status:user.wallet_status,
+    ownership_verified:false,
+    account_identity:telegramId?'telegram_id+ton_wallet':'ton_wallet_only'
+  });
 });
 app.get('/api/user',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
