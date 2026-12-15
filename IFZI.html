@@ -663,7 +663,9 @@ function loadTonConnectSdk(){
  return tonConnectSdkPromise;
 }
 function telegramIdentity(){
- const webApp=window.Telegram?.WebApp,initData=String(webApp?.initData||''),id=String(webApp?.initDataUnsafe?.user?.id||'');
+ const webApp=window.Telegram?.WebApp,initData=String(webApp?.initData||'');
+ let id=String(webApp?.initDataUnsafe?.user?.id||'');
+ if(!id&&initData){try{id=String(JSON.parse(new URLSearchParams(initData).get('user')||'{}').id||'')}catch{}}
  return initData&&/^[0-9]{5,20}$/.test(id)?{id,initData}:null;
 }
 function accountStorageKey(suffix){
