@@ -656,7 +656,7 @@ section[data-screen]>*{position:relative;z-index:1}
 <script>
 const API='https://ujaohrvinlqyicnkqjwi.supabase.co/functions/v1/ifzi-api',MASTER='EQB9KGhnd0PA00ml_eXZoVrQKWrcxRv3NN3LNWoQp_RqDaA0',TONAPI='https://tonapi.io/v2';
 const $=id=>document.getElementById(id);let token=null,wallet=null,cycleEnd=0,tick=null;
-let ui=null,tonConnectLoadPromise=null,activeTelegramId=null;
+let ui=null,tonConnectLoadPromise=null,activeTelegramId=null,walletSetupKey=null;
 const tonConnectInstances=new Map();let tonConnectSdkPromise=null;
 function loadTonConnectSdk(){
  if(!tonConnectSdkPromise)tonConnectSdkPromise=import('https://cdn.jsdelivr.net/npm/@tonconnect/sdk@3.0.0/+esm').catch(()=>import('https://esm.sh/@tonconnect/sdk@3.0.0'));
@@ -799,6 +799,9 @@ async function ensureTonConnectUI(){
   });
   instance.onModalStateChange(state=>{if(activeTelegramId===accountId&&state.status==='opened')$('connectWalletBtn').textContent='SELECT YOUR TON WALLET'});
   await instance.connectionRestored;
+  // Some SDK builds complete restoration before the listener is attached;
+  // the per-wallet setup guard makes this explicit fallback idempotent.
+  if(activeTelegramId===accountId&&instance.wallet?.account?.address)void onWallet(instance.wallet,accountId);
   return instance;
  })();
  try{return await tonConnectLoadPromise}catch(e){tonConnectLoadPromise=null;throw e}
@@ -808,6 +811,7 @@ async function ensureTonConnectUI(){
 async function onWallet(w,expectedTelegramId=telegramIdentity()?.id){
  if(!expectedTelegramId||activeTelegramId!==expectedTelegramId||telegramIdentity()?.id!==expectedTelegramId)return;
  if(!w){
+  walletSetupKey=null;
   const active=ui?.wallet;
   if(active?.account?.address){if(wallet?.account?.address!==active.account.address)void onWallet(active);return}
   wallet=null;token=null;clearSession();
@@ -818,7 +822,10 @@ async function onWallet(w,expectedTelegramId=telegramIdentity()?.id){
   $('timer').textContent='--:--:--';$('mineStatus').textContent='Connect your TON wallet to start mining';
   syncMineAction();return;
  }
- const previousAddress=wallet?.account?.address;wallet=w;const a=w.account;
+ const a=w.account,setupKey=expectedTelegramId+':'+a.address+':'+a.chain;
+ if(walletSetupKey===setupKey)return;
+ walletSetupKey=setupKey;
+ const previousAddress=wallet?.account?.address;wallet=w;
  $('connectWalletBtn').textContent='WALLET CONNECTED · SETTING UP';
  // A wallet change invalidates this account's previous bearer session.
  if(previousAddress!==a.address){token=null;clearSession()}
@@ -856,7 +863,7 @@ async function onWallet(w,expectedTelegramId=telegramIdentity()?.id){
   await loadChainBalance(a.address);
   await loadPoolStatus();
  }catch(e){
-  token=null;clearSession();
+  walletSetupKey=null;token=null;clearSession();
   $('startBtn').disabled=true;$('claimBtn').disabled=true;$('withdrawBtn').disabled=true;
   $('connectWalletBtn').textContent='RETRY ACCOUNT SETUP';
   msg('walletMsg','err','Wallet is connected, but IFZI account setup failed: '+e.message);
