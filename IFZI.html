@@ -1062,7 +1062,27 @@ async function loadTelegramTaskStatus(){
    if(d.completed?.[key]){b.disabled=true;b.dataset.completed='true';b.textContent=label}
    else if(b.dataset.completed!=='true'){b.disabled=false;b.dataset.completed='false'}
   }
- }catch(e){console.warn('IFZI Telegram task status unavailable:',e?.message||String(e))}
+  const social=d.social||{};
+  for(const key of ['youtube','x']){
+   const state=social[key]||{status:'not_started',remaining_seconds:0};
+   const open=$(key==='youtube'?'openYoutubeTask':'openXTask');
+   const title=$(key==='youtube'?'taskTitleYoutube':'taskTitleX');
+   const claim=$(key==='youtube'?'verifyYoutubeTask':'verifyXTask');
+   if(state.status==='approved'){
+    [open,title,claim].forEach(el=>{if(!el)return;el.dataset.completed='true';if('disabled'in el)el.disabled=true;el.setAttribute('aria-disabled','true');el.classList.add('task-completed')});
+    claim.disabled=true;claim.textContent='تسک تکمیل شد · ۱٬۰۰۰ IFZI';
+   }else if(state.status==='pending'){
+    [open,title].forEach(el=>{if(el){el.dataset.pending='true';el.classList.remove('task-completed')}});
+    const left=Math.max(0,Number(state.remaining_seconds||0));
+    claim.dataset.completed='false';claim.disabled=left>0;
+    claim.textContent=left>0?'دریافت پس از '+left+' ثانیه':'دریافت ۱٬۰۰۰ IFZI';
+    if(left>0){const timerKey='ifzi_social_'+key;if(window[timerKey])clearInterval(window[timerKey]);const until=Date.now()+left*1000;window[timerKey]=setInterval(()=>{const remaining=Math.max(0,Math.ceil((until-Date.now())/1000));claim.disabled=remaining>0;claim.textContent=remaining>0?'دریافت پس از '+remaining+' ثانیه':'دریافت ۱٬۰۰۰ IFZI';if(!remaining)clearInterval(window[timerKey])},250)}
+   }else{
+    [open,title].forEach(el=>{if(el){delete el.dataset.pending;delete el.dataset.completed;el.removeAttribute('aria-disabled');el.classList.remove('task-completed')}});
+    if(claim.dataset.completed!=='true'){claim.disabled=true;claim.textContent='ابتدا صفحه رسمی را باز کنید'}
+   }
+  }
+ }catch(e){console.warn('IFZI task status unavailable:',e?.message||String(e))}
 }
 async function verifyTelegramMembership(button,taskKey,channelUrl,checkingText,buttonText){
  telegramHaptic('tap');
@@ -1135,6 +1155,8 @@ async function claimTimedSocialTask(key,button,label){
 }
 $('openYoutubeTask').addEventListener('click',()=>startTimedSocialTask('youtube',$('openYoutubeTask'),$('verifyYoutubeTask'),'https://www.youtube.com/channel/UCqLJehqjOYOh9NVv5Ducj_Q?sub_confirmation=1','YouTube'));
 $('openXTask').addEventListener('click',()=>startTimedSocialTask('x',$('openXTask'),$('verifyXTask'),'https://x.com/intent/follow?screen_name=fahwaofficial','X'));
+$('taskTitleYoutube').addEventListener('click',()=>startTimedSocialTask('youtube',$('taskTitleYoutube'),$('verifyYoutubeTask'),'https://www.youtube.com/channel/UCqLJehqjOYOh9NVv5Ducj_Q?sub_confirmation=1','YouTube'));
+$('taskTitleX').addEventListener('click',()=>startTimedSocialTask('x',$('taskTitleX'),$('verifyXTask'),'https://x.com/intent/follow?screen_name=fahwaofficial','X'));
 $('verifyYoutubeTask').onclick=()=>claimTimedSocialTask('youtube',$('verifyYoutubeTask'),'YouTube');
 $('verifyXTask').onclick=()=>claimTimedSocialTask('x',$('verifyXTask'),'X');
 
