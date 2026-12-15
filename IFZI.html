@@ -656,7 +656,32 @@ section[data-screen]>*{position:relative;z-index:1}
 <script>
 const API='https://ujaohrvinlqyicnkqjwi.supabase.co/functions/v1/ifzi-api',MASTER='EQB9KGhnd0PA00ml_eXZoVrQKWrcxRv3NN3LNWoQp_RqDaA0',TONAPI='https://tonapi.io/v2';
 const $=id=>document.getElementById(id);let token=null,wallet=null,cycleEnd=0,tick=null;
-let ui=null,tonConnectLoadPromise=null,tonConnectListenersReady=false;
+let ui=null,tonConnectLoadPromise=null,activeTelegramId=null,walletSetupKey=null;
+const tonConnectInstances=new Map();let tonConnectSdkPromise=null;
+function loadTonConnectSdk(){
+ if(!tonConnectSdkPromise)tonConnectSdkPromise=import('https://cdn.jsdelivr.net/npm/@tonconnect/sdk@3.0.0/+esm').catch(()=>import('https://esm.sh/@tonconnect/sdk@3.0.0'));
+ return tonConnectSdkPromise;
+}
+function telegramIdentity(){
+ const webApp=window.Telegram?.WebApp,initData=String(webApp?.initData||'');
+ let id=String(webApp?.initDataUnsafe?.user?.id||'');
+ if(!id&&initData){try{id=String(JSON.parse(new URLSearchParams(initData).get('user')||'{}').id||'')}catch{}}
+ return initData&&/^[0-9]{5,20}$/.test(id)?{id,initData}:null;
+}
+function accountStorageKey(suffix){
+ const identity=telegramIdentity();if(!identity)throw new Error('Open IFZI from inside @ifzi_bot in Telegram first.');
+ return 'ifzi_'+identity.id+'_'+suffix;
+}
+function clearAccountView(){
+ token=null;wallet=null;cycleEnd=0;if(tick)clearInterval(tick);tick=null;
+ $('wallet').textContent='Not connected';$('network').textContent='—';$('approval').textContent='—';
+ $('availableVault').textContent='0 IFZI';$('lifetime').textContent='0 IFZI';$('chainBalance').textContent='—';
+ $('refCode').textContent='Open IFZI inside Telegram';$('refLink').value='https://t.me/ifzi_bot';
+ $('timer').textContent='--:--:--';$('mineStatus').textContent='Connect your TON wallet to start mining';
+ $('startBtn').disabled=$('claimBtn').disabled=$('withdrawBtn').disabled=true;
+ $('disconnectWalletBtn').style.display='none';$('connectWalletBtn').textContent='CONNECT TON WALLET';
+ syncMineAction();
+}
 // Initialize navigation before any wallet or task setup can fail.
 initBottomNavigation();
 
@@ -689,6 +714,9 @@ async function api(path,method='GET',body){
  // parses the JSON body regardless of the request Content-Type.
  const publicWalletConnect=path==='/api/wallet/connect';
  const headers={...(!publicWalletConnect&&token?{Authorization:'Bearer '+token}:{})};
+ const identity=telegramIdentity();
+  if(activeTelegramId&&identity?.id!==activeTelegramId){window.location.reload();throw new Error('Telegram account changed. Refreshing IFZI.')}
+  if(identity)headers['X-Telegram-Init-Data']=identity.initData;
  // Use a CORS-safelisted Content-Type for the unauthenticated wallet bootstrap.
  if(body!==undefined&&body!==null)headers['content-type']=publicWalletConnect?'text/plain;charset=UTF-8':'application/json';
  let r;
@@ -704,13 +732,38 @@ async function api(path,method='GET',body){
  return d
 }
 function short(s){return s?s.slice(0,8)+'…'+s.slice(-6):'—'}
-function saveSession(address,jwt){localStorage.setItem('ifzi_session_wallet',address);localStorage.setItem('ifzi_session_token',jwt)}
-function clearSession(){localStorage.removeItem('ifzi_session_wallet');localStorage.removeItem('ifzi_session_token')}
+function saveSession(address,jwt){
+ localStorage.setItem(accountStorageKey('session'),JSON.stringify({address,token:jwt,updatedAt:Date.now()}));
+ // Remove the old shared session keys so an earlier build cannot revive another account.
+ localStorage.removeItem('ifzi_session_wallet');localStorage.removeItem('ifzi_session_token');
+}
+function clearSession(){
+ try{localStorage.removeItem(accountStorageKey('session'))}catch{}
+ token=null;
+ localStorage.removeItem('ifzi_session_wallet');localStorage.removeItem('ifzi_session_token');
+}
 function fmt(n){return Number(n||0).toLocaleString(undefined,{maximumFractionDigits:4})}
 
 // ==================== TON Connect ====================
 async function ensureTonConnectUI(){
- if(ui)return ui;
+ const identity=telegramIdentity();
+ if(!identity)throw new Error('Open IFZI from inside @ifzi_bot in Telegram so your account can be verified.');
+ const accountId=identity.id;
+ if(activeTelegramId&&activeTelegramId!==accountId){
+  const previous=tonConnectInstances.get(activeTelegramId);
+  try{previous?.connector?.pauseConnection?.()}catch{}
+  // A Telegram account switch must never reuse the previous account's DOM state.
+  window.location.reload();
+  throw new Error('Telegram account changed. Refreshing IFZI for the selected account.');
+ }
+ activeTelegramId=accountId;
+ const existing=tonConnectInstances.get(accountId);
+ if(existing){
+  ui=existing;
+  try{await ui.connector?.unPauseConnection?.()}catch(e){console.warn('TON Connect resume deferred:',e?.message||String(e))}
+  if(ui.wallet?.account?.address&&!wallet)void onWallet(ui.wallet,accountId);
+  return ui;
+ }
  if(!tonConnectLoadPromise)tonConnectLoadPromise=(async()=>{
   const sources=['https://cdn.jsdelivr.net/npm/@tonconnect/ui@3.0.0/dist/tonconnect-ui.min.js','https://unpkg.com/@tonconnect/ui@3.0.0/dist/tonconnect-ui.min.js'];
   let lastError=null;
@@ -727,31 +780,43 @@ async function ensureTonConnectUI(){
     break;
    }catch(e){lastError=e}
   }
-  if(!window.TON_CONNECT_UI?.TonConnectUI)throw new Error('TON Connect SDK could not load. '+(lastError?.message||''));
-  ui=new window.TON_CONNECT_UI.TonConnectUI({manifestUrl:'https://fahwaofficial.github.io/tonconnect-manifest-v2.json',network:'-239',enableAndroidBackHandler:false,restoreConnection:true});
-  if(!tonConnectListenersReady){
-   ui.onStatusChange(onWallet,e=>msg('walletMsg','err','TON Connect error: '+(e?.message||String(e))));
-   ui.onModalStateChange(state=>{if(state.status==='opened')$('connectWalletBtn').textContent='SELECT YOUR TON WALLET'});
-   tonConnectListenersReady=true;
-  }
-  // Explicitly resume an already-connected wallet after SDK restoration.
-  // onStatusChange may also fire; onWallet sets the shared wallet synchronously,
-  // so the guard prevents scheduling a duplicate restore in the common case.
-  const restoredWallet=ui.wallet;
-  if(restoredWallet?.account?.address&&!wallet){
-   Promise.resolve().then(()=>{if(!wallet)void onWallet(restoredWallet)});
-  }
-  return ui;
+  if(!window.TON_CONNECT_UI?.TonConnectUI)throw new Error('TON Connect UI could not load. '+(lastError?.message||''));
+  const sdk=await loadTonConnectSdk();
+  const TonConnect=sdk.TonConnect||sdk.default;
+  if(typeof TonConnect!=='function')throw new Error('TON Connect SDK custom-storage constructor is unavailable.');
+  const prefix='ifzi:tonconnect:'+accountId+':';
+  const storage={
+   async getItem(key){return localStorage.getItem(prefix+key)},
+   async setItem(key,value){localStorage.setItem(prefix+key,value)},
+   async removeItem(key){localStorage.removeItem(prefix+key)}
+  };
+  const connector=new TonConnect({manifestUrl:'https://fahwaofficial.github.io/tonconnect-manifest-v2.json',storage});
+  const instance=new window.TON_CONNECT_UI.TonConnectUI({connector,restoreConnection:true,enableAndroidBackHandler:false});
+  tonConnectInstances.set(accountId,instance);
+  ui=instance;
+  instance.onStatusChange((w,e)=>{
+   if(activeTelegramId!==accountId)return;
+   void onWallet(w,accountId);
+   if(e)msg('walletMsg','err','TON Connect error: '+(e?.message||String(e)));
+  });
+  instance.onModalStateChange(state=>{if(activeTelegramId===accountId&&state.status==='opened')$('connectWalletBtn').textContent='SELECT YOUR TON WALLET'});
+  await instance.connectionRestored;
+  // Some SDK builds complete restoration before the listener is attached;
+  // the per-wallet setup guard makes this explicit fallback idempotent.
+  if(activeTelegramId===accountId&&instance.wallet?.account?.address)void onWallet(instance.wallet,accountId);
+  return instance;
  })();
  try{return await tonConnectLoadPromise}catch(e){tonConnectLoadPromise=null;throw e}
 }
 
 // ==================== Address-only TON wallet session ====================
-async function onWallet(w){
+async function onWallet(w,expectedTelegramId=telegramIdentity()?.id){
+ if(!expectedTelegramId||activeTelegramId!==expectedTelegramId||telegramIdentity()?.id!==expectedTelegramId)return;
  if(!w){
+  walletSetupKey=null;
   const active=ui?.wallet;
   if(active?.account?.address){if(wallet?.account?.address!==active.account.address)void onWallet(active);return}
-  const wasConnected=!!wallet;wallet=null;token=null;if(wasConnected)clearSession();
+  wallet=null;token=null;clearSession();
   $('disconnectWalletBtn').style.display='none';$('connectWalletBtn').textContent='CONNECT TON WALLET';
   if(tick)clearInterval(tick);
   $('wallet').textContent='Not connected';$('network').textContent='—';$('approval').textContent='—';
@@ -759,10 +824,13 @@ async function onWallet(w){
   $('timer').textContent='--:--:--';$('mineStatus').textContent='Connect your TON wallet to start mining';
   syncMineAction();return;
  }
- wallet=w;const a=w.account;
+ const a=w.account,setupKey=expectedTelegramId+':'+a.address+':'+a.chain;
+ if(walletSetupKey===setupKey)return;
+ walletSetupKey=setupKey;
+ const previousAddress=wallet?.account?.address;wallet=w;
  $('connectWalletBtn').textContent='WALLET CONNECTED · SETTING UP';
- // Never let a previous wallet's bearer token remain active after account switching.
- if(localStorage.getItem('ifzi_session_wallet')!==a.address){token=null;clearSession()}
+ // A wallet change invalidates this account's previous bearer session.
+ if(previousAddress!==a.address){token=null;clearSession()}
  $('wallet').textContent=short(a.address);$('network').textContent=a.chain==='-239'?'TON Mainnet':'Unsupported network';
  $('disconnectWalletBtn').style.display='block';
  if(a.chain!=='-239'){
@@ -772,7 +840,9 @@ async function onWallet(w){
  }
  try{
   const tgApp=window.Telegram?.WebApp;
-  const telegramInitData=tgApp?.initData||'';
+  const identity=telegramIdentity();
+  if(!identity||identity.id!==expectedTelegramId)throw new Error('Telegram account changed. Reopen IFZI and connect again.');
+  const telegramInitData=identity.initData;
   const launchParams=new URLSearchParams(location.search);
   // Telegram direct Mini App links can expose the start payload in the URL even
   // when initDataUnsafe.start_param is absent on a client/version.
@@ -795,7 +865,8 @@ async function onWallet(w){
   await loadChainBalance(a.address);
   await loadPoolStatus();
  }catch(e){
-  $('startBtn').disabled=!token;$('claimBtn').disabled=true;$('withdrawBtn').disabled=!token;
+  walletSetupKey=null;token=null;clearSession();
+  $('startBtn').disabled=true;$('claimBtn').disabled=true;$('withdrawBtn').disabled=true;
   $('connectWalletBtn').textContent='RETRY ACCOUNT SETUP';
   msg('walletMsg','err','Wallet is connected, but IFZI account setup failed: '+e.message);
   syncMineAction();
@@ -1087,13 +1158,26 @@ async function startTimedSocialTask(key,openButton,claimButton,url,label){
  finally{openButton.disabled=false}
 }
 function openExternalSocial(url){
+ // Open directly from the user's tap. Telegram's openLink is preferred because
+ // it hands external URLs to the device/browser without losing the Mini App.
+ // Older Telegram WebViews may not expose openLink; in that case navigate the
+ // current WebView instead of relying on window.open(), which is often blocked.
  try{
   const webApp=window.Telegram?.WebApp;
-  if(webApp?.openLink){webApp.openLink(url,{try_instant_view:false});return true}
-  const tab=window.open(url,'_blank');
-  if(!tab)window.location.href=url;
+  if(typeof webApp?.openLink==='function'){
+   webApp.openLink(url);
+   return true;
+  }
+ }catch(error){
+  console.warn('Telegram openLink failed; using direct navigation.',error);
+ }
+ try{
+  window.location.assign(url);
   return true;
- }catch(e){try{window.location.href=url}catch{}return false}
+ }catch(error){
+  console.error('Could not open social task URL:',error);
+  return false;
+ }
 }
 async function claimTimedSocialTask(key,button,label){
  telegramHaptic('tap');
@@ -1117,7 +1201,7 @@ $('weeklyClaim').onclick=async()=>{try{$('weeklyClaim').disabled=true;const d=aw
 $('copyRef').onclick=async()=>{try{await navigator.clipboard.writeText($('refLink').value);msg('taskMsg','ok','Referral link copied.')}catch(e){msg('taskMsg','err','Copy failed.')}};
 $('walletWithdrawJump').onclick=()=>{$('withdrawPanel').scrollIntoView({behavior:'smooth',block:'start'});};
 
-let boostBusy=false,pendingBoostBoc=localStorage.getItem('ifzi_pending_boost_boc')||null;
+let boostBusy=false,pendingBoostBoc=null;try{pendingBoostBoc=localStorage.getItem(accountStorageKey('pending_boost_boc'))||null}catch{}
 $('boostPay').onclick=async()=>{
  if(boostBusy)return;
  boostBusy=true;$('boostPay').disabled=true;$('boostPay').textContent=pendingBoostBoc?'CHECKING YOUR PREVIOUS PAYMENT…':'OPENING YOUR TON WALLET…';
@@ -1131,7 +1215,7 @@ $('boostPay').onclick=async()=>{
   if(!boc){
    const sent=await client.sendTransaction({validUntil:Math.floor(Date.now()/1000)+300,network:'-239',messages:[{address:config.receiver,amount:config.amountNano}]});
    if(!sent?.boc)throw new Error('The wallet did not return a signed transaction. No IFZI was charged by this app.');
-   boc=sent.boc;pendingBoostBoc=boc;localStorage.setItem('ifzi_pending_boost_boc',boc);
+   boc=sent.boc;pendingBoostBoc=boc;localStorage.setItem(accountStorageKey('pending_boost_boc'),boc);
   }
   $('boostPay').textContent='PAYMENT SENT · WAITING FOR TON CONFIRMATION…';
   let verified=null,lastError=null;
@@ -1143,7 +1227,7 @@ $('boostPay').onclick=async()=>{
    await new Promise(resolve=>setTimeout(resolve,Math.min(1500*(attempt+1),6000)));
   }
   if(!verified)throw new Error('Payment was submitted. Your signed transaction has been saved on this device; press Verify payment again shortly. '+(lastError?.message||''));
-  pendingBoostBoc=null;localStorage.removeItem('ifzi_pending_boost_boc');
+  pendingBoostBoc=null;localStorage.removeItem(accountStorageKey('pending_boost_boc'));
   msg('boostMsg','ok',verified.status==='already_claimed'?'This one-time boost request was already used.':'0.05 TON confirmed · 2,500 IFZI payout request sent to the admin queue.');
   await refresh();
  }catch(e){msg('boostMsg','err',e.message)}
@@ -1152,7 +1236,7 @@ $('boostPay').onclick=async()=>{
 
 
 let adBusy=false,pendingAdPayment=null;
-try{pendingAdPayment=JSON.parse(localStorage.getItem('ifzi_pending_ad_payment')||'null')}catch(e){pendingAdPayment=null}
+try{pendingAdPayment=JSON.parse(localStorage.getItem(accountStorageKey('pending_ad_payment'))||'null')}catch(e){pendingAdPayment=null}
 async function loadAds(){
  const host=$('adListings');if(!host)return;
  try{
@@ -1184,7 +1268,7 @@ async function verifyPendingAd(){
   await new Promise(resolve=>setTimeout(resolve,Math.min(1500*(attempt+1),6000)));
  }
  if(!verified)throw new Error('Payment was submitted. Keep this page open and press Verify payment again shortly. '+(lastError?.message||''));
- pendingAdPayment=null;localStorage.removeItem('ifzi_pending_ad_payment');
+ pendingAdPayment=null;localStorage.removeItem(accountStorageKey('pending_ad_payment'));
  $('adTarget').value='';
  msg('adPayMsg','ok','10 TON confirmed on TON Mainnet. Your advertisement is live for 30 days.');
  await loadAds();
@@ -1212,7 +1296,7 @@ $('adPayBtn').onclick=async()=>{
   const sent=await client.sendTransaction({validUntil:Math.floor(Date.now()/1000)+300,network:'-239',messages:[{address:order.receiver,amount:order.amountNano}]});
   if(!sent?.boc)throw new Error('کیف پول تراکنش امضاشده برنگرداند. تبلیغ هنوز فعال نشده است.');
   pendingAdPayment={id:order.id,boc:sent.boc,target};
-  localStorage.setItem('ifzi_pending_ad_payment',JSON.stringify(pendingAdPayment));
+  localStorage.setItem(accountStorageKey('pending_ad_payment'),JSON.stringify(pendingAdPayment));
   $('adPayBtn').textContent='PAYMENT SENT · VERIFYING ON TON…';
   await verifyPendingAd();
  }catch(e){msg('adPayMsg','err',e.message||String(e))}
