@@ -1248,9 +1248,10 @@ async function verifyPendingAd(){
   await new Promise(resolve=>setTimeout(resolve,Math.min(1500*(attempt+1),6000)));
  }
  if(!verified)throw new Error('Payment was submitted. Keep this page open and press Verify payment again shortly. '+(lastError?.message||''));
+ const paidAmount=pendingAdPayment?.amount||'TON';
  pendingAdPayment=null;localStorage.removeItem('ifzi_pending_ad_payment');
  $('adTarget').value='';
- msg('adPayMsg','ok','$10 USD equivalent in TON confirmed on TON Mainnet. Your advertisement is live for 30 days.');
+ msg('adPayMsg','ok',paidAmount+' confirmed on TON Mainnet (USD 10 quote). Your advertisement is live for 30 days.');
  await loadAds();
  $('adListings').scrollIntoView({behavior:'smooth',block:'center'});
 }
@@ -1283,7 +1284,7 @@ $('adPayBtn').onclick=async()=>{
  }catch(e){msg('adPayMsg','err',e.message||String(e))}
  finally{
   adBusy=false;$('adPayBtn').disabled=false;
-  $('adPayBtn').textContent=pendingAdPayment?'VERIFY PREVIOUS PAYMENT':'PAY 10 TON · PUBLISH AD';
+  $('adPayBtn').textContent=pendingAdPayment?'VERIFY PREVIOUS PAYMENT':'PAY $10 IN TON · PUBLISH AD';
  }
 };
 const adMarketplace=$('adMarketplace');if(adMarketplace)$('tasks')?.appendChild(adMarketplace);
