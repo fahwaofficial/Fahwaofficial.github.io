@@ -1158,13 +1158,26 @@ async function startTimedSocialTask(key,openButton,claimButton,url,label){
  finally{openButton.disabled=false}
 }
 function openExternalSocial(url){
+ // Open directly from the user's tap. Telegram's openLink is preferred because
+ // it hands external URLs to the device/browser without losing the Mini App.
+ // Older Telegram WebViews may not expose openLink; in that case navigate the
+ // current WebView instead of relying on window.open(), which is often blocked.
  try{
   const webApp=window.Telegram?.WebApp;
-  if(webApp?.openLink){webApp.openLink(url,{try_instant_view:false});return true}
-  const tab=window.open(url,'_blank');
-  if(!tab)window.location.href=url;
+  if(typeof webApp?.openLink==='function'){
+   webApp.openLink(url);
+   return true;
+  }
+ }catch(error){
+  console.warn('Telegram openLink failed; using direct navigation.',error);
+ }
+ try{
+  window.location.assign(url);
   return true;
- }catch(e){try{window.location.href=url}catch{}return false}
+ }catch(error){
+  console.error('Could not open social task URL:',error);
+  return false;
+ }
 }
 async function claimTimedSocialTask(key,button,label){
  telegramHaptic('tap');
