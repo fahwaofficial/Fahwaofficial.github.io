@@ -990,7 +990,9 @@ $('connectWalletBtn').onclick=async()=>{
 
 $('disconnectWalletBtn').onclick=async()=>{try{await ui.disconnect();clearSession()}catch(e){msg('walletMsg','err','Disconnect failed: '+e.message)}};
 $('walletConnectAction').onclick=()=>{$('connectWalletBtn').click()};
-$('walletCopyAddress').onclick=async()=>{try{if(!wallet?.account?.address)throw new Error('Connect your TON wallet first');await navigator.clipboard.writeText(wallet.account.address);msg('walletMsg','ok','Connected wallet receive address copied. Send GRAM or IFZI from another wallet to this address.')}catch(e){msg('walletMsg','err',e.message)}};
+$('walletCopyAddress').onclick=async()=>{try{if(!wallet?.account?.address)throw new Error('Connect your TON wallet first');await navigator.clipboard.writeText(wallet.account.address);msg('walletMsg','ok','Connected wallet receive address copied. Send TON or IFZI from another wallet to this address.')}catch(e){msg('walletMsg','err',e.message)}};
+$('walletReceiveAction').onclick=()=>$('walletCopyAddress').click();
+$('walletSwapAction').onclick=()=>{$('swap').scrollIntoView({behavior:'smooth',block:'start'});void loadIfziSwap()};
 $('walletRefreshBtn').onclick=async()=>{
  const b=$('walletRefreshBtn');b.disabled=true;b.textContent='REFRESHING…';
  try{
@@ -1002,28 +1004,43 @@ $('walletRefreshBtn').onclick=async()=>{
  finally{b.disabled=false;b.textContent='↻ REFRESH'}
 };
 setInterval(()=>{if(wallet?.account?.address)loadChainBalance(wallet.account.address)},45000);
+function setMiniChart(id,values){
+ const svg=$(id);if(!svg||!Array.isArray(values)||values.length<2)return;
+ const nums=values.map(Number).filter(v=>Number.isFinite(v)&&v>0);if(nums.length<2)return;
+ const min=Math.min(...nums),max=Math.max(...nums),range=max-min||Math.abs(max)*0.0001||1;
+ const points=nums.map((v,i)=>{const x=(i/(nums.length-1))*320,y=76-((v-min)/range)*62;return x.toFixed(1)+','+y.toFixed(1)}).join(' ');
+ svg.innerHTML='';const line=document.createElementNS('http://www.w3.org/2000/svg','polyline');line.setAttribute('points',points);line.setAttribute('fill','none');line.setAttribute('stroke',id==='ifziMiniChart'?'#9bb8ff':'#83e8d2');line.setAttribute('stroke-width','3');line.setAttribute('stroke-linecap','round');line.setAttribute('stroke-linejoin','round');svg.appendChild(line);
+}
+function formatUsdPrice(value){
+ const n=Number(value);if(!Number.isFinite(n)||n<=0)return 'Unavailable';
+ const decimals=n<0.000001?12:n<0.01?9:4;
+ return '$'+n.toFixed(decimals).replace(/0+$/,'').replace(/\.$/,'');
+}
+async function loadWalletMiniCharts(){
+ const [ton,ifzi]=await Promise.allSettled([
+  fetch('https://api.coingecko.com/api/v3/coins/the-open-network/market_chart?vs_currency=usd&days=1').then(r=>{if(!r.ok)throw new Error('TON chart unavailable');return r.json()}),
+  fetch('https://api.geckoterminal.com/api/v2/networks/ton/pools/EQBjAe1hG6qi7AqSEXR7B6tueAvY5uONHDAIa8fJuX_B64f8/ohlcv/hour?aggregate=1&limit=24&currency=usd').then(r=>{if(!r.ok)throw new Error('IFZI chart unavailable');return r.json()})
+ ]);
+ if(ton.status==='fulfilled'){const prices=(ton.value.prices||[]).map(x=>Number(x[1])).filter(Number.isFinite);if(prices.length){setMiniChart('tonMiniChart',prices);$('tonChartPrice').textContent=formatUsdPrice(prices[prices.length-1])}}else $('tonChartPrice').textContent='Unavailable';
+ if(ifzi.status==='fulfilled'){const rows=ifzi.value.data?.attributes?.ohlcv_list||[];const prices=rows.slice().reverse().map(x=>Number(x[4])).filter(Number.isFinite);if(prices.length){setMiniChart('ifziMiniChart',prices);$('ifziChartPrice').textContent=formatUsdPrice(prices[prices.length-1])}}else $('ifziChartPrice').textContent='Unavailable';
+}
 async function loadIfziMarket(){
  try{
   const r=await fetch('https://api.geckoterminal.com/api/v2/networks/ton/pools/EQBjAe1hG6qi7AqSEXR7B6tueAvY5uONHDAIa8fJuX_B64f8?include=base_token,quote_token');
   if(!r.ok)throw new Error('Market data unavailable');
   const d=await r.json(),a=d.data?.attributes||{},included=Array.isArray(d.included)?d.included:[];
   const base=included.find(x=>x.type==='token'&&String(x.attributes?.address||'').toLowerCase()===MASTER.toLowerCase());
-  const quote=included.find(x=>x.type==='token'&&String(x.attributes?.address||'').toLowerCase()!==MASTER.toLowerCase());
   const baseIsIfzi=!!base;
   const ifziPrice=Number(baseIsIfzi?a.base_token_price_usd:a.quote_token_price_usd);
-  const gramPrice=Number(baseIsIfzi?a.quote_token_price_usd:a.base_token_price_usd);
-  const priceText='$0.00';
-  const gramText=Number.isFinite(gramPrice)&&gramPrice>0?'$'+gramPrice.toFixed(2):'Unavailable';
-  $('ifziLivePrice').textContent=priceText;
-  $('gramLivePrice').textContent=gramText;
-  $('ifziMarketPriceMirror').textContent=priceText;
-  $('gramMarketPriceMirror').textContent=gramText;
+  const tonPrice=Number(baseIsIfzi?a.quote_token_price_usd:a.base_token_price_usd);
+  const ifziText=formatUsdPrice(ifziPrice),tonText=formatUsdPrice(tonPrice);
+  $('ifziLivePrice').textContent=ifziText;$('gramLivePrice').textContent=tonText;
+  $('ifziChartPrice').textContent=ifziText;$('tonChartPrice').textContent=tonText;
  }catch(e){
-  $('ifziLivePrice').textContent='$0.00';
-  $('ifziMarketPriceMirror').textContent='$0.00';
-  $('gramLivePrice').textContent='Unavailable';
-  $('gramMarketPriceMirror').textContent='Unavailable';
+  $('ifziLivePrice').textContent='Unavailable';$('gramLivePrice').textContent='Unavailable';
+  $('ifziChartPrice').textContent='Unavailable';$('tonChartPrice').textContent='Unavailable';
  }
+ void loadWalletMiniCharts();
 }
 loadIfziMarket();setInterval(loadIfziMarket,30000);
 loadPoolStatus();setInterval(loadPoolStatus,30000);
@@ -1256,13 +1273,15 @@ async function loadIfziSwap(){
   if(!window.OmnistonWidget){
    if(!ifziSwapLoaderPromise)ifziSwapLoaderPromise=new Promise((resolve,reject)=>{
     const script=document.createElement('script');script.src='https://widget.ston.fi/v0/index.js';script.async=true;
-    script.onload=()=>window.OmnistonWidget?resolve():reject(new Error('OmnistonWidget unavailable.'));
-    script.onerror=()=>reject(new Error('Could not load STON.fi widget CDN.'));
+    const timeout=setTimeout(()=>reject(new Error('STON.fi widget CDN timed out.')),12000);
+    script.onload=()=>{clearTimeout(timeout);window.OmnistonWidget?resolve():reject(new Error('OmnistonWidget unavailable.'))};
+    script.onerror=()=>{clearTimeout(timeout);reject(new Error('Could not load STON.fi widget CDN.'))};
     document.head.appendChild(script);
    });
    await ifziSwapLoaderPromise;
   }
-  ifziSwapWidget=new window.OmnistonWidget({tonconnect:{type:'standalone',options:{manifestUrl:'https://fahwaofficial.github.io/tonconnect-manifest.json'}},widget:{defaultBidAsset:'EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9c',defaultAskAsset:MASTER,defaultAssets:true,customAssets:[MASTER]}});
+  const client=await ensureTonConnectUI();if(!client)throw new Error('TON Connect is not ready yet.');
+  ifziSwapWidget=new window.OmnistonWidget({tonconnect:{type:'integrated',instance:client},widget:{defaultBidAsset:'EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9c',defaultAskAsset:MASTER,defaultAssets:true,customAssets:[MASTER]}});
   mount.innerHTML='';
   if(typeof ifziSwapWidget.on==='function'){
    ifziSwapWidget.on('error',error=>{status.textContent='STON.fi error: '+(error?.message||String(error))});
@@ -1304,7 +1323,7 @@ function initBottomNavigation(){
   document.querySelectorAll('[data-screen]').forEach(el=>{const visible=el.dataset.screen===screen;el.classList.toggle('screen-hidden',!visible);if(visible){el.classList.remove('screen-enter');void el.offsetWidth;el.classList.add('screen-enter')}});
   nav.querySelectorAll('button[data-screen-nav]').forEach(b=>{const active=b.dataset.screenNav===screen;b.classList.toggle('active',active);b.setAttribute('aria-current',active?'page':'false')});
   window.scrollTo(0,0);
-  if(screen==='wallet')void loadIfziSwap();
+  if(screen==='wallet'){void loadIfziMarket();void loadIfziSwap();}
    showSectionGuide(screen);
   if(screen==='more'){const vote=document.querySelector('.vote-frame[data-src]');if(vote){vote.src=vote.dataset.src;delete vote.dataset.src;}}
  };
