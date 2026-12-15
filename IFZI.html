@@ -1042,7 +1042,10 @@ async function loadIfziMarket(){
   $('ifziMarketPriceMirror').textContent=priceText;
   $('gramMarketPriceMirror').textContent=gramText;
  }catch(e){
-  for(const id of ['ifziLivePrice','gramLivePrice','ifziMarketPriceMirror','gramMarketPriceMirror'])$(id).textContent='Unavailable';
+  $('ifziLivePrice').textContent='$0.00';
+  $('ifziMarketPriceMirror').textContent='$0.00';
+  $('gramLivePrice').textContent='Unavailable';
+  $('gramMarketPriceMirror').textContent='Unavailable';
  }
 }
 loadIfziMarket();setInterval(loadIfziMarket,30000);
