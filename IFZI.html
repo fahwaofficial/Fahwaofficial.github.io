@@ -1021,7 +1021,7 @@ async function loadWalletMiniCharts(){
   fetch('https://api.coingecko.com/api/v3/coins/the-open-network/market_chart?vs_currency=usd&days=1').then(r=>{if(!r.ok)throw new Error('TON chart unavailable');return r.json()}),
   fetch('https://api.geckoterminal.com/api/v2/networks/ton/pools/EQBjAe1hG6qi7AqSEXR7B6tueAvY5uONHDAIa8fJuX_B64f8/ohlcv/hour?aggregate=1&limit=24&currency=usd').then(r=>{if(!r.ok)throw new Error('IFZI chart unavailable');return r.json()})
  ]);
- if(ton.status==='fulfilled'){const prices=(ton.value.prices||[]).map(x=>Number(x[1])).filter(Number.isFinite);if(prices.length){setMiniChart('tonMiniChart',prices);$('tonChartPrice').textContent=formatUsdPrice(prices[prices.length-1])}}else $('tonChartPrice').textContent='Unavailable';
+ if(ton.status==='fulfilled'){const prices=(ton.value.prices||[]).map(x=>Number(x[1])).filter(Number.isFinite);if(prices.length){setMiniChart('tonMiniChart',prices);const price=formatUsdPrice(prices[prices.length-1]);$('tonChartPrice').textContent=price;$('gramLivePrice').textContent=price}}else $('tonChartPrice').textContent='Unavailable';
  if(ifzi.status==='fulfilled'){const rows=ifzi.value.data?.attributes?.ohlcv_list||[];const prices=rows.slice().reverse().map(x=>Number(x[4])).filter(Number.isFinite);if(prices.length){setMiniChart('ifziMiniChart',prices);$('ifziChartPrice').textContent=formatUsdPrice(prices[prices.length-1])}}else $('ifziChartPrice').textContent='Unavailable';
 }
 async function loadIfziMarket(){
@@ -1032,13 +1032,10 @@ async function loadIfziMarket(){
   const base=included.find(x=>x.type==='token'&&String(x.attributes?.address||'').toLowerCase()===MASTER.toLowerCase());
   const baseIsIfzi=!!base;
   const ifziPrice=Number(baseIsIfzi?a.base_token_price_usd:a.quote_token_price_usd);
-  const tonPrice=Number(baseIsIfzi?a.quote_token_price_usd:a.base_token_price_usd);
-  const ifziText=formatUsdPrice(ifziPrice),tonText=formatUsdPrice(tonPrice);
-  $('ifziLivePrice').textContent=ifziText;$('gramLivePrice').textContent=tonText;
-  $('ifziChartPrice').textContent=ifziText;$('tonChartPrice').textContent=tonText;
+  const ifziText=formatUsdPrice(ifziPrice);
+  $('ifziLivePrice').textContent=ifziText;$('ifziChartPrice').textContent=ifziText;
  }catch(e){
-  $('ifziLivePrice').textContent='Unavailable';$('gramLivePrice').textContent='Unavailable';
-  $('ifziChartPrice').textContent='Unavailable';$('tonChartPrice').textContent='Unavailable';
+  $('ifziLivePrice').textContent='Unavailable';$('ifziChartPrice').textContent='Unavailable';
  }
  void loadWalletMiniCharts();
 }
