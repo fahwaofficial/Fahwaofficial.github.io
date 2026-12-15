@@ -793,14 +793,14 @@ app.post('/api/ads/order',async c=>{
   try{
     const parsed=new URL(rawTarget);
     const host=parsed.hostname.toLowerCase();
-    if(parsed.protocol!=='https:'||!['t.me','www.t.me','telegram.me','www.telegram.me'].includes(host)||parsed.username||parsed.password||parsed.pathname==='/'||parsed.pathname.length<2)throw new Error('invalid');
+    if(parsed.protocol!=='https:'||!host||parsed.username||parsed.password||host==='localhost'||host.endsWith('.localhost')||/^127\\./.test(host)||/^10\\./.test(host)||/^192\\.168\\./.test(host)||/^169\\.254\\./.test(host)||host.endsWith('.local')||parsed.pathname==='/')throw new Error('invalid');
     target=parsed.toString();
-  }catch{return jsonError(c,'Only a valid https://t.me/ or https://telegram.me/ channel/group link is accepted.',400);}
+  }catch{return jsonError(c,'Enter a valid public HTTPS link, such as a Telegram channel, website, YouTube page or X profile.',400);}
   let receiver:string;
   try{receiver=Address.parse(c.env.TON_BOOST_RECEIVER).toString({urlSafe:true,bounceable:true,testOnly:false})}
   catch{return jsonError(c,'The IFZI advertising receiver is not configured.',503)}
   const id=crypto.randomUUID(),now=nowSec(),expires=now+3600;
-  await c.env.DB.prepare("INSERT INTO ad_campaigns(id,user_id,wallet_raw,target,target_type,amount_nano,status,created_at,expires_at) undefined").bind(id,user.id,user.wallet_raw,target,'link',now,expires).run();
+  await c.env.DB.prepare("INSERT INTO ad_campaigns(id,user_id,wallet_raw,target,target_type,amount_nano,status,created_at,expires_at) VALUES(?,?,?,?,?,?,'awaiting_payment',?,?)").bind(id,user.id,user.wallet_raw,target,'link','10000000000',now,expires).run();
   return c.json({ok:true,id,receiver,amountNano:'10000000000',amount:'10 TON',expires_at:expires,network:'TON Mainnet'});
 });
 app.post('/api/ads/:id/verify-boc',async c=>{
