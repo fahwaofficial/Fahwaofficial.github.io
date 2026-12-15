@@ -584,7 +584,18 @@ app.post('/api/tasks/telegram/status',async c=>{
     if(row.proof_url===ifziProof)completed.telegram_ifzi_token=row.status==='approved';
     if(row.proof_url===rezaProof)completed.telegram_reza_hlp1=row.status==='approved';
   }
-  return c.json({ok:true,completed});
+  // Restore YouTube/X one-time task state from the server on every visit.
+  // Pending tasks retain their server timestamp so the client cannot restart
+  // the 30-second wait by refreshing or switching screens.
+  const socialRows=await c.env.DB.prepare("SELECT task_key,status,created_at FROM task_submissions WHERE user_id=? AND task_key IN ('youtube','x') AND status IN ('pending','approved') ORDER BY created_at DESC").bind(user.id).all();
+  const social:any={youtube:{status:'not_started',remaining_seconds:0},x:{status:'not_started',remaining_seconds:0}};
+  for(const row of socialRows.results||[]){
+    const key=String(row.task_key||'');
+    if(!['youtube','x'].includes(key)||social[key].status!=='not_started')continue;
+    const status=String(row.status||'');
+    social[key]={status,remaining_seconds:status==='pending'?Math.max(0,30-(nowSec()-Number(row.created_at||nowSec()))):0};
+  }
+  return c.json({ok:true,completed,social});
 });
 app.post('/api/tasks/telegram/verify',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
