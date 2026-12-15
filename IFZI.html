@@ -551,6 +551,32 @@ section[data-screen]>*{position:relative;z-index:1}
 /* Wallet hierarchy and compact 24h market charts */
 .wallet-main-balance{display:flex;flex-direction:column;gap:8px;margin:18px 0 12px;padding:24px;border-radius:22px;background:radial-gradient(circle at 95% 0%,#83e8d222,transparent 42%),linear-gradient(145deg,#172321,#080b0c);border:1px solid #83e8d255;box-shadow:0 18px 42px #0008,inset 0 1px #ffffff18}.wallet-main-balance strong{font:800 clamp(30px,7vw,42px) 'Space Grotesk',sans-serif;color:#d9fff2;letter-spacing:-.03em}.wallet-balance-label{font-size:11px;font-weight:900;letter-spacing:.13em;color:#83e8d2}.wallet-withdraw-card{margin:0 0 14px;padding:18px}.wallet-withdraw-card h2{margin-top:0}.wallet-withdraw-card input{margin:8px 0 12px}.wallet-quick-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 6px}.wallet-quick-actions .btn{min-height:44px;font-size:10px;padding:8px 5px}.wallet-deposit-note{font-size:11px;line-height:1.7;margin:5px 2px 14px}.wallet-mini-charts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 16px}.wallet-mini-chart{padding:13px;border:1px solid #ffffff20;border-radius:17px;background:linear-gradient(145deg,#14191d,#07090b);min-width:0}.mini-chart-head{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:11px;color:#aab5bf}.mini-chart-head b{color:#f5f7f9;font-size:12px}.wallet-mini-chart svg{display:block;width:100%;height:72px;margin:8px 0 2px}.wallet-mini-chart small{font-size:9px;color:#89939d}.wallet-swap-terminal{margin-top:18px}.wallet-history-panel{margin-top:14px}.task-completed{opacity:.5!important;pointer-events:none!important;filter:grayscale(.8)}.mine-action-hint{margin:12px auto;padding:12px 15px;max-width:560px;border:1px solid #83e8d255;border-radius:14px;background:linear-gradient(120deg,#83e8d214,#9bb8ff10);color:#cfeee7;font-size:12px;line-height:1.75;text-align:center}#levelLadder .row.is-current-level{border:1px solid #83e8d2aa;background:linear-gradient(110deg,#83e8d222,#9bb8ff16);box-shadow:0 0 0 2px #83e8d211,inset 0 1px #ffffff18;border-radius:12px;padding:12px}#levelLadder .row.is-current-level:after{content:'YOUR CURRENT LEVEL';margin-left:8px;color:#83e8d2;font-size:9px;font-weight:900;letter-spacing:.08em}
 @media(max-width:520px){.wallet-quick-actions{grid-template-columns:1fr 1fr}.wallet-quick-actions #walletDepositInfo{grid-column:1/-1}.wallet-mini-charts{gap:7px}.wallet-mini-chart{padding:10px}.mini-chart-head{display:block}.mini-chart-head b{display:block;margin-top:3px}}
+
+/* Clear entry guidance for the mining control; visual only, no reward/accounting changes. */
+@keyframes ifzi-orb-entry-pulse{
+  0%,100%{filter:drop-shadow(0 0 0 #7fffe000);transform:scale(1)}
+  18%,52%,82%{filter:drop-shadow(0 0 22px #76f4d9dd);transform:scale(1.045)}
+  34%,68%{filter:drop-shadow(0 0 9px #8daeffaa);transform:scale(1.01)}
+}
+@keyframes ifzi-ring-entry-flash{
+  0%,100%{stroke:#dce7ef;filter:drop-shadow(0 0 2px #dce7ef55)}
+  25%,70%{stroke:#72f2d5;filter:drop-shadow(0 0 13px #72f2d5)}
+}
+.mine-orb.entry-attention .mine-ring-wrap{animation:ifzi-orb-entry-pulse 1s ease-in-out 3}
+.mine-orb.entry-attention .mine-ring-progress{animation:ifzi-ring-entry-flash 1s ease-in-out 3}
+.mine-orb.entry-attention .mine-ring-track{stroke:#72f2d577}
+.mine-ring-wrap:after{
+ content:'CLAIM';position:absolute;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);
+ padding:7px 17px;border-radius:999px;border:1px solid #d5fff080;
+ background:#07111dcc;color:#e8fff9;font:900 13px/1 Manrope,Arial,sans-serif;
+ letter-spacing:.2em;text-shadow:0 0 10px #72f2d5aa;box-shadow:0 0 18px #72f2d544;
+ pointer-events:none;opacity:.82
+}
+.mine-orb.entry-attention .mine-ring-wrap:after{background:#07111df2;opacity:1;box-shadow:0 0 25px #72f2d5aa}
+@media(prefers-reduced-motion:reduce){
+ .mine-orb.entry-attention .mine-ring-wrap,.mine-orb.entry-attention .mine-ring-progress{animation:none}
+}
+
 </style><script src="https://telegram.org/js/telegram-web-app.js?65"></script></head><body><div id="ifziBootScreen" role="status" aria-live="polite"><img class="boot-logo" src="https://fahwaofficial.github.io/images/logo-ifc.jpg" alt="IFZI token"><div class="boot-name">IFZI PROTOCOL</div><div class="boot-sub">SECURE COMMUNITY MINING</div><div class="boot-track"><div class="boot-fill" id="ifziBootFill"></div></div><div class="boot-percent" id="ifziBootPercent">0%</div></div><script>(function(){var s=document.getElementById("ifziBootScreen");if(!s)return;var release=function(){s.classList.add("hide")};window.setTimeout(release,6500);window.addEventListener("DOMContentLoaded",function(){window.setTimeout(release,2500)},{once:true});})();</script><div class="wrap">
 <header class="top"><div class="brand"><img src="https://fahwaofficial.github.io/images/logo-ifc.jpg" alt="IFZI"><span>IFZI PROTOCOL</span><select id="languageSelect" class="language-switch" aria-label="Choose language"><option value="en">EN</option><option value="fa">فارسی</option><option value="ar">العربية</option><option value="ru">РУС</option></select></div><nav class="nav" aria-label="Main navigation"><a class="btn" href="#mine">MINING</a><a class="btn" href="#tasks">TASKS</a><a class="btn" href="#withdrawalHistoryPanel">WALLET</a><a class="btn" href="#buy">MORE</a></nav></header>
 <section class="panel mining" id="mine" data-screen="mine"><h2>01 / Mining terminal</h2><div class="eyebrow">IFZI MINER · 24 HOUR CYCLE</div><button class="mine-orb" id="mineActionBtn" type="button" aria-label="Connect wallet, start mining or claim reward"><span class="mine-ring-wrap"><svg class="mine-ring" viewBox="0 0 180 180" aria-hidden="true"><circle class="mine-ring-track" cx="90" cy="90" r="84"></circle><circle class="mine-ring-progress" id="mineProgressRing" cx="90" cy="90" r="84"></circle></svg><img src="https://fahwaofficial.github.io/images/logo-ifc.jpg" alt="IFZI token logo"></span><span id="mineActionLabel">CONNECT WALLET TO START</span></button><div class="row"><span>Mining level</span><b id="mineLevel" class="level-chip level-1">—</b></div><div class="row"><span>Daily rate</span><b id="dailyRate">—</b></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 18px"><button class="btn primary" id="startBtn" disabled>START MINING</button><button class="btn green" id="claimBtn" disabled>CLAIM REWARD</button></div><div class="bigtime" id="timer">--:--:--</div><div class="cycle-progress"><div class="cycle-progress-top"><span>24H CYCLE PROGRESS</span><b id="cycleProgressLabel">0% elapsed</b></div><div class="cycle-progress-track"><i class="cycle-progress-fill" id="cycleProgressFill"></i></div></div><div class="muted" id="mineStatus">Connect your TON wallet. Address-only mode starts mining without a signature or payment. Withdrawals remain manually reviewed.</div><div class="mine-action-hint" id="mineActionHint" role="status">بعد از ورود، استخراج به‌صورت خودکار نمایش داده می‌شود. اگر پاداش ۲۴ ساعته آماده باشد، دکمه بزرگ IFZI وسط صفحه را بزن تا دریافت شود.</div><div id="mineMsg"></div><p class="muted">This is a server-accounted 24-hour reward cycle, not proof-of-work mining or guaranteed earnings. A wallet with zero IFZI starts at Level 1; verified on-chain IFZI and the available rewards balance inside this site both increase the level. A connected TON Mainnet address starts automatically; tap the IFZI logo when a cycle is ready to claim. Holding at least 10,000 IFZI when a cycle starts adds 50% to the daily rate at levels 1–5 and 25% at levels 6–11.</p></section>
@@ -848,13 +874,24 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)void resum
 window.addEventListener('pageshow',()=>{window.setTimeout(()=>void resumeMiningOnReturn(),250)});
 window.addEventListener('focus',()=>void resumeMiningOnReturn());
 function applyLevelStyle(level){const n=Math.max(1,Math.min(11,Number(level)||1));for(const id of ['mineLevel','profileLevel']){const el=$(id);if(!el)continue;el.className='level-chip level-'+n;el.textContent='LEVEL '+n}document.querySelectorAll('#levelLadder .row[data-level]').forEach(row=>{const active=Number(row.dataset.level)===n;row.classList.toggle('is-current-level',active);if(active)row.setAttribute('aria-current','step');else row.removeAttribute('aria-current')})}
+
+function pulseMiningEntry(){
+ const orb=$('mineActionBtn');if(!orb)return;
+ orb.classList.remove('entry-attention');void orb.offsetWidth;orb.classList.add('entry-attention');
+ window.clearTimeout(window.__ifziEntryPulseTimer);
+ window.__ifziEntryPulseTimer=window.setTimeout(()=>orb.classList.remove('entry-attention'),3300);
+}
+window.addEventListener('pageshow',()=>pulseMiningEntry());
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)pulseMiningEntry()});
+window.addEventListener('focus',()=>pulseMiningEntry());
+
 function syncMineAction(){
  const b=$('mineActionBtn'),label=$('mineActionLabel');
  const hint=$('mineActionHint');
  if(!token){b.disabled=false;label.textContent=wallet?'WALLET CONNECTED · LOADING ACCOUNT':'CONNECT WALLET TO START';if(hint)hint.textContent='Open IFZI inside Telegram and connect your TON wallet. Your 24-hour cycle is saved to your account.';return}
  if(!$('claimBtn').disabled){b.disabled=false;label.textContent='CLAIM REWARD · TAP TO COLLECT';if(hint)hint.textContent='Your 24-hour reward is ready. Tap CLAIM in the center of the screen to collect your IFZI and continue.';return}
  if(!$('startBtn').disabled){b.disabled=false;label.textContent='START 24-HOUR MINING';if(hint)hint.textContent='No extraction cycle is active yet. Tap the center IFZI button once to start your first 24-hour cycle.';return}
- b.disabled=true;label.textContent='MINING ACTIVE · CLAIM AFTER 24H';if(hint)hint.textContent='Your 24-hour extraction is already running and is saved to your account. The timer and progress are shown automatically. When it reaches 00:00, tap the center IFZI button to collect your reward.';
+ b.disabled=false;label.textContent='MINING ACTIVE · CLAIM AFTER 24H';b.setAttribute('aria-label','Mining is active. Tap once to view your saved mining status. Claim is available when the 24-hour cycle is complete.');if(hint)hint.textContent='IMPORTANT: Every time you open the bot, tap the CLAIM button in the center once to display your accumulated mining balance. Mining continues automatically in the background; this tap only reveals your saved progress. Your balance is safe.';
 }
 
 function countdown(){
@@ -977,7 +1014,7 @@ $('claimBtn').onclick=async()=>{
  syncMineAction();
 };
 
-$('mineActionBtn').onclick=()=>{if(wallet&&!token){void onWallet(wallet);return}if(!token){$('connectWalletBtn').click();return}if(!$('claimBtn').disabled){$('claimBtn').click();return}if(!$('startBtn').disabled){$('startBtn').click();return}};
+$('mineActionBtn').onclick=()=>{if(wallet&&!token){void onWallet(wallet);return}if(!token){$('connectWalletBtn').click();return}if(!$('claimBtn').disabled){$('claimBtn').click();return}if(!$('startBtn').disabled){$('startBtn').click();return}const hint=$('mineActionHint');if(hint){hint.textContent='Mining is already running automatically. Your balance is safe. Tap the center CLAIM button again any time to view your saved mining status.';hint.classList.add('entry-visible')}};
 
 $('withdrawBtn').onclick=async()=>{try{const amount=$('withdrawAmount').value;if(!amount)throw new Error('Enter the withdrawal amount');const d=await api('/api/withdrawals/request','POST',{amount});msg('withdrawMsg','ok','Request '+d.id+' submitted for '+d.amount+' IFZI.');$('withdrawAmount').value='';await refresh();await loadWithdrawalHistory()}catch(e){msg('withdrawMsg','err',e.message)}};
 
