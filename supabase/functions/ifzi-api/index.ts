@@ -100,7 +100,7 @@ app.onError((error,c)=>{
   // status/body instead of masking the Worker exception as a Network/CORS failure.
   c.header('Access-Control-Allow-Origin','*');
   c.header('Access-Control-Allow-Methods','GET, POST, OPTIONS');
-  c.header('Access-Control-Allow-Headers','Content-Type, Authorization, x-admin-secret');
+  c.header('Access-Control-Allow-Headers','Content-Type, Authorization, X-Telegram-Init-Data, x-admin-secret');
   c.header('Access-Control-Expose-Headers','cf-ray, x-ifzi-request-id');
   c.header('Access-Control-Max-Age','86400');
   c.header('Cache-Control','no-store');
