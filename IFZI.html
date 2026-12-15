@@ -553,6 +553,7 @@ section[data-screen]>*{position:relative;z-index:1}
 
 <section class="panel screen-hidden wallet-shell" id="walletPanel" data-screen="wallet"><div class="screen-toolbar"><span>IFZI · WALLET</span><button type="button" data-back-to-mining>← BACK TO MINING</button></div>
  <div class="wallet-heading"><div><div class="eyebrow">PERSONAL TON WALLET · SELF-CUSTODY</div>
+<h2>IFZI WALLET</h2><p class="muted">Your connected wallet assets and IFZI app rewards, together in one dashboard.</p></div><button class="btn" id="walletRefreshBtn" type="button">↻ REFRESH</button></div>
 <section class="panel screen-hidden" id="swap" data-screen="wallet">
  <h2>STON.fi · IFZI SWAP TERMINAL</h2>
  <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:20px;align-items:center">
@@ -568,7 +569,7 @@ section[data-screen]>*{position:relative;z-index:1}
   </div>
  </div>
  <p class="muted" style="margin:14px 0 0">Rates, token availability and execution depend on live liquidity and STON.fi routing. A swap is not a purchase guarantee or investment recommendation. Always verify IFZI's token address: <span style="overflow-wrap:anywhere">EQB9KGhnd0PA00ml_eXZoVrQKWrcxRv3NN3LNWoQp_RqDaA0</span>.</p>
-</section><h2>IFZI WALLET</h2><p class="muted">Your connected wallet assets and IFZI app rewards, together in one dashboard.</p></div><button class="btn" id="walletRefreshBtn" type="button">↻ REFRESH</button></div>
+</section>
  <div class="vault-balance-card wallet-reward-card"><span>IFZI REWARDS IN YOUR IFZI ACCOUNT</span><strong id="availableVault">0 IFZI</strong><small>Mining and task rewards earned in the bot. This is your in-app IFZI ledger balance; it is separate from the on-chain IFZI in your connected wallet.</small></div>
  <section class="panel" id="withdrawPanel"><h2>WITHDRAW IFZI REWARDS</h2><p class="muted">Your available IFZI reward balance is shown above. Enter the amount to request a payout to your connected wallet. Minimum: 10,000 IFZI. Requests are manually reviewed and paid; funds are reserved while a request is pending.</p><label class="muted" for="withdrawAmount">Withdrawal amount (IFZI)</label><input class="input" id="withdrawAmount" type="number" min="10000" step="0.000000001" placeholder="Enter exact IFZI amount"><button class="btn primary" id="withdrawBtn" style="width:100%" disabled>REQUEST WITHDRAWAL</button><div id="withdrawMsg"></div></section>
 
