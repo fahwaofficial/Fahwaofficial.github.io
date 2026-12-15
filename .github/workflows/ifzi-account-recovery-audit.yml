@@ -1,0 +1,70 @@
+name: IFZI targeted D1 account recovery audit
+
+on:
+  push:
+    branches:
+      - fix/ifzi-wallet-tg-collision-guard-20261215
+    paths:
+      - ".github/workflows/ifzi-account-recovery-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      TARGET_WALLET_RAW: "0:83b89cd0c2b365d8bbdd88f01ff31a76a686b38f5dc45988bff27fc4e6245695"
+      TARGET_WALLET_FRIENDLY: "UQCDuJzQwrNl2LvdiPAf8xp2poazj13EWYi_8n_E5iRWlcJJ"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Query only the known wallet's D1 history (no full database export)
+        working-directory: worker
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_API_TOKEN"
+          test -n "$CLOUDFLARE_ACCOUNT_ID"
+          echo "::add-mask::$TARGET_WALLET_RAW"
+          echo "::add-mask::$TARGET_WALLET_FRIENDLY"
+          SQL=$(cat <<SQL
+          SELECT
+            u.id AS user_id,
+            substr(u.wallet_raw, -8) AS wallet_suffix,
+            COALESCE(rb.available_raw, '0') AS available_raw,
+            COALESCE(rb.total_earned_raw, '0') AS total_earned_raw,
+            COALESCE(rb.total_referral_raw, '0') AS total_referral_raw,
+            (SELECT COUNT(*) FROM mining_cycles mc WHERE mc.user_id=u.id) AS mining_cycles,
+            (SELECT COUNT(*) FROM claims c WHERE c.user_id=u.id) AS claims,
+            (SELECT COALESCE(SUM(CAST(c.user_raw AS INTEGER)),0) FROM claims c WHERE c.user_id=u.id) AS claimed_user_raw,
+            (SELECT COUNT(*) FROM pool_ledger pl WHERE pl.user_id=u.id) AS ledger_rows,
+            (SELECT COUNT(*) FROM withdrawals w WHERE w.user_id=u.id) AS withdrawals
+          FROM users u
+          LEFT JOIN reward_balances rb ON rb.user_id=u.id
+          WHERE u.wallet_raw IN ('$TARGET_WALLET_RAW', '$TARGET_WALLET_FRIENDLY')
+          ORDER BY u.created_at;
+          SQL
+          )
+          npx --yes wrangler@4.171.0 d1 execute ifzi-mining-db --remote --command "$SQL" --json > "$RUNNER_TEMP/ifzi-d1-targeted-audit.json"
+          node --input-type=module - "$RUNNER_TEMP/ifzi-d1-targeted-audit.json" <<'NODE'
+          import fs from 'node:fs';
+          const raw = fs.readFileSync(process.argv[2], 'utf8');
+          let payload;
+          try { payload = JSON.parse(raw); }
+          catch { console.error('D1 audit returned non-JSON output:', raw.slice(0, 1200)); process.exit(1); }
+          function findRows(value) {
+            if (Array.isArray(value)) {
+              if (value.length && value[0] && typeof value[0] === 'object' && 'user_id' in value[0]) return value;
+              for (const item of value) { const found = findRows(item); if (found) return found; }
+            } else if (value && typeof value === 'object') {
+              for (const item of Object.values(value)) { const found = findRows(item); if (found) return found; }
+            }
+            return null;
+          }
+          const rows = findRows(payload) || [];
+          console.log(JSON.stringify({ matched_accounts: rows.length, accounts: rows }, null, 2));
+          if (!rows.length) console.log('No D1 account matched the currently known TON wallet.');
+          NODE
