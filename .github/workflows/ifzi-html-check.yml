@@ -28,7 +28,7 @@ jobs:
           from pathlib import Path
           import re
           html = Path("IFZI.html").read_text(encoding="utf-8")
-          blocks = re.findall(r"<script(?![^>]*\\bsrc=)[^>]*>([\\s\\S]*?)</script>", html, re.I)
+          blocks = re.findall(r"<script[^>]*>(.*?)</script>", html, re.I | re.S)
           if not blocks:
               raise SystemExit("No inline JavaScript blocks found")
           for i, block in enumerate(blocks, 1):
