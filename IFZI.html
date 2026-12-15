@@ -664,7 +664,7 @@ section[data-screen]>*{position:relative;z-index:1}
 </div>
 <script>
 const API='https://ujaohrvinlqyicnkqjwi.supabase.co/functions/v1/ifzi-api',MASTER='EQB9KGhnd0PA00ml_eXZoVrQKWrcxRv3NN3LNWoQp_RqDaA0',TONAPI='https://tonapi.io/v2';
-const $=id=>document.getElementById(id);let token=null,wallet=null,cycleEnd=0,tick=null,currentTelegramId='';
+const $=id=>document.getElementById(id);let token=null,wallet=null,cycleEnd=0,tick=null,currentTelegramId='',autoClaimBusy=false;
 let ui=null,tonConnectLoadPromise=null,tonConnectListenersReady=false;
 // Initialize navigation before any wallet or task setup can fail.
 initBottomNavigation();
@@ -821,9 +821,20 @@ async function onWallet(w){
 
 async function ensureMiningStarted(){
  try{
-  const started=await api('/api/mining/start','POST',{});
+  let started=await api('/api/mining/start','POST',{});
+  if(started.status==='ready'&&!autoClaimBusy){
+   autoClaimBusy=true;
+   try{
+    const claimed=await api('/api/mining/claim','POST',{});
+    if(!claimed.already)showRewardCelebration(claimed.reward,'Automatic 24-hour mining claim');
+    msg('mineMsg','ok','Welcome back! Your completed mining reward was claimed automatically.');
+    started=await api('/api/mining/start','POST',{});
+   }finally{autoClaimBusy=false}
+  }
   cycleEnd=started.ends_at;
-  $('mineLevel').textContent='Level '+started.level;
+  applyLevelStyle(started.level);
+  $('mineLevel').textContent='LEVEL '+started.level;
+  $('profileLevel').textContent='LEVEL '+started.level;
   $('dailyRate').textContent=started.daily_rate+' IFZI';
   $('startBtn').disabled=true;
   $('claimBtn').disabled=started.status!=='ready';
@@ -842,10 +853,11 @@ async function ensureMiningStarted(){
  }
 }
 
+function applyLevelStyle(level){const n=Math.max(1,Math.min(11,Number(level)||1));for(const id of ['mineLevel','profileLevel']){const el=$(id);if(!el)continue;el.className='level-chip level-'+n;el.textContent='LEVEL '+n}}
 function syncMineAction(){
  const b=$('mineActionBtn'),label=$('mineActionLabel');
  if(!token){b.disabled=false;label.textContent=wallet?'WALLET CONNECTED · LOADING ACCOUNT':'CONNECT WALLET TO START';return}
- if(!$('claimBtn').disabled){b.disabled=false;label.textContent='CLAIM YOUR IFZI REWARD';return}
+ if(!$('claimBtn').disabled){b.disabled=false;label.textContent='CLAIM REWARD · TAP TO COLLECT';return}
  if(!$('startBtn').disabled){b.disabled=false;label.textContent='START 24-HOUR MINING';return}
  b.disabled=true;label.textContent='MINING ACTIVE · CLAIM AFTER 24H';
 }
@@ -859,7 +871,7 @@ function countdown(){
   const progressFill=$('cycleProgressFill'),progressLabel=$('cycleProgressLabel');
   if(progressFill)progressFill.style.width=(progress*100).toFixed(2)+'%';
   if(progressLabel)progressLabel.textContent=(progress*100).toFixed(0)+'% elapsed';
-  if(ms===0){clearInterval(tick);$('mineStatus').textContent='Cycle complete · tap the IFZI logo to claim';$('claimBtn').disabled=false;syncMineAction()}
+  if(ms===0){clearInterval(tick);$('mineStatus').textContent='Your 24-hour cycle is complete · tap CLAIM REWARD to collect';$('claimBtn').disabled=false;syncMineAction()}
   else syncMineAction();
  };
  draw();tick=setInterval(draw,1000);
@@ -883,6 +895,7 @@ async function refresh(){
   $('refLink').placeholder='Open IFZI from @ifzi_bot to generate your numeric Telegram referral link';
  }
 
+ $('profileTelegramId').textContent=telegramId||'—';
  $('availableVault').textContent=(u.available_rewards||'0')+' IFZI';
  $('lifetime').textContent=(u.lifetime_mined||'0')+' IFZI';
  const withdrawReady=BigInt(u.available_raw||'0')>=10000000000000n;
@@ -891,7 +904,7 @@ async function refresh(){
  await loadStreak();
  const s=await api('/api/mining/status');
  if(s.status==='active'||s.status==='ready'){
-  cycleEnd=s.ends_at;$('mineLevel').textContent='Level '+s.level;$('dailyRate').textContent=s.daily_rate+' IFZI';
+  cycleEnd=s.ends_at;applyLevelStyle(s.level);$('mineLevel').textContent='LEVEL '+s.level;$('profileLevel').textContent='LEVEL '+s.level;$('dailyRate').textContent=s.daily_rate+' IFZI';
   countdown();$('mineStatus').textContent=s.status==='ready'?'Cycle complete · tap logo to claim':'Mining active';
   $('startBtn').disabled=true;$('claimBtn').disabled=s.status!=='ready';syncMineAction();
  }else{
@@ -938,7 +951,7 @@ $('claimBtn').onclick=async()=>{
  try{
   next=await api('/api/mining/start','POST',{});
   cycleEnd=next.ends_at;
-  $('mineLevel').textContent='Level '+next.level;
+  applyLevelStyle(next.level);$('mineLevel').textContent='LEVEL '+next.level;$('profileLevel').textContent='LEVEL '+next.level;
   $('dailyRate').textContent=next.daily_rate+' IFZI';
   $('startBtn').disabled=true;
   $('claimBtn').disabled=true;
@@ -1079,15 +1092,13 @@ async function verifyTelegramMembership(button,taskKey,channelUrl,checkingText,b
 }
 $('verifyTelegramTask').onclick=()=>verifyTelegramMembership($('verifyTelegramTask'),'telegram','https://t.me/fahwaofficial','در حال بررسی عضویت…','تأیید عضویت و دریافت ۱٬۰۰۰ IFZI');
 $('verifyIfziTelegramTask').onclick=()=>verifyTelegramMembership($('verifyIfziTelegramTask'),'telegram_ifzi_token','https://t.me/IFZI_Token','در حال بررسی عضویت…','تأیید عضویت و دریافت ۱٬۰۰۰ IFZI');
-$('openVerifyTelegramTask').onclick=()=>{telegramHaptic('tap');openTelegramChannel('https://t.me/fahwaofficial');msg('taskMsg','ok','کانال رسمی باز شد. پس از عضویت، به سایت برگردید و دکمه دریافت امتیاز را بزنید.');};
-$('openVerifyIfziTelegramTask').onclick=()=>{telegramHaptic('tap');openTelegramChannel('https://t.me/IFZI_Token');msg('taskMsg','ok','کانال IFZI باز شد. پس از عضویت، به سایت برگردید و دکمه CLAIM را بزنید.');};
+// Telegram task links now use native href targets to open reliably inside Telegram.
 $('verifyRezaTelegramTask').onclick=()=>verifyTelegramMembership($('verifyRezaTelegramTask'),'telegram_reza_hlp1','https://t.me/reza_hlp1','در حال بررسی عضویت…','تأیید عضویت و دریافت ۵۰۰ IFZI');
-$('openRezaTelegramTask').onclick=()=>{telegramHaptic('tap');openTelegramChannel('https://t.me/reza_hlp1');msg('taskMsg','ok','کانال Reza HLP1 باز شد. پس از عضویت، به سایت برگردید و دکمه دریافت ۵۰۰ امتیاز را بزنید.');};
+// Reza channel title and join control are native href links.
 
 async function startTimedSocialTask(key,openButton,claimButton,url,label){
  telegramHaptic('tap');
- // Open immediately on the original tap, even if the wallet is not connected.
- openExternalSocial(url);
+ // The anchor href opens the platform; this handler starts the timed task without popup blockers.
  if(!token){msg('taskMsg','err','صفحه رسمی باز شد؛ برای ثبت پاداش ابتدا کیف پول را متصل کنید.');return}
  try{
   openButton.disabled=true;
@@ -1123,8 +1134,8 @@ async function claimTimedSocialTask(key,button,label){
   msg('taskMsg','ok',d.already?'این تسک قبلاً پاداش گرفته است.':d.reward+' IFZI بابت تسک '+label+' به موجودی اضافه شد.');
  }catch(e){telegramHaptic('error');button.disabled=false;button.textContent=e.message.includes('wait')?'کمی دیگر صبر کنید و دوباره بزنید':'دریافت ۱٬۰۰۰ IFZI';msg('taskMsg','err',e.message)}
 }
-$('openYoutubeTask').onclick=()=>startTimedSocialTask('youtube',$('openYoutubeTask'),$('verifyYoutubeTask'),'https://www.youtube.com/channel/UCqLJehqjOYOh9NVv5Ducj_Q?sub_confirmation=1','YouTube');
-$('openXTask').onclick=()=>startTimedSocialTask('x',$('openXTask'),$('verifyXTask'),'https://x.com/intent/follow?screen_name=fahwaofficial','X');
+$('openYoutubeTask').addEventListener('click',()=>startTimedSocialTask('youtube',$('openYoutubeTask'),$('verifyYoutubeTask'),'https://www.youtube.com/channel/UCqLJehqjOYOh9NVv5D5ucj_Q?sub_confirmation=1','YouTube'));
+$('openXTask').addEventListener('click',()=>startTimedSocialTask('x',$('openXTask'),$('verifyXTask'),'https://x.com/intent/follow?screen_name=fahwaofficial','X'));
 $('verifyYoutubeTask').onclick=()=>claimTimedSocialTask('youtube',$('verifyYoutubeTask'),'YouTube');
 $('verifyXTask').onclick=()=>claimTimedSocialTask('x',$('verifyXTask'),'X');
 
