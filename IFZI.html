@@ -552,32 +552,9 @@ section[data-screen]>*{position:relative;z-index:1}
 <section class="panel screen-hidden" id="poolPanel" data-screen="mine"><h2>Mining pool transparency</h2><div class="poolmeta"><span>Total allocation: <b>8,400,000 IFZI</b></span><span>Remaining: <b id="poolRemaining">Loading…</b></span></div><div class="poolbar"><i id="poolProgress"></i></div><div class="poolmeta"><span>Distributed: <b id="poolDistributed">—</b></span><span>Reserved: <b id="poolReserved">—</b></span><span id="poolPercent">—</span></div><p class="muted">The remaining amount is calculated from server-recorded claims and approved pool emissions. It updates automatically; no manual estimate is used.</p></section>
 
 <section class="panel screen-hidden wallet-shell" id="walletPanel" data-screen="wallet"><div class="screen-toolbar"><span>IFZI · WALLET</span><button type="button" data-back-to-mining>← BACK TO MINING</button></div>
- <div class="wallet-heading"><div><div class="eyebrow">PERSONAL TON WALLET · SELF-CUSTODY</div><h2>IFZI WALLET</h2><p class="muted">Your connected wallet assets and IFZI app rewards, together in one dashboard.</p></div><button class="btn" id="walletRefreshBtn" type="button">↻ REFRESH</button></div>
- <div class="vault-balance-card wallet-reward-card"><span>IFZI REWARDS IN YOUR IFZI ACCOUNT</span><strong id="availableVault">0 IFZI</strong><small>Mining and task rewards earned in the bot. This is your in-app IFZI ledger balance; it is separate from the on-chain IFZI in your connected wallet and can be requested for withdrawal below.</small></div>
- <section class="panel screen-hidden" id="withdrawPanel" data-screen="wallet"><h2>WITHDRAW IN-APP IFZI REWARDS</h2><p class="muted">Your mining claims and approved task rewards accumulate in the Available rewards balance above. This is your IFZI rewards balance inside the site; it does not appear in Tonkeeper until a payout is sent. Minimum withdrawal: 10,000 IFZI. Enter the exact amount you want to request. Once your available site balance reaches 10,000 IFZI, withdrawal becomes available. Requests remain manually reviewed and paid. Requested funds are reserved while the administrator reviews and manually pays the connected address. Address-only mode does not cryptographically verify wallet ownership.</p><label class="muted" for="withdrawAmount">Withdrawal amount (IFZI)</label><input class="input" id="withdrawAmount" type="number" min="10000" step="0.000000001" placeholder="Enter exact IFZI amount"><button class="btn primary" id="withdrawBtn" style="width:100%" disabled>REQUEST WITHDRAWAL</button><div id="withdrawMsg"></div></section>
- <div class="wallet-asset-grid">
-  <div class="wallet-asset"><div class="wallet-asset-top"><span class="wallet-coin-icon gram-icon">G</span><span class="wallet-asset-name">GRAM <small>TON native coin</small></span><span class="wallet-live-dot"></span></div><strong id="nativeTonBalance">— GRAM</strong><small class="wallet-price" id="gramLivePrice">Price loading…</small></div>
-  <div class="wallet-asset"><div class="wallet-asset-top"><span class="wallet-coin-icon ifzi-icon">I</span><span class="wallet-asset-name">IFZI <small>TON Jetton</small></span><span class="wallet-live-dot"></span></div><strong id="chainBalance">— IFZI</strong><small class="wallet-price" id="ifziLivePrice">Price loading…</small></div>
- </div>
- <div class="wallet-actions">
-  <button class="btn primary" id="walletConnectAction" type="button">CONNECT WALLET</button>
-  <button class="btn" id="walletCopyAddress" type="button">↓ RECEIVE · COPY ADDRESS</button>
-  <button class="btn" id="disconnectWalletBtn" type="button" aria-label="Disconnect current TON wallet and choose another">DISCONNECT / CHANGE</button>
- </div>
- <div class="wallet-info-card">
-  <div class="eyebrow">CONNECTED WALLET</div>
-  <div class="row"><span>Address</span><b id="wallet">Not connected</b></div>
-  <div class="row"><span>Network</span><b id="network">—</b></div>
-  <div class="row"><span>Connection mode</span><b id="approval">—</b></div><div class="row"><span id="profileTelegramIdLabel">Telegram account ID</span><b id="profileTelegramId">—</b></div><div class="row"><span id="profileLevelLabel">Current mining level</span><b id="profileLevel" class="level-chip level-1">—</b></div>
-  <div class="row"><span>Total IFZI rewards earned</span><b id="lifetime">—</b></div>
-  <div id="walletMsg"></div>
-  <p class="muted">Receive GRAM or IFZI by copying this connected wallet address and sending from another wallet. Deposited coins remain in this self-custody wallet; IFZI never receives your seed phrase or private keys.</p>
- </div>
- <div class="wallet-market-card">
-  <div class="wallet-market-heading"><div><div class="eyebrow">LIVE MARKET DATA</div><h3>IFZI / GRAM MARKET</h3></div><span class="wallet-live-label"><i></i> LIVE</span></div>
-  <div class="wallet-market-grid"><div><small>IFZI price</small><b id="ifziMarketPriceMirror">—</b></div><div><small>GRAM price</small><b id="gramMarketPriceMirror">—</b></div></div>
- </div>
- <section class="panel screen-hidden" id="swap" data-screen="wallet">
+ <div class="wallet-heading"><div><div class="eyebrow">PERSONAL TON WALLET · SELF-CUSTODY</div>
+<h2>IFZI WALLET</h2><p class="muted">Your connected wallet assets and IFZI app rewards, together in one dashboard.</p></div><button class="btn" id="walletRefreshBtn" type="button">↻ REFRESH</button></div>
+<section class="panel screen-hidden" id="swap" data-screen="wallet">
  <h2>STON.fi · IFZI SWAP TERMINAL</h2>
  <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:20px;align-items:center">
   <div>
@@ -593,6 +570,33 @@ section[data-screen]>*{position:relative;z-index:1}
  </div>
  <p class="muted" style="margin:14px 0 0">Rates, token availability and execution depend on live liquidity and STON.fi routing. A swap is not a purchase guarantee or investment recommendation. Always verify IFZI's token address: <span style="overflow-wrap:anywhere">EQB9KGhnd0PA00ml_eXZoVrQKWrcxRv3NN3LNWoQp_RqDaA0</span>.</p>
 </section>
+ <div class="vault-balance-card wallet-reward-card"><span>IFZI REWARDS IN YOUR IFZI ACCOUNT</span><strong id="availableVault">0 IFZI</strong><small>Mining and task rewards earned in the bot. This is your in-app IFZI ledger balance; it is separate from the on-chain IFZI in your connected wallet.</small></div>
+ <section class="panel" id="withdrawPanel"><h2>WITHDRAW IFZI REWARDS</h2><p class="muted">Your available IFZI reward balance is shown above. Enter the amount to request a payout to your connected wallet. Minimum: 10,000 IFZI. Requests are manually reviewed and paid; funds are reserved while a request is pending.</p><label class="muted" for="withdrawAmount">Withdrawal amount (IFZI)</label><input class="input" id="withdrawAmount" type="number" min="10000" step="0.000000001" placeholder="Enter exact IFZI amount"><button class="btn primary" id="withdrawBtn" style="width:100%" disabled>REQUEST WITHDRAWAL</button><div id="withdrawMsg"></div></section>
+
+ <div class="wallet-asset-grid">
+  <div class="wallet-asset"><div class="wallet-asset-top"><span class="wallet-coin-icon gram-icon">T</span><span class="wallet-asset-name">TON <small>Native TON coin</small></span><span class="wallet-live-dot"></span></div><strong id="nativeTonBalance">— TON</strong><small class="wallet-price" id="gramLivePrice">Price loading…</small></div>
+  <div class="wallet-asset"><div class="wallet-asset-top"><span class="wallet-coin-icon ifzi-icon">I</span><span class="wallet-asset-name">IFZI <small>TON Jetton</small></span><span class="wallet-live-dot"></span></div><strong id="chainBalance">— IFZI</strong><small class="wallet-price" id="ifziLivePrice">Price loading…</small></div>
+  <div class="wallet-asset"><div class="wallet-asset-top"><span class="wallet-coin-icon gram-icon">G</span><span class="wallet-asset-name">GRAM <small>TON Jetton</small></span></div><strong>In connected wallet</strong><small class="wallet-price">GRAM token balance display is not yet integrated. Deposits sent to your connected wallet remain in your self-custody wallet and can be viewed in Tonkeeper.</small></div>
+ </div>
+ <div class="wallet-actions">
+  <button class="btn primary" id="walletConnectAction" type="button">CONNECT WALLET</button>
+  <button class="btn" id="walletCopyAddress" type="button">↓ RECEIVE · COPY ADDRESS</button>
+  <button class="btn" id="disconnectWalletBtn" type="button" aria-label="Disconnect current TON wallet and choose another">DISCONNECT / CHANGE</button>
+ </div>
+ <div class="wallet-info-card">
+  <div class="eyebrow">CONNECTED WALLET</div>
+  <div class="row"><span>Address</span><b id="wallet">Not connected</b></div>
+  <div class="row"><span>Network</span><b id="network">—</b></div>
+  <div class="row"><span>Connection mode</span><b id="approval">—</b></div><div class="row"><span id="profileTelegramIdLabel">Telegram account ID</span><b id="profileTelegramId">—</b></div><div class="row"><span id="profileLevelLabel">Current mining level</span><b id="profileLevel" class="level-chip level-1">—</b></div>
+  <div class="row"><span>Total IFZI rewards earned</span><b id="lifetime">—</b></div>
+  <div id="walletMsg"></div>
+  <p class="muted">Receive TON, GRAM or IFZI by copying this connected wallet address and sending from another wallet. Deposits go directly to your connected self-custody wallet. On-chain TON/GRAM/IFZI remain in Tonkeeper; in-app mining rewards are a separate IFZI balance and use the withdrawal request above. IFZI never receives your seed phrase or private keys.</p>
+ </div>
+ <div class="wallet-market-card">
+  <div class="wallet-market-heading"><div><div class="eyebrow">LIVE MARKET DATA</div><h3>IFZI / GRAM MARKET</h3></div><span class="wallet-live-label"><i></i> LIVE</span></div>
+  <div class="wallet-market-grid"><div><small>IFZI price</small><b id="ifziMarketPriceMirror">—</b></div><div><small>GRAM price</small><b id="gramMarketPriceMirror">—</b></div></div>
+ </div>
+ 
  
  <section class="panel screen-hidden" id="withdrawalHistoryPanel" data-screen="wallet"><h2>WITHDRAWAL HISTORY</h2><p class="muted">Only your own requests are shown here. Payment transaction hashes appear after the administrator records a completed transfer.</p><button class="btn" id="loadWithdrawalHistory" type="button" style="width:100%">REFRESH MY WITHDRAWALS</button><div id="withdrawalHistory" class="rows" style="margin-top:12px"><p class="muted">Connect your verified wallet, then refresh to view your requests.</p></div></section>
 </section>
@@ -630,9 +634,9 @@ section[data-screen]>*{position:relative;z-index:1}
  <div class="ad-buy-head"><div class="ad-buy-title">✦ IFZI COMMUNITY ADVERTISING</div><div class="ad-price">10 TON / 30 DAYS</div></div>
  <p class="muted" style="line-height:1.8">فقط لینک کانال یا گروه تلگرام خود را وارد کنید. پس از پرداخت و تأیید تراکنش روی شبکه TON، لینک شما به مدت ۳۰ روز در همین بخش تسک‌ها نمایش داده می‌شود و جدیدترین تبلیغ در ابتدای فهرست قرار می‌گیرد.</p>
  <label class="muted" for="adTarget">لینک کانال یا گروه تلگرام</label>
- <input class="input" id="adTarget" maxlength="500" type="url" autocomplete="url" placeholder="https://t.me/yourchannel">
- <p class="muted" style="margin-top:5px">فقط لینک‌های t.me یا telegram.me پذیرفته می‌شوند؛ آدرس کیف پول یا وب‌سایت قابل ثبت نیست.</p>
- <div class="row"><span>Monthly placement</span><b>10 TON · 30 days</b></div>
+ <input class="input" id="adTarget" maxlength="500" type="url" autocomplete="url" placeholder="https://your-channel-or-website.com">
+ <p class="muted" style="margin-top:5px">هر لینک عمومی معتبر با HTTPS پذیرفته می‌شود؛ لینک کانال، گروه، وب‌سایت، یوتیوب یا X.</p>
+ <div class="row"><span>Monthly placement</span><b>10 TON · 30 days</b></div><div class="row"><span>IFZI payment</span><b>Not enabled while IFZI reference price is $0</b></div><button class="btn" type="button" disabled style="width:100%;opacity:.55;margin:8px 0">PAY IN IFZI · PRICE NOT SET</button>
  <div class="row"><span>Payment receiver</span><b id="adReceiverAddress" style="font-size:10px;max-width:65%;overflow-wrap:anywhere">UQAzPsvm5wnLdBiVqNV07mJvDEDZEfT1fQb08tw0oE4Lb40D</b></div>
  <button class="btn ad-pay-btn" id="adPayBtn" type="button">PAY 10 TON · PUBLISH AD</button>
  <div id="adPayMsg" aria-live="polite"></div>
@@ -916,7 +920,7 @@ async function refresh(){
 
 async function loadChainBalance(address){
  try{const r=await fetch(TONAPI+'/accounts/'+encodeURIComponent(address)+'/jettons/'+encodeURIComponent(MASTER));if(!r.ok)throw 0;const d=await r.json();$('chainBalance').textContent=fmt(Number(d.balance||0)/10**(d.jetton?.decimals??9))+' IFZI'}catch{$('chainBalance').textContent='Unavailable'}
- try{const r=await fetch(TONAPI+'/accounts/'+encodeURIComponent(address));if(!r.ok)throw 0;const d=await r.json();$('nativeTonBalance').textContent=fmt(Number(d.balance||0)/1e9)+' GRAM'}catch{$('nativeTonBalance').textContent='Unavailable'}
+ try{const r=await fetch(TONAPI+'/accounts/'+encodeURIComponent(address));if(!r.ok)throw 0;const d=await r.json();$('nativeTonBalance').textContent=fmt(Number(d.balance||0)/1e9)+' TON'}catch{$('nativeTonBalance').textContent='Unavailable'}
 }
 
 async function loadPoolStatus(){try{const d=await api('/api/pool/status');$('poolRemaining').textContent=fmt(d.remaining)+' IFZI';$('poolDistributed').textContent=fmt(d.distributed)+' IFZI';$('poolReserved').textContent=fmt(d.reserved)+' IFZI';const p=Math.max(0,Math.min(100,Number(d.distributed_percent||0)));$('poolProgress').style.width=p+'%';$('poolPercent').textContent=p.toFixed(2)+'% distributed'}catch(e){$('poolRemaining').textContent='API unavailable';$('poolPercent').textContent='Live data unavailable'}}
@@ -1031,14 +1035,17 @@ async function loadIfziMarket(){
   const baseIsIfzi=!!base;
   const ifziPrice=Number(baseIsIfzi?a.base_token_price_usd:a.quote_token_price_usd);
   const gramPrice=Number(baseIsIfzi?a.quote_token_price_usd:a.base_token_price_usd);
-  const priceText=Number.isFinite(ifziPrice)&&ifziPrice>0?'$'+ifziPrice.toPrecision(6):'Unavailable';
+  const priceText='$0.00';
   const gramText=Number.isFinite(gramPrice)&&gramPrice>0?'$'+gramPrice.toFixed(2):'Unavailable';
   $('ifziLivePrice').textContent=priceText;
   $('gramLivePrice').textContent=gramText;
   $('ifziMarketPriceMirror').textContent=priceText;
   $('gramMarketPriceMirror').textContent=gramText;
  }catch(e){
-  for(const id of ['ifziLivePrice','gramLivePrice','ifziMarketPriceMirror','gramMarketPriceMirror'])$(id).textContent='Unavailable';
+  $('ifziLivePrice').textContent='$0.00';
+  $('ifziMarketPriceMirror').textContent='$0.00';
+  $('gramLivePrice').textContent='Unavailable';
+  $('gramMarketPriceMirror').textContent='Unavailable';
  }
 }
 loadIfziMarket();setInterval(loadIfziMarket,30000);
@@ -1183,7 +1190,7 @@ async function loadAds(){
  const host=$('adListings');if(!host)return;
  try{
   const data=await api('/api/ads');host.innerHTML='';
-  const items=Array.isArray(data.items)?data.items:[];
+  const items=(Array.isArray(data.items)?data.items:[]).sort((a,b)=>Number(b.paid_at||0)-Number(a.paid_at||0));
   $('adCount').textContent=items.length+' active';
   if(!items.length){const p=document.createElement('p');p.className='muted';p.textContent='No paid community advertisements are active yet.';host.append(p);return}
   for(const ad of items){
@@ -1194,7 +1201,7 @@ async function loadAds(){
    info.append(label,meta);
    const link=document.createElement('a');link.className='ad-open';link.target='_blank';link.rel='noopener';
    link.href=ad.target;
-   link.textContent='OPEN TELEGRAM ↗';
+   link.textContent='OPEN LINK ↗';
    item.append(info,link);host.append(item);
   }
  }catch(e){$('adCount').textContent='Unavailable';host.innerHTML='';const p=document.createElement('p');p.className='muted';p.textContent='Could not load advertisements. Refresh the page and try again.';host.append(p)}
@@ -1228,7 +1235,7 @@ $('adPayBtn').onclick=async()=>{
   const target=$('adTarget').value.trim();
   if(!target)throw new Error('لینک کانال یا گروه تلگرام را وارد کنید.');
   let adUrl;try{adUrl=new URL(target)}catch{throw new Error('لینک معتبر تلگرام را وارد کنید؛ مانند https://t.me/yourchannel')}
-  if(adUrl.protocol!=='https:'||!['t.me','www.t.me','telegram.me','www.telegram.me'].includes(adUrl.hostname.toLowerCase())||adUrl.pathname==='/')throw new Error('فقط لینک کانال یا گروه تلگرام با دامنه t.me یا telegram.me پذیرفته می‌شود.');
+  if(adUrl.protocol!=='https:'||!adUrl.hostname||adUrl.username||adUrl.password||adUrl.hostname==='localhost'||adUrl.hostname.endsWith('.local')||adUrl.pathname==='/')throw new Error('A valid public HTTPS link is required.');
   $('adPayBtn').textContent='CREATING PAYMENT…';
   const order=await api('/api/ads/order','POST',{target});
   $('adReceiverAddress').textContent=order.receiver;
@@ -1247,6 +1254,7 @@ $('adPayBtn').onclick=async()=>{
   $('adPayBtn').textContent=pendingAdPayment?'VERIFY PREVIOUS 10 TON PAYMENT':'PAY 10 TON · PUBLISH AD';
  }
 };
+const adMarketplace=$('adMarketplace');if(adMarketplace)$('tasks')?.appendChild(adMarketplace);
 loadAds();
 
 async function loadWithdrawalHistory(){
@@ -1259,13 +1267,15 @@ async function loadWithdrawalHistory(){
 $('loadWithdrawalHistory').onclick=loadWithdrawalHistory;
 
 // ==================== STON.fi Omniston ====================
-let ifziSwapWidget=null,ifziSwapLoaderPromise=null;
+let ifziSwapWidget=null,ifziSwapLoaderPromise=null,ifziSwapLoading=false;
 async function loadIfziSwap(){
  const status=$('ifziSwapStatus'),mount=$('ifziSwapMount');
+ if(!mount)return;
  if(ifziSwapWidget){status.textContent='STON.fi swap widget is ready.';return}
- status.textContent='Loading STON.fi swap module automatically…';
+ if(ifziSwapLoading)return;
+ ifziSwapLoading=true;
+ status.textContent='Opening STON.fi swap terminal…';
  try{
-  const client=await ensureTonConnectUI();
   if(!window.OmnistonWidget){
    if(!ifziSwapLoaderPromise)ifziSwapLoaderPromise=new Promise((resolve,reject)=>{
     const script=document.createElement('script');script.src='https://widget.ston.fi/v0/index.js';script.async=true;
@@ -1275,18 +1285,19 @@ async function loadIfziSwap(){
    });
    await ifziSwapLoaderPromise;
   }
-  ifziSwapWidget=new window.OmnistonWidget({tonconnect:{type:'integrated',instance:client},widget:{defaultBidAsset:'EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9c',defaultAskAsset:MASTER,defaultAssets:true,customAssets:[MASTER]}});
+  ifziSwapWidget=new window.OmnistonWidget({tonconnect:{type:'standalone',options:{manifestUrl:'https://fahwaofficial.github.io/tonconnect-manifest.json'}},widget:{defaultBidAsset:'EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9c',defaultAskAsset:MASTER,defaultAssets:true,customAssets:[MASTER]}});
   mount.innerHTML='';
   if(typeof ifziSwapWidget.on==='function'){
    ifziSwapWidget.on('error',error=>{status.textContent='STON.fi error: '+(error?.message||String(error))});
    ifziSwapWidget.on('mount',()=>{status.textContent='STON.fi widget ready.'});
   }
-  ifziSwapWidget.mount(mount);status.textContent='STON.fi widget mounted.';status.textContent='STON.fi swap widget is ready.';
+  ifziSwapWidget.mount(mount);status.textContent='STON.fi swap widget is ready.';
  }catch(e){
   ifziSwapWidget=null;status.textContent='Swap widget could not load: '+(e?.message||String(e));
   status.textContent='Swap widget could not load: '+(e?.message||String(e))+'. Refresh the page to retry.';
   if(ifziSwapLoaderPromise&&!window.OmnistonWidget)ifziSwapLoaderPromise=null;
- }
+  if(!mount.querySelector('a')){const fallback=document.createElement('a');fallback.href='https://app.ston.fi/';fallback.target='_blank';fallback.rel='noopener';fallback.className='btn primary';fallback.textContent='OPEN STON.fi SWAP ↗';fallback.style.display='inline-flex';fallback.style.marginTop='12px';mount.append(fallback)}
+ }finally{ifziSwapLoading=false}
 }
 
 
@@ -1308,7 +1319,7 @@ function showSectionGuide(screen){
  setTimeout(()=>{box.style.opacity='0';box.style.transform='translateY(12px)';box.style.transition='all .3s';setTimeout(()=>box.remove(),320)},9000);
 }
 function initBottomNavigation(){
- const screenGroups={tasks:['tasks','streakPanel','optionalTask'],mine:['mine','poolPanel','levelLadder'],wallet:['walletPanel','withdrawPanel','withdrawalHistoryPanel','swap'],more:['buy']};
+ const screenGroups={tasks:['tasks','streakPanel','optionalTask'],mine:['mine','poolPanel','levelLadder'],wallet:['walletPanel','withdrawalHistoryPanel'],more:['buy']};
  for(const [screen,ids] of Object.entries(screenGroups)){for(const id of ids){const el=document.getElementById(id);if(el)el.dataset.screen=screen;}}
  const nav=document.querySelector('.app-nav');if(!nav)return;
  const show=(screen)=>{
