@@ -657,7 +657,11 @@ section[data-screen]>*{position:relative;z-index:1}
 const API='https://ujaohrvinlqyicnkqjwi.supabase.co/functions/v1/ifzi-api',MASTER='EQB9KGhnd0PA00ml_eXZoVrQKWrcxRv3NN3LNWoQp_RqDaA0',TONAPI='https://tonapi.io/v2';
 const $=id=>document.getElementById(id);let token=null,wallet=null,cycleEnd=0,tick=null;
 let ui=null,tonConnectLoadPromise=null,activeTelegramId=null;
-const tonConnectInstances=new Map(),tonConnectSdkPromise=import('https://esm.sh/@tonconnect/sdk@3.0.0');
+const tonConnectInstances=new Map();let tonConnectSdkPromise=null;
+function loadTonConnectSdk(){
+ if(!tonConnectSdkPromise)tonConnectSdkPromise=import('https://cdn.jsdelivr.net/npm/@tonconnect/sdk@3.0.0/+esm').catch(()=>import('https://esm.sh/@tonconnect/sdk@3.0.0'));
+ return tonConnectSdkPromise;
+}
 function telegramIdentity(){
  const webApp=window.Telegram?.WebApp,initData=String(webApp?.initData||''),id=String(webApp?.initDataUnsafe?.user?.id||'');
  return initData&&/^[0-9]{5,20}$/.test(id)?{id,initData}:null;
@@ -775,7 +779,7 @@ async function ensureTonConnectUI(){
    }catch(e){lastError=e}
   }
   if(!window.TON_CONNECT_UI?.TonConnectUI)throw new Error('TON Connect UI could not load. '+(lastError?.message||''));
-  const sdk=await tonConnectSdkPromise;
+  const sdk=await loadTonConnectSdk();
   const TonConnect=sdk.TonConnect||sdk.default;
   if(typeof TonConnect!=='function')throw new Error('TON Connect SDK custom-storage constructor is unavailable.');
   const prefix='ifzi:tonconnect:'+accountId+':';
@@ -806,7 +810,7 @@ async function onWallet(w,expectedTelegramId=telegramIdentity()?.id){
  if(!w){
   const active=ui?.wallet;
   if(active?.account?.address){if(wallet?.account?.address!==active.account.address)void onWallet(active);return}
-  const wasConnected=!!wallet;wallet=null;token=null;if(wasConnected)clearSession();
+  wallet=null;token=null;clearSession();
   $('disconnectWalletBtn').style.display='none';$('connectWalletBtn').textContent='CONNECT TON WALLET';
   if(tick)clearInterval(tick);
   $('wallet').textContent='Not connected';$('network').textContent='—';$('approval').textContent='—';
