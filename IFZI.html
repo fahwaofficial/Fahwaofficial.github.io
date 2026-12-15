@@ -1059,8 +1059,10 @@ async function loadTelegramTaskStatus(){
   ];
   for(const [key,id,label] of entries){
    const b=$(id);
-   if(d.completed?.[key]){b.disabled=true;b.dataset.completed='true';b.textContent=label}
-   else if(b.dataset.completed!=='true'){b.disabled=false;b.dataset.completed='false'}
+   if(d.completed?.[key]){
+    b.disabled=true;b.dataset.completed='true';b.textContent=label;
+    const links=key==='telegram'?['taskTitleTelegram','openVerifyTelegramTask']:key==='telegram_ifzi_token'?['taskTitleIfzi','openVerifyIfziTelegramTask']:['taskTitleReza','openRezaTelegramTask'];lockTaskLinks(links);
+   }else if(b.dataset.completed!=='true'){b.disabled=false;b.dataset.completed='false'}
   }
   const social=d.social||{};
   for(const key of ['youtube','x']){
