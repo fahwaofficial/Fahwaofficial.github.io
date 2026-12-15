@@ -2,6 +2,12 @@ name: Deploy IFZI API to Supabase
 
 on:
   workflow_dispatch:
+    inputs:
+      apply_migrations:
+        description: "Apply pending database migrations (requires a valid SUPABASE_DB_URL secret)"
+        required: false
+        type: boolean
+        default: false
   push:
     branches:
       - supabase-ifzi-migration-foundation
@@ -26,7 +32,8 @@ jobs:
           version: 2.67.1
       - name: Check Supabase access token
         run: test -n "$SUPABASE_ACCESS_TOKEN"
-      - name: Apply database migrations
+      - name: Apply database migrations (manual opt-in only)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.apply_migrations == true }}
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |

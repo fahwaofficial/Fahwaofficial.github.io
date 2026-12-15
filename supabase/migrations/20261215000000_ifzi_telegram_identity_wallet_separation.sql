@@ -1,9 +1,6 @@
--- Give every verified Telegram account its own IFZI profile.
--- A TON wallet is a payout destination and may be shared by multiple Telegram accounts.
--- Existing user IDs, balances, mining cycles, claims and withdrawal history are preserved.
-ALTER TABLE public.users DROP CONSTRAINT IF EXISTS users_wallet_raw_key;
-DROP INDEX IF EXISTS public.users_wallet_raw_key;
-CREATE INDEX IF NOT EXISTS idx_users_wallet_raw ON public.users(wallet_raw);
+-- Keep a strict one-to-one account pairing: one verified Telegram ID per account
+-- and one TON wallet per account. Do not drop users_wallet_raw_key.
+-- Existing user IDs, balances, mining cycles, claims and withdrawal history remain unchanged.
 
 -- Accept all configured official task keys, including the IFZI token task.
 ALTER TABLE public.task_submissions DROP CONSTRAINT IF EXISTS task_submissions_task_key_check;

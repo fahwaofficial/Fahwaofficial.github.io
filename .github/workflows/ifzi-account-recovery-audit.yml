@@ -1,0 +1,95 @@
+name: IFZI targeted D1 account recovery audit
+
+on:
+  push:
+    branches:
+      - supabase-ifzi-migration-foundation
+    paths:
+      - ".github/workflows/ifzi-account-recovery-audit.yml"
+  workflow_dispatch:
+    inputs:
+      wallet_address:
+        description: "TON wallet address to audit (friendly or raw)"
+        required: false
+        type: string
+        default: "UQCDuJzQwrNl2LvdiPAf8xp2poazj13EWYi_8n_E5iRWlcJJ"
+      telegram_id:
+        description: "Optional numeric Telegram ID to include in the targeted search"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      TARGET_WALLET_INPUT: ${{ inputs.wallet_address || 'UQCDuJzQwrNl2LvdiPAf8xp2poazj13EWYi_8n_E5iRWlcJJ' }}
+      TARGET_TELEGRAM_ID: ${{ inputs.telegram_id || '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Query only the selected account's D1 history (no full database export)
+        working-directory: worker
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_API_TOKEN"
+          test -n "$CLOUDFLARE_ACCOUNT_ID"
+          if [[ -n "$TARGET_TELEGRAM_ID" && ! "$TARGET_TELEGRAM_ID" =~ ^[0-9]{5,20}$ ]]; then
+            echo "Telegram ID must contain 5-20 digits."
+            exit 1
+          fi
+          echo "::add-mask::$TARGET_WALLET_INPUT"
+          echo "::add-mask::$TARGET_TELEGRAM_ID"
+          TARGET_WALLET_RAW=$(node -e '
+            const input=String(process.argv[1]||"").trim();
+            if (/^-?[0-9]+:[0-9a-f]{64}$/i.test(input)) { process.stdout.write(input); process.exit(0); }
+            const bytes=Buffer.from(input.replace(/-/g,"+").replace(/_/g,"/"),"base64");
+            if (bytes.length!==36) { console.error("Wallet address is not a valid TON friendly or raw address."); process.exit(1); }
+            const wc=bytes[1]>127?bytes[1]-256:bytes[1];
+            process.stdout.write(String(wc)+":"+bytes.subarray(2,34).toString("hex"));
+          ' "$TARGET_WALLET_INPUT")
+          echo "::add-mask::$TARGET_WALLET_RAW"
+          SQL=$(cat <<SQL
+          SELECT
+            u.id AS user_id,
+            substr(u.wallet_raw, -8) AS wallet_suffix,
+            CASE WHEN CAST(u.telegram_id AS TEXT) = '$TARGET_TELEGRAM_ID' THEN 1 ELSE 0 END AS telegram_id_match,
+            COALESCE(rb.available_raw, '0') AS available_raw,
+            COALESCE(rb.total_earned_raw, '0') AS total_earned_raw,
+            COALESCE(rb.total_referral_raw, '0') AS total_referral_raw,
+            (SELECT COUNT(*) FROM mining_cycles mc WHERE mc.user_id=u.id) AS mining_cycles,
+            (SELECT COUNT(*) FROM claims c WHERE c.user_id=u.id) AS claims,
+            (SELECT COALESCE(SUM(CAST(c.user_raw AS INTEGER)),0) FROM claims c WHERE c.user_id=u.id) AS claimed_user_raw,
+            (SELECT COUNT(*) FROM pool_ledger pl WHERE pl.user_id=u.id) AS ledger_rows,
+            (SELECT COUNT(*) FROM withdrawals w WHERE w.user_id=u.id) AS withdrawals
+          FROM users u
+          LEFT JOIN reward_balances rb ON rb.user_id=u.id
+          WHERE u.wallet_raw = '$TARGET_WALLET_RAW'
+             OR ('$TARGET_TELEGRAM_ID' <> '' AND CAST(u.telegram_id AS TEXT) = '$TARGET_TELEGRAM_ID')
+          ORDER BY u.created_at;
+          SQL
+          )
+          npx --yes wrangler@4.171.0 d1 execute ifzi-mining-db --remote --command "$SQL" --json > "$RUNNER_TEMP/ifzi-d1-targeted-audit.json"
+          node --input-type=module - "$RUNNER_TEMP/ifzi-d1-targeted-audit.json" <<'NODE'
+          import fs from 'node:fs';
+          const raw = fs.readFileSync(process.argv[2], 'utf8');
+          let payload;
+          try { payload = JSON.parse(raw); }
+          catch { console.error('D1 audit returned non-JSON output:', raw.slice(0, 1200)); process.exit(1); }
+          function findRows(value) {
+            if (Array.isArray(value)) {
+              if (value.length && value[0] && typeof value[0] === 'object' && 'user_id' in value[0]) return value;
+              for (const item of value) { const found = findRows(item); if (found) return found; }
+            } else if (value && typeof value === 'object') {
+              for (const item of Object.values(value)) { const found = findRows(item); if (found) return found; }
+            }
+            return null;
+          }
+          const rows = findRows(payload) || [];
+          console.log(JSON.stringify({ matched_accounts: rows.length, accounts: rows }, null, 2));
+          if (!rows.length) console.log('No D1 account matched the selected TON wallet or Telegram ID.');
+          NODE

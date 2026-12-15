@@ -296,13 +296,30 @@ app.post('/api/wallet/connect',async c=>{
   if(String(body.network)!=='-239')return jsonError(c,'Only TON Mainnet wallets are accepted',400);
   const referralCode=typeof body.referralCode==='string'&&/^[A-Z0-9]{5,20}$/i.test(body.referralCode)?body.referralCode.toUpperCase():null;
 
-  // Telegram numeric ID is the account identity. Wallet addresses are only
-  // account payout destinations and must never be used to select balances.
+  // Telegram numeric ID is the account identity. Wallet addresses are linked
+  // payout destinations. Check collisions before creating or changing any row:
+  // a wallet already tied to another Telegram identity may contain old rewards.
+  const walletMatchesQuery=await c.env.DB.prepare(
+    'SELECT id,wallet_raw,wallet_status,network,referred_by,telegram_id FROM users WHERE wallet_raw=? ORDER BY created_at ASC LIMIT 20'
+  ).bind(wallet).all() as any;
+  const walletMatches=(walletMatchesQuery?.results||[]) as User[];
   let user=await c.env.DB.prepare('SELECT id,wallet_raw,wallet_status,network,referred_by,telegram_id FROM users WHERE telegram_id=?').bind(telegramId).first() as User|null;
-  if(!user){
-    // Preserve old wallet-only account history only if that row has never been
-    // associated with another Telegram identity.
-    const legacy=await c.env.DB.prepare('SELECT id,wallet_raw,wallet_status,network,referred_by,telegram_id FROM users WHERE wallet_raw=? AND telegram_id IS NULL ORDER BY created_at ASC LIMIT 1').bind(wallet).first() as User|null;
+  if(user){
+    const conflictingWalletRows=walletMatches.filter(row=>row.id!==user!.id);
+    if(conflictingWalletRows.length){
+      return jsonError(c,'This TON wallet already has another IFZI account with saved history. No account was changed; recovery/linking review is required before continuing.',409);
+    }
+  }else{
+    const legacyRows=walletMatches.filter(row=>!row.telegram_id);
+    const otherTelegramRows=walletMatches.filter(row=>!!row.telegram_id&&row.telegram_id!==telegramId);
+    if(legacyRows.length>1){
+      return jsonError(c,'More than one older wallet-only account matches this wallet. No account was changed; administrator recovery is required.',409);
+    }
+    if(otherTelegramRows.length){
+      return jsonError(c,'This wallet is already linked to another Telegram account. No new empty account was created; use the original Telegram account or request account recovery.',409);
+    }
+    // Adopt a single legacy wallet-only account in place to preserve its history.
+    const legacy=legacyRows[0] as User|undefined;
     if(legacy){
       const codeOwner=await c.env.DB.prepare('SELECT id FROM users WHERE referral_code=? AND id<>?').bind(telegramId,legacy.id).first() as any;
       const code=codeOwner?crypto.randomUUID().replace(/-/g,'').slice(0,12).toUpperCase():telegramId;
