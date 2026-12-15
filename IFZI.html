@@ -655,7 +655,7 @@ section[data-screen]>*{position:relative;z-index:1}
 </div>
 <script>
 const API='https://ujaohrvinlqyicnkqjwi.supabase.co/functions/v1/ifzi-api',MASTER='EQB9KGhnd0PA00ml_eXZoVrQKWrcxRv3NN3LNWoQp_RqDaA0',TONAPI='https://tonapi.io/v2';
-const $=id=>document.getElementById(id);let token=null,wallet=null,cycleEnd=0,tick=null;
+const $=id=>document.getElementById(id);let token=null,wallet=null,cycleEnd=0,tick=null,currentTelegramId='';
 let ui=null,tonConnectLoadPromise=null,tonConnectListenersReady=false;
 // Initialize navigation before any wallet or task setup can fail.
 initBottomNavigation();
@@ -683,13 +683,15 @@ function openTelegramChannel(url){
 }
 function msg(id,type,text){$(id).innerHTML='';const d=document.createElement('div');d.className='status '+type;d.textContent=text;$(id).append(d)}
 async function api(path,method='GET',body){
- // Wallet connection is a public address-only bootstrap endpoint. Do not send a
- // stale bearer token or a non-simple JSON Content-Type: both can trigger a
- // browser CORS preflight before the Worker receives the request. The Worker
- // parses the JSON body regardless of the request Content-Type.
+ // Every authenticated request is bound to the signed Telegram Mini App identity.
  const publicWalletConnect=path==='/api/wallet/connect';
+ const telegramInitData=window.Telegram?.WebApp?.initData||'';
  const headers={...(!publicWalletConnect&&token?{Authorization:'Bearer '+token}:{})};
- // Use a CORS-safelisted Content-Type for the unauthenticated wallet bootstrap.
+ if(!publicWalletConnect&&token){
+  if(!telegramInitData)throw new Error('Open IFZI from inside @ifzi_bot in Telegram to verify this account.');
+  headers['X-Telegram-Init-Data']=telegramInitData;
+ }
+ // Keep the wallet bootstrap CORS-simple; its signed Telegram initData is in the request body.
  if(body!==undefined&&body!==null)headers['content-type']=publicWalletConnect?'text/plain;charset=UTF-8':'application/json';
  let r;
  try{r=await fetch(API+path,{method,headers,body:body!==undefined&&body!==null?JSON.stringify(body):undefined})}
@@ -704,8 +706,8 @@ async function api(path,method='GET',body){
  return d
 }
 function short(s){return s?s.slice(0,8)+'…'+s.slice(-6):'—'}
-function saveSession(address,jwt){localStorage.setItem('ifzi_session_wallet',address);localStorage.setItem('ifzi_session_token',jwt)}
-function clearSession(){localStorage.removeItem('ifzi_session_wallet');localStorage.removeItem('ifzi_session_token')}
+function saveSession(address,jwt,telegramId){const key=String(telegramId||'unknown');localStorage.setItem('ifzi_session_wallet_'+key,address);localStorage.setItem('ifzi_session_token_'+key,jwt);localStorage.setItem('ifzi_last_telegram_id',key)}
+function clearSession(telegramId){const key=String(telegramId||currentTelegramId||'');if(!key)return;localStorage.removeItem('ifzi_session_wallet_'+key);localStorage.removeItem('ifzi_session_token_'+key);if(localStorage.getItem('ifzi_last_telegram_id')===key)localStorage.removeItem('ifzi_last_telegram_id')}
 function fmt(n){return Number(n||0).toLocaleString(undefined,{maximumFractionDigits:4})}
 
 // ==================== TON Connect ====================
@@ -746,7 +748,7 @@ async function ensureTonConnectUI(){
  try{return await tonConnectLoadPromise}catch(e){tonConnectLoadPromise=null;throw e}
 }
 
-// ==================== Address-only TON wallet session ====================
+// ==================== Telegram ID + TON wallet paired account session ====================
 async function onWallet(w){
  if(!w){
   const active=ui?.wallet;
@@ -761,8 +763,9 @@ async function onWallet(w){
  }
  wallet=w;const a=w.account;
  $('connectWalletBtn').textContent='WALLET CONNECTED · SETTING UP';
- // Never let a previous wallet's bearer token remain active after account switching.
- if(localStorage.getItem('ifzi_session_wallet')!==a.address){token=null;clearSession()}
+ // Do not erase another Telegram account's saved session when switching accounts
+ // on the same phone. The signed Telegram ID + connected wallet pair is checked server-side.
+ if(currentTelegramId&&localStorage.getItem('ifzi_session_wallet_'+currentTelegramId)!==a.address)token=null
  $('wallet').textContent=short(a.address);$('network').textContent=a.chain==='-239'?'TON Mainnet':'Unsupported network';
  $('disconnectWalletBtn').style.display='block';
  if(a.chain!=='-239'){
@@ -773,17 +776,22 @@ async function onWallet(w){
  try{
   const tgApp=window.Telegram?.WebApp;
   const telegramInitData=tgApp?.initData||'';
+  const telegramId=String(tgApp?.initDataUnsafe?.user?.id||'');
+  if(!telegramId||!telegramInitData)throw new Error('Open IFZI from inside @ifzi_bot in Telegram so your account can be identified separately.');
+  const savedWallet=localStorage.getItem('ifzi_session_wallet_'+telegramId);
+  if(currentTelegramId!==telegramId||(savedWallet&&savedWallet!==a.address))token=null;
+  currentTelegramId=telegramId;
   const launchParams=new URLSearchParams(location.search);
   // Telegram direct Mini App links can expose the start payload in the URL even
   // when initDataUnsafe.start_param is absent on a client/version.
   const startParam=String(tgApp?.initDataUnsafe?.start_param||launchParams.get('tgWebAppStartParam')||launchParams.get('startapp')||'');
   const referralCode=launchParams.get('ref')||(startParam.startsWith('ref_')?startParam.slice(4):null);
   const d=await api('/api/wallet/connect','POST',{address:a.address,network:a.chain,referralCode,telegramInitData,telegramContext:!!tgApp});
-  token=d.token;saveSession(a.address,token);
+  token=d.token;saveSession(a.address,token,telegramId);
    // Configure the referral bot separately and in the background. Bot/webhook
    // availability must never block TON wallet authentication or mining.
    if(telegramInitData)void api('/api/telegram/setup','POST',{telegramInitData}).catch(e=>console.warn('IFZI referral bot setup deferred:',e?.message||String(e)));
-  $('approval').textContent='Connected · address-only (ownership not verified)';
+  $('approval').textContent='Connected · Telegram ID paired with TON wallet (wallet ownership proof not verified)';
   $('startBtn').disabled=false;$('withdrawBtn').disabled=false;
   // Start immediately after account creation. /api/mining/start is idempotent:
   // it starts a new cycle or returns the existing cycle without a status preflight.
