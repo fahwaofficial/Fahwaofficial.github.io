@@ -708,7 +708,9 @@ async function api(path,method='GET',body){
  // parses the JSON body regardless of the request Content-Type.
  const publicWalletConnect=path==='/api/wallet/connect';
  const headers={...(!publicWalletConnect&&token?{Authorization:'Bearer '+token}:{})};
- const identity=telegramIdentity();if(identity)headers['X-Telegram-Init-Data']=identity.initData;
+ const identity=telegramIdentity();
+  if(activeTelegramId&&identity?.id!==activeTelegramId){window.location.reload();throw new Error('Telegram account changed. Refreshing IFZI.')}
+  if(identity)headers['X-Telegram-Init-Data']=identity.initData;
  // Use a CORS-safelisted Content-Type for the unauthenticated wallet bootstrap.
  if(body!==undefined&&body!==null)headers['content-type']=publicWalletConnect?'text/plain;charset=UTF-8':'application/json';
  let r;
@@ -744,8 +746,9 @@ async function ensureTonConnectUI(){
  if(activeTelegramId&&activeTelegramId!==accountId){
   const previous=tonConnectInstances.get(activeTelegramId);
   try{previous?.connector?.pauseConnection?.()}catch{}
-  clearAccountView();
-  tonConnectLoadPromise=null;
+  // A Telegram account switch must never reuse the previous account's DOM state.
+  window.location.reload();
+  throw new Error('Telegram account changed. Refreshing IFZI for the selected account.');
  }
  activeTelegramId=accountId;
  const existing=tonConnectInstances.get(accountId);
@@ -784,15 +787,14 @@ async function ensureTonConnectUI(){
   const connector=new TonConnect({manifestUrl:'https://fahwaofficial.github.io/tonconnect-manifest-v2.json',storage});
   const instance=new window.TON_CONNECT_UI.TonConnectUI({connector,restoreConnection:true,enableAndroidBackHandler:false});
   tonConnectInstances.set(accountId,instance);
+  ui=instance;
   instance.onStatusChange((w,e)=>{
    if(activeTelegramId!==accountId)return;
    void onWallet(w,accountId);
    if(e)msg('walletMsg','err','TON Connect error: '+(e?.message||String(e)));
   });
   instance.onModalStateChange(state=>{if(activeTelegramId===accountId&&state.status==='opened')$('connectWalletBtn').textContent='SELECT YOUR TON WALLET'});
-  ui=instance;
   await instance.connectionRestored;
-  if(activeTelegramId===accountId&&instance.wallet?.account?.address&&!token)void onWallet(instance.wallet,accountId);
   return instance;
  })();
  try{return await tonConnectLoadPromise}catch(e){tonConnectLoadPromise=null;throw e}
