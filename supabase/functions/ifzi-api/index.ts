@@ -315,7 +315,7 @@ app.post('/api/wallet/connect',async c=>{
     if(legacyRows.length>1){
       return jsonError(c,'More than one older wallet-only account matches this wallet. No account was changed; administrator recovery is required.',409);
     }
-    if(!legacyRows.length&&otherTelegramRows.length){
+    if(otherTelegramRows.length){
       return jsonError(c,'This wallet is already linked to another Telegram account. No new empty account was created; use the original Telegram account or request account recovery.',409);
     }
     // Adopt a single legacy wallet-only account in place to preserve its history.
