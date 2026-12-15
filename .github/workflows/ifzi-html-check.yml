@@ -1,0 +1,41 @@
+name: IFZI HTML syntax check
+
+on:
+  push:
+    branches:
+      - fix/ifzi-wallet-tasks-onboarding-ui-20261215
+    paths:
+      - "IFZI.html"
+      - ".github/workflows/ifzi-html-check.yml"
+  pull_request:
+    paths:
+      - "IFZI.html"
+
+permissions:
+  contents: read
+
+jobs:
+  html-script-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Parse every inline JavaScript block
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("IFZI.html").read_text(encoding="utf-8")
+          blocks = re.findall(r"<script(?![^>]*\\bsrc=)[^>]*>([\\s\\S]*?)</script>", html, re.I)
+          if not blocks:
+              raise SystemExit("No inline JavaScript blocks found")
+          for i, block in enumerate(blocks, 1):
+              Path(f"/tmp/ifzi-inline-{i}.js").write_text(block, encoding="utf-8")
+          print(f"Extracted {len(blocks)} inline JavaScript blocks")
+          PY
+          for file in /tmp/ifzi-inline-*.js; do
+            echo "Checking $file"
+            node --check "$file"
+          done
