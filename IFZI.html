@@ -1134,7 +1134,7 @@ async function claimTimedSocialTask(key,button,label){
   msg('taskMsg','ok',d.already?'این تسک قبلاً پاداش گرفته است.':d.reward+' IFZI بابت تسک '+label+' به موجودی اضافه شد.');
  }catch(e){telegramHaptic('error');button.disabled=false;button.textContent=e.message.includes('wait')?'کمی دیگر صبر کنید و دوباره بزنید':'دریافت ۱٬۰۰۰ IFZI';msg('taskMsg','err',e.message)}
 }
-$('openYoutubeTask').addEventListener('click',()=>startTimedSocialTask('youtube',$('openYoutubeTask'),$('verifyYoutubeTask'),'https://www.youtube.com/channel/UCqLJehqjOYOh9NVv5D5ucj_Q?sub_confirmation=1','YouTube'));
+$('openYoutubeTask').addEventListener('click',()=>startTimedSocialTask('youtube',$('openYoutubeTask'),$('verifyYoutubeTask'),'https://www.youtube.com/channel/UCqLJehqjOYOh9NVv5Ducj_Q?sub_confirmation=1','YouTube'));
 $('openXTask').addEventListener('click',()=>startTimedSocialTask('x',$('openXTask'),$('verifyXTask'),'https://x.com/intent/follow?screen_name=fahwaofficial','X'));
 $('verifyYoutubeTask').onclick=()=>claimTimedSocialTask('youtube',$('verifyYoutubeTask'),'YouTube');
 $('verifyXTask').onclick=()=>claimTimedSocialTask('x',$('verifyXTask'),'X');
