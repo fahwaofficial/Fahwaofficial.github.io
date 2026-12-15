@@ -574,7 +574,7 @@ app.post('/api/tasks/telegram/status',async c=>{
   const owner=await c.env.DB.prepare('SELECT id FROM users WHERE telegram_id=? LIMIT 1').bind(telegramId).first() as any;
   if(owner&&owner.id!==user.id)return jsonError(c,'This Telegram ID is linked to a different TON wallet account. Switch to that exact wallet/account pair; task status was not shared.',409);
   const officialProof='https://t.me/fahwaofficial?telegram_id='+encodeURIComponent(telegramId);
-  const ifziProof='https://t.me/IFZI_Token?telegram_id='+encodeURIComponent(telegramId)+'&channel=ifzi';
+  const ifziProof='https://t.me/IFZI_Token?channel=ifzi&telegram_id='+encodeURIComponent(telegramId);
   const rezaProof='https://t.me/reza_hlp1?channel=reza_hlp1&telegram_id='+encodeURIComponent(telegramId);
   // Scope task completion to the exact authenticated Telegram+wallet account.
   const rows=await c.env.DB.prepare("SELECT proof_url,status FROM task_submissions WHERE user_id=? AND task_key='telegram' AND status IN ('pending','approved') AND proof_url IN (?,?,?)").bind(user.id,officialProof,ifziProof,rezaProof).all();
@@ -583,6 +583,15 @@ app.post('/api/tasks/telegram/status',async c=>{
     if(row.proof_url===officialProof)completed.telegram=row.status==='approved';
     if(row.proof_url===ifziProof)completed.telegram_ifzi_token=row.status==='approved';
     if(row.proof_url===rezaProof)completed.telegram_reza_hlp1=row.status==='approved';
+  }
+  // Also recognize the earlier query-parameter ordering used by a previous
+  // deployment, so an already-earned IFZI channel reward stays locked.
+  const legacyIfziRows=await c.env.DB.prepare("SELECT proof_url,status FROM task_submissions WHERE user_id=? AND task_key='telegram' AND status IN ('pending','approved') AND proof_url LIKE 'https://t.me/IFZI_Token%'").bind(user.id).all();
+  for(const row of legacyIfziRows.results||[]){
+    try{
+      const proof=new URL(String(row.proof_url));
+      if(proof.searchParams.get('telegram_id')===telegramId&&proof.searchParams.get('channel')==='ifzi'&&row.status==='approved')completed.telegram_ifzi_token=true;
+    }catch{}
   }
   // Restore YouTube/X one-time task state from the server on every visit.
   // Pending tasks retain their server timestamp so the client cannot restart
@@ -810,9 +819,21 @@ app.post('/api/ads/order',async c=>{
   let receiver:string;
   try{receiver=Address.parse(c.env.TON_BOOST_RECEIVER).toString({urlSafe:true,bounceable:true,testOnly:false})}
   catch{return jsonError(c,'The IFZI advertising receiver is not configured.',503)}
-  const id=crypto.randomUUID(),now=nowSec(),expires=now+3600;
-  await c.env.DB.prepare("INSERT INTO ad_campaigns(id,user_id,wallet_raw,target,target_type,amount_nano,status,created_at,expires_at) VALUES(?,?,?,?,?,?,'awaiting_payment',?,?)").bind(id,user.id,user.wallet_raw,target,'link','10000000000',now,expires).run();
-  return c.json({ok:true,id,receiver,amountNano:'10000000000',amount:'10 TON',expires_at:expires,network:'TON Mainnet'});
+  // Quote a fixed USD 10 placement in TON at order creation. The quoted nanoTON
+  // amount is persisted and later checked against the confirmed on-chain output.
+  let tonUsd:number;
+  try{
+    const priceResponse=await fetch('https://api.coingecko.com/api/v3/simple/price?ids=the-open-network&vs_currencies=usd',{signal:AbortSignal.timeout(8000)});
+    if(!priceResponse.ok)throw new Error('TON price provider returned HTTP '+priceResponse.status);
+    const priceData=await priceResponse.json() as any;
+    tonUsd=Number(priceData?.['the-open-network']?.usd);
+    if(!Number.isFinite(tonUsd)||tonUsd<=0)throw new Error('Invalid TON/USD quote');
+  }catch(e){return jsonError(c,'Live TON/USD quote is unavailable. Please try again in a moment. No payment order was created.',503)}
+  const amountNano=BigInt(Math.ceil((10/tonUsd)*1e9)).toString();
+  const amountTon=fmt(amountNano);
+  const id=crypto.randomUUID(),now=nowSec(),expires=now+600;
+  await c.env.DB.prepare("INSERT INTO ad_campaigns(id,user_id,wallet_raw,target,target_type,amount_nano,status,created_at,expires_at) VALUES(?,?,?,?,?,?,'awaiting_payment',?,?)").bind(id,user.id,user.wallet_raw,target,'link',amountNano,now,expires).run();
+  return c.json({ok:true,id,receiver,amountNano,amount:amountTon+' TON',amountUsd:'10.00',tonUsd,expires_at:expires,network:'TON Mainnet'});
 });
 app.post('/api/ads/:id/verify-boc',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
@@ -845,18 +866,18 @@ app.post('/api/ads/:id/verify-boc',async c=>{
     try{
       const sender=rawAddress(String(output.source||tx.account||''));
       const destination=rawAddress(String(output.destination||''));
-      if(sender===order.wallet_raw&&sender===user.wallet_raw&&destination===expected&&BigInt(output.value||'0')===10000000000n){payment=output;break;}
+      if(sender===order.wallet_raw&&sender===user.wallet_raw&&destination===expected&&BigInt(output.value||'0')===BigInt(order.amount_nano||'0')){payment=output;break;}
     }catch{}
   }
-  if(!payment)return jsonError(c,'Confirmed transaction must send exactly 10 TON from your connected wallet to the official IFZI advertising receiver.',403);
+  if(!payment)return jsonError(c,'Confirmed transaction must send exactly the quoted TON amount ('+fmt(order.amount_nano)+' TON for USD 10) from your connected wallet to the official IFZI advertising receiver.',403);
   const paidAt=Number(tx.utime||0);
-  if(paidAt<Number(order.created_at)||paidAt>Number(order.expires_at))return jsonError(c,'Payment must be made within one hour of creating this advertising order.',400);
+  if(paidAt<Number(order.created_at)||paidAt>Number(order.expires_at))return jsonError(c,'Payment must be made within 10 minutes of creating this advertising order.',400);
   const now=nowSec(),expiresAt=paidAt+30*DAY;
   try{
     const result=await c.env.DB.prepare("UPDATE ad_campaigns SET status='active',tx_hash=?,paid_at=?,expires_at=?,updated_at=? WHERE id=? AND user_id=? AND status='awaiting_payment' AND NOT EXISTS(SELECT 1 FROM ad_campaigns WHERE tx_hash=?)").bind(normalizedHash,paidAt,expiresAt,now,id,user.id,normalizedHash).run();
     if(result.meta.changes!==1)return jsonError(c,'This payment was already used or the order was updated. Refresh your advertising list.',409);
   }catch{return jsonError(c,'This TON transaction is already linked to another advertisement.',409)}
-  return c.json({ok:true,status:'active',paid_at:paidAt,expires_at:expiresAt,message:'10 TON payment verified on TON Mainnet. Your advertisement is now live for 30 days.'});
+  return c.json({ok:true,status:'active',paid_at:paidAt,expires_at:expiresAt,message:'USD 10 equivalent in TON payment verified on TON Mainnet. Your advertisement is now live for 30 days.'});
 });
 
 app.get('/api/tasks/status',async c=>{
