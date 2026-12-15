@@ -1293,6 +1293,22 @@ async function loadIfziSwap(){
 
 
 // ==================== Bottom app navigation ====================
+function showSectionGuide(screen){
+ const seen='ifzi_guide_seen_'+screen;
+ try{if(localStorage.getItem(seen))return;localStorage.setItem(seen,'1')}catch{}
+ const guides={
+  en:{mine:['MINING','Connect a TON wallet. Your 24-hour cycle starts automatically. When it finishes, tap CLAIM REWARD in the center to collect and restart.'],tasks:['TASKS','Open a task using its linked title or button, complete it, return here, then verify or claim. Rewards are credited only after server validation.'],wallet:['WALLET','View your in-app IFZI rewards, connected wallet assets, and the STON.fi swap terminal here.'],more:['MORE','Explore the official IFZI market links and token allocation information here.']},
+  fa:{mine:['استخراج','کیف پول TON را وصل کن؛ چرخه ۲۴ ساعته خودکار شروع می‌شود. پس از پایان، برای دریافت پاداش و شروع چرخه بعد روی «دریافت پاداش» وسط صفحه بزن.'],tasks:['وظایف','عنوان لینک‌دار یا دکمه هر وظیفه را بزن، کار را انجام بده و برگرد؛ سپس تأیید کن. پاداش فقط پس از بررسی سرور ثبت می‌شود.'],wallet:['کیف پول','موجودی پاداش IFZI، دارایی‌های کیف پول متصل و بخش تبدیل STON.fi را اینجا می‌بینی.'],more:['بیشتر','لینک‌های رسمی بازار و اطلاعات تخصیص توکن IFZI در این بخش قرار دارند.']},
+  ar:{mine:['التعدين','اربط محفظة TON. تبدأ الدورة تلقائياً لمدة 24 ساعة. عند انتهائها اضغط استلام المكافأة في الوسط.'],tasks:['المهام','افتح المهمة من عنوانها أو زرها، أكملها ثم عُد للتحقق. تُضاف المكافآت بعد تحقق الخادم.'],wallet:['المحفظة','اعرض رصيد مكافآت IFZI وأصول المحفظة ومحطة STON.fi هنا.'],more:['المزيد','روابط السوق الرسمية ومعلومات توزيع IFZI هنا.']},
+  ru:{mine:['МАЙНИНГ','Подключи TON-кошелёк: цикл на 24 часа запускается автоматически. После завершения нажми «Забрать награду» в центре.'],tasks:['ЗАДАНИЯ','Открой задание по ссылке в названии или кнопке, выполни его и вернись для проверки.'],wallet:['КОШЕЛЁК','Здесь находятся награды IFZI, активы подключённого кошелька и обмен STON.fi.'],more:['ЕЩЁ','Здесь собраны официальные ссылки рынка и сведения о распределении IFZI.']}
+ };
+ let lang='en';try{lang=localStorage.getItem('ifzi_language')||'en'}catch{}
+ const pair=(guides[lang]||guides.en)[screen];if(!pair)return;
+ const box=document.createElement('div');box.className='section-guide';box.setAttribute('role','status');
+ const title=document.createElement('strong');title.textContent='✦ '+pair[0];
+ const body=document.createElement('p');body.textContent=pair[1];box.append(title,body);document.body.append(box);
+ setTimeout(()=>{box.style.opacity='0';box.style.transform='translateY(12px)';box.style.transition='all .3s';setTimeout(()=>box.remove(),320)},9000);
+}
 function initBottomNavigation(){
  const screenGroups={tasks:['tasks','streakPanel','optionalTask'],mine:['mine','poolPanel','levelLadder'],wallet:['walletPanel','withdrawPanel','withdrawalHistoryPanel','swap'],more:['buy']};
  for(const [screen,ids] of Object.entries(screenGroups)){for(const id of ids){const el=document.getElementById(id);if(el)el.dataset.screen=screen;}}
@@ -1303,6 +1319,7 @@ function initBottomNavigation(){
   nav.querySelectorAll('button[data-screen-nav]').forEach(b=>{const active=b.dataset.screenNav===screen;b.classList.toggle('active',active);b.setAttribute('aria-current',active?'page':'false')});
   window.scrollTo(0,0);
   if(screen==='wallet')void loadIfziSwap();
+   showSectionGuide(screen);
   if(screen==='more'){const vote=document.querySelector('.vote-frame[data-src]');if(vote){vote.src=vote.dataset.src;delete vote.dataset.src;}}
  };
  window.IFZI_NAV=show;
