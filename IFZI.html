@@ -1198,16 +1198,25 @@ async function loadWalletMiniCharts(){
 }
 async function loadIfziMarket(){
  try{
-  const r=await fetch('https://api.geckoterminal.com/api/v2/networks/ton/pools/EQBjAe1hG6qi7AqSEXR7B6tueAvY5uONHDAIa8fJuX_B64f8?include=base_token,quote_token');
-  if(!r.ok)throw new Error('Market data unavailable');
+  const r=await fetch('https://api.geckoterminal.com/api/v2/networks/ton/pools/EQBjAe1hG6qi7AqSEXR7B6tueAvY5uONHDAIa8fJuX_B64f8?include=base_token,quote_token',{headers:{'Accept':'application/json;version=20230203'}});
+  if(!r.ok)throw new Error('Pool market data unavailable');
   const d=await r.json(),a=d.data?.attributes||{},included=Array.isArray(d.included)?d.included:[];
   const base=included.find(x=>x.type==='token'&&String(x.attributes?.address||'').toLowerCase()===MASTER.toLowerCase());
   const baseIsIfzi=!!base;
   const ifziPrice=Number(baseIsIfzi?a.base_token_price_usd:a.quote_token_price_usd);
+  if(!Number.isFinite(ifziPrice)||ifziPrice<=0)throw new Error('Pool price unavailable');
   const ifziText=formatUsdPrice(ifziPrice);
   $('ifziLivePrice').textContent=ifziText;$('ifziChartPrice').textContent=ifziText;
  }catch(e){
-  $('ifziLivePrice').textContent='Unavailable';$('ifziChartPrice').textContent='Unavailable';
+  try{
+   const r=await fetch('https://api.geckoterminal.com/api/v2/simple/networks/ton/token_price/'+MASTER,{headers:{'Accept':'application/json;version=20230203'}});
+   if(!r.ok)throw new Error('Token price unavailable');
+   const d=await r.json(),prices=d.data?.attributes?.token_prices||{};
+   const key=Object.keys(prices).find(k=>k.toLowerCase()===MASTER.toLowerCase());
+   const price=Number(key?prices[key]:NaN);
+   if(!Number.isFinite(price)||price<=0)throw new Error('Token price unavailable');
+   const fallback=formatUsdPrice(price);$('ifziLivePrice').textContent=fallback;$('ifziChartPrice').textContent=fallback;
+  }catch{ $('ifziLivePrice').textContent='Unavailable';$('ifziChartPrice').textContent='Unavailable'; }
  }
  void loadWalletMiniCharts();
 }
