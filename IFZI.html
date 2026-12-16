@@ -1346,8 +1346,8 @@ async function loadPixelHellSeason(){
   $('pixelhellTaskBar').style.width=(sb.tasks_percent||0)+'%';
   $('pixelhellReferralPct').textContent=(sb.referrals_percent||0)+'%';
   $('pixelhellReferralBar').style.width=(sb.referrals_percent||0)+'%';
-  $('pixelhellBalance').textContent=Number(d.balance||0).toLocaleString('en-US')+' IFZI';
-  $('pixelhellPurchases').textContent=Number(d.purchases||0).toLocaleString('en-US')+' IFZI';
+  $('pixelhellBalance').textContent=Number(d.balance_tokens||0).toLocaleString('en-US')+' IFZI';
+  $('pixelhellPurchases').textContent=Number(d.purchases_tokens||0).toLocaleString('en-US')+' IFZI';
   $('pixelhellTaskCount').textContent=d.activity.tasks;
   $('pixelhellReferralCount').textContent=d.activity.referrals;
   $('pixelhellClaims').textContent=d.activity.claims;
