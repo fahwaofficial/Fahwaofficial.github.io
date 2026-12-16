@@ -1346,13 +1346,18 @@ async function loadReferrals(){
   $('referralTier').textContent=rank;
   $('referralMiningShare').textContent=fmt(d.total_mining_share||0);
   const next=d.next_rank_at===null?' · Highest community rank reached':(' · '+(d.next_rank_remaining||0)+' more active invite(s) to '+({1:'BRONZE',3:'SILVER',10:'GOLD',25:'DIAMOND'}[d.next_rank_at]||'next rank'));
-  summary.textContent='Invited: '+(d.count||0)+' · Active miners: '+(d.active_count||0)+' · Rank: '+rank+next+' · Signup bonuses: '+(d.signup_bonus||'0')+' IFZI · 10% mining share earned: '+(d.total_mining_share||'0')+' IFZI.';
+  summary.textContent='Invited: '+(d.count||0)+' · Active miners: '+(d.active_count||0)+' · Total mined by invites: '+fmt(d.total_invited_mined||0)+' IFZI · Rank: '+rank+next+' · Signup bonuses: '+(d.signup_bonus||'0')+' IFZI · Your 10% share: '+(d.total_mining_share||'0')+' IFZI.';
   host.innerHTML='';
   if(!d.referrals?.length){host.innerHTML='<div class="muted">No invited users have completed registration yet. Share your link to start building your community.</div>';host.dataset.loaded='yes';return}
-  for(const r of d.referrals){
+  const shown=(d.referrals||[]).slice(0,3);
+  for(const r of shown){
    const card=document.createElement('div');card.className='referral-user';
    const head=document.createElement('div');head.className='referral-user-head';
-   const who=document.createElement('span');who.textContent='Telegram ID: '+(r.telegram_id||'Unavailable');
+   const who=document.createElement('span');
+   const tid=String(r.telegram_id||'');
+   const masked=tid.length>6?tid.slice(0,3)+'•••'+tid.slice(-2):(tid||'Unavailable');
+   const username=r.telegram_username?('@'+String(r.telegram_username).replace(/^@/, '')+' · '):'Telegram ID: ';
+   who.textContent=username+masked;
    const level=document.createElement('span');level.textContent='LEVEL '+r.level+' · '+(r.activity||'REGISTERED');
    head.append(who,level);card.append(head);
    const grid=document.createElement('div');grid.className='referral-user-grid';
@@ -1360,6 +1365,7 @@ async function loadReferrals(){
    for(const [label,value] of items){const cell=document.createElement('div');cell.textContent=label+': ';const b=document.createElement('b');b.textContent=value;cell.append(b);grid.append(cell)}
    card.append(grid);host.append(card);
   }
+  if(Number(d.count||0)>3){const more=document.createElement('div');more.className='muted';more.textContent='Showing the 3 newest invited users · '+Number(d.count||0)+' total invitations. For privacy, Telegram IDs are partially hidden.';host.append(more)}
   host.dataset.loaded='yes';
  }catch(e){host.innerHTML='';const err=document.createElement('div');err.className='muted';err.textContent='Could not load referrals: '+e.message;host.append(err);host.dataset.loaded='no'}
 }
