@@ -644,7 +644,31 @@ section[data-screen]>*{position:relative;z-index:1}
 @media(max-width:480px){#missionMarket{padding:11px;border-radius:19px}#missionMarket .mission-form-grid{grid-template-columns:1fr}#missionMarket .mission-hero h3{font-size:18px}}
 @media(prefers-reduced-motion:reduce){#missionMarket *,#missionMarket *:before,#missionMarket *:after{animation:none!important;transition:none!important}}
 
-</style><script defer src="https://telegram.org/js/telegram-web-app.js?65"></script><style id="ifzi-feedline-visual-refresh">
+<style id="pixelhell-season-ui">
+.pixelhell-season{margin:18px 0 22px;padding:17px;border:1px solid rgba(168,216,202,.22);border-radius:24px;background:radial-gradient(circle at 8% 0%,rgba(131,61,148,.22),transparent 38%),linear-gradient(145deg,#171322,#0b1014 72%);box-shadow:0 20px 60px #0007,inset 0 1px #ffffff12;overflow:hidden}
+.pixelhell-season-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:15px}.pixelhell-kicker{font-size:10px;letter-spacing:.18em;color:#c39bff}.pixelhell-season-top h2{margin:5px 0 0;font-size:21px;letter-spacing:.1em;color:#f5edff}.pixelhell-season-top h2 span{font-size:10px;color:#a6a0b7;border:1px solid #ffffff20;border-radius:20px;padding:4px 7px;vertical-align:middle}
+.pixelhell-live{font-size:9px;letter-spacing:.12em;color:#a9e8ca;white-space:nowrap}.pixelhell-live i{display:inline-block;width:6px;height:6px;border-radius:50%;background:#7de0aa;box-shadow:0 0 12px #7de0aa;margin-right:5px}
+.pixelhell-hero-card{display:grid;grid-template-columns:minmax(120px,.85fr) 1.15fr;gap:14px;align-items:stretch;padding:12px;border:1px solid #ffffff18;border-radius:19px;background:linear-gradient(120deg,#ffffff0a,#0005)}
+.pixelhell-art{position:relative;min-height:220px;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:15px;border:1px solid #ffffff20;background:radial-gradient(circle at 50% 48%,#7d3c5a 0,#321a36 45%,#100d18 100%);isolation:isolate}
+.pixelhell-art:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent 0 7px,#ffffff08 8px),linear-gradient(135deg,#ffffff12,transparent 50%);z-index:-1}
+.pixelhell-watermark{position:absolute;top:8px;left:8px;font-size:28px;font-weight:1000;letter-spacing:-.08em;color:#ffffff12;transform:rotate(-18deg);text-shadow:0 0 22px #ffffff10}
+.pixelhell-art svg{width:100%;height:190px;max-width:210px;filter:drop-shadow(0 10px 12px #0009);image-rendering:pixelated}
+.pixelhell-art-label{position:absolute;bottom:8px;left:8px;right:8px;text-align:center;font-size:9px;font-weight:900;letter-spacing:.16em;color:#fff;text-shadow:0 2px 6px #000}
+.pixelhell-art.tier-silver{background:radial-gradient(circle at 50% 48%,#386f9b 0,#192b46 48%,#0b101b 100%);border-color:#9bd9ff77}
+.pixelhell-art.tier-gold{background:radial-gradient(circle at 50% 48%,#956a26 0,#493018 48%,#17100b 100%);border-color:#ffd36d88}
+.pixelhell-art.tier-silver .pixelhell-art-label{color:#c6efff}.pixelhell-art.tier-gold .pixelhell-art-label{color:#ffe09a}
+.pixelhell-card-info{min-width:0;display:flex;flex-direction:column;justify-content:center;gap:5px}.pixelhell-card-label{font-size:9px;letter-spacing:.15em;color:#a9a0b9}.pixelhell-tag{font-size:clamp(25px,6vw,36px);font-weight:1000;letter-spacing:.04em;color:#f6e8ff;text-shadow:0 0 20px #c46bff55}.pixelhell-name{font-size:11px;font-weight:900;letter-spacing:.1em;color:#d9d2e7}.pixelhell-tier{width:max-content;padding:5px 8px;border-radius:7px;background:#a86a362b;border:1px solid #d99a5c66;color:#e5ad76;font-size:10px;font-weight:900;letter-spacing:.1em}
+.pixelhell-level{font-size:11px;color:#c8c0d3}.pixelhell-level b{color:#fff}.pixelhell-progress{height:7px;border-radius:20px;background:#ffffff16;overflow:hidden;margin-top:3px}.pixelhell-progress i{display:block;width:0;height:100%;border-radius:20px;background:linear-gradient(90deg,#bd7845,#ffcb81);transition:width .4s}
+.pixelhell-art.tier-silver~.pixelhell-card-info .pixelhell-tier{background:#69b9e326;border-color:#82cfff77;color:#b8e9ff}.pixelhell-art.tier-silver~.pixelhell-card-info .pixelhell-progress i{background:linear-gradient(90deg,#4d91c4,#b9edff)}
+.pixelhell-art.tier-gold~.pixelhell-card-info .pixelhell-tier{background:#d9a83b26;border-color:#f6cb6b77;color:#ffe29b}.pixelhell-art.tier-gold~.pixelhell-card-info .pixelhell-progress i{background:linear-gradient(90deg,#b77a24,#ffe18b)}
+.pixelhell-card-info small{font-size:9px;color:#aaa2b5}.pixelhell-nft-state{margin-top:7px;padding:7px;border-radius:8px;background:#ffffff08;color:#c6b5d8;font-size:8px;letter-spacing:.08em;line-height:1.6}
+.pixelhell-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:12px 0}.pixelhell-stats>div{padding:10px 5px;text-align:center;border-radius:11px;background:#ffffff08;border:1px solid #ffffff10}.pixelhell-stats b{display:block;color:#f3eaff;font-size:16px}.pixelhell-stats span{display:block;margin-top:4px;color:#9e96aa;font-size:8px;letter-spacing:.07em}
+.pixelhell-countdown{display:flex;justify-content:space-between;gap:12px;padding:12px;border-radius:12px;background:linear-gradient(90deg,#8b45b329,#ffffff07);border:1px solid #ffffff13}.pixelhell-countdown small{display:block;color:#9c91ad;font-size:8px;letter-spacing:.13em}.pixelhell-countdown b,.pixelhell-countdown a{display:block;margin-top:5px;color:#f2e7ff;font-size:13px;font-weight:900;text-decoration:none}
+.pixelhell-leaderboard{margin-top:12px;border:1px solid #ffffff18;border-radius:12px;padding:12px;background:#0002}.pixelhell-leaderboard summary{cursor:pointer;color:#d7c3ed;font-size:10px;font-weight:900;letter-spacing:.1em}.pixelhell-league-list{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}.pixelhell-league-list>div{min-width:0}.pixelhell-league-list h3{font-size:10px;color:#d6c6e8}.pixelhell-league-list ol{padding-left:20px;margin:5px 0}.pixelhell-league-list li{font-size:9px;color:#aaa2b5;padding:3px 0;overflow-wrap:anywhere}.pixelhell-note{font-size:9px;line-height:1.7;color:#888195;margin:11px 2px 0}
+.streak-day.claimable{cursor:pointer;border-color:#80e2b4!important;box-shadow:0 0 0 1px #80e2b455,0 0 18px #65d9a033;animation:pixelhellPulse 1.8s ease-in-out infinite}.streak-day.claimable:after{content:"TAP TO CLAIM";display:block;font-size:7px;color:#9af0c1;letter-spacing:.06em;margin-top:3px}@keyframes pixelhellPulse{50%{filter:brightness(1.3)}}
+@media(max-width:480px){.pixelhell-season{padding:12px}.pixelhell-hero-card{grid-template-columns:112px minmax(0,1fr);gap:10px;padding:9px}.pixelhell-art{min-height:185px}.pixelhell-art svg{height:155px}.pixelhell-tag{font-size:26px}.pixelhell-stats{gap:5px}.pixelhell-stats b{font-size:14px}.pixelhell-stats span{font-size:7px}.pixelhell-league-list{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.streak-day.claimable{animation:none}.pixelhell-progress i{transition:none}}
+</style></style><script defer src="https://telegram.org/js/telegram-web-app.js?65"></script><style id="ifzi-feedline-visual-refresh">
 /* IFZI · Feedline visual refresh — presentation only */
 :root{
  --bg:#080b0e;--panel:#11171b;--panel2:#0c1115;--line:#29343a;
@@ -788,6 +812,54 @@ a:focus-visible,button:focus-visible{outline:2px solid #b5dfc9;outline-offset:3p
  <div class="screen-toolbar"><span>IFZI · WALLET</span><button type="button" data-back-to-mining>← BACK TO MINING</button></div>
  <div class="wallet-heading"><div><div class="eyebrow">PERSONAL TON WALLET · SELF-CUSTODY</div><h2>IFZI WALLET</h2><p class="muted">Your wallet assets and IFZI rewards, in one place.</p></div><button class="btn" id="walletRefreshBtn" type="button">↻ REFRESH</button></div>
  <div class="vault-balance-card wallet-reward-card wallet-main-balance"><div class="wallet-balance-label">AVAILABLE IFZI REWARDS</div><strong id="availableVault">0 IFZI</strong><small>Mining and task rewards in your IFZI account. This is separate from IFZI tokens held in your connected wallet.</small></div>
+ <section class="pixelhell-season" id="pixelhellSeason" aria-label="PixelHell season profile">
+  <div class="pixelhell-season-top"><div><div class="pixelhell-kicker">✦ IFZI · PIXELHELL COLLECTION</div><h2>SEASON 01 <span>90 DAYS</span></h2></div><div class="pixelhell-live"><i></i> LIVE SEASON</div></div>
+  <div class="pixelhell-hero-card">
+   <div class="pixelhell-art tier-bronze" id="pixelhellArt" aria-hidden="true">
+    <div class="pixelhell-watermark">IFZI</div>
+    <svg viewBox="0 0 220 230" role="img" aria-label="PixelHell horned monkey character">
+     <g shape-rendering="crispEdges">
+      <path d="M47 54h24V28h24v24h-8v22H55V62H47zm102 0h24V28h24v24h-8v22h-32V62h-8z" fill="#08090d"/>
+      <path d="M70 52h24v24H70zM150 52h24v24h-24z" fill="#e33c40"/>
+      <path d="M78 52h16v16H78zM150 52h16v16h-16z" fill="#ffe4d7"/>
+      <path d="M55 76h110v98H55z" fill="#b87955"/>
+      <path d="M47 87h16v78H47zM157 87h16v78h-16z" fill="#383b40"/>
+      <path d="M79 100h16v32H79zM125 100h16v32h-16z" fill="#08090d"/>
+      <path d="M100 138h18v14h-18z" fill="#8d5841"/>
+      <path d="M78 160h64v12H78z" fill="#17181c"/>
+      <path d="M35 174h150v28H35z" fill="#292c31"/>
+      <path d="M65 174h90v16H65z" fill="#343a40"/>
+      <path d="M75 174h70v9H75z" fill="#19b9d7"/>
+      <path d="M92 184h36v18H92z" fill="#b87955"/>
+      <path d="M95 185h30v8H95z" fill="#20c8e7"/>
+      <path d="M20 205h180v14H20z" fill="#15171b"/>
+     </g>
+    </svg>
+    <div class="pixelhell-art-label" id="pixelhellSkinName">BRONZE WARDEN</div>
+   </div>
+   <div class="pixelhell-card-info">
+    <div class="pixelhell-card-label">YOUR UNIQUE IFZI TAG</div>
+    <div class="pixelhell-tag" id="pixelhellTag">#------</div>
+    <div class="pixelhell-name" id="pixelhellDisplayName">PIXELHELL WARRIOR</div>
+    <div class="pixelhell-tier" id="pixelhellTier">BRONZE LEAGUE</div>
+    <div class="pixelhell-level">LEVEL <b id="pixelhellLevel">1</b> <span>·</span> <b id="pixelhellXp">0 XP</b></div>
+    <div class="pixelhell-progress"><i id="pixelhellProgress"></i></div>
+    <small id="pixelhellNextLevel">250 XP to next level</small>
+    <div class="pixelhell-nft-state" id="pixelhellNftState">SEASON SCORE TRACKING · NFT SNAPSHOT ON DAY 90</div>
+   </div>
+  </div>
+  <div class="pixelhell-stats">
+   <div><b id="pixelhellClaims">0</b><span>MINING CLAIMS</span></div>
+   <div><b id="pixelhellCheckins">0</b><span>DAILY CHECK-INS</span></div>
+   <div><b id="pixelhellTasks">0</b><span>APPROVED TASKS</span></div>
+   <div><b id="pixelhellReferrals">0</b><span>ACTIVE INVITES</span></div>
+  </div>
+  <div class="pixelhell-countdown"><div><small>FINAL SNAPSHOT</small><b id="pixelhellTimer">Loading 90-day timer…</b></div><div><small>COLLECTION</small><a href="https://getgems.io/collection/EQDBeOQ4CvKYkv4QwqsbdsOM0ZsxQuq_g2lVG02yUwwaJzGT" target="_blank" rel="noopener">PIXELHELL ↗</a></div></div>
+  <details class="pixelhell-leaderboard"><summary>SEASON LEADERBOARD · TOP 33 PER LEAGUE</summary>
+   <div class="pixelhell-league-list"><div><h3>🥉 BRONZE</h3><ol id="pixelhellBronze"><li>Leaderboard loading…</li></ol></div><div><h3>🥈 SILVER</h3><ol id="pixelhellSilver"><li>Leaderboard loading…</li></ol></div><div><h3>👑 GOLD</h3><ol id="pixelhellGold"><li>Leaderboard loading…</li></ol></div></div>
+  </details>
+  <p class="pixelhell-note">XP is calculated from verified mining claims, daily check-ins, approved tasks and active referrals during this season. Your card is a live in-app profile; it is not an on-chain NFT until a winner chooses to mint. NFT eligibility is limited to the top 33 in each league plus the reserved Founder card.</p>
+ </section>
  <section class="panel wallet-withdraw-card" id="withdrawPanel"><h2>WITHDRAW IFZI</h2><label class="muted" for="withdrawAmount">Amount to withdraw (IFZI)</label><input class="input" id="withdrawAmount" type="number" min="10000" step="0.000000001" placeholder="Minimum 10,000 IFZI"><button class="btn primary" id="withdrawBtn" style="width:100%" disabled>REQUEST WITHDRAWAL</button><p class="muted" style="margin:12px 0 0">Withdrawals are manually reviewed payout requests to your connected TON wallet. Minimum: 10,000 IFZI. Daily maximum is based on your mining level (10,000–100,000 IFZI), with one request per UTC day. Requests are manually reviewed; tokens are sent after approval. Your available balance is reserved while a request is pending.</p><div id="withdrawMsg"></div></section>
  <div class="wallet-quick-actions"><button class="btn" type="button" id="walletReceiveAction">↓ RECEIVE</button><button class="btn" type="button" id="walletSwapAction">⇄ SWAP TON / IFZI</button><button class="btn" type="button" id="walletDepositInfo" disabled>＋ DEPOSIT TO REWARDS · UNAVAILABLE</button></div>
  <p class="muted wallet-deposit-note">Receive deposits directly to your connected self-custody address. Deposits to the in-app IFZI rewards balance are not enabled; do not send tokens expecting an automatic credit to mining rewards.</p>
@@ -1220,6 +1292,7 @@ async function refresh(){
  $('withdrawBtn').disabled=!withdrawReady;
  $('withdrawBtn').textContent=withdrawReady?'REQUEST WITHDRAWAL':'MINIMUM 10,000 IFZI';
  await loadStreak();
+ void loadPixelHellSeason();
  const s=await api('/api/mining/status');
  if(s.status==='active'||s.status==='ready'){
   cycleEnd=s.ends_at;applyLevelStyle(s.level);$('mineLevel').textContent='LEVEL '+s.level;$('profileLevel').textContent='LEVEL '+s.level;$('dailyRate').textContent=s.daily_rate+' IFZI';
@@ -1233,6 +1306,38 @@ async function refresh(){
   void loadMissionMarketplace();
 }
 
+
+let pixelhellSeasonEnd=0,pixelhellSeasonTick=null;
+async function loadPixelHellSeason(){
+ if(!token)return;
+ try{
+  const d=await api('/api/season/profile');
+  $('pixelhellTag').textContent=d.card_label;
+  $('pixelhellTier').textContent=d.tier==='FOUNDER'?'FOUNDER · PIXELHELL':d.tier+' LEAGUE';
+  $('pixelhellLevel').textContent=d.level;
+  $('pixelhellXp').textContent=d.xp+' XP';
+  $('pixelhellProgress').style.width=Math.min(100,(d.level_progress/250)*100)+'%';
+  $('pixelhellNextLevel').textContent=(250-d.level_progress)+' XP TO NEXT LEVEL';
+  $('pixelhellClaims').textContent=d.activity.claims;
+  $('pixelhellCheckins').textContent=d.activity.checkins;
+  $('pixelhellTasks').textContent=d.activity.tasks;
+  $('pixelhellReferrals').textContent=d.activity.referrals;
+  const art=$('pixelhellArt');art.classList.remove('tier-bronze','tier-silver','tier-gold');
+  const tier=d.tier==='FOUNDER'?'gold':d.tier.toLowerCase();art.classList.add('tier-'+tier);
+  $('pixelhellSkinName').textContent=tier==='gold'?'GOLDEN OVERLORD':tier==='silver'?'FROST SENTINEL':'BRONZE WARDEN';
+  $('pixelhellNftState').textContent=d.is_founder?'FOUNDER CARD · NFT #001 RESERVED':d.top_tier_eligible?'TOP 33 IN LEAGUE · NFT SNAPSHOT ELIGIBILITY':'KEEP EARNING XP · TOP 33 IN YOUR LEAGUE QUALIFY';
+  pixelhellSeasonEnd=d.ends_at*1000;
+  if(pixelhellSeasonTick)clearInterval(pixelhellSeasonTick);
+  const tick=()=>{const left=Math.max(0,Math.floor((pixelhellSeasonEnd-Date.now())/1000));const days=Math.floor(left/86400),hours=Math.floor(left%86400/3600),mins=Math.floor(left%3600/60),secs=left%60;$('pixelhellTimer').textContent=left?days+'D '+String(hours).padStart(2,'0')+'H '+String(mins).padStart(2,'0')+'M '+String(secs).padStart(2,'0')+'S':'SEASON COMPLETE · SNAPSHOT READY'};
+  tick();pixelhellSeasonTick=setInterval(tick,1000);
+  for(const [key,id] of [['bronze','pixelhellBronze'],['silver','pixelhellSilver'],['gold','pixelhellGold']]){
+   const list=$(id);list.innerHTML='';
+   const rows=d.leaderboard?.[key]||[];
+   if(!rows.length){const li=document.createElement('li');li.textContent='No ranked players yet';list.append(li);continue}
+   rows.slice(0,33).forEach((p,index)=>{const li=document.createElement('li');li.textContent='#'+String(p.card_number).padStart(6,'0')+' · '+p.display_name+' · '+p.xp+' XP';list.append(li)});
+  }
+ }catch(e){$('pixelhellTimer').textContent='Season data unavailable';$('pixelhellNftState').textContent='Connect your approved IFZI account to load your live season profile.'}
+}
 async function loadChainBalance(address){
  try{const r=await fetch(TONAPI+'/accounts/'+encodeURIComponent(address)+'/jettons/'+encodeURIComponent(MASTER));if(!r.ok)throw 0;const d=await r.json();$('chainBalance').textContent=fmt(Number(d.balance||0)/10**(d.jetton?.decimals??9))+' IFZI'}catch{$('chainBalance').textContent='Unavailable'}
  try{const r=await fetch(TONAPI+'/accounts/'+encodeURIComponent(address));if(!r.ok)throw 0;const d=await r.json();$('nativeTonBalance').textContent=fmt(Number(d.balance||0)/1e9)+' TON'}catch{$('nativeTonBalance').textContent='Unavailable'}
@@ -1245,12 +1350,14 @@ async function loadStreak(){
  try{
   const d=await api('/api/tasks/streak');$('streakCount').textContent=d.streak_days+' / 7';
   $('streakNext').textContent=d.weekly_reward_available?'Reward ready to claim':d.next_weekly_milestone?(7-d.streak_days)+' days left':(d.streak_days===7?'Weekly reward claimed':'—');
-  $('badgeCount').textContent='2,500';const weeklyButton=$('weeklyClaim');if(weeklyButton){weeklyButton.disabled=!d.weekly_reward_available;weeklyButton.textContent=d.weekly_reward_available?'CLAIM 2,500 IFZI WEEKLY REWARD':'2,500 IFZI · COMPLETE 7 DAYS'}const todayEntry=d.calendar.find(x=>x.date===d.today);const dailyButton=$('dailyCheck');if(dailyButton){dailyButton.disabled=!!todayEntry?.checked;dailyButton.textContent=todayEntry?.checked?'DAILY CHECK-IN COMPLETED':'CLAIM DAILY CHECK-IN'}const host=$('streakCalendar');host.innerHTML='';
+  $('badgeCount').textContent='2,500';const weeklyButton=$('weeklyClaim');if(weeklyButton){weeklyButton.disabled=!d.weekly_reward_available;weeklyButton.textContent=d.weekly_reward_available?'CLAIM 2,500 IFZI WEEKLY REWARD':'2,500 IFZI · COMPLETE 7 DAYS'}const todayEntry=d.calendar.find(x=>x.date===d.today);const dailyButton=$('dailyCheck');if(dailyButton){dailyButton.disabled=!!todayEntry?.checked||!d.claim_ready;dailyButton.textContent=todayEntry?.checked?'DAILY CHECK-IN COMPLETED':d.claim_ready?'CLAIM DAILY CHECK-IN':'CLAIM MINING FIRST TO UNLOCK DAILY'}const host=$('streakCalendar');host.innerHTML='';
   for(const day of d.calendar){
    const el=document.createElement('div');el.className='streak-day'+(day.checked?' done':'')+(day.date===d.today?' today':'')+(day.date<d.today&&!day.checked?' missed':'');
    const dt=new Date(day.date+'T00:00:00Z');const name=dt.toLocaleDateString(undefined,{weekday:'short',timeZone:'UTC'});
    const num=dt.getUTCDate();const b=document.createElement('b');b.textContent=String(num);
-   const small=document.createElement('span');small.textContent=day.checked?'✓ '+name:name;el.append(b,small);host.append(el);
+   const small=document.createElement('span');small.textContent=day.checked?'✓ '+name:name;el.append(b,small);
+   if(day.date===d.today&&!day.checked&&d.claim_ready){el.classList.add('claimable');el.setAttribute('role','button');el.setAttribute('tabindex','0');el.title='Tap to claim your daily IFZI reward';el.onclick=()=>$('dailyCheck').click();el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('dailyCheck').click()}}}
+   host.append(el);
   }
   const badges=$('streakBadges');badges.innerHTML='';
   badges.textContent='Weekly rewards are recorded after each successful 2,500 IFZI claim.';
@@ -1508,7 +1615,7 @@ $('taskTitleX').addEventListener('click',()=>startTimedSocialTask('x',$('taskTit
 $('verifyYoutubeTask').onclick=()=>claimTimedSocialTask('youtube',$('verifyYoutubeTask'),'YouTube');
 $('verifyXTask').onclick=()=>claimTimedSocialTask('x',$('verifyXTask'),'X');
 
-$('dailyCheck').onclick=async()=>{try{const d=await api('/api/tasks/daily-checkin','POST',{});if(!d.already)showRewardCelebration(d.reward,'پاداش حضور روزانه');msg('taskMsg','ok','Daily check-in: '+d.reward+' IFZI'+(d.weekly_reward_available?' · Your 2,500 IFZI weekly reward is ready to claim':'')+'.');await refresh();await loadStreak()}catch(e){msg('taskMsg','err',e.message)}};
+$('dailyCheck').onclick=async()=>{try{$('dailyCheck').disabled=true;const d=await api('/api/tasks/daily-checkin','POST',{});if(!d.already)showRewardCelebration(d.reward,'پاداش حضور روزانه');msg('taskMsg','ok','Daily check-in: '+d.reward+' IFZI'+(d.weekly_reward_available?' · Your 2,500 IFZI weekly reward is ready to claim':'')+'.');await refresh();await loadStreak()}catch(e){msg('taskMsg','err',e.message);await loadStreak()}};
 $('weeklyClaim').onclick=async()=>{try{$('weeklyClaim').disabled=true;const d=await api('/api/tasks/weekly-claim','POST',{});if(!d.already)showRewardCelebration(d.reward,'پاداش استمرار هفتگی');msg('taskMsg','ok','Weekly streak reward claimed: '+d.reward+' IFZI.');await refresh();await loadStreak()}catch(e){msg('taskMsg','err',e.message);await loadStreak()}};
 
 async function loadReferrals(){
