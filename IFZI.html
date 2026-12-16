@@ -801,6 +801,18 @@ a:focus-visible,button:focus-visible{outline:2px solid #b5dfc9;outline-offset:3p
 .transparency-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.transparency-footnote{font-size:10px!important;color:#82948a!important;line-height:1.8!important;margin-top:15px}
 @media(max-width:700px){.transparency-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.transparency-facts{grid-template-columns:1fr}.transparency-block{padding:13px}.transparency-metric{padding:11px}}
 </style>
+<style id="pixelhell-loyalty-score-ui">
+.pixelhell-score-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.pixelhell-score-item{min-width:0;padding:10px;border:1px solid #ffffff16;border-radius:12px;background:#05070a99}
+.pixelhell-score-item>div{display:flex;justify-content:space-between;gap:6px;align-items:center}
+.pixelhell-score-item>div span{font-size:8px;letter-spacing:.08em;color:#aeb6bf;font-weight:900}
+.pixelhell-score-item>div b{font-size:10px;color:#f2f5f8}
+.pixelhell-score-item>i{display:block;height:6px;margin:7px 0 5px;border-radius:20px;background:#ffffff18;overflow:hidden}
+.pixelhell-score-item>i em{display:block;width:0;height:100%;border-radius:20px;background:linear-gradient(90deg,#dce2e8,#8e9aa5);transition:width .35s}
+.pixelhell-score-item small{display:block;font-size:8px;color:#929ca7;line-height:1.5}
+.pixelhell-score-item small b{color:#dfe4e9;font-weight:800}
+@media(max-width:480px){.pixelhell-score-grid{gap:6px}.pixelhell-score-item{padding:8px 7px}.pixelhell-score-item>div span{font-size:7px}}
+</style>
 </head><body><div id="ifziBootScreen" role="status" aria-live="polite"><img class="boot-logo" src="https://fahwaofficial.github.io/images/logo-ifc.jpg" alt="IFZI token"><div class="boot-name">IFZI PROTOCOL</div><div class="boot-sub">SECURE COMMUNITY MINING</div><div class="boot-track"><div class="boot-fill" id="ifziBootFill"></div></div><div class="boot-percent" id="ifziBootPercent">0%</div></div><script>(function(){var s=document.getElementById("ifziBootScreen");if(!s)return;var release=function(){s.classList.add("hide")};window.setTimeout(release,6500);window.addEventListener("DOMContentLoaded",function(){window.setTimeout(release,2500)},{once:true});})();</script><div class="wrap">
 <header class="top"><div class="brand"><img src="https://fahwaofficial.github.io/images/logo-ifc.jpg" alt="IFZI"><span>IFZI PROTOCOL</span><select id="languageSelect" class="language-switch" aria-label="Choose language"><option value="en">EN</option><option value="fa">فارسی</option><option value="ar">العربية</option><option value="ru">РУС</option></select></div><nav class="nav" aria-label="Main navigation"><a class="btn" href="#mine">MINING</a><a class="btn" href="#tasks">TASKS</a><a class="btn" href="#withdrawalHistoryPanel">WALLET</a><a class="btn" href="#buy">MORE</a></nav></header>
 <section class="panel mining" id="mine" data-screen="mine"><h2>01 / Mining terminal</h2><div class="eyebrow">IFZI MINER · 24 HOUR CYCLE</div><button class="mine-orb" id="mineActionBtn" type="button" aria-label="Connect wallet, start mining or claim reward"><span class="mine-ring-wrap"><svg class="mine-ring" viewBox="0 0 180 180" aria-hidden="true"><circle class="mine-ring-track" cx="90" cy="90" r="84"></circle><circle class="mine-ring-progress" id="mineProgressRing" cx="90" cy="90" r="84"></circle></svg><img src="https://fahwaofficial.github.io/images/logo-ifc.jpg" alt="IFZI token logo"></span><span id="mineActionLabel">CONNECT WALLET TO START</span></button><div class="row"><span>Mining level</span><b id="mineLevel" class="level-chip level-1">—</b></div><div class="row"><span>Daily rate</span><b id="dailyRate">—</b></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 18px"><button class="btn primary" id="startBtn" disabled>START MINING</button><button class="btn green" id="claimBtn" disabled>CLAIM REWARD</button></div><div class="bigtime" id="timer">--:--:--</div><div class="cycle-progress"><div class="cycle-progress-top"><span>24H CYCLE PROGRESS</span><b id="cycleProgressLabel">0% elapsed</b></div><div class="cycle-progress-track"><i class="cycle-progress-fill" id="cycleProgressFill"></i></div></div><div class="muted" id="mineStatus">Connect your TON wallet. Address-only mode starts mining without a signature or payment. Withdrawals remain manually reviewed.</div><div class="mine-action-hint" id="mineActionHint" role="status">بعد از ورود، استخراج به‌صورت خودکار نمایش داده می‌شود. اگر پاداش ۲۴ ساعته آماده باشد، دکمه بزرگ IFZI وسط صفحه را بزن تا دریافت شود.</div><div id="mineMsg"></div><p class="muted">This is a server-accounted 24-hour reward cycle, not proof-of-work mining or guaranteed earnings. A wallet with zero IFZI starts at Level 1; verified on-chain IFZI and the available rewards balance inside this site both increase the level. A connected TON Mainnet address starts automatically; tap the IFZI logo when a cycle is ready to claim. Holding at least 10,000 IFZI when a cycle starts adds 50% to the daily rate at levels 1–5 and 25% at levels 6–11.</p></section>
@@ -843,9 +855,15 @@ a:focus-visible,button:focus-visible{outline:2px solid #b5dfc9;outline-offset:3p
     <div class="pixelhell-tag" id="pixelhellTag">#------</div>
     <div class="pixelhell-name" id="pixelhellDisplayName">PIXELHELL WARRIOR</div>
     <div class="pixelhell-tier" id="pixelhellTier">BRONZE LEAGUE</div>
-    <div class="pixelhell-level">LEVEL <b id="pixelhellLevel">1</b> <span>·</span> <b id="pixelhellXp">0 XP</b></div>
+    <div class="pixelhell-level">LEVEL <b id="pixelhellLevel">1</b> <span>·</span> <b id="pixelhellScore">0 / 100</b></div>
     <div class="pixelhell-progress"><i id="pixelhellProgress"></i></div>
-    <small id="pixelhellNextLevel">250 XP to next level</small>
+    <small id="pixelhellNextLevel">Level score · 0%</small>
+    <div class="pixelhell-score-grid">
+     <div class="pixelhell-score-item"><div><span>IFZI HOLDINGS</span><b id="pixelhellHoldPct">0%</b></div><i><em id="pixelhellHoldBar"></em></i><small>75% weight · <b id="pixelhellBalance">0 IFZI</b></small></div>
+     <div class="pixelhell-score-item"><div><span>VERIFIED PURCHASES</span><b id="pixelhellBuyPct">0%</b></div><i><em id="pixelhellBuyBar"></em></i><small>20% weight · <b id="pixelhellPurchases">0 IFZI</b></small></div>
+     <div class="pixelhell-score-item"><div><span>APPROVED TASKS</span><b id="pixelhellTaskPct">0%</b></div><i><em id="pixelhellTaskBar"></em></i><small>2.5% weight · <b id="pixelhellTaskCount">0</b> / 10</small></div>
+     <div class="pixelhell-score-item"><div><span>ACTIVE INVITES</span><b id="pixelhellReferralPct">0%</b></div><i><em id="pixelhellReferralBar"></em></i><small>2.5% weight · <b id="pixelhellReferralCount">0</b> / 5</small></div>
+    </div>
     <div class="pixelhell-nft-state" id="pixelhellNftState">SEASON SCORE TRACKING · NFT SNAPSHOT ON DAY 90</div>
    </div>
   </div>
@@ -859,7 +877,7 @@ a:focus-visible,button:focus-visible{outline:2px solid #b5dfc9;outline-offset:3p
   <details class="pixelhell-leaderboard"><summary>SEASON LEADERBOARD · TOP 33 PER LEAGUE</summary>
    <div class="pixelhell-league-list"><div><h3>🥉 BRONZE</h3><ol id="pixelhellBronze"><li>Leaderboard loading…</li></ol></div><div><h3>🥈 SILVER</h3><ol id="pixelhellSilver"><li>Leaderboard loading…</li></ol></div><div><h3>👑 GOLD</h3><ol id="pixelhellGold"><li>Leaderboard loading…</li></ol></div></div>
   </details>
-  <p class="pixelhell-note">XP is calculated from verified mining claims, daily check-ins, approved tasks and active referrals during this season. Your card is a live in-app profile; it is not an on-chain NFT until a winner chooses to mint. NFT eligibility is limited to the top 33 in each league plus the reserved Founder card.</p>
+  <p class="pixelhell-note">Your level is driven by IFZI holdings (75%), verified delivered purchases (20%), approved tasks (2.5%) and active referrals (2.5%). Holdings and purchases are checked against server-side records; unverified transfers are not counted as purchases. Current balance snapshots refresh when a player opens this profile. Your card is an in-app profile, not an on-chain NFT until minted. NFT eligibility is limited to the top 33 in each league plus the reserved Founder card.</p>
  </section>
  <section class="panel wallet-withdraw-card" id="withdrawPanel"><h2>WITHDRAW IFZI</h2><label class="muted" for="withdrawAmount">Amount to withdraw (IFZI)</label><input class="input" id="withdrawAmount" type="number" min="10000" step="0.000000001" placeholder="Minimum 10,000 IFZI"><button class="btn primary" id="withdrawBtn" style="width:100%" disabled>REQUEST WITHDRAWAL</button><p class="muted" style="margin:12px 0 0">Withdrawals are manually reviewed payout requests to your connected TON wallet. Minimum: 10,000 IFZI. Daily maximum is based on your mining level (10,000–100,000 IFZI), with one request per UTC day. Requests are manually reviewed; tokens are sent after approval. Your available balance is reserved while a request is pending.</p><div id="withdrawMsg"></div></section>
  <div class="wallet-quick-actions"><button class="btn" type="button" id="walletReceiveAction">↓ RECEIVE</button><button class="btn" type="button" id="walletSwapAction">⇄ SWAP TON / IFZI</button><button class="btn" type="button" id="walletDepositInfo" disabled>＋ DEPOSIT TO REWARDS · UNAVAILABLE</button></div>
@@ -1316,9 +1334,22 @@ async function loadPixelHellSeason(){
   $('pixelhellTag').textContent=d.card_label;
   $('pixelhellTier').textContent=d.tier==='FOUNDER'?'FOUNDER · PIXELHELL':d.tier+' LEAGUE';
   $('pixelhellLevel').textContent=d.level;
-  $('pixelhellXp').textContent=d.xp+' XP';
-  $('pixelhellProgress').style.width=Math.min(100,(d.level_progress/250)*100)+'%';
-  $('pixelhellNextLevel').textContent=(250-d.level_progress)+' XP TO NEXT LEVEL';
+  $('pixelhellScore').textContent=Number(d.score||0).toFixed(1)+' / 100';
+  $('pixelhellProgress').style.width=Math.min(100,Number(d.score||0))+'%';
+  $('pixelhellNextLevel').textContent='LOYALTY SCORE · '+Number(d.score||0).toFixed(1)+'%';
+  const sb=d.score_breakdown||{};
+  $('pixelhellHoldPct').textContent=(sb.holdings_percent||0)+'%';
+  $('pixelhellHoldBar').style.width=(sb.holdings_percent||0)+'%';
+  $('pixelhellBuyPct').textContent=(sb.purchases_percent||0)+'%';
+  $('pixelhellBuyBar').style.width=(sb.purchases_percent||0)+'%';
+  $('pixelhellTaskPct').textContent=(sb.tasks_percent||0)+'%';
+  $('pixelhellTaskBar').style.width=(sb.tasks_percent||0)+'%';
+  $('pixelhellReferralPct').textContent=(sb.referrals_percent||0)+'%';
+  $('pixelhellReferralBar').style.width=(sb.referrals_percent||0)+'%';
+  $('pixelhellBalance').textContent=Number(d.balance||0).toLocaleString('en-US')+' IFZI';
+  $('pixelhellPurchases').textContent=Number(d.purchases||0).toLocaleString('en-US')+' IFZI';
+  $('pixelhellTaskCount').textContent=d.activity.tasks;
+  $('pixelhellReferralCount').textContent=d.activity.referrals;
   $('pixelhellClaims').textContent=d.activity.claims;
   $('pixelhellCheckins').textContent=d.activity.checkins;
   $('pixelhellTasks').textContent=d.activity.tasks;
@@ -1326,7 +1357,7 @@ async function loadPixelHellSeason(){
   const art=$('pixelhellArt');art.classList.remove('tier-bronze','tier-silver','tier-gold');
   const tier=d.tier==='FOUNDER'?'gold':d.tier.toLowerCase();art.classList.add('tier-'+tier);
   $('pixelhellSkinName').textContent=tier==='gold'?'GOLDEN OVERLORD':tier==='silver'?'FROST SENTINEL':'BRONZE WARDEN';
-  $('pixelhellNftState').textContent=d.is_founder?'FOUNDER CARD · NFT #001 RESERVED':d.top_tier_eligible?'TOP 33 IN LEAGUE · NFT SNAPSHOT ELIGIBILITY':'KEEP EARNING XP · TOP 33 IN YOUR LEAGUE QUALIFY';
+  $('pixelhellNftState').textContent=d.is_founder?'FOUNDER CARD · NFT #001 RESERVED':d.top_tier_eligible?'TOP 33 IN LEAGUE · NFT SNAPSHOT ELIGIBILITY':'KEEP HOLDING IFZI · TOP 33 IN YOUR LEAGUE QUALIFY';
   pixelhellSeasonEnd=d.ends_at*1000;
   if(pixelhellSeasonTick)clearInterval(pixelhellSeasonTick);
   const tick=()=>{const left=Math.max(0,Math.floor((pixelhellSeasonEnd-Date.now())/1000));const days=Math.floor(left/86400),hours=Math.floor(left%86400/3600),mins=Math.floor(left%3600/60),secs=left%60;$('pixelhellTimer').textContent=left?days+'D '+String(hours).padStart(2,'0')+'H '+String(mins).padStart(2,'0')+'M '+String(secs).padStart(2,'0')+'S':'SEASON COMPLETE · SNAPSHOT READY'};
@@ -1335,7 +1366,7 @@ async function loadPixelHellSeason(){
    const list=$(id);list.innerHTML='';
    const rows=d.leaderboard?.[key]||[];
    if(!rows.length){const li=document.createElement('li');li.textContent='No ranked players yet';list.append(li);continue}
-   rows.slice(0,33).forEach((p,index)=>{const li=document.createElement('li');li.textContent='#'+String(p.card_number).padStart(6,'0')+' · '+p.display_name+' · '+p.xp+' XP';list.append(li)});
+   rows.slice(0,33).forEach((p,index)=>{const li=document.createElement('li');li.textContent='#'+String(p.card_number).padStart(6,'0')+' · '+p.display_name+' · LVL '+p.level+' · '+Number(p.score||0).toFixed(0)+' PTS';list.append(li)});
   }
  }catch(e){$('pixelhellTimer').textContent='Season data unavailable';$('pixelhellNftState').textContent='Connect your approved IFZI account to load your live season profile.'}
 }
