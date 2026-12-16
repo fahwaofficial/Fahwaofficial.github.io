@@ -459,7 +459,7 @@ html[dir="rtl"] .row{direction:rtl}
 #mine .mine-orb span:last-child{font-size:12px;letter-spacing:.12em}
 .referral-card{margin:18px 0;padding:18px;border:1px solid #ffffff20;border-radius:20px;background:linear-gradient(145deg,#171a1e,#080a0c);box-shadow:inset 0 1px #ffffff0b}
 .referral-card h3{margin:6px 0;font:700 19px "Space Grotesk",Manrope,sans-serif;color:#f1f4f6}
-.referral-card .row{font-size:12px}
+.referral-card .row{font-size:12px}.referral-share-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:10px 0}.referral-share-actions .btn{width:100%;min-height:44px;font-weight:800;letter-spacing:.04em}.referral-share-actions #shareRef{background:linear-gradient(120deg,#27a8df,#1678b9);color:#fff;border:1px solid #6acbff55}.referral-share-actions #copyRef{background:#ffffff0b;border:1px solid #ffffff24;color:#eaf1f5}@media(max-width:360px){.referral-share-actions{grid-template-columns:1fr}}
 .referral-card .input{margin:10px 0}
 @media(max-width:760px){#mine{padding:20px 14px 18px;min-height:0}#mine .mine-orb{width:218px;height:218px;min-height:218px}}
 
@@ -975,7 +975,7 @@ a:focus-visible,button:focus-visible{outline:2px solid #b5dfc9;outline-offset:3p
   <div class="referral-metric"><b id="referralMiningShare">0</b><span>10% SHARE · IFZI</span></div>
  </div>
  <input class="input" id="refLink" readonly value="https://t.me/ifzi_bot" aria-label="Personal Telegram referral link">
- <button class="btn primary" id="copyRef" type="button" style="width:100%">COPY TELEGRAM INVITE LINK</button>
+ <div class="referral-share-actions"><button class="btn primary" id="shareRef" type="button">SHARE INVITE</button><button class="btn" id="copyRef" type="button">COPY LINK</button></div>
  <details class="referral-drawer" id="referralDrawer">
   <summary>INVITED USERS <span id="referralCount">—</span> · VIEW DETAILS</summary>
   <div class="referral-summary" id="referralSummary">Open to view your referral statistics.</div>
@@ -1663,7 +1663,8 @@ async function loadReferrals(){
  }catch(e){host.innerHTML='';const err=document.createElement('div');err.className='muted';err.textContent='Could not load referrals: '+e.message;host.append(err);host.dataset.loaded='no'}
 }
 $('referralDrawer')?.addEventListener('toggle',()=>{if($('referralDrawer').open)void loadReferrals()});
-$('copyRef').onclick=async()=>{try{await navigator.clipboard.writeText($('refLink').value);msg('taskMsg','ok','Referral link copied.')}catch(e){msg('taskMsg','err','Copy failed.')}};
+$('copyRef').onclick=async()=>{try{await navigator.clipboard.writeText($('refLink').value);msg('taskMsg','ok','Referral link copied.')}catch(e){const input=$('refLink');input.focus();input.select();try{document.execCommand('copy');msg('taskMsg','ok','Referral link copied.')}catch(_){msg('taskMsg','err','Copy failed.')}}};
+$('shareRef').onclick=()=>{const link=$('refLink').value;const text='Join IFZI, start mining and earn rewards with my invite link:';const shareUrl='https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent(text);if(window.Telegram?.WebApp?.openTelegramLink){window.Telegram.WebApp.openTelegramLink(shareUrl)}else if(navigator.share){navigator.share({title:'Join IFZI',text,url:link}).catch(()=>{})}else{window.open(shareUrl,'_blank','noopener,noreferrer')}};
 const walletWithdrawJump=$('walletWithdrawJump');if(walletWithdrawJump)walletWithdrawJump.onclick=()=>{$('withdrawPanel')?.scrollIntoView({behavior:'smooth',block:'start'});};
 
 let boostBusy=false,pendingBoostBoc=localStorage.getItem('ifzi_pending_boost_boc')||null;
