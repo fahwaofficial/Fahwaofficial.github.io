@@ -587,6 +587,19 @@ section[data-screen]>*{position:relative;z-index:1}
 #levelLadder .row.is-current-level{padding:9px 10px;border-radius:10px;border-color:#83e8d277;background:linear-gradient(100deg,#83e8d216,#9bb8ff0b);box-shadow:inset 0 1px #ffffff12}
 #levelLadder .row.is-current-level:after{font-size:8px;letter-spacing:.05em}
 @media(max-width:420px){.level-chip{padding:4px 8px;font-size:9px}#levelLadder .row.is-current-level:after{display:block;margin:4px 0 0}}
+
+/* Expandable, private referral details */
+.referral-drawer{margin-top:14px;border:1px solid #ffffff24;border-radius:14px;background:#090b0d;overflow:hidden}
+.referral-drawer summary{cursor:pointer;list-style:none;padding:13px 14px;font-size:11px;font-weight:800;letter-spacing:.06em;color:#e8edf1;display:flex;justify-content:space-between;gap:8px}
+.referral-drawer summary::-webkit-details-marker{display:none}
+.referral-drawer summary:after{content:'＋';color:#83e8d2;font-size:15px}
+.referral-drawer[open] summary:after{content:'−'}
+.referral-summary{padding:0 14px 12px;color:#aeb8c2;font-size:11px;line-height:1.8}
+.referral-list{padding:0 10px 10px;display:grid;gap:8px}
+.referral-user{padding:11px;border:1px solid #ffffff18;border-radius:11px;background:#111519;font-size:11px;line-height:1.8}
+.referral-user-head{display:flex;justify-content:space-between;gap:8px;color:#eef2f5;font-weight:800}
+.referral-user-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin-top:6px;color:#aeb8c2}
+.referral-user-grid b{color:#dfe7ed;font-weight:700}
 </style><script defer src="https://telegram.org/js/telegram-web-app.js?65"></script></head><body><div id="ifziBootScreen" role="status" aria-live="polite"><img class="boot-logo" src="https://fahwaofficial.github.io/images/logo-ifc.jpg" alt="IFZI token"><div class="boot-name">IFZI PROTOCOL</div><div class="boot-sub">SECURE COMMUNITY MINING</div><div class="boot-track"><div class="boot-fill" id="ifziBootFill"></div></div><div class="boot-percent" id="ifziBootPercent">0%</div></div><script>(function(){var s=document.getElementById("ifziBootScreen");if(!s)return;var release=function(){s.classList.add("hide")};window.setTimeout(release,6500);window.addEventListener("DOMContentLoaded",function(){window.setTimeout(release,2500)},{once:true});})();</script><div class="wrap">
 <header class="top"><div class="brand"><img src="https://fahwaofficial.github.io/images/logo-ifc.jpg" alt="IFZI"><span>IFZI PROTOCOL</span><select id="languageSelect" class="language-switch" aria-label="Choose language"><option value="en">EN</option><option value="fa">فارسی</option><option value="ar">العربية</option><option value="ru">РУС</option></select></div><nav class="nav" aria-label="Main navigation"><a class="btn" href="#mine">MINING</a><a class="btn" href="#tasks">TASKS</a><a class="btn" href="#withdrawalHistoryPanel">WALLET</a><a class="btn" href="#buy">MORE</a></nav></header>
 <section class="panel mining" id="mine" data-screen="mine"><h2>01 / Mining terminal</h2><div class="eyebrow">IFZI MINER · 24 HOUR CYCLE</div><button class="mine-orb" id="mineActionBtn" type="button" aria-label="Connect wallet, start mining or claim reward"><span class="mine-ring-wrap"><svg class="mine-ring" viewBox="0 0 180 180" aria-hidden="true"><circle class="mine-ring-track" cx="90" cy="90" r="84"></circle><circle class="mine-ring-progress" id="mineProgressRing" cx="90" cy="90" r="84"></circle></svg><img src="https://fahwaofficial.github.io/images/logo-ifc.jpg" alt="IFZI token logo"></span><span id="mineActionLabel">CONNECT WALLET TO START</span></button><div class="row"><span>Mining level</span><b id="mineLevel" class="level-chip level-1">—</b></div><div class="row"><span>Daily rate</span><b id="dailyRate">—</b></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 18px"><button class="btn primary" id="startBtn" disabled>START MINING</button><button class="btn green" id="claimBtn" disabled>CLAIM REWARD</button></div><div class="bigtime" id="timer">--:--:--</div><div class="cycle-progress"><div class="cycle-progress-top"><span>24H CYCLE PROGRESS</span><b id="cycleProgressLabel">0% elapsed</b></div><div class="cycle-progress-track"><i class="cycle-progress-fill" id="cycleProgressFill"></i></div></div><div class="muted" id="mineStatus">Connect your TON wallet. Address-only mode starts mining without a signature or payment. Withdrawals remain manually reviewed.</div><div class="mine-action-hint" id="mineActionHint" role="status">بعد از ورود، استخراج به‌صورت خودکار نمایش داده می‌شود. اگر پاداش ۲۴ ساعته آماده باشد، دکمه بزرگ IFZI وسط صفحه را بزن تا دریافت شود.</div><div id="mineMsg"></div><p class="muted">This is a server-accounted 24-hour reward cycle, not proof-of-work mining or guaranteed earnings. A wallet with zero IFZI starts at Level 1; verified on-chain IFZI and the available rewards balance inside this site both increase the level. A connected TON Mainnet address starts automatically; tap the IFZI logo when a cycle is ready to claim. Holding at least 10,000 IFZI when a cycle starts adds 50% to the daily rate at levels 1–5 and 25% at levels 6–11.</p></section>
@@ -674,6 +687,11 @@ section[data-screen]>*{position:relative;z-index:1}
  <div class="row"><span>Official referral bot</span><b>@ifzi_bot</b></div>
  <input class="input" id="refLink" readonly value="https://t.me/ifzi_bot" aria-label="Personal Telegram referral link">
  <button class="btn primary" id="copyRef" type="button" style="width:100%">COPY TELEGRAM INVITE LINK</button>
+ <details class="referral-drawer" id="referralDrawer">
+  <summary>INVITED USERS <span id="referralCount">—</span> · VIEW DETAILS</summary>
+  <div class="referral-summary" id="referralSummary">Open to view your referral statistics.</div>
+  <div class="referral-list" id="referralList"><div class="muted">Open this section to load your invited users.</div></div>
+ </details>
 </div>
 </section><section class="panel screen-hidden" id="streakPanel" data-screen="tasks"><h2>06 / Daily streak & achievements</h2><p class="muted">Check in once every UTC day to keep your streak alive. Weekly milestones pay directly to your IFZI rewards balance; complete seven consecutive days to earn a 2,500 IFZI weekly reward.</p><div class="streak-meta"><div class="streak-stat"><b id="streakCount">—</b><span>Current 7-day streak</span></div><div class="streak-stat"><b id="streakNext">7 days</b><span>Next weekly milestone</span></div><div class="streak-stat"><b id="badgeCount">0</b><span>Weekly reward · IFZI</span></div></div><div class="streak-grid" id="streakCalendar" aria-live="polite"></div><button class="btn primary" id="weeklyClaim" type="button" disabled style="width:100%;margin:8px 0">2,500 IFZI · COMPLETE 7 DAYS</button><div id="streakBadges"><span class="muted">Weekly streak rewards are credited automatically after seven consecutive check-ins.</span></div><p class="muted">Each daily check-in pays 50 IFZI. Complete all 7 daily check-ins without a missed day to receive the separate 2,500 IFZI weekly reward on day 7. The same 7-day streak reward repeats each consecutive week.</p></section><section class="panel screen-hidden" id="optionalTask" data-screen="tasks"><h2>07 / Optional one-time TON boost</h2><p class="muted">Optional one-time task. Confirm exactly 0.05 TON from your connected TON wallet. After TON Mainnet confirms the payment, your request for 2,500 IFZI is added to the manual treasury payout queue. The administrator sends the IFZI to your connected wallet and records the outgoing transaction. One request per wallet.</p><div class="row"><span>Wallet payment</span><b>0.05 TON · optional</b></div><div class="row"><span>Manual IFZI payout</span><b>2,500 IFZI</b></div><div class="row"><span>Official receiver</span><b style="max-width:62%;font-size:10px;overflow-wrap:anywhere">UQAzPsvm5wnLdBiVqNV07mJvDEDZEfT1fQb08tw0oE4Lb40D</b></div><button class="btn primary" id="boostPay" type="button" style="width:100%">PAY 0.05 TON · REQUEST 2,500 IFZI</button><div id="boostMsg"></div></section><section class="panel screen-hidden" id="paidAdsPanel" data-screen="tasks"><h2>08 / PUBLISH YOUR COMMUNITY TASK</h2><p class="muted">Paid campaigns are listed above the regular tasks after the TON payment is confirmed. Your order form is here at the end of the task list.</p><div class="ad-buy-card" id="adMarketplace">
  <div class="ad-buy-head"><div class="ad-buy-title">✦ IFZI COMMUNITY ADVERTISING</div><div class="ad-price">$10 USD / 30 DAYS</div></div>
@@ -1253,6 +1271,31 @@ $('verifyXTask').onclick=()=>claimTimedSocialTask('x',$('verifyXTask'),'X');
 $('dailyCheck').onclick=async()=>{try{const d=await api('/api/tasks/daily-checkin','POST',{});if(!d.already)showRewardCelebration(d.reward,'پاداش حضور روزانه');msg('taskMsg','ok','Daily check-in: '+d.reward+' IFZI'+(d.weekly_reward_available?' · Your 2,500 IFZI weekly reward is ready to claim':'')+'.');await refresh();await loadStreak()}catch(e){msg('taskMsg','err',e.message)}};
 $('weeklyClaim').onclick=async()=>{try{$('weeklyClaim').disabled=true;const d=await api('/api/tasks/weekly-claim','POST',{});if(!d.already)showRewardCelebration(d.reward,'پاداش استمرار هفتگی');msg('taskMsg','ok','Weekly streak reward claimed: '+d.reward+' IFZI.');await refresh();await loadStreak()}catch(e){msg('taskMsg','err',e.message);await loadStreak()}};
 
+async function loadReferrals(){
+ const host=$('referralList'),summary=$('referralSummary');
+ if(!token||!host||host.dataset.loaded==='yes')return;
+ host.innerHTML='<div class="muted">Loading invited users…</div>';
+ try{
+  const d=await api('/api/referrals');
+  $('referralCount').textContent=String(d.count||0);
+  summary.textContent='Invited users: '+(d.count||0)+' · Signup bonuses: '+(d.signup_bonus||'0')+' IFZI · 10% mining share is credited when each invitee claims a completed cycle.';
+  host.innerHTML='';
+  if(!d.referrals?.length){host.innerHTML='<div class="muted">No invited users have completed registration yet.</div>';host.dataset.loaded='yes';return}
+  for(const r of d.referrals){
+   const card=document.createElement('div');card.className='referral-user';
+   const head=document.createElement('div');head.className='referral-user-head';
+   const who=document.createElement('span');who.textContent='Telegram ID: '+(r.telegram_id||'Unavailable');
+   const level=document.createElement('span');level.textContent='LEVEL '+r.level;
+   head.append(who,level);card.append(head);
+   const grid=document.createElement('div');grid.className='referral-user-grid';
+   const items=[['Joined',r.joined_at?new Date(r.joined_at*1000).toLocaleDateString():'—'],['Daily rate',r.daily_rate+' IFZI'],['Available balance',r.available+' IFZI'],['Total earned',r.total_earned+' IFZI'],['Mining claimed',r.gross_claimed+' IFZI'],['Your 10% share',r.inviter_share+' IFZI']];
+   for(const [label,value] of items){const cell=document.createElement('div');cell.textContent=label+': ';const b=document.createElement('b');b.textContent=value;cell.append(b);grid.append(cell)}
+   card.append(grid);host.append(card);
+  }
+  host.dataset.loaded='yes';
+ }catch(e){host.innerHTML='';const err=document.createElement('div');err.className='muted';err.textContent='Could not load referrals: '+e.message;host.append(err);host.dataset.loaded='no'}
+}
+$('referralDrawer')?.addEventListener('toggle',()=>{if($('referralDrawer').open)void loadReferrals()});
 $('copyRef').onclick=async()=>{try{await navigator.clipboard.writeText($('refLink').value);msg('taskMsg','ok','Referral link copied.')}catch(e){msg('taskMsg','err','Copy failed.')}};
 const walletWithdrawJump=$('walletWithdrawJump');if(walletWithdrawJump)walletWithdrawJump.onclick=()=>{$('withdrawPanel')?.scrollIntoView({behavior:'smooth',block:'start'});};
 
