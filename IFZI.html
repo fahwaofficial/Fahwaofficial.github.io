@@ -755,6 +755,28 @@ a:focus-visible,button:focus-visible{outline:2px solid #b5dfc9;outline-offset:3p
  *,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
 </style>
+<style id="ifzi-public-transparency-style">
+/* IFZI public transparency dashboard */
+.ifzi-transparency{padding:clamp(16px,3vw,26px);margin:18px 0;border-color:rgba(167,213,190,.22);background:linear-gradient(145deg,rgba(17,26,25,.97),rgba(8,13,15,.98))}
+.transparency-heading{margin:8px 0 20px}.transparency-heading h2{font-size:clamp(22px,4vw,30px);letter-spacing:-.025em;margin:8px 0}
+.transparency-live{font-size:10px;letter-spacing:.13em;color:#a8d8ba;display:flex;align-items:center;gap:7px}.transparency-live i{width:7px;height:7px;border-radius:50%;background:#83d5a5;box-shadow:0 0 12px #83d5a588}
+.transparency-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:18px 0}
+.transparency-metric{min-width:0;padding:14px;border:1px solid rgba(205,228,215,.12);border-radius:14px;background:linear-gradient(145deg,#17211f,#0c1213);display:grid;gap:7px}
+.transparency-metric span,.transparency-facts span{font-size:11px;color:#aab8b1}.transparency-metric b{font-size:clamp(17px,2.4vw,23px);color:#e8f4ed;overflow-wrap:anywhere}.transparency-metric small{font-size:10px;color:#91a29a;line-height:1.5}
+.transparency-block{padding:17px;margin:13px 0;border:1px solid rgba(205,228,215,.13);border-radius:16px;background:rgba(255,255,255,.025)}
+.transparency-block h3{margin:5px 0 10px;color:#e4eee8;font-size:16px}.transparency-block p{font-size:12px;line-height:1.85;color:#aebbb4}
+.transparency-block-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.transparency-tag{font-size:9px;letter-spacing:.08em;padding:6px 9px;border-radius:99px;border:1px solid rgba(255,255,255,.14)}
+.transparency-tag.reported{color:#e4cf9c;border-color:#a88b4a55;background:#a88b4a12}.transparency-tag.pending{color:#e6c48c;border-color:#b28b4c66;background:#a77b2a12}
+.transparency-big{font-size:30px;font-weight:850;color:#d9eadd;margin:12px 0 3px}.transparency-big small{font-size:11px;font-weight:500;color:#aab8b1}
+.transparency-address{display:block;white-space:normal;overflow-wrap:anywhere;padding:12px;border:1px solid rgba(206,229,216,.14);border-radius:11px;background:#070c0d;color:#d6e8dd;font-size:11px;line-height:1.7}
+.transparency-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:13px 0}.transparency-facts>div{display:grid;gap:6px;padding:11px;border-radius:11px;background:rgba(255,255,255,.035)}.transparency-facts b{font-size:12px;color:#e6eee9}
+.transparency-disclaimer{padding:11px 13px;border-inline-start:3px solid #c29b59;background:rgba(194,155,89,.07);border-radius:8px}
+.transparency-link{display:inline-flex;margin:5px 12px 0 0;color:#b9e3ca;font-size:12px;font-weight:750;text-decoration:none}.transparency-link:hover{text-decoration:underline;color:#e3f6e9}
+.transparency-contract{display:grid;gap:6px;padding:11px 0;border-bottom:1px solid rgba(255,255,255,.08)}.transparency-contract span{font-size:11px;color:#aab8b1}.transparency-contract code{font-size:10px;color:#d7e8dd;overflow-wrap:anywhere;white-space:normal}
+.transparency-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.transparency-footnote{font-size:10px!important;color:#82948a!important;line-height:1.8!important;margin-top:15px}
+@media(max-width:700px){.transparency-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.transparency-facts{grid-template-columns:1fr}.transparency-block{padding:13px}.transparency-metric{padding:11px}}
+</style>
 </head><body><div id="ifziBootScreen" role="status" aria-live="polite"><img class="boot-logo" src="https://fahwaofficial.github.io/images/logo-ifc.jpg" alt="IFZI token"><div class="boot-name">IFZI PROTOCOL</div><div class="boot-sub">SECURE COMMUNITY MINING</div><div class="boot-track"><div class="boot-fill" id="ifziBootFill"></div></div><div class="boot-percent" id="ifziBootPercent">0%</div></div><script>(function(){var s=document.getElementById("ifziBootScreen");if(!s)return;var release=function(){s.classList.add("hide")};window.setTimeout(release,6500);window.addEventListener("DOMContentLoaded",function(){window.setTimeout(release,2500)},{once:true});})();</script><div class="wrap">
 <header class="top"><div class="brand"><img src="https://fahwaofficial.github.io/images/logo-ifc.jpg" alt="IFZI"><span>IFZI PROTOCOL</span><select id="languageSelect" class="language-switch" aria-label="Choose language"><option value="en">EN</option><option value="fa">فارسی</option><option value="ar">العربية</option><option value="ru">РУС</option></select></div><nav class="nav" aria-label="Main navigation"><a class="btn" href="#mine">MINING</a><a class="btn" href="#tasks">TASKS</a><a class="btn" href="#withdrawalHistoryPanel">WALLET</a><a class="btn" href="#buy">MORE</a></nav></header>
 <section class="panel mining" id="mine" data-screen="mine"><h2>01 / Mining terminal</h2><div class="eyebrow">IFZI MINER · 24 HOUR CYCLE</div><button class="mine-orb" id="mineActionBtn" type="button" aria-label="Connect wallet, start mining or claim reward"><span class="mine-ring-wrap"><svg class="mine-ring" viewBox="0 0 180 180" aria-hidden="true"><circle class="mine-ring-track" cx="90" cy="90" r="84"></circle><circle class="mine-ring-progress" id="mineProgressRing" cx="90" cy="90" r="84"></circle></svg><img src="https://fahwaofficial.github.io/images/logo-ifc.jpg" alt="IFZI token logo"></span><span id="mineActionLabel">CONNECT WALLET TO START</span></button><div class="row"><span>Mining level</span><b id="mineLevel" class="level-chip level-1">—</b></div><div class="row"><span>Daily rate</span><b id="dailyRate">—</b></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 18px"><button class="btn primary" id="startBtn" disabled>START MINING</button><button class="btn green" id="claimBtn" disabled>CLAIM REWARD</button></div><div class="bigtime" id="timer">--:--:--</div><div class="cycle-progress"><div class="cycle-progress-top"><span>24H CYCLE PROGRESS</span><b id="cycleProgressLabel">0% elapsed</b></div><div class="cycle-progress-track"><i class="cycle-progress-fill" id="cycleProgressFill"></i></div></div><div class="muted" id="mineStatus">Connect your TON wallet. Address-only mode starts mining without a signature or payment. Withdrawals remain manually reviewed.</div><div class="mine-action-hint" id="mineActionHint" role="status">بعد از ورود، استخراج به‌صورت خودکار نمایش داده می‌شود. اگر پاداش ۲۴ ساعته آماده باشد، دکمه بزرگ IFZI وسط صفحه را بزن تا دریافت شود.</div><div id="mineMsg"></div><p class="muted">This is a server-accounted 24-hour reward cycle, not proof-of-work mining or guaranteed earnings. A wallet with zero IFZI starts at Level 1; verified on-chain IFZI and the available rewards balance inside this site both increase the level. A connected TON Mainnet address starts automatically; tap the IFZI logo when a cycle is ready to claim. Holding at least 10,000 IFZI when a cycle starts adds 50% to the daily rate at levels 1–5 and 25% at levels 6–11.</p></section>
@@ -822,6 +844,38 @@ a:focus-visible,button:focus-visible{outline:2px solid #b5dfc9;outline-offset:3p
   <div class="token-lock-note"><b>🔒 2,000,000 IFZI locked</b><strong>2.38% of total supply</strong><small>این مقدار به‌صورت جداگانه برای شفافیت قفل نمایش داده شده و به درصدهای بالا دوباره اضافه نشده است.</small></div>
  </div>
 </div>
+
+<section class="panel screen-hidden ifzi-transparency" id="ifzi-public-transparency" data-screen="more" aria-label="IFZI public transparency dashboard">
+ <div class="screen-toolbar"><span>IFZI · PUBLIC RECORD</span><span class="transparency-live"><i></i> TRANSPARENCY</span></div>
+ <div class="transparency-heading"><div class="eyebrow">ON-CHAIN PROJECT DISCLOSURE</div><h2>IFZI Transparency Dashboard</h2><p class="muted">اطلاعات تخصیص، قفل‌ها و قراردادهای رسمی پروژه؛ موارد اعلام‌شده توسط تیم از موارد تأییدشده روی زنجیره جدا شده‌اند.</p></div>
+ <div class="transparency-grid">
+  <article class="transparency-metric"><span>Total supply</span><b>84,000,000</b><small>IFZI · سقف عرضه اعلام‌شده</small></article>
+  <article class="transparency-metric"><span>Mining allocation</span><b>8,400,000</b><small>IFZI · 10% از عرضه</small></article>
+  <article class="transparency-metric"><span>Team token lock</span><b>2,000,000</b><small>IFZI · 2.38% از عرضه؛ جدا از LP</small></article>
+  <article class="transparency-metric"><span>Liquidity pool</span><b>STON.fi</b><small>موجودی و ارزش لحظه‌ای را در صفحه بازار ببینید</small></article>
+ </div>
+ <div class="transparency-block">
+  <div class="transparency-block-head"><div><div class="eyebrow">01 · TOKEN LOCK</div><h3>قفل توکن تیم</h3></div><span class="transparency-tag reported">LOCK RECORD · CHECK DETAILS</span></div>
+  <p>مقدار اعلام‌شده: <b>2,000,000 IFZI</b>. این قفل توکن است و با قفل نقدینگی (LP) تفاوت دارد. در داده عمومی DYOR، آدرس <b>tinu-locker.ton</b> با موجودی ۲ میلیون IFZI در فهرست دارندگان دیده شده؛ اما این نمایش به‌تنهایی اثبات نمی‌کند که همه شرایط زمان‌بندی قفل در بخش Locks شناسایی شده است.</p>
+  <a class="transparency-link" href="https://dyor.io/token/EQB9KGhnd0PA00ml_eXZoVrQKWrcxRv3NN3LNWoQp_RqDaA0" target="_blank" rel="noopener">مشاهده اطلاعات IFZI در DYOR ↗</a>
+ </div>
+ <div class="transparency-block">
+  <div class="transparency-block-head"><div><div class="eyebrow">02 · LP LOCK</div><h3>قفل نقدینگی استخر</h3></div><span class="transparency-tag pending">INDEPENDENT CHECK PENDING</span></div>
+  <div class="transparency-big">100% <small>درصد قفل اعلام‌شده توسط تیم</small></div>
+  <p>آدرس ارائه‌شده برای بررسی قرارداد قفل LP:</p>
+  <code class="transparency-address">EQC_yPkbWn9NN2oRjyzCjZurWnXIhnBJ47zLJd3dIVCiuVn</code>
+  <div class="transparency-facts"><div><span>مدت قفل اعلام‌شده</span><b>۶ ماه</b></div><div><span>وضعیت راستی‌آزمایی</span><b>در انتظار بررسی مستقل</b></div><div><span>تاریخ دقیق آزادسازی</span><b>هنوز تأیید نشده</b></div></div>
+  <p class="transparency-disclaimer">برای جلوگیری از ادعای نادرست، تا زمان تطبیق تراکنش قفل، مقدار LP دریافت‌شده در قرارداد و زمان دقیق آزادسازی، این مورد «قفل ۱۰۰٪ تأییدشده» معرفی نمی‌شود. آدرس قرارداد به‌تنهایی اثبات قفل کامل نیست.</p>
+  <a class="transparency-link" href="https://tonviewer.com/EQC_yPkbWn9NN2oRjyzCjZurWnXIhnBJ47zLJd3dIVCiuVn" target="_blank" rel="noopener">بررسی آدرس قرارداد در TON Viewer ↗</a>
+ </div>
+ <div class="transparency-block">
+  <div class="eyebrow">03 · OFFICIAL CONTRACTS</div><h3>قراردادها و بازار رسمی</h3>
+  <div class="transparency-contract"><span>IFZI Token Master</span><code>EQB9KGhnd0PA00ml_eXZoVrQKWrcxRv3NN3LNWoQp_RqDaA0</code></div>
+  <div class="transparency-contract"><span>STON.fi IFZI / GRAM Pool</span><code>EQBjAe1hG6qi7AqSEXR7B6tueAvY5uONHDAIa8fJuX_B64f8</code></div>
+  <div class="transparency-actions"><a class="transparency-link" href="https://dyor.io/token/EQB9KGhnd0PA00ml_eXZoVrQKWrcxRv3NN3LNWoQp_RqDaA0" target="_blank" rel="noopener">DYOR token page ↗</a><a class="transparency-link" href="https://app.ston.fi/pools/EQBjAe1hG6qi7AqSEXR7B6tueAvY5uONHDAIa8fJuX_B64f8" target="_blank" rel="noopener">STON.fi pool ↗</a></div>
+ </div>
+ <p class="transparency-footnote">شفافیت یعنی تفکیک اطلاعات اعلام‌شده از اطلاعاتی که مستقلاً روی زنجیره تأیید شده‌اند. قیمت، ارزش نقدینگی و تعداد دارندگان متغیرند؛ برای ارقام لحظه‌ای از لینک‌های اکسپلورر و بازار استفاده کنید.</p>
+</section>
 </aside></div>
 <section class="panel screen-hidden" id="tasks" data-screen="tasks"><div class="screen-toolbar"><span>IFZI · COMMUNITY</span><button type="button" data-back-to-mining>← BACK TO MINING</button></div><h2>01 / Community tasks</h2>
 <div class="live-ads-top"><div class="live-ads-heading"><span>✦ LIVE COMMUNITY ADS</span><b id="adCount">—</b></div><div id="adListings" class="ad-list"><p class="muted">تبلیغات فعال در اینجا نمایش داده می‌شوند.</p></div></div>
