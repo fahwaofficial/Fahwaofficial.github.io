@@ -589,7 +589,7 @@ section[data-screen]>*{position:relative;z-index:1}
 @media(max-width:420px){.level-chip{padding:4px 8px;font-size:9px}#levelLadder .row.is-current-level:after{display:block;margin:4px 0 0}}
 
 /* Expandable, private referral details */
-.referral-drawer{margin-top:14px;border:1px solid #ffffff24;border-radius:14px;background:#090b0d;overflow:hidden}
+.task-warning{margin:12px 0;padding:13px 14px;border:1px solid #ff526d88;border-left:4px solid #ff526d;border-radius:12px;background:#3a101b;color:#ffdce3;font-size:12px;line-height:1.8;font-weight:700}.mission-howto{margin:12px 0;padding:13px 14px;border:1px solid #49e6ed44;border-radius:13px;background:#0d1d2a;color:#cdeff2;font-size:12px;line-height:1.8}.referral-drawer{margin-top:14px;border:1px solid #ffffff24;border-radius:14px;background:#090b0d;overflow:hidden}
 .referral-drawer summary{cursor:pointer;list-style:none;padding:13px 14px;font-size:11px;font-weight:800;letter-spacing:.06em;color:#e8edf1;display:flex;justify-content:space-between;gap:8px}
 .referral-drawer summary::-webkit-details-marker{display:none}
 .referral-drawer summary:after{content:'＋';color:#83e8d2;font-size:15px}
@@ -715,6 +715,7 @@ section[data-screen]>*{position:relative;z-index:1}
 <section class="panel screen-hidden" id="tasks" data-screen="tasks"><div class="screen-toolbar"><span>IFZI · COMMUNITY</span><button type="button" data-back-to-mining>← BACK TO MINING</button></div><h2>01 / Community tasks</h2>
 <div class="live-ads-top"><div class="live-ads-heading"><span>✦ LIVE COMMUNITY ADS</span><b id="adCount">—</b></div><div id="adListings" class="ad-list"><p class="muted">تبلیغات فعال در اینجا نمایش داده می‌شوند.</p></div></div>
 
+<p id="taskWarning" class="task-warning">⚠️ All required tasks must be completed honestly and kept active until withdrawal review. If a required Telegram membership is missing during review, the related reward may be reversed and the withdrawal may be rejected. Fake activity, duplicate accounts or attempts to bypass verification can result in account suspension.</p>
 <p class="task-help">برای تسک‌های تلگرام عضویت واقعی بررسی می‌شود. برای YouTube و X فعلاً کافی است صفحه رسمی را باز کنید، حداقل ۳۰ ثانیه بمانید و به IFZI برگردید؛ فعلاً اتصال OAuth یا بررسی دنبال‌کردن فعال نیست. هر تسک فقط یک‌بار پاداش می‌دهد.</p>
 <div class="task-item"><div class="row"><a id="taskTitleTelegram" class="task-title-link" href="https://t.me/fahwaofficial" target="_blank" rel="noopener">Official Telegram channel ↗</a><b>1,000 IFZI</b></div><div class="task-actions"><a class="task-link" id="openVerifyTelegramTask" href="https://t.me/fahwaofficial" target="_blank" rel="noopener">JOIN / VERIFY ↗</a><button class="btn green" id="verifyTelegramTask" type="button">CLAIM 1,000 IFZI</button></div></div>
 <div class="task-item"><div class="row"><a id="taskTitleIfzi" class="task-title-link" href="https://t.me/IFZI_Token" target="_blank" rel="noopener">IFZI Token channel ↗</a><b>1,000 IFZI</b></div><div class="task-actions"><a class="task-link" id="openVerifyIfziTelegramTask" href="https://t.me/IFZI_Token" target="_blank" rel="noopener">JOIN / VERIFY ↗</a><button class="btn green" id="verifyIfziTelegramTask" type="button">CLAIM 1,000 IFZI</button></div></div>
@@ -744,7 +745,8 @@ section[data-screen]>*{position:relative;z-index:1}
 </div>
 
 <div id="missionMarket" aria-label="IFZI sponsored mission marketplace">
- <div class="mission-hero"><div class="mission-kicker">✦ IFZI · SPONSORED MISSIONS</div><h3>Earn IFZI. Grow the community.</h3><p>مأموریت‌های تبلیغاتی مستقل از استخراج؛ پاداش هر مأموریت از بودجه‌ای پرداخت می‌شود که تبلیغ‌دهنده جداگانه تأمین کرده است. هر ارسال پس از بررسی مدیر تأیید و به موجودی IFZI شما اضافه می‌شود.</p><span class="mission-pill">◈ Advertiser-funded rewards · No mining-pool deductions</span></div>
+ <div id="missionHowTo" class="mission-howto">How it works: open a sponsored mission, complete the exact action described by the advertiser, return to IFZI, submit a proof link or written note, then wait for manual review. The reward is credited only after approval and comes from the advertiser-funded campaign budget, never from the mining pool.</div>
+<div class="mission-hero"><div class="mission-kicker">✦ IFZI · SPONSORED MISSIONS</div><h3>Earn IFZI. Grow the community.</h3><p>مأموریت‌های تبلیغاتی مستقل از استخراج؛ پاداش هر مأموریت از بودجه‌ای پرداخت می‌شود که تبلیغ‌دهنده جداگانه تأمین کرده است. هر ارسال پس از بررسی مدیر تأیید و به موجودی IFZI شما اضافه می‌شود.</p><span class="mission-pill">◈ Advertiser-funded rewards · No mining-pool deductions</span></div>
  <div class="mission-section-title"><span>LIVE MISSIONS / مأموریت‌های فعال</span><small id="missionLiveCount">Loading…</small></div><div class="mission-grid" id="missionCampaignList"><div class="mission-empty">در حال بارگذاری مأموریت‌ها…</div></div>
  <details class="mission-form" id="missionAdvertiserForm"><summary>＋ CREATE A SPONSORED MISSION / ساخت کمپین تبلیغاتی</summary><div class="mission-form-body">
  <p class="mission-help">بودجه پاداش را با IFZI به خزانه رسمی می‌فرستی. پس از بررسی دستی تراکنش، کمپین برای کاربران فعال می‌شود. هیچ مبلغی از استخر استخراج یا موجودی کاربران کم نمی‌شود.</p>
@@ -1189,10 +1191,10 @@ function formatUsdPrice(value){
 async function loadWalletMiniCharts(){
  const [ton,ifzi]=await Promise.allSettled([
   fetch('https://api.coingecko.com/api/v3/coins/the-open-network/market_chart?vs_currency=usd&days=1').then(r=>{if(!r.ok)throw new Error('TON chart unavailable');return r.json()}),
-  fetch('https://api.geckoterminal.com/api/v2/networks/ton/pools/EQBjAe1hG6qi7AqSEXR7B6tueAvY5uONHDAIa8fJuX_B64f8/ohlcv/hour?aggregate=1&limit=24&currency=usd').then(r=>{if(!r.ok)throw new Error('IFZI chart unavailable');return r.json()})
+  fetch('https://api.geckoterminal.com/api/v2/networks/ton/pools/EQBjAe1hG6qi7AqSEXR7B6tueAvY5uONHDAIa8fJuX_B64f8/ohlcv/hour?aggregate=1&limit=24&currency=usd',{headers:{'Accept':'application/json;version=20230203'}}).then(r=>{if(!r.ok)throw new Error('IFZI chart unavailable');return r.json()})
  ]);
  if(ton.status==='fulfilled'){const prices=(ton.value.prices||[]).map(x=>Number(x[1])).filter(Number.isFinite);if(prices.length){setMiniChart('tonMiniChart',prices);const price=formatUsdPrice(prices[prices.length-1]);$('tonChartPrice').textContent=price;$('gramLivePrice').textContent=price}}else{$('tonChartPrice').textContent='Unavailable';$('gramLivePrice').textContent='Unavailable'}
- if(ifzi.status==='fulfilled'){const rows=ifzi.value.data?.attributes?.ohlcv_list||[];const prices=rows.slice().reverse().map(x=>Number(x[4])).filter(Number.isFinite);if(prices.length){setMiniChart('ifziMiniChart',prices);$('ifziChartPrice').textContent=formatUsdPrice(prices[prices.length-1])}}else $('ifziChartPrice').textContent='Unavailable';
+ if(ifzi.status==='fulfilled'){const rows=ifzi.value.data?.attributes?.ohlcv_list||[];const prices=rows.slice().reverse().map(x=>Number(x[4])).filter(v=>Number.isFinite(v)&&v>0);if(prices.length){setMiniChart('ifziMiniChart',prices);const candlePrice=formatUsdPrice(prices[prices.length-1]);if($('ifziChartPrice').textContent==='Unavailable'||$('ifziChartPrice').textContent==='—')$('ifziChartPrice').textContent=candlePrice;if($('ifziLivePrice').textContent==='Unavailable'||$('ifziLivePrice').textContent==='Price loading…')$('ifziLivePrice').textContent=candlePrice}}else if($('ifziChartPrice').textContent==='—')$('ifziChartPrice').textContent='Unavailable';
 }
 async function loadIfziMarket(){
  try{
