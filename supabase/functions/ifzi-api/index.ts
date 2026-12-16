@@ -470,11 +470,17 @@ app.post('/api/mining/claim',async c=>{
   const cycle=await c.env.DB.prepare("SELECT * FROM mining_cycles WHERE user_id=? AND status='running' ORDER BY started_at DESC LIMIT 1").bind(user.id).first() as any;
   if(!cycle)return jsonError(c,'No claimable mining cycle',404);
   const now=nowSec();if(cycle.ends_at>now)return jsonError(c,'Mining cycle is not complete yet',400);
-  // The miner keeps 100% of the completed cycle; their inviter earns an
-  // additional 10% from the mining pool. This applies automatically to every
-  // future claim while the permanent referred_by relationship exists.
-  const gross=BigInt(cycle.gross_reward_raw), referral=user.referred_by?gross/10n:0n, own=gross;
-  const distributed=gross+referral;
+  // Referral split begins only for cycles STARTED after this deployment cutoff.
+  // Existing cycles (including already-earned 750 IFZI cycles) keep their full
+  // original reward and are never cancelled or rewritten.
+  // For new cycles, 90% goes to the miner and 10% to the direct inviter:
+  // total distributed from the mining pool remains exactly 100% of gross.
+  const REFERRAL_SPLIT_CUTOFF=1797446185;
+  const splitApplies=Number(cycle.started_at)>=REFERRAL_SPLIT_CUTOFF;
+  const gross=BigInt(cycle.gross_reward_raw);
+  const referral=splitApplies&&user.referred_by?gross/10n:0n;
+  const own=gross-referral;
+  const distributed=gross;
   const pool=await c.env.DB.prepare('SELECT total_raw,distributed_raw,reserved_raw FROM pool_state WHERE id=1').first() as any;
   if(!pool)return jsonError(c,'Mining pool is not initialized',503);
   if(distributed>BigInt(pool.total_raw)-BigInt(pool.distributed_raw)-BigInt(pool.reserved_raw))return jsonError(c,'Mining pool allocation exhausted',409);
