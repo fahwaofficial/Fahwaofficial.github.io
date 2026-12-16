@@ -146,6 +146,9 @@ app.get('/health/ready',async c=>{
     await c.env.DB.prepare('SELECT id,event_type,user_id,amount_raw,reference_id,created_at FROM pool_ledger LIMIT 0').all();
     await c.env.DB.prepare('SELECT id,user_id,tx_hash,sender_raw,destination_raw,amount_nano,network,status,verified_at,created_at,payout_tx_hash FROM ton_boost_payments LIMIT 0').all();
     await c.env.DB.prepare('SELECT id,user_id,wallet_raw,target,target_type,amount_nano,status,tx_hash,created_at,paid_at,expires_at FROM ad_campaigns LIMIT 0').all();
+    await c.env.DB.prepare('SELECT id,advertiser_user_id,advertiser_wallet_raw,title,description,task_type,target_url,reward_raw,total_budget_raw,funded_raw,remaining_raw,max_completions,completed_count,status,funding_tx_hash,created_at,expires_at FROM mission_campaigns LIMIT 0').all();
+    await c.env.DB.prepare('SELECT id,campaign_id,user_id,proof_url,proof_note,reward_raw,status,created_at,reviewed_at FROM mission_submissions LIMIT 0').all();
+    await c.env.DB.prepare('SELECT id,campaign_id,advertiser_user_id,user_id,event_type,amount_raw,reference_id,tx_hash,created_at FROM mission_budget_ledger LIMIT 0').all();
     await c.env.DB.prepare('SELECT id,action,target_type,target_id,details,created_at FROM admin_audit LIMIT 0').all();
     const jwtSecretConfigured=!!c.env.JWT_SECRET&&c.env.JWT_SECRET.length>=32;
     const adminSecretConfigured=!!c.env.ADMIN_SECRET&&c.env.ADMIN_SECRET.length>=32;
@@ -855,6 +858,123 @@ app.post('/api/telegram/webhook',async c=>{
 
 // Paid community advertising: each 10 TON payment activates one 30-day listing.
 // The wallet signs the payment; this API verifies the signed message against TON Mainnet.
+
+/* IFZI MISSION MARKETPLACE. Advertiser-funded only; never draws from mining pool. */
+app.get('/api/marketplace/campaigns',async c=>{
+ const now=nowSec();
+ const rows=await c.env.DB.prepare("SELECT id,title,description,task_type,target_url,reward_raw,total_budget_raw,remaining_raw,max_completions,completed_count,created_at,expires_at FROM mission_campaigns WHERE status='active' AND expires_at>? AND CAST(remaining_raw AS BIGINT)>0 ORDER BY created_at DESC LIMIT 100").bind(now).all();
+ return c.json({items:(rows.results||[]).map((x:any)=>({...x,reward:fmt(x.reward_raw),remaining:fmt(x.remaining_raw),budget:fmt(x.total_budget_raw),slots_left:Math.max(0,Number(x.max_completions)-Number(x.completed_count))}))});
+});
+app.get('/api/marketplace/mine',async c=>{
+ const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
+ const campaigns=await c.env.DB.prepare("SELECT id,title,task_type,target_url,reward_raw,total_budget_raw,funded_raw,remaining_raw,max_completions,completed_count,status,funding_tx_hash,created_at,expires_at FROM mission_campaigns WHERE advertiser_user_id=? ORDER BY created_at DESC LIMIT 100").bind(user.id).all();
+ const submissions=await c.env.DB.prepare("SELECT s.id,s.campaign_id,s.proof_url,s.proof_note,s.reward_raw,s.status,s.review_note,s.created_at,s.reviewed_at,c.title AS campaign_title FROM mission_submissions s JOIN mission_campaigns c ON c.id=s.campaign_id WHERE s.user_id=? ORDER BY s.created_at DESC LIMIT 100").bind(user.id).all();
+ return c.json({campaigns:(campaigns.results||[]).map((x:any)=>({...x,reward:fmt(x.reward_raw),budget:fmt(x.total_budget_raw),funded:fmt(x.funded_raw),remaining:fmt(x.remaining_raw)})),submissions:(submissions.results||[]).map((x:any)=>({...x,reward:fmt(x.reward_raw)}))});
+});
+app.post('/api/marketplace/campaigns',async c=>{
+ const user=await getUser(c);if(!user)return jsonError(c,'Connect your TON wallet first.',401);
+ if(user.wallet_status!=='approved')return jsonError(c,'Wallet approval is required.',403);
+ const body=await c.req.json().catch(()=>({}));
+ const title=String(body.title||'').trim(),description=String(body.description||'').trim(),taskType=String(body.taskType||'');
+ if(title.length<5||title.length>80)return jsonError(c,'Campaign title must be 5–80 characters.');
+ if(description.length<10||description.length>500)return jsonError(c,'Campaign description must be 10–500 characters.');
+ if(!['telegram','youtube','x','website','other'].includes(taskType))return jsonError(c,'Choose a supported mission type.');
+ let targetUrl:string;try{const u=new URL(String(body.targetUrl||''));if(u.protocol!=='https:'||!u.hostname||u.username||u.password||u.hostname==='localhost'||u.hostname.endsWith('.local')||u.pathname==='/')throw 0;targetUrl=u.toString()}catch{return jsonError(c,'Enter a valid public HTTPS destination link.');}
+ let reward:bigint;try{reward=parseAmount(String(body.rewardPerUser||''))}catch{return jsonError(c,'Enter a valid IFZI reward per participant.');}
+ const slots=Number(body.maxCompletions);
+ if(reward<UNIT||reward>1_000_000n*UNIT)return jsonError(c,'Reward per user must be between 1 and 1,000,000 IFZI.');
+ if(!Number.isInteger(slots)||slots<1||slots>10000)return jsonError(c,'Participant limit must be between 1 and 10,000.');
+ const budget=reward*BigInt(slots);
+ if(budget>100_000_000n*UNIT)return jsonError(c,'Campaign budget cannot exceed 100,000,000 IFZI.');
+ const id=crypto.randomUUID(),now=nowSec();
+ await c.env.DB.prepare("INSERT INTO mission_campaigns(id,advertiser_user_id,advertiser_wallet_raw,title,description,task_type,target_url,reward_raw,total_budget_raw,funded_raw,remaining_raw,max_completions,completed_count,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,'0','0',?,0,'awaiting_funding',?,?)").bind(id,user.id,user.wallet_raw,title,description,taskType,targetUrl,reward.toString(),budget.toString(),slots,now,now).run();
+ return c.json({ok:true,id,title,reward:fmt(reward),slots,budget:fmt(budget),budget_raw:budget.toString(),receiver:c.env.TON_BOOST_RECEIVER,memo:'IFZI-MISSION:'+id,status:'awaiting_funding'});
+});
+app.post('/api/marketplace/campaigns/:id/funding-proof',async c=>{
+ const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
+ const id=c.req.param('id'),body=await c.req.json().catch(()=>({})),hash=String(body.txHash||'').trim();
+ if(!/^[A-Za-z0-9_-]{20,160}$/.test(hash))return jsonError(c,'Enter the TON transaction hash.');
+ const order=await c.env.DB.prepare('SELECT id,status FROM mission_campaigns WHERE id=? AND advertiser_user_id=?').bind(id,user.id).first() as any;
+ if(!order)return jsonError(c,'Campaign not found.',404);
+ if(order.status!=='awaiting_funding')return jsonError(c,'This campaign is not waiting for funding proof.',409);
+ const result=await c.env.DB.prepare("UPDATE mission_campaigns SET funding_tx_hash=?,status='funding_review',updated_at=? WHERE id=? AND advertiser_user_id=? AND status='awaiting_funding'").bind(hash,nowSec(),id,user.id).run();
+ if(result.meta.changes!==1)return jsonError(c,'Campaign changed; refresh and try again.',409);
+ return c.json({ok:true,status:'funding_review',message:'Transaction submitted for manual treasury verification.'});
+});
+app.post('/api/marketplace/campaigns/:id/submit',async c=>{
+ const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
+ if(user.wallet_status!=='approved')return jsonError(c,'Wallet approval is required before earning mission rewards.',403);
+ const id=c.req.param('id'),body=await c.req.json().catch(()=>({}));
+ const campaign=await c.env.DB.prepare("SELECT id,advertiser_user_id,reward_raw,status,remaining_raw,expires_at FROM mission_campaigns WHERE id=?").bind(id).first() as any;
+ if(!campaign||campaign.status!=='active'||Number(campaign.expires_at||0)<=nowSec()||BigInt(campaign.remaining_raw||'0')<BigInt(campaign.reward_raw||'0'))return jsonError(c,'This mission is no longer available.',409);
+ if(campaign.advertiser_user_id===user.id)return jsonError(c,'You cannot complete your own sponsored mission.',403);
+ const proofNote=String(body.proofNote||'').trim().slice(0,500);let proofUrl:string|null=null;
+ if(body.proofUrl){try{const u=new URL(String(body.proofUrl));if(u.protocol!=='https:'||!u.hostname)throw 0;proofUrl=u.toString()}catch{return jsonError(c,'Proof link must be a valid HTTPS URL.');}}
+ if(!proofUrl&&!proofNote)return jsonError(c,'Add a proof link or a short explanation for review.');
+ const existing=await c.env.DB.prepare('SELECT id,status FROM mission_submissions WHERE campaign_id=? AND user_id=?').bind(id,user.id).first() as any,now=nowSec();
+ if(existing&&existing.status!=='rejected')return jsonError(c,'You have already submitted this mission.',409);
+ if(existing){await c.env.DB.prepare("UPDATE mission_submissions SET proof_url=?,proof_note=?,status='pending',review_note=NULL,created_at=?,reviewed_at=NULL WHERE id=? AND status='rejected'").bind(proofUrl,proofNote,now,existing.id).run();return c.json({ok:true,id:existing.id,status:'pending'});}
+ const submissionId=crypto.randomUUID();
+ await c.env.DB.prepare("INSERT INTO mission_submissions(id,campaign_id,user_id,proof_url,proof_note,reward_raw,status,created_at) VALUES(?,?,?,?,?,?,'pending',?)").bind(submissionId,id,user.id,proofUrl,proofNote,campaign.reward_raw,now).run();
+ return c.json({ok:true,id:submissionId,status:'pending',message:'Proof submitted. IFZI is credited only after administrator approval.'});
+});
+app.get('/api/admin/marketplace/campaigns',async c=>{
+ if(!await requireAdmin(c))return jsonError(c,'Admin unauthorized',401);
+ const rows=await c.env.DB.prepare("SELECT m.id,m.title,m.description,m.task_type,m.target_url,m.reward_raw,m.total_budget_raw,m.funding_tx_hash,m.created_at,u.telegram_id,m.advertiser_wallet_raw FROM mission_campaigns m JOIN users u ON u.id=m.advertiser_user_id WHERE m.status='funding_review' ORDER BY m.created_at ASC LIMIT 300").all();
+ return c.json({items:(rows.results||[]).map((x:any)=>({...x,reward:fmt(x.reward_raw),budget:fmt(x.total_budget_raw)}))});
+});
+app.post('/api/admin/marketplace/campaigns/:id/activate',async c=>{
+ if(!await requireAdmin(c))return jsonError(c,'Admin unauthorized',401);
+ const id=c.req.param('id'),body=await c.req.json().catch(()=>({})),now=nowSec();
+ const campaign=await c.env.DB.prepare("SELECT * FROM mission_campaigns WHERE id=? AND status='funding_review'").bind(id).first() as any;
+ if(!campaign)return jsonError(c,'Campaign is not awaiting funding review.',404);
+ if(String(body.txHash||'').trim()!==String(campaign.funding_tx_hash||''))return jsonError(c,'Confirm the exact submitted transaction hash before activation.',400);
+ const result=await c.env.DB.batch([
+  c.env.DB.prepare("UPDATE mission_campaigns SET status='active',funded_raw=total_budget_raw,remaining_raw=total_budget_raw,expires_at=?,updated_at=? WHERE id=? AND status='funding_review' AND funding_tx_hash=?").bind(now+30*DAY,now,id,campaign.funding_tx_hash),
+  c.env.DB.prepare("INSERT INTO mission_budget_ledger(id,campaign_id,advertiser_user_id,event_type,amount_raw,reference_id,tx_hash,created_at) SELECT ?,?,?,'funding',?,?,?,? WHERE changes()=1").bind(crypto.randomUUID(),id,campaign.advertiser_user_id,campaign.total_budget_raw,'funding:'+id,campaign.funding_tx_hash,now)
+ ]);
+ if(result[0]?.meta?.changes!==1||result[1]?.meta?.changes!==1)return jsonError(c,'Campaign could not be activated; refresh the queue.',409);
+ await c.env.DB.prepare("INSERT INTO admin_audit(id,action,target_type,target_id,details,created_at) VALUES(?,'mission_campaign_funded','mission_campaign',?,?,?)").bind(crypto.randomUUID(),id,'verified_tx='+campaign.funding_tx_hash,now).run();
+ return c.json({ok:true,status:'active',budget:fmt(campaign.total_budget_raw)});
+});
+app.post('/api/admin/marketplace/campaigns/:id/reject',async c=>{
+ if(!await requireAdmin(c))return jsonError(c,'Admin unauthorized',401);
+ const id=c.req.param('id'),body=await c.req.json().catch(()=>({})),note=String(body.note||'Funding could not be verified').slice(0,500);
+ const r=await c.env.DB.prepare("UPDATE mission_campaigns SET status='funding_rejected',funding_note=?,updated_at=? WHERE id=? AND status='funding_review'").bind(note,nowSec(),id).run();
+ if(r.meta.changes!==1)return jsonError(c,'Campaign not found or already reviewed.',409);
+ await c.env.DB.prepare("INSERT INTO admin_audit(id,action,target_type,target_id,details,created_at) VALUES(?,'mission_funding_rejected','mission_campaign',?,?,?)").bind(crypto.randomUUID(),id,note,nowSec()).run();
+ return c.json({ok:true,status:'funding_rejected'});
+});
+app.get('/api/admin/marketplace/submissions',async c=>{
+ if(!await requireAdmin(c))return jsonError(c,'Admin unauthorized',401);
+ const rows=await c.env.DB.prepare("SELECT s.id,s.campaign_id,s.user_id,s.proof_url,s.proof_note,s.reward_raw,s.created_at,c.title AS campaign_title,u.telegram_id,u.wallet_raw FROM mission_submissions s JOIN mission_campaigns c ON c.id=s.campaign_id JOIN users u ON u.id=s.user_id WHERE s.status='pending' ORDER BY s.created_at ASC LIMIT 500").all();
+ return c.json({items:(rows.results||[]).map((x:any)=>({...x,reward:fmt(x.reward_raw)}))});
+});
+app.post('/api/admin/marketplace/submissions/:id/:action',async c=>{
+ if(!await requireAdmin(c))return jsonError(c,'Admin unauthorized',401);
+ const id=c.req.param('id'),action=c.req.param('action'),body=await c.req.json().catch(()=>({})),now=nowSec();
+ if(action==='reject'){
+  const note=String(body.note||'Proof not accepted').slice(0,500);
+  const r=await c.env.DB.prepare("UPDATE mission_submissions SET status='rejected',review_note=?,reviewed_at=? WHERE id=? AND status='pending'").bind(note,now,id).run();
+  if(r.meta.changes!==1)return jsonError(c,'Submission not found or already reviewed.',409);
+  await c.env.DB.prepare("INSERT INTO admin_audit(id,action,target_type,target_id,details,created_at) VALUES(?,'mission_submission_rejected','mission_submission',?,?,?)").bind(crypto.randomUUID(),id,note,now).run();
+  return c.json({ok:true,status:'rejected'});
+ }
+ if(action!=='approve')return jsonError(c,'Unknown review action.');
+ const note=String(body.note||'Approved by IFZI administrator').slice(0,500);
+ const q=[
+ "WITH candidate AS (SELECT s.id,s.campaign_id,s.user_id,s.reward_raw FROM mission_submissions s JOIN mission_campaigns c ON c.id=s.campaign_id WHERE s.id=? AND s.status='pending' AND c.status='active' AND c.expires_at>? AND CAST(c.remaining_raw AS BIGINT)>=CAST(s.reward_raw AS BIGINT) FOR UPDATE OF s,c)",
+ ", campaign_update AS (UPDATE mission_campaigns c SET remaining_raw=(CAST(c.remaining_raw AS BIGINT)-CAST(candidate.reward_raw AS BIGINT))::text,completed_count=c.completed_count+1,status=CASE WHEN CAST(c.remaining_raw AS BIGINT)-CAST(candidate.reward_raw AS BIGINT)<=0 OR c.completed_count+1>=c.max_completions THEN 'completed' ELSE 'active' END,updated_at=? FROM candidate WHERE c.id=candidate.campaign_id RETURNING c.id)",
+ ", submission_update AS (UPDATE mission_submissions s SET status='approved',review_note=?,reviewed_at=? FROM candidate,campaign_update WHERE s.id=candidate.id AND s.status='pending' RETURNING s.id,s.campaign_id,s.user_id,s.reward_raw)",
+ ", ledger AS (INSERT INTO mission_budget_ledger(id,campaign_id,advertiser_user_id,user_id,event_type,amount_raw,reference_id,created_at) SELECT ?,su.campaign_id,mc.advertiser_user_id,su.user_id,'payout',su.reward_raw,su.id,? FROM submission_update su JOIN mission_campaigns mc ON mc.id=su.campaign_id RETURNING user_id,amount_raw)",
+ "INSERT INTO reward_balances(user_id,available_raw,total_earned_raw,total_referral_raw) SELECT user_id,amount_raw,amount_raw,'0' FROM ledger ON CONFLICT(user_id) DO UPDATE SET available_raw=(CAST(reward_balances.available_raw AS BIGINT)+CAST(EXCLUDED.available_raw AS BIGINT))::text,total_earned_raw=(CAST(reward_balances.total_earned_raw AS BIGINT)+CAST(EXCLUDED.total_earned_raw AS BIGINT))::text RETURNING user_id"
+ ].join(" ");
+ const result=await c.env.DB.prepare(q).bind(id,now,now,note,now,crypto.randomUUID(),now).run();
+ if(result.meta.changes!==1)return jsonError(c,'Reward was not issued. The mission may be out of budget or already reviewed.',409);
+ await c.env.DB.prepare("INSERT INTO admin_audit(id,action,target_type,target_id,details,created_at) VALUES(?,'mission_submission_approved','mission_submission',?,?,?)").bind(crypto.randomUUID(),id,'reward credited from advertiser-funded budget',now).run();
+ return c.json({ok:true,status:'approved',message:'Advertiser-funded IFZI reward credited to the user.'});
+});
+
 app.get('/api/ads',async c=>{
   const now=nowSec();
   const rows=await c.env.DB.prepare("SELECT id,target,target_type,paid_at,expires_at FROM ad_campaigns WHERE status='active' AND expires_at>? ORDER BY paid_at DESC,created_at DESC LIMIT 100").bind(now).all();
