@@ -1359,7 +1359,7 @@ async function loadReferrals(){
    const tid=String(r.telegram_id||'');
    const masked=tid.length>6?tid.slice(0,3)+'•••'+tid.slice(-2):(tid||'Unavailable');
    const username=r.telegram_username?('@'+String(r.telegram_username).replace(/^@/, '')+' · '):'Telegram ID: ';
-   who.textContent=username+masked;
+   who.textContent=(r.telegram_name?r.telegram_name+' · ':'')+username+masked;
    const level=document.createElement('span');level.textContent='LEVEL '+r.level+' · '+(r.activity||'REGISTERED');
    head.append(who,level);card.append(head);
    const grid=document.createElement('div');grid.className='referral-user-grid';
