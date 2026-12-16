@@ -1248,7 +1248,7 @@ $('dailyCheck').onclick=async()=>{try{const d=await api('/api/tasks/daily-checki
 $('weeklyClaim').onclick=async()=>{try{$('weeklyClaim').disabled=true;const d=await api('/api/tasks/weekly-claim','POST',{});if(!d.already)showRewardCelebration(d.reward,'پاداش استمرار هفتگی');msg('taskMsg','ok','Weekly streak reward claimed: '+d.reward+' IFZI.');await refresh();await loadStreak()}catch(e){msg('taskMsg','err',e.message);await loadStreak()}};
 
 $('copyRef').onclick=async()=>{try{await navigator.clipboard.writeText($('refLink').value);msg('taskMsg','ok','Referral link copied.')}catch(e){msg('taskMsg','err','Copy failed.')}};
-$('walletWithdrawJump').onclick=()=>{$('withdrawPanel').scrollIntoView({behavior:'smooth',block:'start'});};
+const walletWithdrawJump=$('walletWithdrawJump');if(walletWithdrawJump)walletWithdrawJump.onclick=()=>{$('withdrawPanel')?.scrollIntoView({behavior:'smooth',block:'start'});};
 
 let boostBusy=false,pendingBoostBoc=localStorage.getItem('ifzi_pending_boost_boc')||null;
 $('boostPay').onclick=async()=>{
