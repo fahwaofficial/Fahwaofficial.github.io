@@ -50,7 +50,7 @@ async function loadAllPayoutQueue(){
    title.textContent=(x.kind==='boost'?'BOOST · 2,500 IFZI':'WITHDRAWAL · '+x.amount+' IFZI')+' · '+String(x.status).toUpperCase();
    const wallet=document.createElement('p');wallet.textContent='Recipient wallet: '+x.wallet_raw;
    const date=document.createElement('p');date.textContent='Requested: '+new Date(x.created_at*1000).toLocaleString();
-   const identity=document.createElement('p');identity.textContent='Telegram numeric ID: '+(x.telegram_id||'not linked')+' · Internal account ID: '+(x.user_id||'—');
+   const identity=document.createElement('p');identity.textContent='Telegram name: '+([x.telegram_first_name,x.telegram_last_name].filter(Boolean).join(' ')||'not captured')+' · Username: '+(x.telegram_username?'@'+x.telegram_username:'not captured')+' · Numeric ID: '+(x.telegram_id||'not linked')+' · Internal account ID: '+(x.user_id||'—');
    card.append(title,identity,wallet,date);
    if(x.kind==='boost'){
     const incoming=document.createElement('p');incoming.textContent='Incoming 0.05 TON tx: '+x.tx_hash;card.append(incoming);
