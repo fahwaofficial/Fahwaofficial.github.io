@@ -541,6 +541,10 @@ section[data-screen]>*{position:relative;z-index:1}
 .tokenomics-donut{width:136px;aspect-ratio:1;border-radius:50%;background:conic-gradient(#83e8d2 0 10%,#343c47 10% 100%);display:grid;place-items:center;box-shadow:0 0 28px #83e8d222}
 .tokenomics-donut:before{content:"";width:90px;aspect-ratio:1;border-radius:50%;background:#0b0e11;grid-area:1/1}.tokenomics-donut strong{grid-area:1/1;z-index:1;font-size:23px}
 .tokenomics-legend{display:grid;gap:10px;font-size:12px;color:#cbd4dc}.tokenomics-legend span{display:flex;align-items:center;gap:8px}.tokenomics-legend i{width:10px;height:10px;border-radius:50%;background:#83e8d2}.tokenomics-legend span:last-child i{background:#343c47}
+.tokenomics-donut-full{background:conic-gradient(#73d8bd 0 40%,#72a8ff 40% 50%,#e6bb72 50% 55%,#a58bff 55% 80%,#65c6e8 80% 90%,#59616c 90% 100%)}
+.tokenomics-legend-detailed{gap:5px}.tokenomics-legend-detailed span{margin-top:7px}.tokenomics-legend-detailed small{display:block;color:#9da8b4;font-size:10px;line-height:1.6;padding-left:18px}
+.tokenomics-legend-detailed .tok-community{background:#73d8bd}.tokenomics-legend-detailed .tok-infra{background:#72a8ff}.tokenomics-legend-detailed .tok-team{background:#e6bb72}.tokenomics-legend-detailed .tok-dev{background:#a58bff}.tokenomics-legend-detailed .tok-future{background:#65c6e8}.tokenomics-legend-detailed .tok-unassigned{background:#59616c}
+.token-lock-note{display:grid;grid-template-columns:1fr auto;gap:4px 10px;margin-top:14px;padding:12px;border:1px solid #e6bb7266;border-radius:13px;background:#e6bb7210}.token-lock-note b{color:#f2d89b}.token-lock-note strong{color:#f2d89b;font-size:12px}.token-lock-note small{grid-column:1/-1;color:#aeb6bf;font-size:10px;line-height:1.6}
 .section-guide{position:fixed;z-index:9998;left:16px;right:16px;bottom:104px;max-width:520px;margin:auto;padding:15px 17px;border:1px solid #83e8d277;border-radius:17px;background:linear-gradient(145deg,#17232aee,#080b0fee);box-shadow:0 16px 50px #000b;animation:guide-in .38s cubic-bezier(.2,.8,.2,1);color:#eaf4f2}
 .section-guide strong{display:block;color:#83e8d2;margin-bottom:5px;font-size:13px}.section-guide p{margin:0;font-size:12px;line-height:1.7;color:#d3dce4}
 @keyframes guide-in{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
@@ -628,7 +632,22 @@ section[data-screen]>*{position:relative;z-index:1}
   <a class="btn" href="https://app.ston.fi/pools/EQBjAe1hG6qi7AqSEXR7B6tueAvY5uONHDAIa8fJuX_B64f8" target="_blank" rel="noopener">VIEW IFZI / TON LP ↗</a>
  </div>
 </section>
-<div class="tokenomics-card screen-hidden" data-screen="more" aria-label="IFZI token allocation"><div class="tokenomics-donut"><strong>10%</strong></div><div><div class="eyebrow">IFZI TOKENOMICS</div><h3>84,000,000 IFZI · Total supply</h3><div class="tokenomics-legend"><span><i></i> 8,400,000 IFZI · Mining allocation (10%)</span><span><i></i> 75,600,000 IFZI · Remaining supply (90%)</span></div><small class="muted">Shows the published mining allocation versus remaining supply; it does not imply a further breakdown of the remaining tokens.</small></div></div>
+<div class="tokenomics-card screen-hidden" data-screen="more" aria-label="IFZI token allocation">
+ <div class="tokenomics-donut tokenomics-donut-full"><strong>100%</strong></div>
+ <div>
+  <div class="eyebrow">IFZI TOKENOMICS</div><h3>84,000,000 IFZI · Total supply</h3>
+  <div class="tokenomics-legend tokenomics-legend-detailed">
+   <span><i class="tok-community"></i><b>40% · Community airdrop (maximum)</b></span>
+   <small>مرحله اول ۱۰٪؛ سه مرحله بعدی هرکدام ۱۰٪ و فقط در صورت استقبال و حمایت جامعه فعال می‌شوند.</small>
+   <span><i class="tok-infra"></i><b>10% · Infrastructure</b></span><small>ارتقای زیرساخت، پایداری سرورها و بهبود امنیت و عملکرد پروژه.</small>
+   <span><i class="tok-team"></i><b>5% · Development team</b></span><small>سهم تیم سازنده برای ادامه نگهداری و توسعه فنی پروژه.</small>
+   <span><i class="tok-dev"></i><b>25% · Project development</b></span><small>توسعه محصول، ابزارها، امکانات و گسترش اکوسیستم IFZI.</small>
+   <span><i class="tok-future"></i><b>10% · Future allocation</b></span><small>برای برنامه‌های آینده که جزئیات آن‌ها بعداً شفاف‌سازی می‌شود.</small>
+   <span><i class="tok-unassigned"></i><b>10% · Unallocated / to be announced</b></span><small>باقی‌مانده‌ای که هنوز کاربرد نهایی آن اعلام نشده است.</small>
+  </div>
+  <div class="token-lock-note"><b>🔒 2,000,000 IFZI locked</b><strong>2.38% of total supply</strong><small>این مقدار به‌صورت جداگانه برای شفافیت قفل نمایش داده شده و به درصدهای بالا دوباره اضافه نشده است.</small></div>
+ </div>
+</div>
 </aside></div>
 <section class="panel screen-hidden" id="tasks" data-screen="tasks"><div class="screen-toolbar"><span>IFZI · COMMUNITY</span><button type="button" data-back-to-mining>← BACK TO MINING</button></div><h2>01 / Community tasks</h2>
 <div class="live-ads-top"><div class="live-ads-heading"><span>✦ LIVE COMMUNITY ADS</span><b id="adCount">—</b></div><div id="adListings" class="ad-list"><p class="muted">تبلیغات فعال در اینجا نمایش داده می‌شوند.</p></div></div>
@@ -704,12 +723,7 @@ function msg(id,type,text){$(id).innerHTML='';const d=document.createElement('di
 async function api(path,method='GET',body){
  // Every authenticated request is bound to the signed Telegram Mini App identity.
  const publicWalletConnect=path==='/api/wallet/connect';
- const telegramInitData=window.Telegram?.WebApp?.initData||'';
  const headers={...(!publicWalletConnect&&token?{Authorization:'Bearer '+token}:{})};
- if(!publicWalletConnect&&token){
-  if(!telegramInitData)throw new Error('Open IFZI from inside @ifzi_bot in Telegram to verify this account.');
-  headers['X-Telegram-Init-Data']=telegramInitData;
- }
  // Keep the wallet bootstrap CORS-simple; its signed Telegram initData is in the request body.
  if(body!==undefined&&body!==null)headers['content-type']=publicWalletConnect?'text/plain;charset=UTF-8':'application/json';
  let r;
@@ -798,18 +812,33 @@ async function onWallet(w){
   const telegramId=String(tgApp?.initDataUnsafe?.user?.id||'');
   if(!telegramId||!telegramInitData)throw new Error('Open IFZI from inside @ifzi_bot in Telegram so your account can be identified separately.');
   const savedWallet=localStorage.getItem('ifzi_session_wallet_'+telegramId);
+  const savedToken=localStorage.getItem('ifzi_session_token_'+telegramId);
   if(currentTelegramId!==telegramId||(savedWallet&&savedWallet!==a.address))token=null;
   currentTelegramId=telegramId;
-  const launchParams=new URLSearchParams(location.search);
-  // Telegram direct Mini App links can expose the start payload in the URL even
-  // when initDataUnsafe.start_param is absent on a client/version.
-  const startParam=String(tgApp?.initDataUnsafe?.start_param||launchParams.get('tgWebAppStartParam')||launchParams.get('startapp')||'');
-  const referralCode=launchParams.get('ref')||(startParam.startsWith('ref_')?startParam.slice(4):null);
-  const d=await api('/api/wallet/connect','POST',{address:a.address,network:a.chain,referralCode,telegramInitData,telegramContext:!!tgApp});
-  token=d.token;saveSession(a.address,token,telegramId);
-   // Configure the referral bot separately and in the background. Bot/webhook
-   // availability must never block TON wallet authentication or mining.
+  let sessionRestored=false;
+  // Reuse this Telegram account's own signed 30-day JWT when the same wallet
+  // is restored. Do not force a fresh /wallet/connect HMAC check on every visit:
+  // Telegram initData is short-lived, while the IFZI session is independently signed.
+  if(savedWallet===a.address&&savedToken){
+   token=savedToken;
+   try{
+    const renewed=await api('/api/session/refresh','POST',{});
+    token=renewed.token||savedToken;
+    saveSession(a.address,token,telegramId);
+    sessionRestored=true;
+   }catch(e){token=null;console.warn('IFZI saved session expired; reconnecting account:',e?.message||String(e))}
+  }
+  if(!sessionRestored){
+   const launchParams=new URLSearchParams(location.search);
+   // Telegram direct Mini App links can expose the start payload in the URL even
+   // when initDataUnsafe.start_param is absent on a client/version.
+   const startParam=String(tgApp?.initDataUnsafe?.start_param||launchParams.get('tgWebAppStartParam')||launchParams.get('startapp')||'');
+   const referralCode=launchParams.get('ref')||(startParam.startsWith('ref_')?startParam.slice(4):null);
+   const d=await api('/api/wallet/connect','POST',{address:a.address,network:a.chain,referralCode,telegramInitData,telegramContext:!!tgApp});
+   token=d.token;saveSession(a.address,token,telegramId);
+   // Configure the referral bot separately and in the background for new sessions.
    if(telegramInitData)void api('/api/telegram/setup','POST',{telegramInitData}).catch(e=>console.warn('IFZI referral bot setup deferred:',e?.message||String(e)));
+  }
   $('approval').textContent='Connected · Telegram ID paired with TON wallet (wallet ownership proof not verified)';
   $('startBtn').disabled=false;$('withdrawBtn').disabled=false;
   // Start immediately after account creation. /api/mining/start is idempotent:
