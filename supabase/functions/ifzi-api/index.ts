@@ -90,7 +90,7 @@ type Bindings = {
   TASK_REWARD_IFZI: string; DAILY_CHECKIN_REWARD_IFZI: string;
   PRESALE_TREASURY: string; RESEND_API_KEY: string; PRESALE_NOTIFY_EMAIL: string; PRESALE_FROM_EMAIL: string;
 };
-type User = { id:string; wallet_raw:string; wallet_status:string; network:string; referred_by:string|null; telegram_id:string|null };
+type User = { id:string; wallet_raw:string; wallet_status:string; network:string; referred_by:string|null; telegram_id:string|null; telegram_username?:string|null; telegram_first_name?:string|null; telegram_last_name?:string|null };
 const app = new Hono<{Bindings:Bindings}>();
 app.onError((error,c)=>{
   const requestId=c.req.header('cf-ray')||crypto.randomUUID();
@@ -189,7 +189,7 @@ async function getUser(c:any):Promise<User|null>{
   // Telegram initData on every request: Telegram does not refresh it in-place.
   const h=c.req.header('Authorization'); if(!h?.startsWith('Bearer '))return null;
   const p=await verifyJWT(c.env,h.slice(7)); if(!p)return null;
-  const user=await c.env.DB.prepare('SELECT id,wallet_raw,wallet_status,network,referred_by,telegram_id FROM users WHERE id=?').bind(p.sub).first() as User|null;
+  const user=await c.env.DB.prepare('SELECT id,wallet_raw,wallet_status,network,referred_by,telegram_id,telegram_username,telegram_first_name,telegram_last_name FROM users WHERE id=?').bind(p.sub).first() as User|null;
   if(!user||!user.telegram_id||p.tg!==user.telegram_id||p.wallet!==user.wallet_raw)return null;
   return user;
 }
@@ -386,7 +386,7 @@ app.get('/api/user',async c=>{
 app.get('/api/referrals',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
   const rows=await c.env.DB.prepare(`
-    SELECT u.telegram_id,u.created_at,
+    SELECT u.telegram_id,u.telegram_username,u.telegram_first_name,u.telegram_last_name,u.created_at,
       COALESCE(rb.available_raw,'0') AS available_raw,
       COALESCE(rb.total_earned_raw,'0') AS total_earned_raw,
       COALESCE((SELECT COUNT(*) FROM claims cl WHERE cl.user_id=u.id),0) AS mining_claim_count,
@@ -405,7 +405,7 @@ app.get('/api/referrals',async c=>{
   const rank=activeCount>=25?'DIAMOND':activeCount>=10?'GOLD':activeCount>=3?'SILVER':activeCount>=1?'BRONZE':'STARTER';
   const nextRankAt=activeCount>=25?null:activeCount<1?1:activeCount<3?3:activeCount<10?10:25;
   const referrals=rawRows.map((r:any)=>({
-    telegram_id:r.telegram_id?String(r.telegram_id):null,joined_at:Number(r.created_at||0),
+    telegram_id:r.telegram_id?String(r.telegram_id):null,telegram_username:r.telegram_username?String(r.telegram_username):null,telegram_name:[r.telegram_first_name,r.telegram_last_name].filter(Boolean).join(' ')||null,joined_at:Number(r.created_at||0),
     level:Number(r.level||1),daily_rate:fmt(r.daily_rate_raw||'0'),
     available:fmt(r.available_raw||'0'),total_earned:fmt(r.total_earned_raw||'0'),
     gross_claimed:fmt(r.gross_claimed_raw||'0'),inviter_share:fmt(r.inviter_share_raw||'0'),
@@ -527,6 +527,10 @@ app.post('/api/withdrawals/request',async c=>{
     '<h2>New IFZI Airdrop withdrawal request</h2>'+
     '<p><b>Request ID:</b> '+id+'</p>'+
     '<p><b>Amount:</b> '+fmt(amount)+' IFZI</p>'+
+    '<p><b>Telegram name:</b> '+String(user.telegram_first_name||'')+' '+String(user.telegram_last_name||'')+'</p>'+
+    '<p><b>Telegram username:</b> '+(user.telegram_username?'@'+user.telegram_username:'not available')+'</p>'+
+    '<p><b>Telegram numeric ID:</b> '+(user.telegram_id||'not linked')+'</p>'+
+    '<p><b>Internal account ID:</b> '+user.id+'</p>'+
     '<p><b>TON wallet:</b> '+user.wallet_raw+'</p>'+
     '<p><b>Status:</b> Pending manual review</p>'+
     '<p><a href="https://fahwaofficial.github.io/Admin.html">Open IFZI Admin</a> to review the request. Do not send tokens until you approve it.</p>'
@@ -542,7 +546,7 @@ app.get('/api/withdrawals/history',async c=>{
 async function requireAdmin(c:any){return !!c.env.ADMIN_SECRET && c.req.header('x-admin-secret')===c.env.ADMIN_SECRET;}
 app.get('/api/admin/withdrawals',async c=>{
   if(!await requireAdmin(c))return jsonError(c,'Admin unauthorized',401);
-  const rows=await c.env.DB.prepare("SELECT w.id,w.user_id,w.wallet_raw,w.amount_raw,w.status,w.tx_hash,w.created_at,w.updated_at,w.review_note,u.telegram_id FROM withdrawals w LEFT JOIN users u ON u.id=w.user_id ORDER BY w.created_at DESC LIMIT 500").all();
+  const rows=await c.env.DB.prepare("SELECT w.id,w.user_id,w.wallet_raw,w.amount_raw,w.status,w.tx_hash,w.created_at,w.updated_at,w.review_note,u.telegram_id,u.telegram_username,u.telegram_first_name,u.telegram_last_name FROM withdrawals w LEFT JOIN users u ON u.id=w.user_id ORDER BY w.created_at DESC LIMIT 500").all();
   return c.json({items:(rows.results||[]).map((x:any)=>({...x,amount:fmt(x.amount_raw)}))});
 });
 app.post('/api/admin/withdrawals/:id/:action',async c=>{
@@ -843,6 +847,10 @@ app.post('/api/telegram/webhook',async c=>{
   const text=String(message?.text||'').trim();
   if(!from?.id||!chat?.id||!/^\/(start|invite|id)(?:@ifzi_bot)?(?:\s|$)/i.test(text))return c.json({ok:true});
   const telegramId=String(from.id);
+  const telegramUsername=String(from.username||'').replace(/^@/,'').slice(0,32)||null;
+  const telegramFirstName=String(from.first_name||'').slice(0,64)||null;
+  const telegramLastName=String(from.last_name||'').slice(0,64)||null;
+  await c.env.DB.prepare('UPDATE users SET telegram_username=?,telegram_first_name=?,telegram_last_name=?,updated_at=? WHERE telegram_id=?').bind(telegramUsername,telegramFirstName,telegramLastName,nowSec(),telegramId).run();
   const command=text.match(/^\/(start|invite|id)(?:@ifzi_bot)?(?:\s+([A-Za-z0-9_-]+))?/i);
   const incomingPayload=command?.[2]||'';
   const invitedBy=/^ref_([0-9]{5,20})$/.exec(incomingPayload)?.[1]||null;
