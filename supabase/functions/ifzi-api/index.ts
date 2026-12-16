@@ -936,6 +936,7 @@ app.post('/api/marketplace/campaigns/:id/funding-proof',async c=>{
  if(order.status!=='awaiting_funding')return jsonError(c,'This campaign is not waiting for funding proof.',409);
  const result=await c.env.DB.prepare("UPDATE mission_campaigns SET funding_tx_hash=?,status='funding_review',updated_at=? WHERE id=? AND advertiser_user_id=? AND status='awaiting_funding'").bind(hash,nowSec(),id,user.id).run();
  if(result.meta.changes!==1)return jsonError(c,'Campaign changed; refresh and try again.',409);
+ await sendPresaleEmail(c.env,'IFZI campaign funding needs review · '+id,'<h2>IFZI campaign funding submitted</h2><p><b>Campaign:</b> '+id+'</p><p><b>Advertiser account:</b> '+user.id+'</p><p><b>Funding transaction:</b> '+hash+'</p><p>Verify the IFZI master, treasury recipient, exact amount and memo in TON Explorer before activation.</p><p><a href="https://fahwaofficial.github.io/Admin.html">Open IFZI Admin</a></p>');
  return c.json({ok:true,status:'funding_review',message:'Transaction submitted for manual treasury verification.'});
 });
 app.post('/api/marketplace/campaigns/:id/submit',async c=>{
@@ -950,9 +951,10 @@ app.post('/api/marketplace/campaigns/:id/submit',async c=>{
  if(!proofUrl&&!proofNote)return jsonError(c,'Add a proof link or a short explanation for review.');
  const existing=await c.env.DB.prepare('SELECT id,status FROM mission_submissions WHERE campaign_id=? AND user_id=?').bind(id,user.id).first() as any,now=nowSec();
  if(existing&&existing.status!=='rejected')return jsonError(c,'You have already submitted this mission.',409);
- if(existing){await c.env.DB.prepare("UPDATE mission_submissions SET proof_url=?,proof_note=?,status='pending',review_note=NULL,created_at=?,reviewed_at=NULL WHERE id=? AND status='rejected'").bind(proofUrl,proofNote,now,existing.id).run();return c.json({ok:true,id:existing.id,status:'pending'});}
+ if(existing){await c.env.DB.prepare("UPDATE mission_submissions SET proof_url=?,proof_note=?,status='pending',review_note=NULL,created_at=?,reviewed_at=NULL WHERE id=? AND status='rejected'").bind(proofUrl,proofNote,now,existing.id).run();await sendPresaleEmail(c.env,'IFZI sponsored mission proof resubmitted · '+existing.id,'<h2>Mission proof resubmitted</h2><p><b>Submission:</b> '+existing.id+'</p><p><b>Campaign:</b> '+id+'</p><p><b>User account:</b> '+user.id+'</p><p><a href="https://fahwaofficial.github.io/Admin.html">Open IFZI Admin</a> to review the proof.</p>');return c.json({ok:true,id:existing.id,status:'pending'});}
  const submissionId=crypto.randomUUID();
  await c.env.DB.prepare("INSERT INTO mission_submissions(id,campaign_id,user_id,proof_url,proof_note,reward_raw,status,created_at) VALUES(?,?,?,?,?,?,'pending',?)").bind(submissionId,id,user.id,proofUrl,proofNote,campaign.reward_raw,now).run();
+ await sendPresaleEmail(c.env,'IFZI sponsored mission proof needs review · '+submissionId,'<h2>New sponsored mission proof</h2><p><b>Submission:</b> '+submissionId+'</p><p><b>Campaign:</b> '+id+'</p><p><b>User account:</b> '+user.id+'</p><p><a href="https://fahwaofficial.github.io/Admin.html">Open IFZI Admin</a> to review the proof.</p>');
  return c.json({ok:true,id:submissionId,status:'pending',message:'Proof submitted. IFZI is credited only after administrator approval.'});
 });
 app.get('/api/admin/marketplace/campaigns',async c=>{
