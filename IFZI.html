@@ -1480,6 +1480,38 @@ loadAds();
 
 const MISSION_TREASURY='UQAzPsvm5wnLdBiVqNV07mJvDEDZEfT1fQb08tw0oE4Lb40D';
 const missionTypeLabels={telegram:'TELEGRAM',youtube:'YOUTUBE',x:'X / TWITTER',website:'WEBSITE',other:'COMMUNITY'};
+
+function missionPendingKey(){return 'ifzi_pending_mission_placement_'+String(currentTelegramId||'unknown')}
+function getPendingMissionPlacement(){try{return JSON.parse(localStorage.getItem(missionPendingKey())||'null')}catch{return null}}
+async function payMissionPlacement(campaignId,button){
+ const original=button.textContent;
+ try{
+  if(!token)throw new Error('ابتدا کیف پول را متصل کن.');
+  button.disabled=true;
+  let pending=getPendingMissionPlacement(),order;
+  if(pending?.campaignId===campaignId&&pending?.boc){order=pending;button.textContent='VERIFYING PREVIOUS PAYMENT…'}
+  else{
+   button.textContent='CREATING TON PAYMENT…';
+   const quote=await api('/api/marketplace/campaigns/'+encodeURIComponent(campaignId)+'/placement-order','POST',{});
+   const client=await ensureTonConnectUI();
+   if(!client.wallet?.account?.address)throw new Error('کیف پول TON متصل نیست؛ دوباره وصل کن.');
+   button.textContent='CONFIRM '+quote.amount+' IN TON WALLET';
+   const sent=await client.sendTransaction({validUntil:Math.floor(Date.now()/1000)+300,network:'-239',messages:[{address:quote.receiver,amount:quote.amountNano}]});
+   if(!sent?.boc)throw new Error('کیف پول تراکنش امضاشده برنگرداند؛ کمپین هنوز منتشر نشده است.');
+   pending={campaignId,orderId:quote.id,boc:sent.boc,amount:quote.amount};localStorage.setItem(missionPendingKey(),JSON.stringify(pending));order=pending;
+  }
+  let verified=null,lastError=null;
+  for(let attempt=0;attempt<8;attempt++){
+   try{const result=await api('/api/ads/'+encodeURIComponent(order.orderId)+'/verify-boc','POST',{boc:order.boc});if(result.status==='active'){verified=result;break}}catch(e){lastError=e}
+   await new Promise(resolve=>setTimeout(resolve,Math.min(1500*(attempt+1),6000)));
+  }
+  if(!verified)throw new Error('پرداخت ارسال شده؛ برای بررسی دوباره همین دکمه را بزن. '+(lastError?.message||''));
+  localStorage.removeItem(missionPendingKey());msg('missionCreateMsg','ok','هزینه انتشار '+(order.amount||'TON')+' تأیید شد. حالا بودجه IFZI را جداگانه تأمین کن.');
+  await loadMissionMarketplace();
+ }catch(e){msg('missionCreateMsg','err',e.message||String(e))}
+ finally{button.disabled=false;button.textContent=getPendingMissionPlacement()?.campaignId===campaignId?'VERIFY PREVIOUS $10 TON PAYMENT':original}
+}
+
 function missionNode(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=String(text);return n}
 function missionStatus(s){return String(s||'').replaceAll('_',' ').toUpperCase()}
 async function loadMissionMarketplace(){
@@ -1505,15 +1537,19 @@ async function loadMissionMarketplace(){
    for(const x of mine.campaigns){
     const card=missionNode('article','mission-card'),head=missionNode('div','mission-meta');head.append(missionNode('b','','BUDGET '+x.budget+' IFZI'),missionNode('span','mission-status '+x.status,x.status));
     card.append(head,missionNode('h4','',x.title),missionNode('p','','Reward '+x.reward+' IFZI · '+x.completed_count+'/'+x.max_completions+' completed'));
-    if(x.status==='awaiting_funding'){
-     const box=missionNode('div','mission-fund-box','برای فعال‌سازی، دقیقاً '+x.budget+' IFZI را به آدرس خزانه زیر بفرست. در قسمت Comment این شناسه را وارد کن؛ سپس هش تراکنش را ثبت کن. تا تأیید دستی، کمپین نمایش داده نمی‌شود.');
+    if(x.status==='awaiting_placement'){
+     card.append(missionNode('p','mission-help','مرحله اول: هزینه انتشار جداگانه، معادل ۱۰ دلار آمریکا با TON است. بعد از تأیید پرداخت، بودجه پاداش IFZI را جداگانه به خزانه منتقل می‌کنی.'));
+     const pay=missionNode('button','mission-btn',getPendingMissionPlacement()?.campaignId===x.id?'VERIFY PREVIOUS $10 TON PAYMENT':'PAY $10 USD-EQUIVALENT TON · PUBLISH');
+     pay.onclick=()=>payMissionPlacement(x.id,pay);card.append(pay);
+    }else if(x.status==='awaiting_funding'){
+     const box=missionNode('div','mission-fund-box','مرحله دوم: دقیقاً '+x.budget+' IFZI را به خزانه زیر بفرست. در Comment این شناسه را وارد کن؛ سپس هش تراکنش را ثبت کن. تا تأیید دستی، کمپین نمایش داده نمی‌شود.');
      box.append(missionNode('p','','Treasury: '+MISSION_TREASURY),missionNode('p','','Memo: IFZI-MISSION:'+x.id));
      const hash=missionNode('input','mission-input');hash.placeholder='TON transaction hash';
-     const send=missionNode('button','mission-btn','SUBMIT FUNDING TRANSACTION');
-     send.onclick=async()=>{try{send.disabled=true;await api('/api/marketplace/campaigns/'+encodeURIComponent(x.id)+'/funding-proof','POST',{txHash:hash.value.trim()});msg('missionCreateMsg','ok','Funding proof sent for manual verification.');await loadMissionMarketplace()}catch(e){msg('missionCreateMsg','err',e.message)}finally{send.disabled=false}};
+     const send=missionNode('button','mission-btn','SUBMIT IFZI FUNDING TRANSACTION');
+     send.onclick=async()=>{try{send.disabled=true;await api('/api/marketplace/campaigns/'+encodeURIComponent(x.id)+'/funding-proof','POST',{txHash:hash.value.trim()});msg('missionCreateMsg','ok','IFZI funding proof sent for manual verification.');await loadMissionMarketplace()}catch(e){msg('missionCreateMsg','err',e.message)}finally{send.disabled=false}};
      const copy=missionNode('button','mission-btn','COPY TREASURY ADDRESS');copy.onclick=async()=>{try{await navigator.clipboard.writeText(MISSION_TREASURY);msg('missionCreateMsg','ok','Treasury address copied.')}catch{msg('missionCreateMsg','err','Copy failed; select the address manually.')}};
      card.append(box,hash,send,copy);
-    }else if(x.status==='funding_review')card.append(missionNode('p','mission-help','تراکنش در صف بررسی دستی خزانه است. پس از تأیید، کمپین فعال می‌شود.'));
+    }else if(x.status==='funding_review')card.append(missionNode('p','mission-help','پرداخت انتشار TON تأیید شده است؛ اکنون بودجه IFZI در صف بررسی دستی خزانه قرار دارد.'));
     else card.append(missionNode('p','mission-help','Remaining budget: '+x.remaining+' IFZI · Status: '+missionStatus(x.status)));
     myCampaigns.append(card);
    }
