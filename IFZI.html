@@ -691,9 +691,6 @@ section[data-screen]>*{position:relative;z-index:1}
 const API='https://ujaohrvinlqyicnkqjwi.supabase.co/functions/v1/ifzi-api',MASTER='EQB9KGhnd0PA00ml_eXZoVrQKWrcxRv3NN3LNWoQp_RqDaA0',TONAPI='https://tonapi.io/v2';
 const $=id=>document.getElementById(id);let token=null,wallet=null,cycleEnd=0,tick=null,currentTelegramId='',autoClaimBusy=false;
 let ui=null,tonConnectLoadPromise=null,tonConnectListenersReady=false;
-// Initialize navigation before any wallet or task setup can fail.
-initBottomNavigation();
-
 function telegramHaptic(kind='success'){try{const webApp=window.Telegram?.WebApp;const h=webApp?.HapticFeedback;if(kind==='tap')h?.impactOccurred?.('light');else if(kind==='error')h?.notificationOccurred?.('error');else h?.notificationOccurred?.('success')}catch{}try{if(kind==='tap')navigator.vibrate?.(22);else if(kind==='error')navigator.vibrate?.([35,35,35]);else navigator.vibrate?.([18,30,18])}catch{}}
 function showRewardCelebration(amount,label='پاداش IFZI'){
  const old=document.getElementById('rewardCelebration');if(old)old.remove();
@@ -852,8 +849,14 @@ async function onWallet(w){
   await loadPoolStatus();
  }catch(e){
   $('startBtn').disabled=!token;$('claimBtn').disabled=true;$('withdrawBtn').disabled=!token;
-  $('connectWalletBtn').textContent='RETRY ACCOUNT SETUP';
-  msg('walletMsg','err','Wallet is connected, but IFZI account setup failed: '+e.message);
+  const walletConflict=String(e?.message||e).includes('HTTP 409');
+  $('connectWalletBtn').textContent=walletConflict?'SELECT THE CORRECT WALLET':'RETRY ACCOUNT SETUP';
+  if(walletConflict){
+   $('mineStatus').textContent='This wallet belongs to a different Telegram account';
+   msg('walletMsg','err','This TON wallet is already linked to another Telegram account. Disconnect it, then choose the wallet previously used with THIS Telegram account. IFZI has not moved, deleted, or changed any balance.');
+  }else{
+   msg('walletMsg','err','Wallet is connected, but IFZI account setup failed: '+e.message);
+  }
   syncMineAction();
  }
 }
@@ -1553,8 +1556,15 @@ initBottomNavigation();
   try{localStorage.setItem('ifzi_language',lang)}catch(e){}
  }
  const sel=document.getElementById('languageSelect');
- const tg=window.Telegram?.WebApp?.initDataUnsafe?.user?.language_code||'';
- let initial='en';try{initial=localStorage.getItem('ifzi_language')||((tg||navigator.language||'en').slice(0,2))}catch(e){}
+ // Set English as the default once for all existing and new users.
+ // After this first visit, a user's manual language selection is preserved.
+ let initial='en';try{
+  if(localStorage.getItem('ifzi_language_default_v2')!=='1'){
+   localStorage.setItem('ifzi_language','en');
+   localStorage.setItem('ifzi_language_default_v2','1');
+  }
+  initial=localStorage.getItem('ifzi_language')||'en';
+ }catch(e){}
  if(!dictionaries[initial])initial='en';
  sel.addEventListener('change',()=>apply(sel.value));
  apply(initial);
