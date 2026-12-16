@@ -1348,7 +1348,15 @@ $('weeklyClaim').onclick=async()=>{try{$('weeklyClaim').disabled=true;const d=aw
 async function loadReferrals(){
  const host=$('referralList'),summary=$('referralSummary');
  if(!token||!host)return;
- host.innerHTML='<div class="muted">Loading invited users…</div>';
+ const lang=(localStorage.getItem('ifzi_language')||'en');
+ const words={
+  en:{loading:'Loading invited users…',invited:'Invited',active:'Active miners',mined:'Total mined by invites',rank:'Rank',bonus:'Signup bonuses',share:'Your 10% share',joined:'Joined',rate:'Daily rate',claims:'Mining claims',balance:'Available balance',earned:'Total earned',claimed:'Mining claimed',yourShare:'Your 10% share',none:'No invited users have completed registration yet. Share your link to start building your community.',more:'Showing the 3 newest invited users',privacy:'For privacy, Telegram IDs are partially hidden.',unavailable:'Unavailable',telegramId:'Telegram ID',level:'LEVEL',activeStatus:'ACTIVE',registered:'REGISTERED',highest:'Highest community rank reached',toNext:'more active invite(s) to'},
+  fa:{loading:'در حال بارگذاری دعوت‌شده‌ها…',invited:'تعداد دعوت',active:'استخراج‌کنندگان فعال',mined:'مجموع استخراج دعوت‌شده‌ها',rank:'رتبه',bonus:'پاداش ثبت‌نام',share:'سهم ۱۰٪ شما',joined:'تاریخ عضویت',rate:'قدرت استخراج روزانه',claims:'تعداد دریافت پاداش',balance:'موجودی فعلی',earned:'کل دریافتی',claimed:'مجموع استخراج',yourShare:'سهم ۱۰٪ شما',none:'هنوز کاربری با لینک شما ثبت‌نام نکرده است. لینک دعوت را به اشتراک بگذارید.',more:'نمایش ۳ دعوت‌شده جدیدتر',privacy:'برای حفظ حریم خصوصی، بخشی از شناسه تلگرام مخفی است.',unavailable:'نامشخص',telegramId:'شناسه تلگرام',level:'لول',activeStatus:'فعال',registered:'ثبت‌نام‌شده',highest:'بالاترین رتبه جامعه',toNext:'دعوت فعال دیگر تا رتبه'},
+  ar:{loading:'جارٍ تحميل المدعوين…',invited:'الدعوات',active:'المعدّنون النشطون',mined:'إجمالي تعدين المدعوين',rank:'الرتبة',bonus:'مكافآت التسجيل',share:'حصتك 10٪',joined:'تاريخ الانضمام',rate:'معدل التعدين اليومي',claims:'مطالبات التعدين',balance:'الرصيد المتاح',earned:'إجمالي المكتسب',claimed:'إجمالي التعدين',yourShare:'حصتك 10٪',none:'لم يسجل أي مستخدم عبر رابطك بعد. شارك رابط الدعوة.',more:'عرض أحدث 3 دعوات',privacy:'تم إخفاء جزء من معرّفات تيليجرام لحماية الخصوصية.',unavailable:'غير متاح',telegramId:'معرّف تيليجرام',level:'المستوى',activeStatus:'نشط',registered:'مسجل',highest:'تم الوصول إلى أعلى رتبة',toNext:'دعوات نشطة إضافية للوصول إلى'},
+  ru:{loading:'Загрузка приглашённых…',invited:'Приглашено',active:'Активные майнеры',mined:'Всего добыто приглашёнными',rank:'Ранг',bonus:'Бонусы за регистрацию',share:'Ваша доля 10%',joined:'Дата регистрации',rate:'Дневная скорость',claims:'Число получений',balance:'Доступный баланс',earned:'Всего заработано',claimed:'Всего добыто',yourShare:'Ваша доля 10%',none:'Пока никто не зарегистрировался по вашей ссылке. Поделитесь ею.',more:'Показаны 3 последних приглашённых',privacy:'Часть Telegram ID скрыта для защиты конфиденциальности.',unavailable:'Недоступно',telegramId:'Telegram ID',level:'УРОВЕНЬ',activeStatus:'АКТИВЕН',registered:'ЗАРЕГИСТРИРОВАН',highest:'Достигнут высший ранг сообщества',toNext:'активных приглашений до ранга'}
+ };
+ const t=words[lang]||words.en;
+ host.innerHTML='<div class="muted">'+t.loading+'</div>';
  try{
   const d=await api('/api/referrals');
   const rank=String(d.rank_label||d.rank||'STARTER');
@@ -1356,27 +1364,27 @@ async function loadReferrals(){
   $('referralActive').textContent=String(d.active_count||0);
   $('referralTier').textContent=rank;
   $('referralMiningShare').textContent=fmt(d.total_mining_share||0);
-  const next=d.next_rank_at===null?' · Highest community rank reached':(' · '+(d.next_rank_remaining||0)+' more active invite(s) to '+({1:'BRONZE',3:'SILVER',10:'GOLD',25:'DIAMOND'}[d.next_rank_at]||'next rank'));
-  summary.textContent='Invited: '+(d.count||0)+' · Active miners: '+(d.active_count||0)+' · Total mined by invites: '+fmt(d.total_invited_mined||0)+' IFZI · Rank: '+rank+next+' · Signup bonuses: '+(d.signup_bonus||'0')+' IFZI · Your 10% share: '+(d.total_mining_share||'0')+' IFZI.';
+  const next=d.next_rank_at===null?' · '+t.highest:(' · '+(d.next_rank_remaining||0)+' '+t.toNext+' '+({1:'BRONZE',3:'SILVER',10:'GOLD',25:'DIAMOND'}[d.next_rank_at]||'next rank'));
+  summary.textContent=t.invited+': '+(d.count||0)+' · '+t.active+': '+(d.active_count||0)+' · '+t.mined+': '+fmt(d.total_invited_mined||0)+' IFZI · '+t.rank+': '+rank+next+' · '+t.bonus+': '+(d.signup_bonus||'0')+' IFZI · '+t.share+': '+(d.total_mining_share||'0')+' IFZI.';
   host.innerHTML='';
-  if(!d.referrals?.length){host.innerHTML='<div class="muted">No invited users have completed registration yet. Share your link to start building your community.</div>';host.dataset.loaded='yes';return}
+  if(!d.referrals?.length){host.innerHTML='<div class="muted">'+t.none+'</div>';host.dataset.loaded='yes';return}
   const shown=(d.referrals||[]).slice(0,3);
   for(const r of shown){
    const card=document.createElement('div');card.className='referral-user';
    const head=document.createElement('div');head.className='referral-user-head';
    const who=document.createElement('span');
    const tid=String(r.telegram_id||'');
-   const masked=tid.length>6?tid.slice(0,3)+'•••'+tid.slice(-2):(tid||'Unavailable');
-   const username=r.telegram_username?('@'+String(r.telegram_username).replace(/^@/, '')+' · '):'Telegram ID: ';
+   const masked=tid.length>6?tid.slice(0,3)+'•••'+tid.slice(-2):(tid||t.unavailable);
+   const username=r.telegram_username?('@'+String(r.telegram_username).replace(/^@/, '')+' · '):t.telegramId+': ';
    who.textContent=(r.telegram_name?r.telegram_name+' · ':'')+username+masked;
-   const level=document.createElement('span');level.textContent='LEVEL '+r.level+' · '+(r.activity||'REGISTERED');
+   const level=document.createElement('span');level.textContent=t.level+' '+r.level+' · '+(r.activity==='ACTIVE'?t.activeStatus:t.registered);
    head.append(who,level);card.append(head);
    const grid=document.createElement('div');grid.className='referral-user-grid';
-   const items=[['Joined',r.joined_at?new Date(r.joined_at*1000).toLocaleDateString():'—'],['Daily rate',r.daily_rate+' IFZI'],['Mining claims',String(r.mining_claims||0)],['Available balance',r.available+' IFZI'],['Total earned',r.total_earned+' IFZI'],['Mining claimed',r.gross_claimed+' IFZI'],['Your 10% share',r.inviter_share+' IFZI']];
+   const items=[[t.joined,r.joined_at?new Date(r.joined_at*1000).toLocaleDateString():'—'],[t.rate,r.daily_rate+' IFZI'],[t.claims,String(r.mining_claims||0)],[t.balance,r.available+' IFZI'],[t.earned,r.total_earned+' IFZI'],[t.claimed,r.gross_claimed+' IFZI'],[t.yourShare,r.inviter_share+' IFZI']];
    for(const [label,value] of items){const cell=document.createElement('div');cell.textContent=label+': ';const b=document.createElement('b');b.textContent=value;cell.append(b);grid.append(cell)}
    card.append(grid);host.append(card);
   }
-  if(Number(d.count||0)>3){const more=document.createElement('div');more.className='muted';more.textContent='Showing the 3 newest invited users · '+Number(d.count||0)+' total invitations. For privacy, Telegram IDs are partially hidden.';host.append(more)}
+  if(Number(d.count||0)>3){const more=document.createElement('div');more.className='muted';more.textContent=t.more+' · '+Number(d.count||0)+' total · '+t.privacy;host.append(more)}
   host.dataset.loaded='yes';
  }catch(e){host.innerHTML='';const err=document.createElement('div');err.className='muted';err.textContent='Could not load referrals: '+e.message;host.append(err);host.dataset.loaded='no'}
 }
