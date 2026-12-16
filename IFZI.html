@@ -600,6 +600,7 @@ section[data-screen]>*{position:relative;z-index:1}
 .referral-user-head{display:flex;justify-content:space-between;gap:8px;color:#eef2f5;font-weight:800}
 .referral-user-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin-top:6px;color:#aeb8c2}
 .referral-user-grid b{color:#dfe7ed;font-weight:700}
+.referral-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}.referral-metric{min-width:0;padding:10px 8px;border:1px solid #ffffff18;border-radius:12px;background:#ffffff06;text-align:center}.referral-metric b{display:block;color:#f1f5f8;font-size:14px;overflow-wrap:anywhere}.referral-metric span{display:block;margin-top:3px;color:#aeb8c2;font-size:9px;letter-spacing:.07em;font-weight:800}@media(max-width:420px){.referral-metric{padding:9px 5px}.referral-metric b{font-size:12px}}
 </style><script defer src="https://telegram.org/js/telegram-web-app.js?65"></script></head><body><div id="ifziBootScreen" role="status" aria-live="polite"><img class="boot-logo" src="https://fahwaofficial.github.io/images/logo-ifc.jpg" alt="IFZI token"><div class="boot-name">IFZI PROTOCOL</div><div class="boot-sub">SECURE COMMUNITY MINING</div><div class="boot-track"><div class="boot-fill" id="ifziBootFill"></div></div><div class="boot-percent" id="ifziBootPercent">0%</div></div><script>(function(){var s=document.getElementById("ifziBootScreen");if(!s)return;var release=function(){s.classList.add("hide")};window.setTimeout(release,6500);window.addEventListener("DOMContentLoaded",function(){window.setTimeout(release,2500)},{once:true});})();</script><div class="wrap">
 <header class="top"><div class="brand"><img src="https://fahwaofficial.github.io/images/logo-ifc.jpg" alt="IFZI"><span>IFZI PROTOCOL</span><select id="languageSelect" class="language-switch" aria-label="Choose language"><option value="en">EN</option><option value="fa">فارسی</option><option value="ar">العربية</option><option value="ru">РУС</option></select></div><nav class="nav" aria-label="Main navigation"><a class="btn" href="#mine">MINING</a><a class="btn" href="#tasks">TASKS</a><a class="btn" href="#withdrawalHistoryPanel">WALLET</a><a class="btn" href="#buy">MORE</a></nav></header>
 <section class="panel mining" id="mine" data-screen="mine"><h2>01 / Mining terminal</h2><div class="eyebrow">IFZI MINER · 24 HOUR CYCLE</div><button class="mine-orb" id="mineActionBtn" type="button" aria-label="Connect wallet, start mining or claim reward"><span class="mine-ring-wrap"><svg class="mine-ring" viewBox="0 0 180 180" aria-hidden="true"><circle class="mine-ring-track" cx="90" cy="90" r="84"></circle><circle class="mine-ring-progress" id="mineProgressRing" cx="90" cy="90" r="84"></circle></svg><img src="https://fahwaofficial.github.io/images/logo-ifc.jpg" alt="IFZI token logo"></span><span id="mineActionLabel">CONNECT WALLET TO START</span></button><div class="row"><span>Mining level</span><b id="mineLevel" class="level-chip level-1">—</b></div><div class="row"><span>Daily rate</span><b id="dailyRate">—</b></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 18px"><button class="btn primary" id="startBtn" disabled>START MINING</button><button class="btn green" id="claimBtn" disabled>CLAIM REWARD</button></div><div class="bigtime" id="timer">--:--:--</div><div class="cycle-progress"><div class="cycle-progress-top"><span>24H CYCLE PROGRESS</span><b id="cycleProgressLabel">0% elapsed</b></div><div class="cycle-progress-track"><i class="cycle-progress-fill" id="cycleProgressFill"></i></div></div><div class="muted" id="mineStatus">Connect your TON wallet. Address-only mode starts mining without a signature or payment. Withdrawals remain manually reviewed.</div><div class="mine-action-hint" id="mineActionHint" role="status">بعد از ورود، استخراج به‌صورت خودکار نمایش داده می‌شود. اگر پاداش ۲۴ ساعته آماده باشد، دکمه بزرگ IFZI وسط صفحه را بزن تا دریافت شود.</div><div id="mineMsg"></div><p class="muted">This is a server-accounted 24-hour reward cycle, not proof-of-work mining or guaranteed earnings. A wallet with zero IFZI starts at Level 1; verified on-chain IFZI and the available rewards balance inside this site both increase the level. A connected TON Mainnet address starts automatically; tap the IFZI logo when a cycle is ready to claim. Holding at least 10,000 IFZI when a cycle starts adds 50% to the daily rate at levels 1–5 and 25% at levels 6–11.</p></section>
@@ -682,9 +683,14 @@ section[data-screen]>*{position:relative;z-index:1}
 <div class="referral-card">
  <div class="eyebrow">INVITE & EARN</div>
  <h3>Personal Telegram invite</h3>
- <p class="muted">Share your personal link. Your referral reward is calculated automatically when invited users claim completed mining cycles.</p>
+ <p class="muted">Share your personal link. A valid new invite can earn the inviter a one-time 1,000 IFZI signup bonus (subject to pool availability), plus 10% of each completed mining claim.</p>
  <div class="row"><span>Your Telegram numeric ID</span><b id="refCode" style="word-break:break-all">Open IFZI inside Telegram</b></div>
  <div class="row"><span>Official referral bot</span><b>@ifzi_bot</b></div>
+ <div class="referral-metrics">
+  <div class="referral-metric"><b id="referralActive">0</b><span>ACTIVE INVITES</span></div>
+  <div class="referral-metric"><b id="referralTier">STARTER</b><span>COMMUNITY RANK</span></div>
+  <div class="referral-metric"><b id="referralMiningShare">0</b><span>10% SHARE · IFZI</span></div>
+ </div>
  <input class="input" id="refLink" readonly value="https://t.me/ifzi_bot" aria-label="Personal Telegram referral link">
  <button class="btn primary" id="copyRef" type="button" style="width:100%">COPY TELEGRAM INVITE LINK</button>
  <details class="referral-drawer" id="referralDrawer">
@@ -1273,22 +1279,27 @@ $('weeklyClaim').onclick=async()=>{try{$('weeklyClaim').disabled=true;const d=aw
 
 async function loadReferrals(){
  const host=$('referralList'),summary=$('referralSummary');
- if(!token||!host||host.dataset.loaded==='yes')return;
+ if(!token||!host)return;
  host.innerHTML='<div class="muted">Loading invited users…</div>';
  try{
   const d=await api('/api/referrals');
+  const rank=String(d.rank_label||d.rank||'STARTER');
   $('referralCount').textContent=String(d.count||0);
-  summary.textContent='Invited users: '+(d.count||0)+' · Signup bonuses: '+(d.signup_bonus||'0')+' IFZI · 10% mining share is credited when each invitee claims a completed cycle.';
+  $('referralActive').textContent=String(d.active_count||0);
+  $('referralTier').textContent=rank;
+  $('referralMiningShare').textContent=fmt(d.total_mining_share||0);
+  const next=d.next_rank_at===null?' · Highest community rank reached':(' · '+(d.next_rank_remaining||0)+' more active invite(s) to '+({1:'BRONZE',3:'SILVER',10:'GOLD',25:'DIAMOND'}[d.next_rank_at]||'next rank'));
+  summary.textContent='Invited: '+(d.count||0)+' · Active miners: '+(d.active_count||0)+' · Rank: '+rank+next+' · Signup bonuses: '+(d.signup_bonus||'0')+' IFZI · 10% mining share earned: '+(d.total_mining_share||'0')+' IFZI.';
   host.innerHTML='';
-  if(!d.referrals?.length){host.innerHTML='<div class="muted">No invited users have completed registration yet.</div>';host.dataset.loaded='yes';return}
+  if(!d.referrals?.length){host.innerHTML='<div class="muted">No invited users have completed registration yet. Share your link to start building your community.</div>';host.dataset.loaded='yes';return}
   for(const r of d.referrals){
    const card=document.createElement('div');card.className='referral-user';
    const head=document.createElement('div');head.className='referral-user-head';
    const who=document.createElement('span');who.textContent='Telegram ID: '+(r.telegram_id||'Unavailable');
-   const level=document.createElement('span');level.textContent='LEVEL '+r.level;
+   const level=document.createElement('span');level.textContent='LEVEL '+r.level+' · '+(r.activity||'REGISTERED');
    head.append(who,level);card.append(head);
    const grid=document.createElement('div');grid.className='referral-user-grid';
-   const items=[['Joined',r.joined_at?new Date(r.joined_at*1000).toLocaleDateString():'—'],['Daily rate',r.daily_rate+' IFZI'],['Available balance',r.available+' IFZI'],['Total earned',r.total_earned+' IFZI'],['Mining claimed',r.gross_claimed+' IFZI'],['Your 10% share',r.inviter_share+' IFZI']];
+   const items=[['Joined',r.joined_at?new Date(r.joined_at*1000).toLocaleDateString():'—'],['Daily rate',r.daily_rate+' IFZI'],['Mining claims',String(r.mining_claims||0)],['Available balance',r.available+' IFZI'],['Total earned',r.total_earned+' IFZI'],['Mining claimed',r.gross_claimed+' IFZI'],['Your 10% share',r.inviter_share+' IFZI']];
    for(const [label,value] of items){const cell=document.createElement('div');cell.textContent=label+': ';const b=document.createElement('b');b.textContent=value;cell.append(b);grid.append(cell)}
    card.append(grid);host.append(card);
   }
