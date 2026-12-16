@@ -601,6 +601,49 @@ section[data-screen]>*{position:relative;z-index:1}
 .referral-user-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin-top:6px;color:#aeb8c2}
 .referral-user-grid b{color:#dfe7ed;font-weight:700}
 .referral-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}.referral-metric{min-width:0;padding:10px 8px;border:1px solid #ffffff18;border-radius:12px;background:#ffffff06;text-align:center}.referral-metric b{display:block;color:#f1f5f8;font-size:14px;overflow-wrap:anywhere}.referral-metric span{display:block;margin-top:3px;color:#aeb8c2;font-size:9px;letter-spacing:.07em;font-weight:800}@media(max-width:420px){.referral-metric{padding:9px 5px}.referral-metric b{font-size:12px}}
+
+#missionMarket{margin:22px 0 8px;padding:16px;border:1px solid #78e4d333;border-radius:24px;background:radial-gradient(circle at 8% 0%,#8cebd51c,transparent 36%),radial-gradient(circle at 100% 30%,#7f9dff18,transparent 38%),linear-gradient(145deg,#141c22f5,#080b0ef7);box-shadow:0 20px 55px #0008,inset 0 1px #ffffff18;overflow:hidden}
+#missionMarket .mission-hero{position:relative;padding:16px;border:1px solid #ffffff1b;border-radius:19px;background:linear-gradient(120deg,#172e31,#17202d 58%,#211b2b);overflow:hidden}
+#missionMarket .mission-hero:after{content:"";position:absolute;width:150px;height:150px;right:-42px;top:-58px;border:1px solid #a7f5e533;border-radius:50%;box-shadow:0 0 0 18px #a7f5e509,0 0 0 38px #a7f5e506;animation:missionOrbit 14s linear infinite}
+#missionMarket .mission-kicker{font-size:10px;font-weight:900;letter-spacing:.18em;color:#9cf2df}
+#missionMarket .mission-hero h3{margin:8px 0;color:#f5fbfa;font-size:21px;letter-spacing:-.03em}
+#missionMarket .mission-hero p{margin:0;color:#b9c9cc;font-size:11px;line-height:1.8;max-width:560px}
+#missionMarket .mission-pill{display:inline-flex;align-items:center;gap:6px;margin-top:12px;padding:7px 10px;border:1px solid #8cebd544;border-radius:99px;background:#8cebd511;color:#baf9e9;font-size:10px;font-weight:800}
+#missionMarket .mission-section-title{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:18px 2px 10px;color:#eaf5f3;font-size:12px;font-weight:900;letter-spacing:.08em}
+#missionMarket .mission-section-title small{color:#8eaaa8;font-size:10px;letter-spacing:0}
+#missionMarket .mission-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:10px}
+#missionMarket .mission-card{position:relative;min-width:0;padding:14px;border:1px solid #ffffff1c;border-radius:18px;background:linear-gradient(145deg,#1a2228,#0b0e12);box-shadow:0 10px 26px #0006,inset 0 1px #ffffff0b;animation:missionRise .45s ease both;transition:transform .2s,border-color .2s,box-shadow .2s}
+#missionMarket .mission-card:hover{transform:translateY(-3px);border-color:#8cebd566;box-shadow:0 15px 32px #0008,0 0 22px #8cebd510}
+#missionMarket .mission-type{display:inline-flex;padding:5px 8px;border-radius:99px;background:#83e8d214;color:#9cebd9;font-size:9px;font-weight:900;letter-spacing:.08em}
+#missionMarket .mission-card h4{margin:10px 0 6px;color:#f3f8f7;font-size:14px;overflow-wrap:anywhere}
+#missionMarket .mission-card p{color:#aebdc0;font-size:11px;line-height:1.7;overflow-wrap:anywhere}
+#missionMarket .mission-reward{display:flex;align-items:baseline;gap:6px;margin:12px 0;color:#a6f1d8}
+#missionMarket .mission-reward b{font-size:22px;letter-spacing:-.04em}
+#missionMarket .mission-reward span{font-size:10px;color:#9cb7b0}
+#missionMarket .mission-meta{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid #ffffff12;color:#a4b0b7;font-size:10px}
+#missionMarket .mission-card a{color:#a5ecdf;text-decoration:none;font-size:10px;font-weight:800}
+#missionMarket .mission-input{width:100%;box-sizing:border-box;margin:6px 0;padding:11px 12px;border:1px solid #ffffff20;border-radius:11px;background:#080d11;color:#f4f8f7;font:inherit;font-size:11px;outline:none}
+#missionMarket .mission-input:focus{border-color:#8cebd5aa;box-shadow:0 0 0 3px #8cebd51a}
+#missionMarket .mission-btn{width:100%;margin-top:7px;padding:11px 13px;border:1px solid #a6f0dc77;border-radius:12px;background:linear-gradient(110deg,#b8f3df,#74cdb8);color:#08241d;font-size:10px;font-weight:950;letter-spacing:.04em;cursor:pointer;transition:transform .2s,filter .2s}
+#missionMarket .mission-btn:hover:not(:disabled){transform:translateY(-2px);filter:brightness(1.08)}
+#missionMarket .mission-btn:disabled{opacity:.5;cursor:not-allowed}
+#missionMarket details.mission-form{margin-top:16px;border:1px solid #8cebd544;border-radius:18px;background:#101b20;overflow:hidden}
+#missionMarket details.mission-form summary{padding:14px 15px;color:#d9fff4;font-size:12px;font-weight:900;cursor:pointer;list-style:none}
+#missionMarket details.mission-form summary:after{content:"＋";float:right;color:#9cebd9}
+#missionMarket details.mission-form[open] summary:after{content:"−"}
+#missionMarket .mission-form-body{padding:0 14px 15px}
+#missionMarket .mission-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+#missionMarket .mission-help{padding:10px 12px;border-radius:12px;background:#ffffff08;color:#aebfc0;font-size:10px;line-height:1.75}
+#missionMarket .mission-empty{padding:16px;border:1px dashed #ffffff25;border-radius:15px;color:#9baeb0;text-align:center;font-size:11px;line-height:1.8}
+#missionMarket .mission-status{display:inline-flex;padding:5px 8px;border-radius:99px;background:#ffffff10;color:#d6e5e0;font-size:9px;font-weight:900;text-transform:uppercase}
+#missionMarket .mission-status.active{background:#75dfb51a;color:#a5f2d2}
+#missionMarket .mission-status.pending,#missionMarket .mission-status.funding_review{background:#f3c87818;color:#f3d89e}
+#missionMarket .mission-fund-box{margin-top:9px;padding:12px;border:1px solid #f1d18b44;border-radius:14px;background:#2a2111;color:#f2dfb6;font-size:10px;line-height:1.8;overflow-wrap:anywhere}
+@keyframes missionRise{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+@keyframes missionOrbit{to{transform:rotate(360deg)}}
+@media(max-width:480px){#missionMarket{padding:11px;border-radius:19px}#missionMarket .mission-form-grid{grid-template-columns:1fr}#missionMarket .mission-hero h3{font-size:18px}}
+@media(prefers-reduced-motion:reduce){#missionMarket *,#missionMarket *:before,#missionMarket *:after{animation:none!important;transition:none!important}}
+
 </style><script defer src="https://telegram.org/js/telegram-web-app.js?65"></script></head><body><div id="ifziBootScreen" role="status" aria-live="polite"><img class="boot-logo" src="https://fahwaofficial.github.io/images/logo-ifc.jpg" alt="IFZI token"><div class="boot-name">IFZI PROTOCOL</div><div class="boot-sub">SECURE COMMUNITY MINING</div><div class="boot-track"><div class="boot-fill" id="ifziBootFill"></div></div><div class="boot-percent" id="ifziBootPercent">0%</div></div><script>(function(){var s=document.getElementById("ifziBootScreen");if(!s)return;var release=function(){s.classList.add("hide")};window.setTimeout(release,6500);window.addEventListener("DOMContentLoaded",function(){window.setTimeout(release,2500)},{once:true});})();</script><div class="wrap">
 <header class="top"><div class="brand"><img src="https://fahwaofficial.github.io/images/logo-ifc.jpg" alt="IFZI"><span>IFZI PROTOCOL</span><select id="languageSelect" class="language-switch" aria-label="Choose language"><option value="en">EN</option><option value="fa">فارسی</option><option value="ar">العربية</option><option value="ru">РУС</option></select></div><nav class="nav" aria-label="Main navigation"><a class="btn" href="#mine">MINING</a><a class="btn" href="#tasks">TASKS</a><a class="btn" href="#withdrawalHistoryPanel">WALLET</a><a class="btn" href="#buy">MORE</a></nav></header>
 <section class="panel mining" id="mine" data-screen="mine"><h2>01 / Mining terminal</h2><div class="eyebrow">IFZI MINER · 24 HOUR CYCLE</div><button class="mine-orb" id="mineActionBtn" type="button" aria-label="Connect wallet, start mining or claim reward"><span class="mine-ring-wrap"><svg class="mine-ring" viewBox="0 0 180 180" aria-hidden="true"><circle class="mine-ring-track" cx="90" cy="90" r="84"></circle><circle class="mine-ring-progress" id="mineProgressRing" cx="90" cy="90" r="84"></circle></svg><img src="https://fahwaofficial.github.io/images/logo-ifc.jpg" alt="IFZI token logo"></span><span id="mineActionLabel">CONNECT WALLET TO START</span></button><div class="row"><span>Mining level</span><b id="mineLevel" class="level-chip level-1">—</b></div><div class="row"><span>Daily rate</span><b id="dailyRate">—</b></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 18px"><button class="btn primary" id="startBtn" disabled>START MINING</button><button class="btn green" id="claimBtn" disabled>CLAIM REWARD</button></div><div class="bigtime" id="timer">--:--:--</div><div class="cycle-progress"><div class="cycle-progress-top"><span>24H CYCLE PROGRESS</span><b id="cycleProgressLabel">0% elapsed</b></div><div class="cycle-progress-track"><i class="cycle-progress-fill" id="cycleProgressFill"></i></div></div><div class="muted" id="mineStatus">Connect your TON wallet. Address-only mode starts mining without a signature or payment. Withdrawals remain manually reviewed.</div><div class="mine-action-hint" id="mineActionHint" role="status">بعد از ورود، استخراج به‌صورت خودکار نمایش داده می‌شود. اگر پاداش ۲۴ ساعته آماده باشد، دکمه بزرگ IFZI وسط صفحه را بزن تا دریافت شود.</div><div id="mineMsg"></div><p class="muted">This is a server-accounted 24-hour reward cycle, not proof-of-work mining or guaranteed earnings. A wallet with zero IFZI starts at Level 1; verified on-chain IFZI and the available rewards balance inside this site both increase the level. A connected TON Mainnet address starts automatically; tap the IFZI logo when a cycle is ready to claim. Holding at least 10,000 IFZI when a cycle starts adds 50% to the daily rate at levels 1–5 and 25% at levels 6–11.</p></section>
@@ -698,6 +741,19 @@ section[data-screen]>*{position:relative;z-index:1}
   <div class="referral-summary" id="referralSummary">Open to view your referral statistics.</div>
   <div class="referral-list" id="referralList"><div class="muted">Open this section to load your invited users.</div></div>
  </details>
+</div>
+
+<div id="missionMarket" aria-label="IFZI sponsored mission marketplace">
+ <div class="mission-hero"><div class="mission-kicker">✦ IFZI · SPONSORED MISSIONS</div><h3>Earn IFZI. Grow the community.</h3><p>مأموریت‌های تبلیغاتی مستقل از استخراج؛ پاداش هر مأموریت از بودجه‌ای پرداخت می‌شود که تبلیغ‌دهنده جداگانه تأمین کرده است. هر ارسال پس از بررسی مدیر تأیید و به موجودی IFZI شما اضافه می‌شود.</p><span class="mission-pill">◈ Advertiser-funded rewards · No mining-pool deductions</span></div>
+ <div class="mission-section-title"><span>LIVE MISSIONS / مأموریت‌های فعال</span><small id="missionLiveCount">Loading…</small></div><div class="mission-grid" id="missionCampaignList"><div class="mission-empty">در حال بارگذاری مأموریت‌ها…</div></div>
+ <details class="mission-form" id="missionAdvertiserForm"><summary>＋ CREATE A SPONSORED MISSION / ساخت کمپین تبلیغاتی</summary><div class="mission-form-body">
+ <p class="mission-help">بودجه پاداش را با IFZI به خزانه رسمی می‌فرستی. پس از بررسی دستی تراکنش، کمپین برای کاربران فعال می‌شود. هیچ مبلغی از استخر استخراج یا موجودی کاربران کم نمی‌شود.</p>
+ <input class="mission-input" id="missionTitle" maxlength="80" placeholder="Campaign title / عنوان مأموریت"><textarea class="mission-input" id="missionDescription" maxlength="500" rows="3" placeholder="Explain what users must do / توضیح دقیق کار"></textarea>
+ <div class="mission-form-grid"><select class="mission-input" id="missionType"><option value="telegram">Telegram channel / group</option><option value="youtube">YouTube</option><option value="x">X / Twitter</option><option value="website">Website visit</option><option value="other">Other / سایر</option></select><input class="mission-input" id="missionTarget" type="url" placeholder="https://destination-link"><input class="mission-input" id="missionReward" type="number" min="1" step="1" placeholder="IFZI reward per user"><input class="mission-input" id="missionSlots" type="number" min="1" max="10000" step="1" placeholder="Number of participants"></div>
+ <div class="mission-help" id="missionBudgetPreview">Total budget = reward per user × participant limit. Maximum campaign budget: 100,000,000 IFZI.</div><button class="mission-btn" id="missionCreateBtn" type="button">CREATE CAMPAIGN · محاسبه و ساخت</button><div id="missionCreateMsg" aria-live="polite"></div>
+ </div></details>
+ <div class="mission-section-title"><span>MY CAMPAIGNS / کمپین‌های من</span><small>Funding & status</small></div><div id="missionMyCampaigns" class="mission-grid"><div class="mission-empty">برای دیدن کمپین‌های خود کیف پول را متصل کنید.</div></div>
+ <div class="mission-section-title"><span>MY SUBMISSIONS / مأموریت‌های من</span><small>Review history</small></div><div id="missionMySubmissions" class="mission-grid"><div class="mission-empty">پس از ارسال مأموریت، وضعیت بررسی اینجا نمایش داده می‌شود.</div></div>
 </div>
 </section><section class="panel screen-hidden" id="streakPanel" data-screen="tasks"><h2>06 / Daily streak & achievements</h2><p class="muted">Check in once every UTC day to keep your streak alive. Weekly milestones pay directly to your IFZI rewards balance; complete seven consecutive days to earn a 2,500 IFZI weekly reward.</p><div class="streak-meta"><div class="streak-stat"><b id="streakCount">—</b><span>Current 7-day streak</span></div><div class="streak-stat"><b id="streakNext">7 days</b><span>Next weekly milestone</span></div><div class="streak-stat"><b id="badgeCount">0</b><span>Weekly reward · IFZI</span></div></div><div class="streak-grid" id="streakCalendar" aria-live="polite"></div><button class="btn primary" id="weeklyClaim" type="button" disabled style="width:100%;margin:8px 0">2,500 IFZI · COMPLETE 7 DAYS</button><div id="streakBadges"><span class="muted">Weekly streak rewards are credited automatically after seven consecutive check-ins.</span></div><p class="muted">Each daily check-in pays 50 IFZI. Complete all 7 daily check-ins without a missed day to receive the separate 2,500 IFZI weekly reward on day 7. The same 7-day streak reward repeats each consecutive week.</p></section><section class="panel screen-hidden" id="optionalTask" data-screen="tasks"><h2>07 / Optional one-time TON boost</h2><p class="muted">Optional one-time task. Confirm exactly 0.05 TON from your connected TON wallet. After TON Mainnet confirms the payment, your request for 2,500 IFZI is added to the manual treasury payout queue. The administrator sends the IFZI to your connected wallet and records the outgoing transaction. One request per wallet.</p><div class="row"><span>Wallet payment</span><b>0.05 TON · optional</b></div><div class="row"><span>Manual IFZI payout</span><b>2,500 IFZI</b></div><div class="row"><span>Official receiver</span><b style="max-width:62%;font-size:10px;overflow-wrap:anywhere">UQAzPsvm5wnLdBiVqNV07mJvDEDZEfT1fQb08tw0oE4Lb40D</b></div><button class="btn primary" id="boostPay" type="button" style="width:100%">PAY 0.05 TON · REQUEST 2,500 IFZI</button><div id="boostMsg"></div></section><section class="panel screen-hidden" id="paidAdsPanel" data-screen="tasks"><h2>08 / PUBLISH YOUR COMMUNITY TASK</h2><p class="muted">Paid campaigns are listed above the regular tasks after the TON payment is confirmed. Your order form is here at the end of the task list.</p><div class="ad-buy-card" id="adMarketplace">
  <div class="ad-buy-head"><div class="ad-buy-title">✦ IFZI COMMUNITY ADVERTISING</div><div class="ad-price">$10 USD / 30 DAYS</div></div>
@@ -1006,6 +1062,7 @@ async function refresh(){
   $('startBtn').disabled=!token;$('claimBtn').disabled=true;syncMineAction();
  }
  await loadTelegramTaskStatus();
+  void loadMissionMarketplace();
 }
 
 async function loadChainBalance(address){
@@ -1382,6 +1439,7 @@ async function verifyPendingAd(){
  $('adTarget').value='';
  msg('adPayMsg','ok',paidAmount+' confirmed on TON Mainnet (USD 10 quote). Your advertisement is live for 30 days.');
  await loadAds();
+void loadMissionMarketplace();
  $('adListings').scrollIntoView({behavior:'smooth',block:'center'});
 }
 $('adPayBtn').onclick=async()=>{
@@ -1418,6 +1476,56 @@ $('adPayBtn').onclick=async()=>{
 };
 const adMarketplace=$('adMarketplace');if(adMarketplace)$('tasks')?.appendChild(adMarketplace);
 loadAds();
+
+
+const MISSION_TREASURY='UQAzPsvm5wnLdBiVqNV07mJvDEDZEfT1fQb08tw0oE4Lb40D';
+const missionTypeLabels={telegram:'TELEGRAM',youtube:'YOUTUBE',x:'X / TWITTER',website:'WEBSITE',other:'COMMUNITY'};
+function missionNode(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=String(text);return n}
+function missionStatus(s){return String(s||'').replaceAll('_',' ').toUpperCase()}
+async function loadMissionMarketplace(){
+ const list=$('missionCampaignList');if(!list)return;
+ try{
+  const d=await api('/api/marketplace/campaigns'),items=Array.isArray(d.items)?d.items:[];
+  $('missionLiveCount').textContent=items.length+' LIVE';list.innerHTML='';
+  if(!items.length)list.append(missionNode('div','mission-empty','هنوز مأموریت تبلیغاتی فعالی وجود ندارد. اولین کمپین را ایجاد کن یا بعداً دوباره سر بزن.'));
+  for(const x of items){
+   const card=missionNode('article','mission-card'),type=missionNode('span','mission-type',missionTypeLabels[x.task_type]||'MISSION'),title=missionNode('h4','',x.title),desc=missionNode('p','',x.description),reward=missionNode('div','mission-reward');
+   reward.append(missionNode('b','',x.reward),missionNode('span','','IFZI / COMPLETED'));
+   const meta=missionNode('div','mission-meta');meta.append(missionNode('span','','Slots left: '+x.slots_left),missionNode('span','','Budget: '+x.remaining+' IFZI'));
+   const link=missionNode('a','','OPEN TASK ↗');link.href=x.target_url;link.target='_blank';link.rel='noopener noreferrer';
+   const proof=missionNode('input','mission-input');proof.type='url';proof.placeholder='Proof URL (optional if you add a note)';
+   const note=missionNode('textarea','mission-input');note.rows=2;note.maxLength=500;note.placeholder='Describe what you completed / توضیح انجام مأموریت';
+   const submit=missionNode('button','mission-btn','SUBMIT PROOF / ارسال برای بررسی');
+   submit.onclick=async()=>{try{if(!token)throw new Error('ابتدا کیف پول را متصل کن.');submit.disabled=true;const result=await api('/api/marketplace/campaigns/'+encodeURIComponent(x.id)+'/submit','POST',{proofUrl:proof.value.trim(),proofNote:note.value.trim()});msg('missionCreateMsg','ok',result.message||'Proof submitted for review.');proof.value='';note.value='';await loadMissionMarketplace()}catch(e){msg('missionCreateMsg','err',e.message)}finally{submit.disabled=false}};
+   card.append(type,title,desc,reward,meta,link,proof,note,submit);list.append(card);
+  }
+  if(token){
+   const mine=await api('/api/marketplace/mine'),myCampaigns=$('missionMyCampaigns');myCampaigns.innerHTML='';
+   if(!mine.campaigns?.length)myCampaigns.append(missionNode('div','mission-empty','هنوز کمپینی نساخته‌ای.'));
+   for(const x of mine.campaigns){
+    const card=missionNode('article','mission-card'),head=missionNode('div','mission-meta');head.append(missionNode('b','','BUDGET '+x.budget+' IFZI'),missionNode('span','mission-status '+x.status,x.status));
+    card.append(head,missionNode('h4','',x.title),missionNode('p','','Reward '+x.reward+' IFZI · '+x.completed_count+'/'+x.max_completions+' completed'));
+    if(x.status==='awaiting_funding'){
+     const box=missionNode('div','mission-fund-box','برای فعال‌سازی، دقیقاً '+x.budget+' IFZI را به آدرس خزانه زیر بفرست. در قسمت Comment این شناسه را وارد کن؛ سپس هش تراکنش را ثبت کن. تا تأیید دستی، کمپین نمایش داده نمی‌شود.');
+     box.append(missionNode('p','','Treasury: '+MISSION_TREASURY),missionNode('p','','Memo: IFZI-MISSION:'+x.id));
+     const hash=missionNode('input','mission-input');hash.placeholder='TON transaction hash';
+     const send=missionNode('button','mission-btn','SUBMIT FUNDING TRANSACTION');
+     send.onclick=async()=>{try{send.disabled=true;await api('/api/marketplace/campaigns/'+encodeURIComponent(x.id)+'/funding-proof','POST',{txHash:hash.value.trim()});msg('missionCreateMsg','ok','Funding proof sent for manual verification.');await loadMissionMarketplace()}catch(e){msg('missionCreateMsg','err',e.message)}finally{send.disabled=false}};
+     const copy=missionNode('button','mission-btn','COPY TREASURY ADDRESS');copy.onclick=async()=>{try{await navigator.clipboard.writeText(MISSION_TREASURY);msg('missionCreateMsg','ok','Treasury address copied.')}catch{msg('missionCreateMsg','err','Copy failed; select the address manually.')}};
+     card.append(box,hash,send,copy);
+    }else if(x.status==='funding_review')card.append(missionNode('p','mission-help','تراکنش در صف بررسی دستی خزانه است. پس از تأیید، کمپین فعال می‌شود.'));
+    else card.append(missionNode('p','mission-help','Remaining budget: '+x.remaining+' IFZI · Status: '+missionStatus(x.status)));
+    myCampaigns.append(card);
+   }
+   const mineSub=$('missionMySubmissions');mineSub.innerHTML='';
+   if(!mine.submissions?.length)mineSub.append(missionNode('div','mission-empty','هنوز مأموریتی ارسال نکرده‌ای.'));
+   for(const x of mine.submissions){const card=missionNode('article','mission-card');card.append(missionNode('h4','',x.campaign_title),missionNode('div','mission-status '+x.status,missionStatus(x.status)),missionNode('p','','Reward: '+x.reward+' IFZI'),missionNode('p','',x.review_note||'Your proof is in the review queue.'));mineSub.append(card)}
+  }
+ }catch(e){$('missionLiveCount').textContent='Unavailable';list.innerHTML='';list.append(missionNode('div','mission-empty','Marketplace is temporarily unavailable: '+e.message))}
+}
+function updateMissionBudgetPreview(){const reward=Number($('missionReward')?.value||0),slots=Number($('missionSlots')?.value||0),total=reward*slots,out=$('missionBudgetPreview');if(out)out.textContent='Total budget: '+(Number.isFinite(total)?total.toLocaleString():'—')+' IFZI · '+reward.toLocaleString()+' per user × '+slots.toLocaleString()+' slots. Maximum: 100,000,000 IFZI.'}
+$('missionReward')?.addEventListener('input',updateMissionBudgetPreview);$('missionSlots')?.addEventListener('input',updateMissionBudgetPreview);
+$('missionCreateBtn')?.addEventListener('click',async()=>{const b=$('missionCreateBtn');try{if(!token)throw new Error('برای ساخت کمپین ابتدا کیف پول TON را متصل کن.');b.disabled=true;b.textContent='CREATING CAMPAIGN…';const d=await api('/api/marketplace/campaigns','POST',{title:$('missionTitle').value,description:$('missionDescription').value,taskType:$('missionType').value,targetUrl:$('missionTarget').value,rewardPerUser:$('missionReward').value,maxCompletions:$('missionSlots').value});msg('missionCreateMsg','ok','کمپین ساخته شد. بودجه موردنیاز: '+d.budget+' IFZI. برای فعال‌سازی باید انتقال را انجام دهی و هش تراکنش را ثبت کنی.');$('missionAdvertiserForm').open=false;$('missionTitle').value='';$('missionDescription').value='';$('missionTarget').value='';$('missionReward').value='';$('missionSlots').value='';updateMissionBudgetPreview();await loadMissionMarketplace()}catch(e){msg('missionCreateMsg','err',e.message)}finally{b.disabled=false;b.textContent='CREATE CAMPAIGN · محاسبه و ساخت'}});
 
 async function loadWithdrawalHistory(){
  const host=$('withdrawalHistory');if(!host)return;
