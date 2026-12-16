@@ -867,7 +867,7 @@ app.get('/api/marketplace/campaigns',async c=>{
 });
 app.get('/api/marketplace/mine',async c=>{
  const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
- const campaigns=await c.env.DB.prepare("SELECT id,title,task_type,target_url,reward_raw,total_budget_raw,funded_raw,remaining_raw,max_completions,completed_count,status,funding_tx_hash,created_at,expires_at FROM mission_campaigns WHERE advertiser_user_id=? ORDER BY created_at DESC LIMIT 100").bind(user.id).all();
+ const campaigns=await c.env.DB.prepare("SELECT id,title,task_type,target_url,reward_raw,total_budget_raw,funded_raw,remaining_raw,max_completions,completed_count,status,funding_tx_hash,placement_order_id,placement_paid_at,created_at,expires_at FROM mission_campaigns WHERE advertiser_user_id=? ORDER BY created_at DESC LIMIT 100").bind(user.id).all();
  const submissions=await c.env.DB.prepare("SELECT s.id,s.campaign_id,s.proof_url,s.proof_note,s.reward_raw,s.status,s.review_note,s.created_at,s.reviewed_at,c.title AS campaign_title FROM mission_submissions s JOIN mission_campaigns c ON c.id=s.campaign_id WHERE s.user_id=? ORDER BY s.created_at DESC LIMIT 100").bind(user.id).all();
  return c.json({campaigns:(campaigns.results||[]).map((x:any)=>({...x,reward:fmt(x.reward_raw),budget:fmt(x.total_budget_raw),funded:fmt(x.funded_raw),remaining:fmt(x.remaining_raw)})),submissions:(submissions.results||[]).map((x:any)=>({...x,reward:fmt(x.reward_raw)}))});
 });
@@ -887,9 +887,30 @@ app.post('/api/marketplace/campaigns',async c=>{
  const budget=reward*BigInt(slots);
  if(budget>100_000_000n*UNIT)return jsonError(c,'Campaign budget cannot exceed 100,000,000 IFZI.');
  const id=crypto.randomUUID(),now=nowSec();
- await c.env.DB.prepare("INSERT INTO mission_campaigns(id,advertiser_user_id,advertiser_wallet_raw,title,description,task_type,target_url,reward_raw,total_budget_raw,funded_raw,remaining_raw,max_completions,completed_count,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,'0','0',?,0,'awaiting_funding',?,?)").bind(id,user.id,user.wallet_raw,title,description,taskType,targetUrl,reward.toString(),budget.toString(),slots,now,now).run();
+ await c.env.DB.prepare("INSERT INTO mission_campaigns(id,advertiser_user_id,advertiser_wallet_raw,title,description,task_type,target_url,reward_raw,total_budget_raw,funded_raw,remaining_raw,max_completions,completed_count,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,'0','0',?,0,'awaiting_placement',?,?)").bind(id,user.id,user.wallet_raw,title,description,taskType,targetUrl,reward.toString(),budget.toString(),slots,now,now).run();
  return c.json({ok:true,id,title,reward:fmt(reward),slots,budget:fmt(budget),budget_raw:budget.toString(),receiver:c.env.TON_BOOST_RECEIVER,memo:'IFZI-MISSION:'+id,status:'awaiting_funding'});
 });
+
+app.post('/api/marketplace/campaigns/:id/placement-order',async c=>{
+ const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
+ if(user.wallet_status!=='approved')return jsonError(c,'Wallet approval is required.',403);
+ const id=c.req.param('id'),campaign=await c.env.DB.prepare("SELECT * FROM mission_campaigns WHERE id=? AND advertiser_user_id=?").bind(id,user.id).first() as any;
+ if(!campaign)return jsonError(c,'Campaign not found.',404);
+ if(campaign.status!=='awaiting_placement')return jsonError(c,'Campaign placement fee is already paid or the campaign has moved to another stage.',409);
+ if(campaign.placement_order_id){
+  const existing=await c.env.DB.prepare("SELECT id,amount_nano,expires_at,status FROM ad_campaigns WHERE id=? AND user_id=?").bind(campaign.placement_order_id,user.id).first() as any;
+  if(existing&&existing.status==='awaiting_payment'&&Number(existing.expires_at)>nowSec())return c.json({ok:true,id:existing.id,receiver:c.env.TON_BOOST_RECEIVER,amountNano:existing.amount_nano,amount:fmt(existing.amount_nano)+' TON',amountUsd:'10.00',expires_at:existing.expires_at,network:'TON Mainnet'});
+ }
+ let receiver:string;try{receiver=Address.parse(c.env.TON_BOOST_RECEIVER).toString({urlSafe:true,bounceable:true,testOnly:false})}catch{return jsonError(c,'The IFZI advertising receiver is not configured.',503)}
+ let tonUsd:number;
+ try{const priceResponse=await fetch('https://api.coingecko.com/api/v3/simple/price?ids=the-open-network&vs_currencies=usd',{signal:AbortSignal.timeout(8000)});if(!priceResponse.ok)throw new Error('TON price provider returned HTTP '+priceResponse.status);const priceData=await priceResponse.json() as any;tonUsd=Number(priceData?.['the-open-network']?.usd);if(!Number.isFinite(tonUsd)||tonUsd<=0)throw new Error('Invalid TON/USD quote')}catch{return jsonError(c,'Live TON/USD quote is unavailable. Try again shortly. No payment order was created.',503)}
+ const amountNano=BigInt(Math.ceil((10/tonUsd)*1e9)).toString(),orderId=crypto.randomUUID(),now=nowSec(),expires=now+600;
+ await c.env.DB.prepare("INSERT INTO ad_campaigns(id,user_id,wallet_raw,target,target_type,amount_nano,status,created_at,expires_at) VALUES(?,?,?,?,?,?,'awaiting_payment',?,?)").bind(orderId,user.id,user.wallet_raw,campaign.target_url,'mission',amountNano,now,expires).run();
+ const linked=await c.env.DB.prepare("UPDATE mission_campaigns SET placement_order_id=?,updated_at=? WHERE id=? AND advertiser_user_id=? AND status='awaiting_placement'").bind(orderId,now,id,user.id).run();
+ if(linked.meta.changes!==1)return jsonError(c,'Campaign stage changed; refresh and try again.',409);
+ return c.json({ok:true,id:orderId,receiver,amountNano,amount:fmt(amountNano)+' TON',amountUsd:'10.00',tonUsd,expires_at:expires,network:'TON Mainnet'});
+});
+
 app.post('/api/marketplace/campaigns/:id/funding-proof',async c=>{
  const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
  const id=c.req.param('id'),body=await c.req.json().catch(()=>({})),hash=String(body.txHash||'').trim();
@@ -920,7 +941,7 @@ app.post('/api/marketplace/campaigns/:id/submit',async c=>{
 });
 app.get('/api/admin/marketplace/campaigns',async c=>{
  if(!await requireAdmin(c))return jsonError(c,'Admin unauthorized',401);
- const rows=await c.env.DB.prepare("SELECT m.id,m.title,m.description,m.task_type,m.target_url,m.reward_raw,m.total_budget_raw,m.funding_tx_hash,m.created_at,u.telegram_id,m.advertiser_wallet_raw FROM mission_campaigns m JOIN users u ON u.id=m.advertiser_user_id WHERE m.status='funding_review' ORDER BY m.created_at ASC LIMIT 300").all();
+ const rows=await c.env.DB.prepare("SELECT m.id,m.title,m.description,m.task_type,m.target_url,m.reward_raw,m.total_budget_raw,m.funding_tx_hash,m.placement_paid_at,m.created_at,u.telegram_id,m.advertiser_wallet_raw FROM mission_campaigns m JOIN users u ON u.id=m.advertiser_user_id WHERE m.status='funding_review' ORDER BY m.created_at ASC LIMIT 300").all();
  return c.json({items:(rows.results||[]).map((x:any)=>({...x,reward:fmt(x.reward_raw),budget:fmt(x.total_budget_raw)}))});
 });
 app.post('/api/admin/marketplace/campaigns/:id/activate',async c=>{
@@ -928,6 +949,7 @@ app.post('/api/admin/marketplace/campaigns/:id/activate',async c=>{
  const id=c.req.param('id'),body=await c.req.json().catch(()=>({})),now=nowSec();
  const campaign=await c.env.DB.prepare("SELECT * FROM mission_campaigns WHERE id=? AND status='funding_review'").bind(id).first() as any;
  if(!campaign)return jsonError(c,'Campaign is not awaiting funding review.',404);
+ if(!campaign.placement_paid_at)return jsonError(c,'The separate $10 USD-equivalent TON placement fee must be confirmed before IFZI budget activation.',409);
  if(String(body.txHash||'').trim()!==String(campaign.funding_tx_hash||''))return jsonError(c,'Confirm the exact submitted transaction hash before activation.',400);
  const result=await c.env.DB.batch([
   c.env.DB.prepare("UPDATE mission_campaigns SET status='active',funded_raw=total_budget_raw,remaining_raw=total_budget_raw,expires_at=?,updated_at=? WHERE id=? AND status='funding_review' AND funding_tx_hash=?").bind(now+30*DAY,now,id,campaign.funding_tx_hash),
@@ -977,7 +999,7 @@ app.post('/api/admin/marketplace/submissions/:id/:action',async c=>{
 
 app.get('/api/ads',async c=>{
   const now=nowSec();
-  const rows=await c.env.DB.prepare("SELECT id,target,target_type,paid_at,expires_at FROM ad_campaigns WHERE status='active' AND expires_at>? ORDER BY paid_at DESC,created_at DESC LIMIT 100").bind(now).all();
+  const rows=await c.env.DB.prepare("SELECT id,target,target_type,paid_at,expires_at FROM ad_campaigns WHERE status='active' AND target_type='link' AND expires_at>? ORDER BY paid_at DESC,created_at DESC LIMIT 100").bind(now).all();
   return c.json({items:rows.results||[]});
 });
 app.post('/api/ads/order',async c=>{
@@ -1019,7 +1041,7 @@ app.post('/api/ads/:id/verify-boc',async c=>{
   if(!boc||boc.length>100000)return jsonError(c,'TonConnect transaction payload is missing or invalid.',400);
   const order=await c.env.DB.prepare('SELECT * FROM ad_campaigns WHERE id=? AND user_id=?').bind(id,user.id).first() as any;
   if(!order)return jsonError(c,'Advertising order not found.',404);
-  if(order.status==='active'&&order.tx_hash)return c.json({ok:true,status:'active',expires_at:order.expires_at,message:'Advertisement is already active.'});
+  if(order.status==='active'&&order.tx_hash){await c.env.DB.prepare("UPDATE mission_campaigns SET status='awaiting_funding',placement_paid_at=COALESCE(placement_paid_at,?),updated_at=? WHERE placement_order_id=? AND status='awaiting_placement'").bind(order.paid_at||nowSec(),nowSec(),order.id).run();return c.json({ok:true,status:'active',expires_at:order.expires_at,message:'Advertisement is already active.'});}
   if(order.status!=='awaiting_payment')return jsonError(c,'This advertising order is not awaiting payment.',409);
   let normalizedHash:string;
   try{
@@ -1054,6 +1076,7 @@ app.post('/api/ads/:id/verify-boc',async c=>{
     const result=await c.env.DB.prepare("UPDATE ad_campaigns SET status='active',tx_hash=?,paid_at=?,expires_at=?,updated_at=? WHERE id=? AND user_id=? AND status='awaiting_payment' AND NOT EXISTS(SELECT 1 FROM ad_campaigns WHERE tx_hash=?)").bind(normalizedHash,paidAt,expiresAt,now,id,user.id,normalizedHash).run();
     if(result.meta.changes!==1)return jsonError(c,'This payment was already used or the order was updated. Refresh your advertising list.',409);
   }catch{return jsonError(c,'This TON transaction is already linked to another advertisement.',409)}
+  await c.env.DB.prepare("UPDATE mission_campaigns SET status='awaiting_funding',placement_paid_at=?,updated_at=? WHERE placement_order_id=? AND status='awaiting_placement'").bind(paidAt,now,id).run();
   return c.json({ok:true,status:'active',paid_at:paidAt,expires_at:expiresAt,message:'USD 10 equivalent in TON payment verified on TON Mainnet. Your advertisement is now live for 30 days.'});
 });
 
