@@ -2385,11 +2385,38 @@ function formatIfziAgo(ts){
  if(sec<86400)return Math.floor(sec/3600)+'h';
  return Math.floor(sec/86400)+'d';
 }
+function renderQuickLeaderboard(d){
+ const host=$('leaderboardQuickRows');if(!host)return;
+ const items=Array.isArray(d.items)?d.items:[];
+ const me=items.find(p=>p.is_me);
+ if(me){
+  $('leaderboardMyBalance').textContent=(me.bot_balance||'0')+' IFZI';
+  $('leaderboardMyLevel').textContent='LEVEL '+me.level+' · '+String(me.league||'BRONZE').toUpperCase();
+  $('leaderboardMyRankQuick').textContent='RANK '+(d.my_rank?'#'+d.my_rank:'—');
+ }else{
+  $('leaderboardMyBalance').textContent='— IFZI';
+  $('leaderboardMyLevel').textContent='LEVEL — · —';
+  $('leaderboardMyRankQuick').textContent='YOUR PROFILE NOT RANKED';
+ }
+ host.innerHTML='';
+ const top=items.filter(p=>Number(p.rank)<=5).slice(0,5);
+ if(!top.length){const empty=document.createElement('div');empty.className='ifzi-leaderboard-empty';empty.textContent=ifziFeatureText('leaderboardEmpty');host.append(empty);return}
+ for(const p of top){
+  const row=document.createElement('div');row.className='ifzi-quick-row'+(p.is_me?' is-me':'');
+  const rank=document.createElement('span');rank.className='ifzi-quick-rank';rank.textContent='#'+p.rank;
+  const name=document.createElement('span');name.className='ifzi-quick-name';name.textContent=p.telegram_username?'@'+p.telegram_username:p.display_name;
+  const balance=document.createElement('span');balance.className='ifzi-quick-balance';balance.textContent=(p.bot_balance||'0')+' IFZI';
+  const level=document.createElement('span');level.className='ifzi-quick-level';level.textContent='L'+p.level;
+  const league=document.createElement('span');league.className='ifzi-quick-league';league.textContent=String(p.league||'BRONZE').toUpperCase();
+  row.append(rank,name,balance,level,league);host.append(row);
+ }
+}
 async function loadLeaderboard(){
  if(!token||leaderboardLoading)return;
  leaderboardLoading=true;
  try{
   const d=await api('/api/leaderboard');
+  renderQuickLeaderboard(d);
   const host=$('leaderboardRows');host.innerHTML='';
   if(!d.items||!d.items.length){
    const empty=document.createElement('div');empty.className='ifzi-leaderboard-empty';empty.textContent=ifziFeatureText('leaderboardEmpty');host.append(empty);
@@ -2416,6 +2443,7 @@ async function loadLeaderboard(){
  }catch(e){
   $('leaderboardUpdated').textContent=ifziFeatureText('leaderboardError');
   if(!$('leaderboardRows').children.length){const empty=document.createElement('div');empty.className='ifzi-leaderboard-empty';empty.textContent=ifziFeatureText('leaderboardConnect');$('leaderboardRows').append(empty)}
+  const quick=$('leaderboardQuickRows');if(quick&&!quick.children.length){const empty=document.createElement('div');empty.className='ifzi-leaderboard-empty';empty.textContent=ifziFeatureText('leaderboardConnect');quick.append(empty)}
  }finally{leaderboardLoading=false}
 }
 async function spinIfziWheel(){
@@ -2450,6 +2478,7 @@ async function spinIfziWheel(){
 initIfziWheelVisual();
 $('wheelSpinBtn')?.addEventListener('click',spinIfziWheel);
 $('leaderboardRefresh')?.addEventListener('click',()=>void loadLeaderboard());
+$('openFullLeaderboard')?.addEventListener('click',()=>window.IFZI_NAV?.('leaderboard'));
 
 function initBottomNavigation(){
  const screenGroups={tasks:['tasks','streakPanel','optionalTask'],mine:['mine','poolPanel','levelLadder'],wallet:['walletPanel','withdrawalHistoryPanel'],more:['buy'],leaderboard:['leaderboardPanel']};
@@ -2457,12 +2486,16 @@ function initBottomNavigation(){
  const nav=document.querySelector('.app-nav');if(!nav)return;
  const show=(screen)=>{
   if(!screenGroups[screen])screen='mine';
-  document.querySelectorAll('[data-screen]').forEach(el=>{const visible=el.dataset.screen===screen;el.classList.toggle('screen-hidden',!visible);if(visible){el.classList.remove('screen-enter');void el.offsetWidth;el.classList.add('screen-enter')}});
+  document.querySelectorAll('[data-screen]').forEach(el=>el.classList.toggle('screen-hidden',el.dataset.screen!==screen));
   nav.querySelectorAll('button[data-screen-nav]').forEach(b=>{const active=b.dataset.screenNav===screen;b.classList.toggle('active',active);b.setAttribute('aria-current',active?'page':'false')});
   window.scrollTo(0,0);
   if(screen==='wallet'){void loadIfziMarket();void loadIfziSwap();}
   if(screen==='mine'&&token)void loadWheelState();
-  if(screen==='leaderboard'&&token){void loadLeaderboard();if(leaderboardPoll)clearInterval(leaderboardPoll);leaderboardPoll=setInterval(()=>{if(document.querySelector('[data-screen-nav="leaderboard"].active')&&token)void loadLeaderboard()},15000)}else if(leaderboardPoll){clearInterval(leaderboardPoll);leaderboardPoll=null}
+  if((screen==='mine'||screen==='leaderboard')&&token){
+   void loadLeaderboard();
+   if(leaderboardPoll)clearInterval(leaderboardPoll);
+   leaderboardPoll=setInterval(()=>{const active=document.querySelector('[data-screen-nav].active')?.dataset.screenNav;if((active==='mine'||active==='leaderboard')&&token)void loadLeaderboard()},15000);
+  }else if(leaderboardPoll){clearInterval(leaderboardPoll);leaderboardPoll=null}
    showSectionGuide(screen);
   if(screen==='more'){const vote=document.querySelector('.vote-frame[data-src]');if(vote){vote.src=vote.dataset.src;delete vote.dataset.src;}}
  };
