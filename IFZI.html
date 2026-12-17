@@ -1043,7 +1043,7 @@ a:focus-visible,button:focus-visible{outline:2px solid #b5dfc9;outline-offset:3p
 .ifzi-leaderboard-row{display:grid;grid-template-columns:48px minmax(110px,1.1fr) 118px 112px 55px 78px 58px 88px;gap:8px;align-items:center;padding:10px 11px;border-bottom:1px solid #ffffff0d;font-size:10px}
 .ifzi-leaderboard-row:last-child{border-bottom:0}
 .ifzi-leaderboard-row.header{position:sticky;top:0;z-index:2;background:#171b20;color:#929ca7;font-size:8px;font-weight:900;letter-spacing:.08em}
-.ifzi-leaderboard-row.is-me{background:linear-gradient(90deg,#d9e3ed12,#d9e3ed04);box-shadow:inset 2px 0 #e1e6eb}
+.ifzi-leaderboard-row.is-me{position:relative;background:linear-gradient(90deg,#6de4c51a,#9bb8ff0d);box-shadow:inset 0 0 0 1.5px #8debd9,inset 0 0 22px #8debd91a;border-radius:10px;z-index:1}.ifzi-leaderboard-row.is-me .ifzi-rank{color:#8debd9;font-size:14px;text-shadow:0 0 12px #8debd966}.ifzi-quick-row.is-me{outline:1.5px solid #8debd9;border-radius:9px;background:#75e4c122;padding-left:7px;padding-right:7px}
 .ifzi-rank{color:#dfe4e9;font:900 12px "Space Grotesk",sans-serif}
 .ifzi-rank.top-one{color:#f3d78b}.ifzi-rank.top-two{color:#cbd6e0}.ifzi-rank.top-three{color:#d7a47c}
 .ifzi-player-name{display:block;color:#f0f3f6;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1060,6 +1060,16 @@ a:focus-visible,button:focus-visible{outline:2px solid #b5dfc9;outline-offset:3p
 @media(max-width:480px){.ifzi-wheel-panel{padding:14px}.ifzi-wheel-meta{grid-template-columns:1fr 1fr}.ifzi-wheel-meta>div:last-child{grid-column:span 2}.ifzi-leaderboard{padding:14px}.ifzi-leaderboard-head h2{font-size:14px}.ifzi-jackpot-chip b{font-size:17px}}
 .app-nav{grid-template-columns:repeat(5,minmax(0,1fr))!important}
 @media(max-width:420px){.app-nav button{font-size:8px;padding:8px 2px}.app-nav button .nav-symbol{font-size:16px}}
+</style>
+<style id="ifzi-transaction-history-style">
+.ifzi-transaction-card{display:grid;gap:8px;padding:13px;margin:9px 0;border:1px solid #ffffff20;border-radius:14px;background:linear-gradient(145deg,#17283c,#0d1828)}
+.ifzi-transaction-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.ifzi-transaction-head>b{font-size:10px;letter-spacing:.08em;color:#dfeaf5}
+.ifzi-transaction-card>strong{font:900 19px "Space Grotesk",sans-serif;color:#9ce8d3}.ifzi-transaction-card>small{font-size:9px;color:#aab8c7}
+.ifzi-transaction-status{padding:5px 8px;border-radius:20px;font-size:8px;font-weight:900;letter-spacing:.04em;border:1px solid #ffffff24;color:#e5d6a4;background:#a98c3118}
+.ifzi-transaction-status.success{color:#8df0c0;border-color:#68dca866;background:#48c98d18}
+.ifzi-transaction-status.rejected{color:#ffaaaa;border-color:#ff777766;background:#ff555518}
+.ifzi-transaction-status.approved{color:#9bcaff;border-color:#75aaff66;background:#5599ff18}
+.ifzi-transaction-hash{font:8px ui-monospace,monospace;overflow-wrap:anywhere;color:#b8c8db;padding:8px;border-radius:8px;background:#050b13}
 </style>
 </head><body><div id="ifziBootScreen" role="status" aria-live="polite">
  <div class="boot-watermark" aria-hidden="true"></div>
@@ -1096,7 +1106,7 @@ a:focus-visible,button:focus-visible{outline:2px solid #b5dfc9;outline-offset:3p
 <div class="muted" id="mineStatus">Connect your TON wallet. Address-only mode starts mining without a signature or payment. Withdrawals remain manually reviewed.</div><div class="mine-action-hint" id="mineActionHint" role="status">بعد از ورود، استخراج به‌صورت خودکار نمایش داده می‌شود. اگر پاداش ۲۴ ساعته آماده باشد، دکمه بزرگ IFZI وسط صفحه را بزن تا دریافت شود.</div><div id="mineMsg"></div><p class="muted">This is a server-accounted 24-hour reward cycle, not proof-of-work mining or guaranteed earnings. A wallet with zero IFZI starts at Level 1; verified on-chain IFZI and the available rewards balance inside this site both increase the level. A connected TON Mainnet address starts automatically; tap the IFZI logo when a cycle is ready to claim. Holding at least 10,000 IFZI when a cycle starts adds 50% to the daily rate at levels 1–5 and 25% at levels 6–11.</p>
 
 <div class="ifzi-home-leaderboard" id="leaderboardQuickPanel">
- <div class="ifzi-home-leaderboard-head"><div><span class="ifzi-home-kicker">LIVE COMMUNITY</span><h3>LEADERBOARD</h3></div><span class="ifzi-home-live"><i></i>LIVE · 15S</span></div>
+ <div class="ifzi-home-leaderboard-head"><div><span class="ifzi-home-kicker">LIVE COMMUNITY</span><h3>LEADERBOARD</h3></div><span class="ifzi-home-live"><i></i>LIVE · 60S</span></div>
  <div class="ifzi-my-rank-card" id="leaderboardMyCard"><span>YOUR LIVE PROFILE</span><strong id="leaderboardMyBalance">— IFZI</strong><span class="ifzi-my-level" id="leaderboardMyLevel">LEVEL — · —</span><span class="ifzi-my-place" id="leaderboardMyRankQuick">RANK —</span></div>
  <div class="ifzi-quick-label">TOP 3 · LIVE BOT BALANCE · LEVEL</div>
  <div id="leaderboardQuickRows"><div class="ifzi-leaderboard-empty">Connect your wallet to view live rankings.</div></div>
@@ -1210,7 +1220,7 @@ a:focus-visible,button:focus-visible{outline:2px solid #b5dfc9;outline-offset:3p
  </div>
  <div class="wallet-actions"><button class="btn primary" id="walletConnectAction" type="button">CONNECT WALLET</button><button class="btn" id="walletCopyAddress" type="button">↓ RECEIVE · COPY ADDRESS</button><button class="btn" id="disconnectWalletBtn" type="button" aria-label="Disconnect current TON wallet and choose another">DISCONNECT / CHANGE</button></div>
  <div class="wallet-info-card"><div class="eyebrow">CONNECTED WALLET</div><div class="row"><span>Address</span><b id="wallet">Not connected</b></div><div class="row"><span>Network</span><b id="network">—</b></div><div class="row"><span>Connection mode</span><b id="approval">—</b></div><div class="row"><span id="profileTelegramIdLabel">Telegram account ID</span><b id="profileTelegramId">—</b></div><div class="row"><span id="profileLevelLabel">Current mining level</span><b id="profileLevel" class="level-chip level-1">—</b></div><div class="row"><span>Total IFZI rewards earned</span><b id="lifetime">—</b></div><div id="walletMsg"></div><p class="muted">TON, IFZI and GRAM deposits sent to this address stay in your connected self-custody wallet. In-app mining rewards are separate. Never share your seed phrase or private key.</p></div>
- <section class="panel wallet-history-panel" id="withdrawalHistoryPanel"><h2>WITHDRAWAL HISTORY</h2><p class="muted">Your payout requests and transaction references.</p><button class="btn" id="loadWithdrawalHistory" type="button" style="width:100%">REFRESH MY WITHDRAWALS</button><div id="withdrawalHistory" class="rows" style="margin-top:12px"><p class="muted">Connect your wallet, then refresh to view your requests.</p></div></section>
+ <section class="panel wallet-history-panel" id="withdrawalHistoryPanel"><h2>IFZI TRANSACTIONS · LIFETIME HISTORY</h2><p class="muted">Every withdrawal request stays in this permanent record. Success appears only after payout confirmation.</p><button class="btn" id="loadWithdrawalHistory" type="button" style="width:100%">REFRESH MY WITHDRAWALS</button><div id="withdrawalHistory" class="rows" style="margin-top:12px"><p class="muted">Connect your wallet, then refresh to view your requests.</p></div></section>
  <section class="panel wallet-swap-terminal" id="swap"><h2>STON.fi · TON → IFZI SWAP</h2><div class="eyebrow">POWERED BY STON.FI OMNISTON</div><p class="muted">The widget shares the same connected TON wallet session as this app. Initial pair: TON → IFZI. Check the token address, route, rate and network fee in your wallet before confirming.</p><div class="private-callout"><b style="display:block;margin-bottom:5px">Non-custodial trading</b><span class="muted">Your wallet signs each transaction. IFZI never receives or stores your seed phrase or private keys.</span></div><p class="muted" id="ifziSwapStatus" role="status">STON.fi swap terminal will open automatically when you enter the wallet page.</p><div id="ifziSwapMount" style="min-height:470px;width:100%;border:1px solid #ffffff20;border-radius:18px;background:#080a0c;padding:10px;overflow:hidden"><div style="min-height:440px;display:grid;place-items:center;text-align:center;color:#9aa0a8;padding:20px"><div><div style="font-size:32px;margin-bottom:12px">⇄</div><b style="color:#f4f5f6">STON.fi · TON → IFZI</b><p class="muted">Opening live swap interface…</p></div></div></div><p class="muted" style="margin-top:14px">Always verify IFZI Jetton master: <span style="overflow-wrap:anywhere">EQB9KGhnd0PA00ml_eXZoVrQKWrcxRv3NN3LNWoQp_RqDaA0</span>.</p><a class="btn" href="https://app.ston.fi/swap?chartVisible=false&ft=EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9c&tt=EQB9KGhnd0PA00ml_eXZoVrQKWrcxRv3NN3LNWoQp_RqDaA0" target="_blank" rel="noopener" style="display:inline-flex;width:100%;justify-content:center;margin-top:8px">OPEN STON.fi DIRECTLY ↗</a></section>
 </section>
 <div class="grid"><main>
@@ -1870,7 +1880,18 @@ async function loadIfziMarket(){
    const price=Number(key?prices[key]:NaN);
    if(!Number.isFinite(price)||price<=0)throw new Error('Token price unavailable');
    const fallback=formatUsdPrice(price);$('ifziLivePrice').textContent=fallback;$('ifziChartPrice').textContent=fallback;
-  }catch{ $('ifziLivePrice').textContent='Unavailable';$('ifziChartPrice').textContent='Unavailable'; }
+  }catch{
+   try{
+    const r=await fetch('https://api.dexscreener.com/latest/dex/tokens/'+encodeURIComponent(MASTER));
+    if(!r.ok)throw new Error('DEX price unavailable');
+    const d=await r.json(),pairs=Array.isArray(d.pairs)?d.pairs:[];
+    const valid=pairs.filter(p=>String(p.chainId||'').toLowerCase()==='ton'&&Number(p.priceUsd)>0);
+    valid.sort((a,b)=>Number(b.liquidity?.usd||0)-Number(a.liquidity?.usd||0));
+    const price=Number(valid[0]?.priceUsd);
+    if(!Number.isFinite(price)||price<=0)throw new Error('No live IFZI market price');
+    const fallback=formatUsdPrice(price);$('ifziLivePrice').textContent=fallback;$('ifziChartPrice').textContent=fallback;
+   }catch{ $('ifziLivePrice').textContent='Unavailable';$('ifziChartPrice').textContent='Unavailable'; }
+  }
  }
  void loadWalletMiniCharts();
 }
@@ -2246,9 +2267,24 @@ $('missionCreateBtn')?.addEventListener('click',async()=>{const b=$('missionCrea
 async function loadWithdrawalHistory(){
  const host=$('withdrawalHistory');if(!host)return;
  if(!token){host.textContent='Connect wallet to view history.';return}
- try{const d=await api('/api/withdrawals/history');host.innerHTML='';if(!d.items.length){host.textContent='No withdrawal requests yet.';return}
-  for(const x of d.items){const row=document.createElement('div');row.className='row';const left=document.createElement('span');left.textContent=new Date(x.created_at*1000).toLocaleString()+' · '+x.status.toUpperCase();const right=document.createElement('b');right.textContent=x.amount+' IFZI';row.append(left,right);host.append(row);if(x.tx_hash){const tx=document.createElement('div');tx.className='muted';tx.style.overflowWrap='anywhere';tx.textContent='TON transaction: '+x.tx_hash;host.append(tx)}}
- }catch(e){host.textContent='Could not load history: '+e.message}
+ try{const d=await api('/api/withdrawals/history');host.innerHTML='';if(!d.items.length){host.textContent='No transactions recorded yet.';return}
+  for(const x of d.items){
+   const card=document.createElement('article');card.className='ifzi-transaction-card';
+   const head=document.createElement('div');head.className='ifzi-transaction-head';
+   const title=document.createElement('b');title.textContent='IFZI WITHDRAWAL';
+   const status=document.createElement('span');status.className='ifzi-transaction-status '+(x.status==='paid'?'success':x.status==='rejected'?'rejected':x.status==='approved'?'approved':'pending');
+   status.textContent=x.status==='paid'?'SUCCESS · SENT':x.status==='rejected'?'REJECTED':x.status==='approved'?'APPROVED · PROCESSING':'UNDER REVIEW';
+   head.append(title,status);
+   const amount=document.createElement('strong');amount.textContent=x.amount+' IFZI';
+   const date=document.createElement('small');date.textContent='Requested · '+new Date(x.created_at*1000).toLocaleString();
+   card.append(head,amount,date);
+   if(x.status==='paid'&&x.tx_hash){const tx=document.createElement('div');tx.className='ifzi-transaction-hash';tx.textContent='TON transaction hash · '+x.tx_hash;card.append(tx)}
+   else if(x.status!=='rejected'){const note=document.createElement('small');note.textContent=x.status==='pending'?'Your request is waiting for admin review.':x.status==='approved'?'Approved by admin; payout is awaiting transfer confirmation.':'Payout status is being updated.';card.append(note)}
+   if(x.review_note){const note=document.createElement('small');note.textContent='Review note · '+x.review_note;card.append(note)}
+   const ref=document.createElement('small');ref.textContent='Permanent record · '+x.id;card.append(ref);
+   host.append(card);
+  }
+ }catch(e){host.textContent='Could not load transaction history: '+e.message}
 }
 $('loadWithdrawalHistory').onclick=loadWithdrawalHistory;
 
@@ -2562,7 +2598,7 @@ function initBottomNavigation(){
   window.scrollTo(0,0);
   if(screen==='wallet'){void loadIfziMarket();void loadIfziSwap();}
   if(screen==='mine'&&token)void loadWheelState();
-  if((screen==='mine'||screen==='leaderboard')&&token){void loadLeaderboard();if(leaderboardPoll)clearInterval(leaderboardPoll);leaderboardPoll=setInterval(()=>{const active=document.querySelector('[data-screen-nav].active')?.dataset.screenNav;if((active==='mine'||active==='leaderboard')&&token)void loadLeaderboard()},15000)}else if(leaderboardPoll){clearInterval(leaderboardPoll);leaderboardPoll=null}
+  if((screen==='mine'||screen==='leaderboard')&&token){void loadLeaderboard();if(leaderboardPoll)clearInterval(leaderboardPoll);leaderboardPoll=setInterval(()=>{const active=document.querySelector('[data-screen-nav].active')?.dataset.screenNav;if((active==='mine'||active==='leaderboard')&&token)void loadLeaderboard()},60000)}else if(leaderboardPoll){clearInterval(leaderboardPoll);leaderboardPoll=null}
    showSectionGuide(screen);
   if(screen==='more'){const vote=document.querySelector('.vote-frame[data-src]');if(vote){vote.src=vote.dataset.src;delete vote.dataset.src;}}
  };
