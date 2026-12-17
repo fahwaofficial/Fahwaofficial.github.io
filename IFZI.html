@@ -2380,7 +2380,7 @@ function animateIfziWheel(amount){
  const targetAngle=idx*step+step/2;
  const currentRotation=Number(track.dataset.rotation||0);
  const normalized=((currentRotation%360)+360)%360;
- const desired=((270-targetAngle)%360+360)%360;
+ const desired=((360-targetAngle)%360+360)%360;
  const extra=(desired-normalized+360)%360;
  const finalRotation=currentRotation+360*6+extra;
  track.style.transition='none';track.style.transform='rotate('+currentRotation+'deg)';void track.offsetWidth;
