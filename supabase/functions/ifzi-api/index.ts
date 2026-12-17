@@ -144,12 +144,18 @@ app.get('/health/ready',async c=>{
     await c.env.DB.prepare('SELECT user_id,cycle_start_date,milestone_day,reward_raw,created_at FROM streak_rewards LIMIT 0').all();
     await c.env.DB.prepare('SELECT user_id,cycle_start_date,badge_code,awarded_at FROM monthly_badges LIMIT 0').all();
     await c.env.DB.prepare('SELECT id,event_type,user_id,amount_raw,reference_id,created_at FROM pool_ledger LIMIT 0').all();
+    await c.env.DB.prepare('SELECT month_key,spin_budget_raw,spin_distributed_raw,jackpot_reserved_raw,jackpot_awarded_user_id FROM wheel_months LIMIT 0').all();
+    await c.env.DB.prepare('SELECT month_key,user_id,created_at FROM wheel_entries LIMIT 0').all();
+    await c.env.DB.prepare('SELECT id,user_id,month_key,reward_tokens,reward_raw,spin_at FROM wheel_spins LIMIT 0').all();
+    await c.env.DB.prepare('SELECT user_id,next_spin_at,last_spin_at FROM wheel_cooldowns LIMIT 0').all();
     await c.env.DB.prepare('SELECT id,user_id,tx_hash,sender_raw,destination_raw,amount_nano,network,status,verified_at,created_at,payout_tx_hash FROM ton_boost_payments LIMIT 0').all();
     await c.env.DB.prepare('SELECT id,user_id,wallet_raw,target,target_type,amount_nano,status,tx_hash,created_at,paid_at,expires_at FROM ad_campaigns LIMIT 0').all();
     await c.env.DB.prepare('SELECT id,advertiser_user_id,advertiser_wallet_raw,title,description,task_type,target_url,reward_raw,total_budget_raw,funded_raw,remaining_raw,max_completions,completed_count,status,funding_tx_hash,created_at,expires_at FROM mission_campaigns LIMIT 0').all();
     await c.env.DB.prepare('SELECT id,campaign_id,user_id,proof_url,proof_note,reward_raw,status,created_at,reviewed_at FROM mission_submissions LIMIT 0').all();
     await c.env.DB.prepare('SELECT id,campaign_id,advertiser_user_id,user_id,event_type,amount_raw,reference_id,tx_hash,created_at FROM mission_budget_ledger LIMIT 0').all();
     await c.env.DB.prepare('SELECT id,action,target_type,target_id,details,created_at FROM admin_audit LIMIT 0').all();
+    await c.env.DB.prepare('SELECT id,loyalty_level_floor FROM ifzi_season_profiles LIMIT 0').all();
+    await c.env.DB.prepare('SELECT user_id,balance_raw,verified_at FROM ifzi_season_balance_cache LIMIT 0').all();
     const jwtSecretConfigured=!!c.env.JWT_SECRET&&c.env.JWT_SECRET.length>=32;
     const adminSecretConfigured=!!c.env.ADMIN_SECRET&&c.env.ADMIN_SECRET.length>=32;
     const ready=jwtSecretConfigured&&adminSecretConfigured;
@@ -382,6 +388,270 @@ app.get('/api/user',async c=>{
   // then opens the Mini App with the same startapp payload for attribution.
   const botLink=telegramId?'https://t.me/ifzi_bot?start=ref_'+encodeURIComponent(telegramId):'https://t.me/ifzi_bot';
   return c.json({address:user.wallet_raw,wallet_status:user.wallet_status,referral_code:referralCode,telegram_id:telegramId,referral_bot:'@ifzi_bot',referral_link:botLink,mining_rewards:fmt(totals?.gross||'0'),available_rewards:fmt(bal?.available_raw||'0'),available_raw:bal?.available_raw||'0',lifetime_mined:fmt(bal?.total_earned_raw||'0'),referral_rewards:fmt(bal?.total_referral_raw||'0')});
+});
+
+
+const IFZI_WHEEL_PRIZES = [
+  {tokens:10,weight:4000,probability:40},
+  {tokens:20,weight:2500,probability:25},
+  {tokens:50,weight:1500,probability:15},
+  {tokens:100,weight:1000,probability:10},
+  {tokens:1000,weight:600,probability:6},
+  {tokens:10000,weight:250,probability:2.5},
+  {tokens:50000,weight:150,probability:1.5}
+];
+function pickIfziWheelPrize(){
+  const total=10000,limit=Math.floor(0x100000000/total)*total;
+  let value=0;
+  do{const bytes=new Uint32Array(1);crypto.getRandomValues(bytes);value=bytes[0]}while(value>=limit);
+  let ticket=value%total;
+  for(const prize of IFZI_WHEEL_PRIZES){if(ticket<prize.weight)return prize;ticket-=prize.weight;}
+  return IFZI_WHEEL_PRIZES[0];
+}
+function ifziUtcMonthKey(ts:number){
+  const d=new Date(ts*1000);
+  return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0');
+}
+app.get('/api/leaderboard',async c=>{
+  const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
+  const rows=await c.env.DB.prepare(`
+    WITH mined AS (
+      SELECT user_id,
+        COALESCE(SUM(CAST(user_raw AS NUMERIC)),0) AS mined_raw,
+        COUNT(*) AS mining_claims,
+        MAX(created_at) AS last_mined_at
+      FROM claims
+      GROUP BY user_id
+    ), current_levels AS (
+      SELECT DISTINCT ON (user_id) user_id,level
+      FROM mining_cycles
+      ORDER BY user_id,started_at DESC
+    ), ranked AS (
+      SELECT
+        ROW_NUMBER() OVER (
+          ORDER BY COALESCE(m.mined_raw,0) DESC,
+                   COALESCE(m.mining_claims,0) DESC,
+                   u.created_at ASC,
+                   u.telegram_id ASC
+        ) AS leaderboard_rank,
+        u.id AS user_id,
+        u.telegram_id,
+        COALESCE(NULLIF(u.telegram_username,''),'') AS telegram_username,
+        COALESCE(NULLIF(u.telegram_first_name,''),'IFZI Player') AS display_name,
+        COALESCE(m.mined_raw,0)::text AS mined_raw,
+        COALESCE(m.mining_claims,0) AS mining_claims,
+        COALESCE(cl.level,1) AS level,
+        COALESCE(m.last_mined_at,0) AS last_mined_at
+      FROM users u
+      LEFT JOIN mined m ON m.user_id=u.id
+      LEFT JOIN current_levels cl ON cl.user_id=u.id
+      WHERE u.wallet_status='approved' AND u.telegram_id IS NOT NULL
+    )
+    SELECT * FROM ranked
+    WHERE leaderboard_rank<=100 OR user_id=?
+    ORDER BY leaderboard_rank
+  `).bind(user.id).all() as any;
+  const total=await c.env.DB.prepare("SELECT COUNT(*) AS count FROM users WHERE wallet_status='approved' AND telegram_id IS NOT NULL").first() as any;
+  const items=(rows.results||[]).map((x:any)=>{
+    const level=Math.max(1,Math.min(11,Number(x.level||1)));
+    return {
+      rank:Number(x.leaderboard_rank),
+      user_id:String(x.user_id),
+      telegram_id:String(x.telegram_id),
+      telegram_username:String(x.telegram_username||''),
+      display_name:String(x.display_name||'IFZI Player').slice(0,32),
+      mined:fmt(x.mined_raw||'0'),
+      mined_raw:String(x.mined_raw||'0'),
+      mining_claims:Number(x.mining_claims||0),
+      level,
+      league:level>=9?'GOLD':level>=5?'SILVER':'BRONZE',
+      last_mined_at:Number(x.last_mined_at||0),
+      is_me:String(x.user_id)===String(user.id)
+    };
+  });
+  const mine=items.find((x:any)=>x.is_me);
+  return c.json({
+    ok:true,items,total_users:Number(total?.count||0),my_rank:mine?.rank??null,
+    my_telegram_id:user.telegram_id,updated_at:nowSec()*1000,refresh_seconds:15
+  });
+});
+app.get('/api/wheel/state',async c=>{
+  const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
+  const now=nowSec(),monthKey=ifziUtcMonthKey(now);
+  const [month,cooldown,entry,entryCount,lastSpin,lastWinner]=await Promise.all([
+    c.env.DB.prepare('SELECT spin_budget_raw,spin_distributed_raw,jackpot_reserved_raw,jackpot_awarded_user_id,jackpot_awarded_at FROM wheel_months WHERE month_key=?').bind(monthKey).first() as Promise<any>,
+    c.env.DB.prepare('SELECT next_spin_at,last_spin_at FROM wheel_cooldowns WHERE user_id=?').bind(user.id).first() as Promise<any>,
+    c.env.DB.prepare('SELECT user_id FROM wheel_entries WHERE month_key=? AND user_id=?').bind(monthKey,user.id).first() as Promise<any>,
+    c.env.DB.prepare('SELECT COUNT(*) AS count FROM wheel_entries WHERE month_key=?').bind(monthKey).first() as Promise<any>,
+    c.env.DB.prepare('SELECT reward_tokens,spin_at FROM wheel_spins WHERE user_id=? ORDER BY spin_at DESC LIMIT 1').bind(user.id).first() as Promise<any>,
+    c.env.DB.prepare(`
+      SELECT wm.month_key,wm.jackpot_awarded_at,u.telegram_id,u.telegram_username
+      FROM wheel_months wm
+      LEFT JOIN users u ON u.id=wm.jackpot_awarded_user_id
+      WHERE wm.jackpot_awarded_user_id IS NOT NULL
+      ORDER BY wm.jackpot_awarded_at DESC LIMIT 1
+    `).first() as Promise<any>
+  ]);
+  const next=Number(cooldown?.next_spin_at||0);
+  const reserved=BigInt(month?.jackpot_reserved_raw||'0')>0n;
+  const budget=BigInt(month?.spin_budget_raw||'400000000000000');
+  const spent=BigInt(month?.spin_distributed_raw||'0');
+  return c.json({
+    ok:true,month_key:monthKey,can_spin:!next||next<=now,next_spin_at:next,
+    cooldown_seconds:Math.max(0,next-now),last_spin_at:Number(lastSpin?.spin_at||0),
+    last_reward_tokens:Number(lastSpin?.reward_tokens||0),monthly_jackpot:100000,
+    monthly_jackpot_status:reserved?'OPEN':month?'NOT_RESERVED':'OPENS_ON_FIRST_SPIN',
+    monthly_jackpot_reserved:reserved,monthly_entries:Number(entryCount?.count||0),
+    my_month_entry:!!entry,
+    monthly_spin_budget_remaining:fmt(budget>spent?budget-spent:0n),
+    last_jackpot_winner:lastWinner?{
+      month_key:String(lastWinner.month_key),telegram_id:lastWinner.telegram_id?String(lastWinner.telegram_id):null,
+      username:lastWinner.telegram_username?String(lastWinner.telegram_username):null,
+      awarded_at:Number(lastWinner.jackpot_awarded_at||0)
+    }:null,
+    prizes:IFZI_WHEEL_PRIZES.map(p=>({tokens:p.tokens,probability_percent:p.probability}))
+  });
+});
+app.post('/api/wheel/spin',async c=>{
+  const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
+  if(user.wallet_status!=='approved')return jsonError(c,'Wallet account is not active.',403);
+  const now=nowSec(),monthKey=ifziUtcMonthKey(now),prize=pickIfziWheelPrize(),spinId=crypto.randomUUID();
+  try{
+    const row=await c.env.DB.prepare('SELECT private.ifzi_spin_wheel(?,?,?,?,?) AS result')
+      .bind(user.id,prize.tokens,spinId,now,monthKey).first() as any;
+    const result=typeof row?.result==='string'?JSON.parse(row.result):row?.result;
+    if(!result?.ok)return jsonError(c,'Wheel result was not confirmed. No reward was credited.',503);
+    return c.json({...result,probability_percent:prize.probability});
+  }catch(error){
+    const message=error instanceof Error?error.message:String(error);
+    const cooldown=message.match(/WHEEL_COOLDOWN:(\d+)/);
+    if(cooldown)return c.json({error:'You can spin again after the 24-hour cooldown.',next_spin_at:Number(cooldown[1])},429);
+    if(message.includes('WHEEL_MONTHLY_BUDGET_EXHAUSTED'))return jsonError(c,'The monthly wheel reward budget has been used. New spins unlock next month.',409);
+    if(message.includes('WHEEL_POOL_EXHAUSTED'))return jsonError(c,'The IFZI community reward pool cannot cover this prize right now.',409);
+    console.error('IFZI wheel spin failed',message);
+    return jsonError(c,'Wheel spin could not be completed. No reward was charged; please retry.',503);
+  }
+});
+
+async function getSeasonMetrics(c:any, userId:string){
+  const row=await c.env.DB.prepare(`
+    SELECT
+      (SELECT COUNT(*) FROM claims WHERE user_id=? AND created_at>=s.starts_at) AS claims_count,
+      (SELECT COUNT(*) FROM daily_checkins WHERE user_id=? AND created_at>=s.starts_at) AS checkins_count,
+      ((SELECT COUNT(*) FROM task_submissions WHERE user_id=? AND status='approved' AND reviewed_at>=s.starts_at)+(SELECT COUNT(*) FROM mission_submissions WHERE user_id=? AND status='approved' AND reviewed_at>=s.starts_at)) AS tasks_count,
+      (SELECT COUNT(*) FROM users r WHERE r.referred_by=? AND r.created_at>=s.starts_at AND EXISTS
+        (SELECT 1 FROM claims cl WHERE cl.user_id=r.id AND cl.created_at>=s.starts_at)) AS active_referrals
+    FROM ifzi_season_config s WHERE s.id=1
+  `).bind(userId,userId,userId,userId,userId).first() as any;
+  const claims=Number(row?.claims_count||0),checkins=Number(row?.checkins_count||0),tasks=Number(row?.tasks_count||0),referrals=Number(row?.active_referrals||0);
+  return {claims,checkins,tasks,referrals};
+}
+function seasonTier(level:number){return level>=9?'GOLD':level>=5?'SILVER':'BRONZE';}
+function seasonScore(balanceRaw:bigint,purchasesRaw:bigint,tasks:number,referrals:number){
+  const holdRatio=Math.min(1,Number(balanceRaw)/Number(UNIT*2_000_000n));
+  const purchaseRatio=Math.min(1,Number(purchasesRaw)/Number(UNIT*2_000_000n));
+  const taskRatio=Math.min(1,Math.max(0,tasks)/10);
+  const referralRatio=Math.min(1,Math.max(0,referrals)/5);
+  const holdingPoints=holdRatio*75;
+  const purchasePoints=purchaseRatio*20;
+  const taskPoints=taskRatio*2.5;
+  const referralPoints=referralRatio*2.5;
+  const score=Math.min(100,holdingPoints+purchasePoints+taskPoints+referralPoints);
+  return {score,holdingPoints,purchasePoints,taskPoints,referralPoints,holdRatio,purchaseRatio,taskRatio,referralRatio};
+}
+function seasonLevel(score:number,floor=1){
+  return Math.max(Math.max(1,Math.min(11,Math.ceil(score/100*11))),Math.max(1,Math.min(11,Number(floor)||1)));
+}
+async function getVerifiedSeasonPurchases(c:any,walletRaw:string):Promise<bigint>{
+  const row=await c.env.DB.prepare("SELECT COALESCE(SUM(CAST(amount_raw AS NUMERIC)),0) AS amount_raw FROM presale_orders WHERE buyer_wallet_raw=? AND status='delivered' AND COALESCE(outgoing_tx_hash,'')<>''").bind(walletRaw).first() as any;
+  try{return BigInt(String(row?.amount_raw||'0').split('.')[0]);}catch{return 0n;}
+}
+app.get('/api/season/profile',async c=>{
+  const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
+  const now=nowSec();
+  await c.env.DB.prepare('INSERT INTO ifzi_season_profiles(user_id,assigned_at) VALUES(?,?) ON CONFLICT(user_id) DO NOTHING').bind(user.id,now).run();
+  const [profile,season,metrics]=await Promise.all([
+    c.env.DB.prepare('SELECT card_number,is_founder,loyalty_level_floor FROM ifzi_season_profiles WHERE user_id=?').bind(user.id).first() as Promise<any>,
+    c.env.DB.prepare('SELECT season_name,starts_at,ends_at,nft_collection,nft_limit FROM ifzi_season_config WHERE id=1').first() as Promise<any>,
+    getSeasonMetrics(c,user.id)
+  ]);
+  if(!profile||!season)return jsonError(c,'PixelHell season is not configured',503);
+  const legacyMining=await c.env.DB.prepare("SELECT COALESCE(MAX(level),1) AS level FROM mining_cycles WHERE user_id=?").bind(user.id).first() as any;
+  const levelFloor=Math.max(Number(profile.loyalty_level_floor||1),Number(legacyMining?.level||1));
+  if(levelFloor>Number(profile.loyalty_level_floor||1)){
+    await c.env.DB.prepare('UPDATE ifzi_season_profiles SET loyalty_level_floor=? WHERE user_id=?').bind(levelFloor,user.id).run();
+  }
+  let balanceRaw=0n,balanceVerified=false;
+  const cached=await c.env.DB.prepare('SELECT balance_raw,verified_at FROM ifzi_season_balance_cache WHERE user_id=?').bind(user.id).first() as any;
+  if(cached&&now-Number(cached.verified_at||0)<600){
+    try{balanceRaw=BigInt(cached.balance_raw||'0');balanceVerified=true}catch{}
+  }else{
+    try{
+      balanceRaw=await getVerifiedIfziBalanceRaw(c.env,user.wallet_raw);
+      balanceVerified=true;
+      await c.env.DB.prepare('INSERT INTO ifzi_season_balance_cache(user_id,balance_raw,verified_at) VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET balance_raw=excluded.balance_raw,verified_at=excluded.verified_at').bind(user.id,balanceRaw.toString(),now).run();
+    }catch(error){
+      console.warn('PixelHell balance refresh failed; using last verified cache when available.',error);
+      if(cached){try{balanceRaw=BigInt(cached.balance_raw||'0')}catch{}}
+    }
+  }
+  const purchasesRaw=await getVerifiedSeasonPurchases(c,user.wallet_raw);
+  const scoreParts=seasonScore(balanceRaw,purchasesRaw,metrics.tasks,metrics.referrals);
+  const level=seasonLevel(scoreParts.score,levelFloor);
+  const tier=profile.is_founder?'FOUNDER':seasonTier(level);
+  const leaderboard=await c.env.DB.prepare(`
+    SELECT p.card_number,p.is_founder,p.loyalty_level_floor,u.id,u.wallet_raw,
+      COALESCE(NULLIF(u.telegram_username,''),NULLIF(u.telegram_first_name,''),'IFZI Player') AS display_name,
+      COALESCE(b.balance_raw,'0') AS balance_raw,
+      (SELECT COALESCE(SUM(CAST(po.amount_raw AS NUMERIC)),0) FROM presale_orders po WHERE po.buyer_wallet_raw=u.wallet_raw AND po.status='delivered' AND COALESCE(po.outgoing_tx_hash,'')<>'') AS purchases_raw,
+      (SELECT COUNT(*) FROM task_submissions ts WHERE ts.user_id=u.id AND ts.status='approved' AND ts.reviewed_at>=?) +
+      (SELECT COUNT(*) FROM mission_submissions ms WHERE ms.user_id=u.id AND ms.status='approved' AND ms.reviewed_at>=?) AS tasks_count,
+      (SELECT COUNT(*) FROM users r WHERE r.referred_by=u.id AND r.created_at>=? AND EXISTS
+        (SELECT 1 FROM claims rc WHERE rc.user_id=r.id AND rc.created_at>=?)) AS active_referrals,
+      COALESCE((SELECT MAX(mc.level) FROM mining_cycles mc WHERE mc.user_id=u.id),1) AS legacy_mining_level
+    FROM ifzi_season_profiles p JOIN users u ON u.id=p.user_id
+    LEFT JOIN ifzi_season_balance_cache b ON b.user_id=u.id
+    WHERE u.wallet_status='approved'
+  `).bind(season.starts_at,season.starts_at,season.starts_at,season.starts_at).all() as any;
+  const ranked=(leaderboard.results||[]).map((x:any)=>{
+    let bal=0n,buy=0n;
+    try{bal=BigInt(x.balance_raw||'0')}catch{}
+    try{buy=BigInt(String(x.purchases_raw||'0').split('.')[0])}catch{}
+    const tasks=Number(x.tasks_count||0),referrals=Number(x.active_referrals||0);
+    const parts=seasonScore(bal,buy,tasks,referrals);
+    const floor=Math.max(Number(x.loyalty_level_floor||1),Number(x.legacy_mining_level||1));
+    const playerLevel=seasonLevel(parts.score,floor);
+    return {card_number:Number(x.card_number),display_name:String(x.display_name).slice(0,28),level:playerLevel,score:Math.round(parts.score*100)/100,tier:seasonTier(playerLevel),claims:0,checkins:0,tasks,active_referrals:referrals};
+  }).sort((a:any,b:any)=>b.score-a.score||b.level-a.level||a.card_number-b.card_number);
+  const globalRank=ranked.findIndex((x:any)=>x.card_number===Number(profile.card_number))+1;
+  const tierRows=ranked.filter((x:any)=>x.tier===seasonTier(level));
+  const tierRank=tierRows.findIndex((x:any)=>x.card_number===Number(profile.card_number))+1;
+  return c.json({
+    ok:true,season:season.season_name,starts_at:Number(season.starts_at),ends_at:Number(season.ends_at),
+    seconds_remaining:Math.max(0,Number(season.ends_at)-now),collection:season.nft_collection,nft_limit:Number(season.nft_limit),
+    card_number:Number(profile.card_number),card_label:'#'+String(profile.card_number).padStart(6,'0'),
+    is_founder:!!profile.is_founder,tier,level,score:Math.round(scoreParts.score*100)/100,
+    level_progress:Math.round(scoreParts.score*100)/100,level_floor:levelFloor,
+    balance:fmt(balanceRaw),balance_tokens:Number(balanceRaw)/1e9,balance_verified:balanceVerified,purchases:fmt(purchasesRaw),purchases_tokens:Number(purchasesRaw)/1e9,
+    score_breakdown:{
+      holdings_points:Math.round(scoreParts.holdingPoints*100)/100,
+      purchases_points:Math.round(scoreParts.purchasePoints*100)/100,
+      tasks_points:Math.round(scoreParts.taskPoints*100)/100,
+      referrals_points:Math.round(scoreParts.referralPoints*100)/100,
+      holdings_percent:Math.round(scoreParts.holdRatio*100),
+      purchases_percent:Math.round(scoreParts.purchaseRatio*100),
+      tasks_percent:Math.round(scoreParts.taskRatio*100),
+      referrals_percent:Math.round(scoreParts.referralRatio*100)
+    },
+    global_rank:globalRank||null,tier_rank:tierRank||null,
+    top_tier_eligible:!!profile.is_founder||(!!tierRank&&tierRank<=33),
+    activity:metrics,
+    leaderboard:{
+      bronze:ranked.filter((x:any)=>x.tier==='BRONZE').slice(0,33),
+      silver:ranked.filter((x:any)=>x.tier==='SILVER').slice(0,33),
+      gold:ranked.filter((x:any)=>x.tier==='GOLD').slice(0,33)
+    }
+  });
 });
 app.get('/api/referrals',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
@@ -1108,6 +1378,9 @@ app.get('/api/tasks/status',async c=>{
 function utcDateOffset(date:string,days:number){const d=new Date(date+'T00:00:00.000Z');d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10);}
 async function readStreak(c:any,userId:string){
   const today=new Date().toISOString().slice(0,10);
+  const todayStart=Math.floor(Date.parse(today+'T00:00:00.000Z')/1000);
+  const claimToday=await c.env.DB.prepare('SELECT COUNT(*) AS n FROM claims WHERE user_id=? AND created_at>=? AND created_at<?').bind(userId,todayStart,todayStart+DAY).first() as any;
+  const claimReady=Number(claimToday?.n||0)>0;
   const rows=await c.env.DB.prepare('SELECT checkin_date FROM daily_checkins WHERE user_id=? ORDER BY checkin_date DESC LIMIT 60').bind(userId).all();
   const dates=(rows.results||[]).map((x:any)=>String(x.checkin_date));
   const dateSet=new Set(dates);
@@ -1119,7 +1392,7 @@ async function readStreak(c:any,userId:string){
   const calendar=Array.from({length:7},(_,i)=>{const date=utcDateOffset(today,i-6);return {date,checked:dateSet.has(date)}});
   const badges=await c.env.DB.prepare('SELECT cycle_start_date,badge_code,awarded_at FROM monthly_badges WHERE user_id=? ORDER BY awarded_at DESC LIMIT 12').bind(userId).all();
   const pendingWeekly=await c.env.DB.prepare("SELECT sr.cycle_start_date,sr.reward_raw FROM streak_rewards sr WHERE sr.user_id=? AND CAST(sr.reward_raw AS INTEGER)>=2500000000000 AND NOT EXISTS(SELECT 1 FROM pool_ledger pl WHERE pl.event_type='daily_checkin' AND pl.reference_id='weekly:'||sr.user_id||':'||sr.cycle_start_date) AND NOT EXISTS(SELECT 1 FROM pool_ledger pl WHERE pl.event_type='daily_checkin' AND pl.reference_id=sr.user_id||':'||sr.cycle_start_date||':7') ORDER BY sr.created_at ASC LIMIT 1").bind(userId).first() as any;
-  return {today,streak_days:cycleDay,continuous_days:raw,last_checkin:dates[0]||null,next_weekly_milestone:cycleDay===0?7:cycleDay<7?7:null,calendar,badges:badges.results||[],badge_count:(badges.results||[]).length,cycle_start_date:cycleStart,weekly_reward_available:!!pendingWeekly,weekly_reward_amount:pendingWeekly?fmt(pendingWeekly.reward_raw):'0'};
+  return {today,claim_ready:claimReady,streak_days:cycleDay,continuous_days:raw,last_checkin:dates[0]||null,next_weekly_milestone:cycleDay===0?7:cycleDay<7?7:null,calendar,badges:badges.results||[],badge_count:(badges.results||[]).length,cycle_start_date:cycleStart,weekly_reward_available:!!pendingWeekly,weekly_reward_amount:pendingWeekly?fmt(pendingWeekly.reward_raw):'0'};
 }
 app.get('/api/tasks/streak',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
@@ -1131,6 +1404,7 @@ app.post('/api/tasks/daily-checkin',async c=>{
   const date=new Date().toISOString().slice(0,10);
   const yesterday=utcDateOffset(date,-1);
   const prior=await readStreak(c,user.id);
+  if(!prior.claim_ready)return jsonError(c,'Claim your completed 24-hour mining cycle first. Your daily check-in will unlock after a successful mining claim today.',403);
   const nextStreak=prior.last_checkin===yesterday?prior.continuous_days+1:1;
   const weeklyRewardDue=nextStreak%7===0;
   const weekStart=weeklyRewardDue?'v2-'+utcDateOffset(date,-6):null;
