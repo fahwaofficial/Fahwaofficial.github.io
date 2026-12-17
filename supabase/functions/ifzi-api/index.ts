@@ -179,14 +179,12 @@ app.post('/api/session/refresh',async c=>{
   return c.json({ok:true,token:await issueJWT(c.env,user),expires_in:30*DAY});
 });
 async function getUser(c:any):Promise<User|null>{
+  // Telegram initData is verified when /api/wallet/connect issues the signed session.
+  // Do not revalidate the one-hour initData on every request: Telegram does not refresh it in-place.
   const h=c.req.header('Authorization'); if(!h?.startsWith('Bearer '))return null;
   const p=await verifyJWT(c.env,h.slice(7)); if(!p)return null;
-  const botToken=normalizeTelegramBotToken(c.env.TELEGRAM_BOT_TOKEN||'');if(!botToken)return null;
-  const rawInitData=c.req.header('X-Telegram-Init-Data')||'';
-  let requestTelegramId:string;
-  try{requestTelegramId=await validateTelegramInitData(rawInitData,botToken)}catch{return null}
   const user=await c.env.DB.prepare('SELECT id,wallet_raw,wallet_status,network,referred_by,telegram_id FROM users WHERE id=?').bind(p.sub).first() as User|null;
-  if(!user||!user.telegram_id||user.telegram_id!==requestTelegramId||p.tg!==user.telegram_id||p.wallet!==user.wallet_raw)return null;
+  if(!user||!user.telegram_id||p.tg!==user.telegram_id||p.wallet!==user.wallet_raw)return null;
   return user;
 }
 async function issueJWT(env:Bindings,user:User){
@@ -522,6 +520,68 @@ app.post('/api/admin/boost-payments/:id/paid',async c=>{
   if(result.meta.changes!==1)return jsonError(c,'Request not found or it has already been processed.',409);
   await c.env.DB.prepare("INSERT INTO admin_audit(id,action,target_type,target_id,details,created_at) VALUES(?,'boost_payout_paid','boost_payment',?,?,?)").bind(crypto.randomUUID(),id,'outgoing_tx='+hash,nowSec()).run();
   return c.json({ok:true,status:'paid'});
+});
+app.get('/api/leaderboard',async c=>{
+  const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
+  const rows=await c.env.DB.prepare(`
+    WITH mining_activity AS (
+      SELECT user_id,COUNT(*) AS mining_claims,MAX(created_at) AS last_mined_at
+      FROM claims GROUP BY user_id
+    ), current_levels AS (
+      SELECT DISTINCT ON (user_id) user_id,level
+      FROM mining_cycles
+      ORDER BY user_id,started_at DESC
+    ), ranked AS (
+      SELECT
+        ROW_NUMBER() OVER (
+          ORDER BY COALESCE(cl.level,1) DESC,
+                   COALESCE(CAST(rb.available_raw AS NUMERIC),0) DESC,
+                   u.created_at ASC,
+                   u.telegram_id ASC
+        ) AS leaderboard_rank,
+        u.id AS user_id,
+        u.telegram_id,
+        COALESCE(NULLIF(u.telegram_username,''),'') AS telegram_username,
+        COALESCE(NULLIF(u.telegram_first_name,''),'IFZI Player') AS display_name,
+        COALESCE(CAST(rb.available_raw AS NUMERIC),0)::text AS bot_balance_raw,
+        COALESCE(CAST(rb.total_earned_raw AS NUMERIC),0)::text AS total_earned_raw,
+        COALESCE(ma.mining_claims,0) AS mining_claims,
+        COALESCE(cl.level,1) AS level,
+        COALESCE(ma.last_mined_at,0) AS last_mined_at
+      FROM users u
+      LEFT JOIN reward_balances rb ON rb.user_id=u.id
+      LEFT JOIN mining_activity ma ON ma.user_id=u.id
+      LEFT JOIN current_levels cl ON cl.user_id=u.id
+      WHERE u.wallet_status='approved' AND u.telegram_id IS NOT NULL
+    )
+    SELECT * FROM ranked
+    WHERE leaderboard_rank<=100 OR user_id=?
+    ORDER BY leaderboard_rank
+  `).bind(user.id).all() as any;
+  const total=await c.env.DB.prepare("SELECT COUNT(*) AS count FROM users WHERE wallet_status='approved' AND telegram_id IS NOT NULL").first() as any;
+  const items=(rows.results||[]).map((x:any)=>{
+    const level=Math.max(1,Math.min(11,Number(x.level||1)));
+    return {
+      rank:Number(x.leaderboard_rank),
+      user_id:String(x.user_id),
+      telegram_id:String(x.telegram_id),
+      telegram_username:String(x.telegram_username||''),
+      display_name:String(x.display_name||'IFZI Player').slice(0,32),
+      bot_balance:fmt(x.bot_balance_raw||'0'),
+      bot_balance_raw:String(x.bot_balance_raw||'0'),
+      total_earned:fmt(x.total_earned_raw||'0'),
+      mining_claims:Number(x.mining_claims||0),
+      level,
+      league:level>=9?'GOLD':level>=5?'SILVER':'BRONZE',
+      last_mined_at:Number(x.last_mined_at||0),
+      is_me:String(x.user_id)===String(user.id)
+    };
+  });
+  const mine=items.find((x:any)=>x.is_me);
+  return c.json({
+    ok:true,items,total_users:Number(total?.count||0),my_rank:mine?.rank??null,
+    my_telegram_id:user.telegram_id,updated_at:nowSec()*1000,refresh_seconds:15
+  });
 });
 app.get('/api/pool/status',async c=>{
   const pool=await c.env.DB.prepare('SELECT total_raw,distributed_raw,reserved_raw FROM pool_state WHERE id=1').first() as any;
