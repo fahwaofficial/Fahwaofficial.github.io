@@ -1171,9 +1171,9 @@ a:focus-visible,button:focus-visible{outline:2px solid #b5dfc9;outline-offset:3p
 <div class="grid"><main>
 
 
-<details class="support-drawer screen-hidden" data-screen="mine"><summary>✦ IFZI SUPPORT · پشتیبانی مستقیم</summary><p>برای راهنمایی، گزارش مشکل یا پیگیری پرداخت، مستقیم با پشتیبانی رسمی پروژه در تلگرام در ارتباط باشید.</p><a href="https://t.me/fahwaam" target="_blank" rel="noopener">OPEN SUPPORT · @fahwaam ↗</a></details>
+<details class="support-drawer screen-hidden" id="supportDrawer" data-screen="more"><summary>✦ IFZI SUPPORT · پشتیبانی مستقیم</summary><p>برای راهنمایی، گزارش مشکل یا پیگیری پرداخت، مستقیم با پشتیبانی رسمی پروژه در تلگرام در ارتباط باشید.</p><a href="https://t.me/fahwaam" target="_blank" rel="noopener">OPEN SUPPORT · @fahwaam ↗</a></details>
 
-<section class="ifzi-guide screen-hidden" data-screen="mine" aria-label="Quick start guide">
+<section class="ifzi-guide screen-hidden" id="quickStartGuide" data-screen="more" aria-label="Quick start guide">
  <div class="ifzi-guide-head">✦ QUICK START · YOUR FIRST MINING CYCLE</div>
  <div class="ifzi-guide-step"><b>1 · Connect wallet</b><span>Open IFZI inside Telegram, connect a TON Mainnet wallet and approve the connection request.</span></div>
  <div class="ifzi-guide-step"><b>2 · Start mining</b><span>After the wallet is connected, the app creates your 24-hour mining cycle automatically.</span></div>
@@ -2490,7 +2490,7 @@ $('leaderboardRefresh')?.addEventListener('click',()=>void loadLeaderboard());
 $('openFullLeaderboard')?.addEventListener('click',()=>window.IFZI_NAV?.('leaderboard'));
 
 function initBottomNavigation(){
- const screenGroups={tasks:['tasks','streakPanel','optionalTask'],mine:['mine','poolPanel','levelLadder'],wallet:['walletPanel','withdrawalHistoryPanel'],more:['buy'],leaderboard:['leaderboardPanel']};
+ const screenGroups={tasks:['tasks','streakPanel','optionalTask'],mine:['mine'],wallet:['walletPanel','withdrawalHistoryPanel'],more:['buy','poolPanel','levelLadder','supportDrawer','quickStartGuide'],leaderboard:['leaderboardPanel']};
  for(const [screen,ids] of Object.entries(screenGroups)){for(const id of ids){const el=document.getElementById(id);if(el)el.dataset.screen=screen;}}
  const nav=document.querySelector('.app-nav');if(!nav)return;
  const show=(screen)=>{
