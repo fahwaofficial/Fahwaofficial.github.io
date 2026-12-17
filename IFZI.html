@@ -2022,10 +2022,12 @@ $('boostPay').onclick=async()=>{
 };
 
 
-let adBusy=false,pendingAdPayment=null;
+let adBusy=false,pendingAdPayment=null,adListingsLoading=false,adListingsQueued=false;
 try{pendingAdPayment=JSON.parse(localStorage.getItem('ifzi_pending_ad_payment')||'null')}catch(e){pendingAdPayment=null}
 async function loadAds(){
  const host=$('adListings');if(!host)return;
+ if(adListingsLoading){adListingsQueued=true;return}
+ adListingsLoading=true;
  try{
   const data=await api('/api/ads');host.innerHTML='';
   const items=(Array.isArray(data.items)?data.items:[]).sort((a,b)=>Number(b.paid_at||0)-Number(a.paid_at||0));
@@ -2043,6 +2045,7 @@ async function loadAds(){
    item.append(info,link);host.append(item);
   }
  }catch(e){$('adCount').textContent='Unavailable';host.innerHTML='';const p=document.createElement('p');p.className='muted';p.textContent='Could not load advertisements. Refresh the page and try again.';host.append(p)}
+ finally{adListingsLoading=false;if(adListingsQueued){adListingsQueued=false;void loadAds()}}
 }
 async function verifyPendingAd(){
  if(!pendingAdPayment?.id||!pendingAdPayment?.boc)throw new Error('No signed advertising payment is waiting for verification.');
@@ -2060,8 +2063,8 @@ async function verifyPendingAd(){
  $('adTarget').value='';
  msg('adPayMsg','ok',paidAmount+' confirmed on TON Mainnet (USD 10 quote). Your advertisement is live for 30 days.');
  await loadAds();
-void loadMissionMarketplace();
- $('adListings').scrollIntoView({behavior:'smooth',block:'center'});
+void loadMissionMarketplace(true);
+ $('adListings').scrollIntoView({behavior:'auto',block:'center'});
 }
 $('adPayBtn').onclick=async()=>{
  if(adBusy)return;
@@ -2101,6 +2104,7 @@ loadAds();
 
 const MISSION_TREASURY='UQAzPsvm5wnLdBiVqNV07mJvDEDZEfT1fQb08tw0oE4Lb40D';
 const missionTypeLabels={telegram:'TELEGRAM',youtube:'YOUTUBE',x:'X / TWITTER',website:'WEBSITE',other:'COMMUNITY'};
+let missionMarketplaceLoading=false,missionMarketplaceQueued=false,missionMarketplaceLastLoaded=0;
 
 function missionPendingKey(){return 'ifzi_pending_mission_placement_'+String(currentTelegramId||'unknown')}
 function getPendingMissionPlacement(){try{return JSON.parse(localStorage.getItem(missionPendingKey())||'null')}catch{return null}}
@@ -2128,17 +2132,21 @@ async function payMissionPlacement(campaignId,button){
   }
   if(!verified)throw new Error('پرداخت ارسال شده؛ برای بررسی دوباره همین دکمه را بزن. '+(lastError?.message||''));
   localStorage.removeItem(missionPendingKey());msg('missionCreateMsg','ok','هزینه انتشار '+(order.amount||'TON')+' تأیید شد. حالا بودجه IFZI را جداگانه تأمین کن.');
-  await loadMissionMarketplace();
+  await loadMissionMarketplace(true);
  }catch(e){msg('missionCreateMsg','err',e.message||String(e))}
  finally{button.disabled=false;button.textContent=getPendingMissionPlacement()?.campaignId===campaignId?'VERIFY PREVIOUS $10 TON PAYMENT':original}
 }
 
 function missionNode(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=String(text);return n}
 function missionStatus(s){return String(s||'').replaceAll('_',' ').toUpperCase()}
-async function loadMissionMarketplace(){
+async function loadMissionMarketplace(force=false){
  const list=$('missionCampaignList');if(!list)return;
+ if(missionMarketplaceLoading){missionMarketplaceQueued=true;return}
+ if(!force&&Date.now()-missionMarketplaceLastLoaded<20000)return;
+ missionMarketplaceLoading=true;
  try{
   const d=await api('/api/marketplace/campaigns'),items=Array.isArray(d.items)?d.items:[];
+  missionMarketplaceLastLoaded=Date.now();
   $('missionLiveCount').textContent=items.length+' LIVE';list.innerHTML='';
   if(!items.length)list.append(missionNode('div','mission-empty','هنوز مأموریت تبلیغاتی فعالی وجود ندارد. اولین کمپین را ایجاد کن یا بعداً دوباره سر بزن.'));
   for(const x of items){
@@ -2149,7 +2157,7 @@ async function loadMissionMarketplace(){
    const proof=missionNode('input','mission-input');proof.type='url';proof.placeholder='Proof URL (optional if you add a note)';
    const note=missionNode('textarea','mission-input');note.rows=2;note.maxLength=500;note.placeholder='Describe what you completed / توضیح انجام مأموریت';
    const submit=missionNode('button','mission-btn','SUBMIT PROOF / ارسال برای بررسی');
-   submit.onclick=async()=>{try{if(!token)throw new Error('ابتدا کیف پول را متصل کن.');submit.disabled=true;const result=await api('/api/marketplace/campaigns/'+encodeURIComponent(x.id)+'/submit','POST',{proofUrl:proof.value.trim(),proofNote:note.value.trim()});msg('missionCreateMsg','ok',result.message||'Proof submitted for review.');proof.value='';note.value='';await loadMissionMarketplace()}catch(e){msg('missionCreateMsg','err',e.message)}finally{submit.disabled=false}};
+   submit.onclick=async()=>{try{if(!token)throw new Error('ابتدا کیف پول را متصل کن.');submit.disabled=true;const result=await api('/api/marketplace/campaigns/'+encodeURIComponent(x.id)+'/submit','POST',{proofUrl:proof.value.trim(),proofNote:note.value.trim()});msg('missionCreateMsg','ok',result.message||'Proof submitted for review.');proof.value='';note.value='';await loadMissionMarketplace(true)}catch(e){msg('missionCreateMsg','err',e.message)}finally{submit.disabled=false}};
    card.append(type,title,desc,reward,meta,link,proof,note,submit);list.append(card);
   }
   if(token){
@@ -2167,7 +2175,7 @@ async function loadMissionMarketplace(){
      box.append(missionNode('p','','Treasury: '+MISSION_TREASURY),missionNode('p','','Memo: IFZI-MISSION:'+x.id));
      const hash=missionNode('input','mission-input');hash.placeholder='TON transaction hash';
      const send=missionNode('button','mission-btn','SUBMIT IFZI FUNDING TRANSACTION');
-     send.onclick=async()=>{try{send.disabled=true;await api('/api/marketplace/campaigns/'+encodeURIComponent(x.id)+'/funding-proof','POST',{txHash:hash.value.trim()});msg('missionCreateMsg','ok','IFZI funding proof sent for manual verification.');await loadMissionMarketplace()}catch(e){msg('missionCreateMsg','err',e.message)}finally{send.disabled=false}};
+     send.onclick=async()=>{try{send.disabled=true;await api('/api/marketplace/campaigns/'+encodeURIComponent(x.id)+'/funding-proof','POST',{txHash:hash.value.trim()});msg('missionCreateMsg','ok','IFZI funding proof sent for manual verification.');await loadMissionMarketplace(true)}catch(e){msg('missionCreateMsg','err',e.message)}finally{send.disabled=false}};
      const copy=missionNode('button','mission-btn','COPY TREASURY ADDRESS');copy.onclick=async()=>{try{await navigator.clipboard.writeText(MISSION_TREASURY);msg('missionCreateMsg','ok','Treasury address copied.')}catch{msg('missionCreateMsg','err','Copy failed; select the address manually.')}};
      card.append(box,hash,send,copy);
     }else if(x.status==='funding_review')card.append(missionNode('p','mission-help','پرداخت انتشار TON تأیید شده است؛ اکنون بودجه IFZI در صف بررسی دستی خزانه قرار دارد.'));
@@ -2179,10 +2187,11 @@ async function loadMissionMarketplace(){
    for(const x of mine.submissions){const card=missionNode('article','mission-card');card.append(missionNode('h4','',x.campaign_title),missionNode('div','mission-status '+x.status,missionStatus(x.status)),missionNode('p','','Reward: '+x.reward+' IFZI'),missionNode('p','',x.review_note||'Your proof is in the review queue.'));mineSub.append(card)}
   }
  }catch(e){$('missionLiveCount').textContent='Unavailable';list.innerHTML='';list.append(missionNode('div','mission-empty','Marketplace is temporarily unavailable: '+e.message))}
+ finally{missionMarketplaceLoading=false;if(missionMarketplaceQueued){missionMarketplaceQueued=false;void loadMissionMarketplace(true)}}
 }
 function updateMissionBudgetPreview(){const reward=Number($('missionReward')?.value||0),slots=Number($('missionSlots')?.value||0),total=reward*slots,out=$('missionBudgetPreview');if(out)out.textContent='Total budget: '+(Number.isFinite(total)?total.toLocaleString():'—')+' IFZI · '+reward.toLocaleString()+' per user × '+slots.toLocaleString()+' slots. Maximum: 100,000,000 IFZI.'}
 $('missionReward')?.addEventListener('input',updateMissionBudgetPreview);$('missionSlots')?.addEventListener('input',updateMissionBudgetPreview);
-$('missionCreateBtn')?.addEventListener('click',async()=>{const b=$('missionCreateBtn');try{if(!token)throw new Error('برای ساخت کمپین ابتدا کیف پول TON را متصل کن.');b.disabled=true;b.textContent='CREATING CAMPAIGN…';const d=await api('/api/marketplace/campaigns','POST',{title:$('missionTitle').value,description:$('missionDescription').value,taskType:$('missionType').value,targetUrl:$('missionTarget').value,rewardPerUser:$('missionReward').value,maxCompletions:$('missionSlots').value});msg('missionCreateMsg','ok','کمپین ساخته شد. بودجه موردنیاز: '+d.budget+' IFZI. برای فعال‌سازی باید انتقال را انجام دهی و هش تراکنش را ثبت کنی.');$('missionAdvertiserForm').open=false;$('missionTitle').value='';$('missionDescription').value='';$('missionTarget').value='';$('missionReward').value='';$('missionSlots').value='';updateMissionBudgetPreview();await loadMissionMarketplace()}catch(e){msg('missionCreateMsg','err',e.message)}finally{b.disabled=false;b.textContent='CREATE CAMPAIGN · محاسبه و ساخت'}});
+$('missionCreateBtn')?.addEventListener('click',async()=>{const b=$('missionCreateBtn');try{if(!token)throw new Error('برای ساخت کمپین ابتدا کیف پول TON را متصل کن.');b.disabled=true;b.textContent='CREATING CAMPAIGN…';const d=await api('/api/marketplace/campaigns','POST',{title:$('missionTitle').value,description:$('missionDescription').value,taskType:$('missionType').value,targetUrl:$('missionTarget').value,rewardPerUser:$('missionReward').value,maxCompletions:$('missionSlots').value});msg('missionCreateMsg','ok','کمپین ساخته شد. بودجه موردنیاز: '+d.budget+' IFZI. برای فعال‌سازی باید انتقال را انجام دهی و هش تراکنش را ثبت کنی.');$('missionAdvertiserForm').open=false;$('missionTitle').value='';$('missionDescription').value='';$('missionTarget').value='';$('missionReward').value='';$('missionSlots').value='';updateMissionBudgetPreview();await loadMissionMarketplace(true)}catch(e){msg('missionCreateMsg','err',e.message)}finally{b.disabled=false;b.textContent='CREATE CAMPAIGN · محاسبه و ساخت'}});
 
 async function loadWithdrawalHistory(){
  const host=$('withdrawalHistory');if(!host)return;
@@ -2490,6 +2499,7 @@ function initBottomNavigation(){
   nav.querySelectorAll('button[data-screen-nav]').forEach(b=>{const active=b.dataset.screenNav===screen;b.classList.toggle('active',active);b.setAttribute('aria-current',active?'page':'false')});
   window.scrollTo(0,0);
   if(screen==='wallet'){void loadIfziMarket();void loadIfziSwap();}
+  if(screen==='tasks'&&token){void loadAds();void loadMissionMarketplace()}
   if(screen==='mine'&&token)void loadWheelState();
   if((screen==='mine'||screen==='leaderboard')&&token){
    void loadLeaderboard();
