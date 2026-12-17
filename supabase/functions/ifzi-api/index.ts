@@ -415,13 +415,9 @@ function ifziUtcMonthKey(ts:number){
 app.get('/api/leaderboard',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
   const rows=await c.env.DB.prepare(`
-    WITH mined AS (
-      SELECT user_id,
-        COALESCE(SUM(CAST(user_raw AS NUMERIC)),0) AS mined_raw,
-        COUNT(*) AS mining_claims,
-        MAX(created_at) AS last_mined_at
-      FROM claims
-      GROUP BY user_id
+    WITH mining_activity AS (
+      SELECT user_id,COUNT(*) AS mining_claims,MAX(created_at) AS last_mined_at
+      FROM claims GROUP BY user_id
     ), current_levels AS (
       SELECT DISTINCT ON (user_id) user_id,level
       FROM mining_cycles
@@ -429,8 +425,8 @@ app.get('/api/leaderboard',async c=>{
     ), ranked AS (
       SELECT
         ROW_NUMBER() OVER (
-          ORDER BY COALESCE(m.mined_raw,0) DESC,
-                   COALESCE(m.mining_claims,0) DESC,
+          ORDER BY COALESCE(cl.level,1) DESC,
+                   COALESCE(CAST(rb.available_raw AS NUMERIC),0) DESC,
                    u.created_at ASC,
                    u.telegram_id ASC
         ) AS leaderboard_rank,
@@ -438,12 +434,14 @@ app.get('/api/leaderboard',async c=>{
         u.telegram_id,
         COALESCE(NULLIF(u.telegram_username,''),'') AS telegram_username,
         COALESCE(NULLIF(u.telegram_first_name,''),'IFZI Player') AS display_name,
-        COALESCE(m.mined_raw,0)::text AS mined_raw,
-        COALESCE(m.mining_claims,0) AS mining_claims,
+        COALESCE(CAST(rb.available_raw AS NUMERIC),0)::text AS bot_balance_raw,
+        COALESCE(CAST(rb.total_earned_raw AS NUMERIC),0)::text AS total_earned_raw,
+        COALESCE(ma.mining_claims,0) AS mining_claims,
         COALESCE(cl.level,1) AS level,
-        COALESCE(m.last_mined_at,0) AS last_mined_at
+        COALESCE(ma.last_mined_at,0) AS last_mined_at
       FROM users u
-      LEFT JOIN mined m ON m.user_id=u.id
+      LEFT JOIN reward_balances rb ON rb.user_id=u.id
+      LEFT JOIN mining_activity ma ON ma.user_id=u.id
       LEFT JOIN current_levels cl ON cl.user_id=u.id
       WHERE u.wallet_status='approved' AND u.telegram_id IS NOT NULL
     )
@@ -460,8 +458,9 @@ app.get('/api/leaderboard',async c=>{
       telegram_id:String(x.telegram_id),
       telegram_username:String(x.telegram_username||''),
       display_name:String(x.display_name||'IFZI Player').slice(0,32),
-      mined:fmt(x.mined_raw||'0'),
-      mined_raw:String(x.mined_raw||'0'),
+      bot_balance:fmt(x.bot_balance_raw||'0'),
+      bot_balance_raw:String(x.bot_balance_raw||'0'),
+      total_earned:fmt(x.total_earned_raw||'0'),
       mining_claims:Number(x.mining_claims||0),
       level,
       league:level>=9?'GOLD':level>=5?'SILVER':'BRONZE',
