@@ -1729,6 +1729,8 @@ async function loadPixelHellSeason(){
   }
  }catch(e){$('pixelhellTimer').textContent='Season data unavailable';$('pixelhellNftState').textContent='Connect your approved IFZI account to load your live season profile.'}
 }
+setInterval(()=>{if(token)void loadPixelHellSeason()},60000);
+
 async function loadChainBalance(address){
  try{const r=await fetch(TONAPI+'/accounts/'+encodeURIComponent(address)+'/jettons/'+encodeURIComponent(MASTER));if(!r.ok)throw 0;const d=await r.json();$('chainBalance').textContent=fmt(Number(d.balance||0)/10**(d.jetton?.decimals??9))+' IFZI'}catch{$('chainBalance').textContent='Unavailable'}
  try{const r=await fetch(TONAPI+'/accounts/'+encodeURIComponent(address));if(!r.ok)throw 0;const d=await r.json();$('nativeTonBalance').textContent=fmt(Number(d.balance||0)/1e9)+' TON'}catch{$('nativeTonBalance').textContent='Unavailable'}
@@ -2287,6 +2289,7 @@ async function loadWithdrawalHistory(){
  }catch(e){host.textContent='Could not load transaction history: '+e.message}
 }
 $('loadWithdrawalHistory').onclick=loadWithdrawalHistory;
+setInterval(()=>{if(token&&document.querySelector('[data-screen-nav].active')?.dataset.screenNav==='wallet')void loadWithdrawalHistory()},60000);
 
 // ==================== STON.fi Omniston ====================
 let ifziSwapWidget=null,ifziSwapLoaderPromise=null,ifziSwapLoading=false;
@@ -2596,7 +2599,7 @@ function initBottomNavigation(){
   document.querySelectorAll('[data-screen]').forEach(el=>{const visible=el.dataset.screen===screen;el.classList.toggle('screen-hidden',!visible);if(visible){el.classList.remove('screen-enter');void el.offsetWidth;el.classList.add('screen-enter')}});
   nav.querySelectorAll('button[data-screen-nav]').forEach(b=>{const active=b.dataset.screenNav===screen;b.classList.toggle('active',active);b.setAttribute('aria-current',active?'page':'false')});
   window.scrollTo(0,0);
-  if(screen==='wallet'){void loadIfziMarket();void loadIfziSwap();}
+  if(screen==='wallet'){void loadIfziMarket();void loadIfziSwap();void loadWithdrawalHistory();}
   if(screen==='mine'&&token)void loadWheelState();
   if((screen==='mine'||screen==='leaderboard')&&token){void loadLeaderboard();if(leaderboardPoll)clearInterval(leaderboardPoll);leaderboardPoll=setInterval(()=>{const active=document.querySelector('[data-screen-nav].active')?.dataset.screenNav;if((active==='mine'||active==='leaderboard')&&token)void loadLeaderboard()},60000)}else if(leaderboardPoll){clearInterval(leaderboardPoll);leaderboardPoll=null}
    showSectionGuide(screen);
