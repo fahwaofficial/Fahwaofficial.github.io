@@ -2064,7 +2064,7 @@ async function verifyPendingAd(){
  msg('adPayMsg','ok',paidAmount+' confirmed on TON Mainnet (USD 10 quote). Your advertisement is live for 30 days.');
  await loadAds();
 void loadMissionMarketplace(true);
- $('adListings').scrollIntoView({behavior:'auto',block:'center'});
+ // Keep the user on the current task screen after payment verification; do not force a scroll jump.
 }
 $('adPayBtn').onclick=async()=>{
  if(adBusy)return;
