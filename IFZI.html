@@ -995,11 +995,11 @@ a:focus-visible,button:focus-visible{outline:2px solid #b5dfc9;outline-offset:3p
 .ifzi-quick-balance{color:#9ce8d3;font:800 9px "Space Grotesk",Manrope,sans-serif;text-align:right;white-space:nowrap}
 .ifzi-quick-level{color:#e7edf1;text-align:center;font-weight:900}.ifzi-quick-league{font-size:7px;font-weight:900;text-align:center;padding:4px 3px;border-radius:6px;background:#ffffff10}
 .ifzi-quick-link{width:100%;margin-top:8px;padding:8px;border:1px solid #ffffff1b;border-radius:10px;background:#ffffff08;color:#dfe7ec;font:800 9px Manrope;cursor:pointer}
-.ifzi-referral-metrics{grid-template-columns:repeat(4,minmax(0,1fr))!important}.ifzi-referral-metrics .referral-metric{min-width:0}
+.referral-metrics{grid-template-columns:repeat(4,minmax(0,1fr))!important}.referral-metrics .referral-metric{min-width:0}
 .screen-enter{animation:none!important}
 @media(max-width:420px){.mining>.mine-orb{width:142px!important;height:142px!important;min-height:142px!important}.mining>.mine-orb img{width:86px!important;height:86px!important}
 .ifzi-wheel-prize{flex-basis:58px!important;height:45px!important}.ifzi-quick-row{grid-template-columns:21px minmax(0,1fr) minmax(58px,auto) 27px 48px;gap:4px;font-size:8px}
-.ifzi-referral-metrics{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+.referral-metrics{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 </style>
 </head><body><div id="ifziBootScreen" role="status" aria-live="polite">
  <div class="boot-watermark" aria-hidden="true"></div>
@@ -1269,7 +1269,8 @@ a:focus-visible,button:focus-visible{outline:2px solid #b5dfc9;outline-offset:3p
  <div class="row"><span>Your Telegram numeric ID</span><b id="refCode" style="word-break:break-all">Open IFZI inside Telegram</b></div>
  <div class="row"><span>Official referral bot</span><b>@ifzi_bot</b></div>
  <div class="referral-metrics">
-  <div class="referral-metric"><b id="referralActive">0</b><span>ACTIVE INVITES</span></div>
+  <div class="referral-metric"><b id="referralTotal">0</b><span>TOTAL INVITES</span></div>
+  <div class="referral-metric"><b id="referralActive">0</b><span>ACTIVE MINERS</span></div>
   <div class="referral-metric"><b id="referralTier">STARTER</b><span>COMMUNITY RANK</span></div>
   <div class="referral-metric"><b id="referralMiningShare">0</b><span>10% SHARE · IFZI</span></div>
  </div>
@@ -1317,7 +1318,7 @@ a:focus-visible,button:focus-visible{outline:2px solid #b5dfc9;outline-offset:3p
 const API='https://ujaohrvinlqyicnkqjwi.supabase.co/functions/v1/ifzi-api',MASTER='EQB9KGhnd0PA00ml_eXZoVrQKWrcxRv3NN3LNWoQp_RqDaA0',TONAPI='https://tonapi.io/v2';
 const $=id=>document.getElementById(id);let token=null,wallet=null,cycleEnd=0,tick=null,currentTelegramId='',autoClaimBusy=false;
 let ui=null,tonConnectLoadPromise=null,tonConnectListenersReady=false;
-let wheelBusy=false,wheelState=null,wheelTicker=null,leaderboardPoll=null,leaderboardLoading=false;
+let wheelBusy=false,wheelState=null,wheelTicker=null,leaderboardPoll=null,leaderboardLoading=false,referralsLoading=false;
 function telegramHaptic(kind='success'){try{const webApp=window.Telegram?.WebApp;const h=webApp?.HapticFeedback;if(kind==='tap')h?.impactOccurred?.('light');else if(kind==='error')h?.notificationOccurred?.('error');else h?.notificationOccurred?.('success')}catch{}try{if(kind==='tap')navigator.vibrate?.(22);else if(kind==='error')navigator.vibrate?.([35,35,35]);else navigator.vibrate?.([18,30,18])}catch{}}
 function showRewardCelebration(amount,label='پاداش IFZI'){
  const old=document.getElementById('rewardCelebration');if(old)old.remove();
@@ -1596,7 +1597,8 @@ async function refresh(){
  await loadStreak();
  void loadPixelHellSeason();
  void loadWheelState();
- if(document.querySelector('[data-screen-nav="leaderboard"].active'))void loadLeaderboard();
+ void loadLeaderboard();
+ void loadReferrals();
  const s=await api('/api/mining/status');
  if(s.status==='active'||s.status==='ready'){
   cycleEnd=s.ends_at;applyLevelStyle(s.level);$('mineLevel').textContent='LEVEL '+s.level;$('profileLevel').textContent='LEVEL '+s.level;$('dailyRate').textContent=s.daily_rate+' IFZI';
@@ -1937,7 +1939,8 @@ $('weeklyClaim').onclick=async()=>{try{$('weeklyClaim').disabled=true;const d=aw
 
 async function loadReferrals(){
  const host=$('referralList'),summary=$('referralSummary');
- if(!token||!host)return;
+ if(!token||!host||referralsLoading)return;
+ referralsLoading=true;
  const lang=(localStorage.getItem('ifzi_language')||'en');
  const words={
   en:{loading:'Loading invited users…',invited:'Invited',active:'Active miners',mined:'Total mined by invites',rank:'Rank',bonus:'Signup bonuses',share:'Your 10% share',joined:'Joined',rate:'Daily rate',claims:'Mining claims',balance:'Available balance',earned:'Total earned',claimed:'Mining claimed',yourShare:'Your 10% share',none:'No invited users have completed registration yet. Share your link to start building your community.',more:'Showing the 3 newest invited users',privacy:'For privacy, Telegram IDs are partially hidden.',unavailable:'Unavailable',telegramId:'Telegram ID',level:'LEVEL',activeStatus:'ACTIVE',registered:'REGISTERED',highest:'Highest community rank reached',toNext:'more active invite(s) to'},
@@ -1951,6 +1954,7 @@ async function loadReferrals(){
   const d=await api('/api/referrals');
   const rank=String(d.rank_label||d.rank||'STARTER');
   $('referralCount').textContent=String(d.count||0);
+  $('referralTotal').textContent=String(d.count||0);
   $('referralActive').textContent=String(d.active_count||0);
   $('referralTier').textContent=rank;
   $('referralMiningShare').textContent=fmt(d.total_mining_share||0);
@@ -1977,6 +1981,7 @@ async function loadReferrals(){
   if(Number(d.count||0)>3){const more=document.createElement('div');more.className='muted';more.textContent=t.more+' · '+Number(d.count||0)+' total · '+t.privacy;host.append(more)}
   host.dataset.loaded='yes';
  }catch(e){host.innerHTML='';const err=document.createElement('div');err.className='muted';err.textContent='Could not load referrals: '+e.message;host.append(err);host.dataset.loaded='no'}
+ finally{referralsLoading=false}
 }
 $('referralDrawer')?.addEventListener('toggle',()=>{if($('referralDrawer').open)void loadReferrals()});
 $('copyRef').onclick=async()=>{try{await navigator.clipboard.writeText($('refLink').value);msg('taskMsg','ok','Referral link copied.')}catch(e){const input=$('refLink');input.focus();input.select();try{document.execCommand('copy');msg('taskMsg','ok','Referral link copied.')}catch(_){msg('taskMsg','err','Copy failed.')}}};
