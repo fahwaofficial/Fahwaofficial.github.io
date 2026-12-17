@@ -855,6 +855,7 @@ body{background:radial-gradient(ellipse at 50% -18%,#284b72 0%,#101e35 37%,#080e
 /* Monthly jackpot accounting is intentionally not public-facing. */
 .ifzi-wheel-meta{display:none!important}
 
+.status.ifzi-status-pulse{animation:ifziStatusPulse .35s ease}@keyframes ifziStatusPulse{50%{opacity:.55}}.status.ifzi-status-fade{opacity:0;transform:translateY(-3px);transition:opacity .35s ease,transform .35s ease}
 </style></style><script defer src="https://telegram.org/js/telegram-web-app.js?65"></script><style id="ifzi-feedline-visual-refresh">
 /* IFZI · Feedline visual refresh — presentation only */
 :root{
@@ -1387,7 +1388,26 @@ function openTelegramChannel(url){
   return true;
  }catch(e){try{window.location.href=url}catch{}return false}
 }
-function msg(id,type,text){$(id).innerHTML='';const d=document.createElement('div');d.className='status '+type;d.textContent=text;$(id).append(d)}
+const ifziTransientMsgTimers={};
+function msg(id,type,text){
+ const host=$(id);if(!host)return;
+ const message=String(text||'');
+ const previous=host.querySelector('.status');
+ if(previous&&previous.dataset.message===message){
+  previous.classList.remove('ifzi-status-pulse');void previous.offsetWidth;previous.classList.add('ifzi-status-pulse');return;
+ }
+ host.innerHTML='';
+ const d=document.createElement('div');d.className='status '+type;d.dataset.message=message;d.textContent=message;host.append(d);
+ if(ifziTransientMsgTimers[id])clearTimeout(ifziTransientMsgTimers[id]);
+ // Only repetitive, non-financial helper errors auto-dismiss. Wallet, mining and withdrawal
+ // errors remain visible so a user never misses an important transaction or account issue.
+ const transientErrors=['taskMsg','boostMsg','adPayMsg','missionCreateMsg','wheelMsg'];
+ if(type==='err'&&transientErrors.includes(id)){
+  ifziTransientMsgTimers[id]=setTimeout(()=>{
+   if(d.isConnected){d.classList.add('ifzi-status-fade');setTimeout(()=>{if(d.isConnected)d.remove()},350)}
+  },7000);
+ }
+}
 async function api(path,method='GET',body){
  // Every authenticated request is bound to the signed Telegram Mini App identity.
  const publicWalletConnect=path==='/api/wallet/connect';
