@@ -843,6 +843,18 @@ body{background:radial-gradient(ellipse at 50% -18%,#284b72 0%,#101e35 37%,#080e
 #ifziBootScreen .boot-sub{text-align:center!important}
 @media(max-width:420px){.ifzi-wheel-panel{padding:10px!important}.ifzi-wheel-viewport{width:198px!important;height:198px!important}.ifzi-wheel-track{width:180px!important;height:180px!important;min-width:180px!important;min-height:180px!important}.ifzi-wheel-prize{transform:translate(-50%,-50%) rotate(var(--wheel-angle)) translateY(-62px) rotate(calc(-1 * var(--wheel-angle)))!important}.boot-nft-card.nft-one{left:1%;top:15%;transform:scale(.8) rotate(-13deg)}.boot-nft-card.nft-two{right:1%;top:23%;transform:scale(.78) rotate(11deg)}.boot-nft-card.nft-three{left:4%;bottom:12%;transform:scale(.78) rotate(8deg)}}
 
+
+/* Home leaderboard: show the numeric Telegram ID for every ranked account. */
+.ifzi-quick-row{grid-template-columns:24px minmax(0,1fr) minmax(68px,auto) 30px 52px!important;align-items:center!important}
+.ifzi-quick-identity{display:flex;flex-direction:column;min-width:0;gap:3px}
+.ifzi-quick-telegram-id{display:block;color:#aab8ca;font:700 8px "Space Grotesk",Manrope,sans-serif;letter-spacing:.035em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ifzi-quick-name{display:block;max-width:100%}
+.ifzi-quick-level{font-size:10px!important}
+.ifzi-quick-league{font-size:7px!important}
+@media(max-width:420px){.ifzi-quick-row{grid-template-columns:20px minmax(0,1fr) minmax(58px,auto) 24px 46px!important;gap:4px!important}.ifzi-quick-telegram-id{font-size:7px}.ifzi-quick-balance{font-size:8px}}
+/* Monthly jackpot accounting is intentionally not public-facing. */
+.ifzi-wheel-meta{display:none!important}
+
 </style></style><script defer src="https://telegram.org/js/telegram-web-app.js?65"></script><style id="ifzi-feedline-visual-refresh">
 /* IFZI · Feedline visual refresh — presentation only */
 :root{
@@ -1073,11 +1085,7 @@ a:focus-visible,button:focus-visible{outline:2px solid #b5dfc9;outline-offset:3p
   <div class="ifzi-wheel-pointer"></div>
   <div class="ifzi-wheel-track" id="wheelTrack"></div>
  </div>
- <div class="ifzi-wheel-meta">
-  <div><span data-feature-i18n="wheelJackpotLabel">MONTHLY JACKPOT</span><b id="wheelJackpotStatus">Loading…</b></div>
-  <div><span data-feature-i18n="wheelEntriesLabel">MONTHLY ENTRIES</span><b id="wheelEntries">—</b></div>
-  <div><span data-feature-i18n="wheelBudgetLabel">MONTHLY SPIN BUDGET LEFT</span><b id="wheelBudget">—</b></div>
- </div>
+
 
  <button class="ifzi-wheel-spin" id="wheelSpinBtn" type="button" disabled>SPIN NOW</button>
  <div class="muted" id="wheelCountdown" style="text-align:center;margin-top:7px;font-size:9px"></div>
@@ -2437,11 +2445,14 @@ function renderQuickLeaderboard(d){
  const makeRow=p=>{
   const row=document.createElement('div');row.className='ifzi-quick-row'+(p.is_me?' is-me':'');
   const rank=document.createElement('span');rank.className='ifzi-quick-rank';rank.textContent='#'+p.rank;
+  const identity=document.createElement('span');identity.className='ifzi-quick-identity';
   const name=document.createElement('span');name.className='ifzi-quick-name';name.textContent=p.telegram_username?'@'+p.telegram_username:(p.display_name||'IFZI Player');
+  const tg=document.createElement('small');tg.className='ifzi-quick-telegram-id';tg.textContent='TG ID · '+String(p.telegram_id||'—');
+  identity.append(name,tg);
   const balance=document.createElement('span');balance.className='ifzi-quick-balance';balance.textContent=(p.bot_balance||'0')+' IFZI';
   const level=document.createElement('span');level.className='ifzi-quick-level';level.textContent='L'+p.level;
   const league=document.createElement('span');league.className='ifzi-quick-league';league.textContent=String(p.league||'BRONZE').toUpperCase();
-  row.append(rank,name,balance,level,league);return row;
+  row.append(rank,identity,balance,level,league);return row;
  };
  visible.innerHTML='';more.innerHTML='';
  const top=items.filter(p=>Number(p.rank)>=1&&Number(p.rank)<=10).sort((a,b)=>Number(a.rank)-Number(b.rank));
