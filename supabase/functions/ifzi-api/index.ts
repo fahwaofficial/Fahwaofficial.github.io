@@ -439,6 +439,10 @@ app.post('/api/mining/claim',async c=>{
 app.post('/api/withdrawals/request',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
   if(user.wallet_status!=='approved')return jsonError(c,'Wallet is not approved.',403);
+  const social=await c.env.DB.prepare("SELECT task_key FROM task_submissions WHERE user_id=? AND task_key IN ('youtube','x') AND status='approved' GROUP BY task_key").bind(user.id).all();
+  const socialDone=new Set((social.results||[]).map((r:any)=>String(r.task_key)));
+  const missingSocial=['youtube','x'].filter(k=>!socialDone.has(k));
+  if(missingSocial.length)return jsonError(c,'Complete and get approval for both YouTube and X tasks before requesting a withdrawal.',403);
   const body=await c.req.json().catch(()=>({}));
   let amount:bigint;try{amount=parseAmount(body.amount)}catch(e){return jsonError(c,e instanceof Error?e.message:'Invalid amount');}
   const min=BigInt(c.env.MIN_WITHDRAW_IFZI||'10000')*UNIT;
@@ -469,7 +473,7 @@ app.post('/api/withdrawals/request',async c=>{
 app.get('/api/withdrawals/history',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
   const rows=await c.env.DB.prepare('SELECT id,amount_raw,status,tx_hash,created_at,updated_at FROM withdrawals WHERE user_id=? ORDER BY created_at DESC LIMIT 100').bind(user.id).all();
-  return c.json({items:(rows.results||[]).map((x:any)=>({...x,amount:fmt(x.amount_raw)}))});
+  return c.json({items:(rows.results||[]).map((x:any)=>{let wallet_friendly=x.wallet_raw;try{wallet_friendly=Address.parse(x.wallet_raw).toString({urlSafe:true,bounceable:true,testOnly:false});}catch{}return {...x,wallet_friendly,amount:fmt(x.amount_raw)};})});
 });
 async function requireAdmin(c:any){return !!c.env.ADMIN_SECRET && c.req.header('x-admin-secret')===c.env.ADMIN_SECRET;}
 app.get('/api/admin/withdrawals',async c=>{
