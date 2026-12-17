@@ -75,7 +75,7 @@ DECLARE
   v_rows integer;
 BEGIN
   IF p_reward_tokens NOT IN (10,20,50,100,1000,10000,50000) THEN RAISE EXCEPTION 'WHEEL_INVALID_PRIZE'; END IF;
-  IF p_month_key !~ '^\\d{4}-\\d{2}$' THEN RAISE EXCEPTION 'WHEEL_INVALID_MONTH'; END IF;
+  IF p_month_key !~ '^\d{4}-\d{2}$' THEN RAISE EXCEPTION 'WHEEL_INVALID_MONTH'; END IF;
   PERFORM pg_advisory_xact_lock(hashtext(p_user_id));
 
   INSERT INTO public.wheel_months(month_key,spin_budget_raw,spin_distributed_raw,jackpot_reserved_raw,created_at)
