@@ -749,7 +749,7 @@ app.get('/api/mining/status',async c=>{
 app.post('/api/mining/start',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
   if(user.wallet_status!=='approved')return jsonError(c,'Wallet account is not active.',403);
-  const existing=await c.env.DB.prepare("SELECT id,level,daily_rate_raw,gross_reward_raw,started_at,ends_at,status,holding_bonus_percent,balance_snapshot_raw,holding_snapshot_at FROM mining_cycles WHERE user_id=? AND status IN ('running','completed') ORDER BY started_at DESC LIMIT 1").bind(user.id).first() as any;
+  let existing=await c.env.DB.prepare("SELECT id,level,daily_rate_raw,gross_reward_raw,started_at,ends_at,status,holding_bonus_percent,balance_snapshot_raw,holding_snapshot_at FROM mining_cycles WHERE user_id=? AND status IN ('running','completed') ORDER BY started_at DESC LIMIT 1").bind(user.id).first() as any;
   const existingResponse=(cycle:any)=>c.json({ok:true,already_running:true,status:cycle.ends_at<=nowSec()?'ready':'active',cycle_id:cycle.id,ends_at:cycle.ends_at*1000,reward:fmt(cycle.gross_reward_raw),level:cycle.level,daily_rate:fmt(cycle.daily_rate_raw),holding_bonus_percent:Number(cycle.holding_bonus_percent??(Number(cycle.level)>=11&&BigInt(cycle.daily_rate_raw||'0')>60_000n*UNIT?(BigInt(cycle.daily_rate_raw)-60_000n*UNIT)/(600n*UNIT):0n))});
   if(existing){
     existing=await ensureCycleHoldingSnapshot(c,user,existing);
