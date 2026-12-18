@@ -1071,6 +1071,41 @@ a:focus-visible,button:focus-visible{outline:2px solid #b5dfc9;outline-offset:3p
 .ifzi-transaction-status.approved{color:#9bcaff;border-color:#75aaff66;background:#5599ff18}
 .ifzi-transaction-hash{font:8px ui-monospace,monospace;overflow-wrap:anywhere;color:#b8c8db;padding:8px;border-radius:8px;background:#050b13}
 </style>
+
+<style id="ifzi-stability-visual-refresh">
+/* IFZI gradual visual refresh: presentation-only; existing app sections and logic stay intact. */
+:root{--ifzi-surface-a:#1a2a39;--ifzi-surface-b:#101d2a;--ifzi-edge:rgba(180,211,224,.22);--ifzi-ink:#f4f8fb;--ifzi-muted:#b1c0cc}
+html{min-height:100%;overflow-x:hidden;scroll-behavior:auto!important;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{min-height:100vh;min-height:100dvh;overflow-x:hidden;background:radial-gradient(ellipse at 50% -18%,#29445a 0%,#142637 42%,#0b1722 100%);color:var(--ifzi-ink);overscroll-behavior-y:contain}
+.wrap{width:100%;max-width:1180px;margin-inline:auto;padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+.panel,.stat{background:linear-gradient(145deg,rgba(31,49,65,.94),rgba(15,27,39,.97));border-color:var(--ifzi-edge);box-shadow:0 18px 48px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.10)}
+.panel:not(.mining){position:relative;isolation:isolate}
+.panel:not(.mining)::after{content:"IFZI";position:absolute;z-index:0;right:13px;top:8px;pointer-events:none;color:rgba(196,222,235,.035);font:900 clamp(42px,10vw,94px)/1 "Space Grotesk",sans-serif;letter-spacing:-.08em;transform:rotate(-8deg);text-shadow:0 0 34px rgba(142,210,220,.08)}
+.panel>*{position:relative;z-index:1}.panel h2{color:#d7e9f2}
+.stat{background:linear-gradient(145deg,rgba(36,57,73,.92),rgba(17,31,44,.96))}
+.muted,.row span:first-child,.poolmeta{color:#b0c1ce}
+.input,select,textarea{background:#102131!important;color:#f4f8fb!important;border-color:#7893a555!important}
+.btn,.task-link,.social-links a{border-color:#a9c5d333}
+.app-nav{background:linear-gradient(145deg,rgba(27,45,59,.97),rgba(11,23,33,.98));border-color:#b6d4e244;box-shadow:0 12px 38px rgba(0,0,0,.38),inset 0 1px #ffffff18}
+.app-nav button{color:#c1d0da}.app-nav button.active{background:linear-gradient(145deg,#38576a,#203b4b);border-color:#9bd9d0aa;color:#fff}
+.screen-hidden{display:none!important}
+[data-screen]:not(.screen-hidden){min-width:0;animation:ifziScreenSettle .22s ease both}
+@keyframes ifziScreenSettle{from{opacity:.82;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+.boot-logo-frame{position:relative;isolation:isolate;display:grid;place-items:center;width:clamp(132px,32vw,174px);aspect-ratio:1;margin:0 auto 2px;border-radius:36px}
+#ifziBootScreen .boot-logo-frame .boot-logo{position:relative;z-index:1;width:84%!important;height:84%!important;margin:0!important;border-radius:27px!important;animation:ifziBootLogo 3s ease-in-out infinite!important}
+.boot-logo-frame:before{content:"";position:absolute;inset:-9px;border-radius:50%;background:conic-gradient(from 0deg,transparent 0deg,transparent 238deg,#7cefe7 292deg,#fff 330deg,#a8a0ff 348deg,transparent 360deg);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));filter:drop-shadow(0 0 8px #80f4ed);animation:ifziLogoOrbit 1.55s linear infinite}
+.boot-logo-frame:after{content:"";position:absolute;inset:-17px;border-radius:50%;border:1px solid #9deee733;box-shadow:0 0 22px #83e9e522;opacity:.7}
+@keyframes ifziLogoOrbit{to{transform:rotate(360deg)}}
+.boot-logo-frame.burst{animation:ifziLogoBurst .62s cubic-bezier(.15,.7,.2,1) both}.boot-logo-frame.burst:before{animation:ifziLogoRingBurst .62s ease-out both}.boot-logo-frame.burst:after{animation:ifziLogoShock .62s ease-out both}.boot-logo-frame.burst .boot-logo{animation:ifziLogoCrack .62s ease-out both!important}
+#ifziBootScreen.boot-burst:after{content:"";position:absolute;z-index:5;left:50%;top:43%;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 0 24px 12px #fff,0 0 70px 34px #86f5ed,0 0 130px 60px #9d9aff;transform:translate(-50%,-50%);animation:ifziBootFlash .62s ease-out both;pointer-events:none}
+@keyframes ifziLogoBurst{0%{transform:scale(1)}45%{transform:scale(1.13)}100%{transform:scale(1.02);filter:brightness(1.2)}}
+@keyframes ifziLogoRingBurst{0%{transform:rotate(0) scale(1);opacity:1}100%{transform:rotate(110deg) scale(1.55);opacity:0}}
+@keyframes ifziLogoShock{0%{transform:scale(.9);opacity:.7}100%{transform:scale(1.75);opacity:0}}
+@keyframes ifziLogoCrack{0%,35%{filter:brightness(1)}52%{filter:brightness(2.4) contrast(1.3)}100%{filter:brightness(1.3) contrast(1.12)}}
+@keyframes ifziBootFlash{0%{opacity:0;transform:translate(-50%,-50%) scale(.1)}28%{opacity:.95}100%{opacity:0;transform:translate(-50%,-50%) scale(15)}}
+@media(max-width:600px){.wrap{padding-left:13px;padding-right:13px}.panel{border-radius:20px}.app-nav{bottom:max(8px,env(safe-area-inset-bottom));width:calc(100% - 18px)}.boot-logo-frame{width:clamp(126px,38vw,160px)}}
+@media(prefers-reduced-motion:reduce){.boot-logo-frame:before,.boot-logo-frame:after,.boot-logo-frame.burst,.boot-logo-frame.burst:before,.boot-logo-frame.burst:after,.boot-logo-frame.burst .boot-logo,#ifziBootScreen.boot-burst:after,[data-screen]:not(.screen-hidden){animation:none!important;transition:none!important}}
+</style>
 </head><body><div id="ifziBootScreen" role="status" aria-live="polite">
  <div class="boot-watermark" aria-hidden="true"></div>
  <div class="boot-nft-field" aria-hidden="true">
@@ -1078,8 +1113,9 @@ a:focus-visible,button:focus-visible{outline:2px solid #b5dfc9;outline-offset:3p
   <div class="boot-nft-card nft-two"><span>ORBIT</span><img src="https://fahwaofficial.github.io/images/logo-ifc.jpg" alt=""><b>IFZI / 002</b></div>
   <div class="boot-nft-card nft-three"><span>MINER</span><img src="https://fahwaofficial.github.io/images/logo-ifc.jpg" alt=""><b>IFZI / 003</b></div>
  </div>
- <div class="boot-core"><img class="boot-logo" src="https://fahwaofficial.github.io/images/logo-ifc.jpg" alt="IFZI token"><div class="boot-name">IFZI PROTOCOL</div><div class="boot-sub">SECURE COMMUNITY MINING</div><div class="boot-track"><div class="boot-fill" id="ifziBootFill"></div></div><div class="boot-percent" id="ifziBootPercent">0%</div></div>
-</div><script>(function(){var s=document.getElementById("ifziBootScreen"),fill=document.getElementById("ifziBootFill"),pct=document.getElementById("ifziBootPercent");if(!s||!fill||!pct)return;var start=Date.now(),ready=document.readyState==="complete",done=false;window.addEventListener("load",function(){ready=true},{once:true});function tick(){if(done)return;var elapsed=Date.now()-start,progress=Math.min(100,Math.round(elapsed/5200*100));fill.style.width=progress+"%";pct.textContent=progress+"%";if((ready&&elapsed>=5200)||elapsed>=9000){done=true;fill.style.width="100%";pct.textContent="100%";s.classList.add("hide");return}requestAnimationFrame(tick)}requestAnimationFrame(tick)})();</script><div class="wrap">
+ <div class="boot-core"><span class="boot-logo-frame" aria-hidden="true"><img class="boot-logo" src="https://fahwaofficial.github.io/images/logo-ifc.jpg" alt="IFZI token"></span><div class="boot-name">IFZI PROTOCOL</div><div class="boot-sub">SECURE COMMUNITY MINING</div><div class="boot-track"><div class="boot-fill" id="ifziBootFill"></div></div><div class="boot-percent" id="ifziBootPercent">0%</div></div>
+ </div><script>(function(){var s=document.getElementById("ifziBootScreen"),fill=document.getElementById("ifziBootFill"),pct=document.getElementById("ifziBootPercent"),frame=s&&s.querySelector(".boot-logo-frame");if(!s||!fill||!pct)return;var start=Date.now(),ready=document.readyState==="complete",done=false,burstStarted=false;window.addEventListener("load",function(){ready=true},{once:true});function tick(){if(done||burstStarted)return;var elapsed=Date.now()-start,progress=Math.min(100,Math.round(elapsed/3900*100));fill.style.width=progress+"%";pct.textContent=progress+"%";if((ready&&progress>=100)||elapsed>=6500){burstStarted=true;fill.style.width="100%";pct.textContent="100%";if(frame)frame.classList.add("burst");s.classList.add("boot-burst");setTimeout(function(){done=true;s.classList.add("hide")},620);return}requestAnimationFrame(tick)}requestAnimationFrame(tick)})();</script>
+<div class="wrap">
 <header class="top"><div class="brand"><img src="https://fahwaofficial.github.io/images/logo-ifc.jpg" alt="IFZI"><span>IFZI PROTOCOL</span><select id="languageSelect" class="language-switch" aria-label="Choose language"><option value="en">EN</option><option value="fa">فارسی</option><option value="ar">العربية</option><option value="ru">РУС</option></select></div><nav class="nav" aria-label="Main navigation"><a class="btn" href="#mine">MINING</a><a class="btn" href="#tasks">TASKS</a><a class="btn" href="#withdrawalHistoryPanel">WALLET</a><a class="btn" href="#buy">MORE</a></nav></header>
 <section class="panel mining" id="mine" data-screen="mine"><h2>01 / Mining terminal</h2><div class="eyebrow">IFZI MINER · 24 HOUR CYCLE</div><button class="mine-orb" id="mineActionBtn" type="button" aria-label="Connect wallet, start mining or claim reward"><span class="mine-ring-wrap"><svg class="mine-ring" viewBox="0 0 180 180" aria-hidden="true"><circle class="mine-ring-track" cx="90" cy="90" r="84"></circle><circle class="mine-ring-progress" id="mineProgressRing" cx="90" cy="90" r="84"></circle></svg><img src="https://fahwaofficial.github.io/images/logo-ifc.jpg" alt="IFZI token logo"></span><span id="mineActionLabel">CONNECT WALLET TO START</span></button><div class="row"><span>Mining level</span><b id="mineLevel" class="level-chip level-1">—</b></div><div class="row"><span>Daily rate</span><b id="dailyRate">—</b></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 18px"><button class="btn primary" id="startBtn" disabled>START MINING</button><button class="btn green" id="claimBtn" disabled>CLAIM REWARD</button></div><div class="bigtime" id="timer">--:--:--</div><div class="cycle-progress"><div class="cycle-progress-top"><span>24H CYCLE PROGRESS</span><b id="cycleProgressLabel">0% elapsed</b></div><div class="cycle-progress-track"><i class="cycle-progress-fill" id="cycleProgressFill"></i></div></div>
 <div class="ifzi-wheel-gap"></div>
