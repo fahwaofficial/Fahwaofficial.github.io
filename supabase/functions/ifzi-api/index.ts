@@ -738,7 +738,7 @@ app.post('/api/mining/start',async c=>{
   let level=1,baseRateTokens=200n;for(let i=0;i<levels.length;i++){if(wholeBalance>=levels[i][0]){level=i+1;baseRateTokens=levels[i][1]}}
   // Snapshot a campaign's current 0–10% owner share at cycle start. Changing
   // the campaign later affects only newly started cycles, never a running one.
-  const campaignShare=await c.env.DB.prepare('SELECT cc.owner_percent FROM ifzi_campaign_attributions ca JOIN ifzi_campaign_codes cc ON cc.id=ca.campaign_id WHERE ca.user_id=? AND cc.is_active=TRUE').bind(user.id).first() as any;
+  const campaignShare=await c.env.DB.prepare('SELECT cc.owner_percent FROM ifzi_campaign_attributions ca JOIN ifzi_campaign_codes cc ON cc.id=ca.campaign_id WHERE ca.user_id=?').bind(user.id).first() as any;
   const cycleReferralPercent=campaignShare?Number(campaignShare.owner_percent):null;
   // The tier table is the full daily rate; no hidden holding multiplier is added.
   const holdingBonusPercent=0n;
