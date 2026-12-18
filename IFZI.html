@@ -2130,8 +2130,9 @@ async function loadWithdrawalEligibility(){
   if(host)host.textContent='Mandatory tasks: '+d.completed+'/5 complete'+(missing.length?' · Missing: '+missing.join(', '):' · All complete')+' · '+d.tier+' · Level '+d.level+' · Max '+Number(d.daily_cap||0).toLocaleString()+' IFZI'+(d.cooldown_remaining_seconds>0?' · Cooldown '+formatIfziCountdown(d.cooldown_remaining_seconds):'');
   const can=!!d.can_withdraw;
   $('withdrawBtn').disabled=!can;
-  $('withdrawBtn').textContent=can?'REQUEST WITHDRAWAL':missing.length?'COMPLETE REQUIRED TASKS ('+d.completed+'/5)':d.cooldown_remaining_seconds>0?'WITHDRAWAL COOLDOWN':'MINIMUM 50,000 IFZI';
- }catch(e){const host=$('withdrawEligibility');if(host)host.textContent='Withdrawal eligibility could not be refreshed. The server will still verify every requirement before accepting a request.'}
+  $('withdrawAmount').max=String(d.daily_cap||50000);
+  $('withdrawBtn').textContent=can?'REQUEST WITHDRAWAL':d.wallet_status!=='approved'?'WALLET APPROVAL REQUIRED':d.pending_withdrawal?'WITHDRAWAL UNDER REVIEW':missing.length?'COMPLETE REQUIRED TASKS ('+d.completed+'/5)':d.cooldown_remaining_seconds>0?'WITHDRAWAL COOLDOWN':'MINIMUM 50,000 IFZI';
+ }catch(e){$('withdrawBtn').disabled=true;const host=$('withdrawEligibility');if(host)host.textContent='Withdrawal eligibility could not be refreshed. The server will still verify every requirement before accepting a request.'}
 }
 async function loadReferrals(){
  const host=$('referralList'),summary=$('referralSummary');
