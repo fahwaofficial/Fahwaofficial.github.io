@@ -714,7 +714,16 @@ app.get('/api/mining/status',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
   const cycle=await c.env.DB.prepare("SELECT id,level,daily_rate_raw,gross_reward_raw,started_at,ends_at,status FROM mining_cycles WHERE user_id=? AND status IN ('running','completed') ORDER BY started_at DESC LIMIT 1").bind(user.id).first() as any;
   if(!cycle)return c.json({status:'idle'});
-  return c.json({status:cycle.ends_at<=nowSec()?'ready':'active',ends_at:cycle.ends_at*1000,level:cycle.level,reward:fmt(cycle.gross_reward_raw),daily_rate:fmt(cycle.daily_rate_raw)});
+  let bonus=0n;
+  if(cycle.status==='running'&&Number(cycle.level)>=11&&Number(cycle.started_at)>=MINING_RATE_EFFECTIVE_AT){
+    const snapshot=await getMiningBalanceSnapshot(c,user);bonus=holdingBonusPercent(snapshot.levelBalanceRaw);
+    const calculated=(60_000n+600n*bonus)*UNIT,current=BigInt(cycle.daily_rate_raw||'0');
+    if(calculated>current){
+      const updated=await c.env.DB.prepare("UPDATE mining_cycles SET daily_rate_raw=?,gross_reward_raw=? WHERE id=? AND status='running' AND CAST(daily_rate_raw AS NUMERIC)<CAST(? AS NUMERIC)").bind(calculated.toString(),calculated.toString(),cycle.id,calculated.toString()).run();
+      if(updated.meta.changes===1){cycle.daily_rate_raw=calculated.toString();cycle.gross_reward_raw=calculated.toString();}
+    }
+  }
+  return c.json({status:cycle.ends_at<=nowSec()?'ready':'active',ends_at:cycle.ends_at*1000,level:cycle.level,reward:fmt(cycle.gross_reward_raw),daily_rate:fmt(cycle.daily_rate_raw),holding_bonus_percent:Number(bonus)});
 });
 app.post('/api/mining/start',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
