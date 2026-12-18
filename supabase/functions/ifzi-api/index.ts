@@ -249,7 +249,7 @@ async function ensureTelegramWebhook(botToken:string):Promise<void>{
 function normalizeTelegramBotToken(value:string):string{
   let token=String(value||'').trim();
   // Accept either the raw BotFather token or the commonly pasted `bot<TOKEN>` form.
-  if(token.startsWith('bot')&&/^\\d+:[A-Za-z0-9_-]{20,}$/.test(token.slice(3)))token=token.slice(3);
+  if(token.startsWith('bot')&&/^\d+:[A-Za-z0-9_-]{20,}$/.test(token.slice(3)))token=token.slice(3);
   return token;
 }
 async function validateTelegramInitData(raw:string,botToken:string):Promise<string>{
