@@ -1106,6 +1106,45 @@ body{min-height:100vh;min-height:100dvh;overflow-x:hidden;background:radial-grad
 @media(max-width:600px){.wrap{padding-left:13px;padding-right:13px}.panel{border-radius:20px}.app-nav{bottom:max(8px,env(safe-area-inset-bottom));width:calc(100% - 18px)}.boot-logo-frame{width:clamp(126px,38vw,160px)}}
 @media(prefers-reduced-motion:reduce){.boot-logo-frame:before,.boot-logo-frame:after,.boot-logo-frame.burst,.boot-logo-frame.burst:before,.boot-logo-frame.burst:after,.boot-logo-frame.burst .boot-logo,#ifziBootScreen.boot-burst:after,[data-screen]:not(.screen-hidden){animation:none!important;transition:none!important}}
 </style>
+
+<style id="ifzi-android-webview-touch-scroll-fix">
+/* Android Telegram WebView: suppress the rectangular native tap flash without changing button styling. */
+html,body{ -webkit-tap-highlight-color:transparent!important; }
+a,button,[role="button"],input,select,textarea,label,.app-nav button,.btn,.mine-orb,.ifzi-wheel-spin{
+  -webkit-tap-highlight-color:transparent!important;
+  tap-highlight-color:transparent;
+}
+button:focus:not(:focus-visible),a:focus:not(:focus-visible),[role="button"]:focus:not(:focus-visible){
+  outline:none!important;
+}
+/* Keep keyboard navigation accessible while removing only the pointer/touch flash. */
+button:focus-visible,a:focus-visible,[role="button"]:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{
+  outline:2px solid rgba(151,207,220,.8);
+  outline-offset:3px;
+}
+/* Restore native vertical page scrolling in Android/iOS Telegram WebViews. */
+html{
+  height:auto!important;
+  min-height:100%!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior-y:auto!important;
+  -webkit-overflow-scrolling:touch;
+}
+body{
+  height:auto!important;
+  min-height:100vh!important;
+  min-height:100dvh!important;
+  overflow-x:hidden!important;
+  overflow-y:visible!important;
+  overscroll-behavior-y:auto!important;
+  -webkit-overflow-scrolling:touch;
+  background-attachment:scroll!important;
+}
+/* Fixed navigation remains fixed; it must not become a scroll container. */
+.app-nav{touch-action:pan-x;overscroll-behavior:contain}
+</style>
+
 </head><body><div id="ifziBootScreen" role="status" aria-live="polite">
  <div class="boot-watermark" aria-hidden="true"></div>
  <div class="boot-nft-field" aria-hidden="true">
