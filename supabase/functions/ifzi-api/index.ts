@@ -305,6 +305,7 @@ app.post('/api/wallet/connect',async c=>{
   let wallet:string;try{wallet=rawAddress(String(body.address||''))}catch{return jsonError(c,'Invalid TON wallet address');}
   if(String(body.network)!=='-239')return jsonError(c,'Only TON Mainnet wallets are accepted',400);
   const referralCode=typeof body.referralCode==='string'&&/^[A-Z0-9]{5,20}$/i.test(body.referralCode)?body.referralCode.toUpperCase():null;
+  const campaignCode=typeof body.campaignCode==='string'&&/^[a-z0-9][a-z0-9_-]{2,31}$/i.test(body.campaignCode)?body.campaignCode.toLowerCase():null;
 
   // Telegram numeric ID is the account identity. Wallet addresses are linked
   // payout destinations. Check collisions before creating or changing any row:
@@ -354,7 +355,20 @@ app.post('/api/wallet/connect',async c=>{
     await c.env.DB.prepare("UPDATE users SET wallet_raw=?,telegram_id=?,referral_code=?,network='-239',wallet_status='approved',updated_at=? WHERE id=?")
       .bind(wallet,telegramId,referralForUser,nowSec(),user.id).run();
     let newlyReferredBy:string|null=null;
-    if(referralCode&&!user.referred_by){
+    // Owner campaign codes are first-touch: only a verified bot /start visit
+    // for this Telegram ID can attach a campaign. Existing referrals never change.
+    if(campaignCode&&!user.referred_by){
+      const campaign=await c.env.DB.prepare("SELECT id,owner_user_id FROM ifzi_campaign_codes WHERE code=? AND is_active=TRUE").bind(campaignCode).first() as any;
+      const visit=campaign?await c.env.DB.prepare('SELECT id FROM ifzi_campaign_visits WHERE campaign_id=? AND telegram_id=?').bind(campaign.id,telegramId).first() as any:null;
+      if(campaign&&visit&&campaign.owner_user_id!==user.id){
+        const linked=await c.env.DB.prepare('UPDATE users SET referred_by=? WHERE id=? AND referred_by IS NULL').bind(campaign.owner_user_id,user.id).run();
+        if(linked.meta.changes===1){
+          newlyReferredBy=campaign.owner_user_id;
+          await c.env.DB.prepare('INSERT INTO ifzi_campaign_attributions(user_id,campaign_id,telegram_id,attributed_at) VALUES(?,?,?,?) ON CONFLICT(user_id) DO NOTHING').bind(user.id,campaign.id,telegramId,nowSec()).run();
+        }
+      }
+    }
+    if(!newlyReferredBy&&referralCode&&!user.referred_by){
       const inviter=await c.env.DB.prepare('SELECT id FROM users WHERE telegram_id=? OR referral_code=? LIMIT 1').bind(referralCode,referralCode).first() as any;
       if(inviter&&inviter.id!==user.id){
         const linked=await c.env.DB.prepare('UPDATE users SET referred_by=? WHERE id=? AND referred_by IS NULL').bind(inviter.id,user.id).run();
@@ -740,14 +754,15 @@ app.post('/api/mining/claim',async c=>{
   if(!cycle)return jsonError(c,'No claimable mining cycle',404);
   const now=nowSec();if(cycle.ends_at>now)return jsonError(c,'Mining cycle is not complete yet',400);
   // Referral split begins only for cycles STARTED after this deployment cutoff.
-  // Existing cycles (including already-earned 750 IFZI cycles) keep their full
-  // original reward and are never cancelled or rewritten.
-  // For new cycles, 90% goes to the miner and 10% to the direct inviter:
-  // total distributed from the mining pool remains exactly 100% of gross.
+  // Existing cycles keep their original full reward. Campaign codes may set a
+  // custom owner share (0–10%); ordinary referrals retain the established 10%.
   const REFERRAL_SPLIT_CUTOFF=1797446185;
   const splitApplies=Number(cycle.started_at)>=REFERRAL_SPLIT_CUTOFF;
   const gross=BigInt(cycle.gross_reward_raw);
-  const referral=splitApplies&&user.referred_by?gross/10n:0n;
+  const campaignAttribution=await c.env.DB.prepare('SELECT cc.owner_user_id,cc.owner_percent FROM ifzi_campaign_attributions ca JOIN ifzi_campaign_codes cc ON cc.id=ca.campaign_id WHERE ca.user_id=?').bind(user.id).first() as any;
+  const referralRecipientId=campaignAttribution?.owner_user_id||user.referred_by||null;
+  const referralPercent=campaignAttribution?Math.max(0,Math.min(10,Number(campaignAttribution.owner_percent)||0)):10;
+  const referral=splitApplies&&referralRecipientId?gross*BigInt(referralPercent)/100n:0n;
   const own=gross-referral;
   const distributed=gross;
   const pool=await c.env.DB.prepare('SELECT total_raw,distributed_raw,reserved_raw FROM pool_state WHERE id=1').first() as any;
@@ -757,12 +772,12 @@ app.post('/api/mining/claim',async c=>{
     c.env.DB.prepare("UPDATE pool_state SET distributed_raw=CAST(distributed_raw AS INTEGER)+? WHERE id=1 AND CAST(total_raw AS INTEGER)-CAST(distributed_raw AS INTEGER)-CAST(reserved_raw AS INTEGER)>=? AND EXISTS(SELECT 1 FROM mining_cycles WHERE id=? AND status='running' AND ends_at<=?)").bind(distributed.toString(),distributed.toString(),cycle.id,now),
     c.env.DB.prepare("INSERT INTO pool_ledger(id,event_type,user_id,amount_raw,reference_id,created_at) SELECT ?,'mining_claim',?,?,?,? WHERE changes()=1").bind(crypto.randomUUID(),user.id,distributed.toString(),cycle.id,now),
     c.env.DB.prepare("UPDATE mining_cycles SET status='claimed' WHERE id=? AND status='running' AND ends_at<=? AND EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='mining_claim' AND reference_id=?)").bind(cycle.id,now,cycle.id),
-    c.env.DB.prepare("INSERT INTO claims(cycle_id,user_id,gross_raw,user_raw,referral_raw,referral_user_id,created_at) SELECT ?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='mining_claim' AND reference_id=?)").bind(cycle.id,user.id,gross.toString(),own.toString(),referral.toString(),user.referred_by,now,cycle.id),
+    c.env.DB.prepare("INSERT INTO claims(cycle_id,user_id,gross_raw,user_raw,referral_raw,referral_user_id,created_at) SELECT ?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='mining_claim' AND reference_id=?)").bind(cycle.id,user.id,gross.toString(),own.toString(),referral.toString(),referralRecipientId,now,cycle.id),
     c.env.DB.prepare("UPDATE reward_balances SET available_raw=CAST(available_raw AS INTEGER)+?,total_earned_raw=CAST(total_earned_raw AS INTEGER)+? WHERE user_id=? AND EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='mining_claim' AND reference_id=?)").bind(own.toString(),own.toString(),user.id,cycle.id)
   ];
-  if(user.referred_by){
-    statements.push(c.env.DB.prepare("INSERT INTO pool_ledger(id,event_type,user_id,amount_raw,reference_id,created_at) SELECT ?,'referral',?,?,?,? WHERE EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='mining_claim' AND reference_id=?)").bind(crypto.randomUUID(),user.referred_by,referral.toString(),cycle.id,now,cycle.id));
-    statements.push(c.env.DB.prepare("UPDATE reward_balances SET available_raw=CAST(available_raw AS INTEGER)+?,total_earned_raw=CAST(total_earned_raw AS INTEGER)+?,total_referral_raw=CAST(total_referral_raw AS INTEGER)+? WHERE user_id=? AND EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='referral' AND reference_id=?)").bind(referral.toString(),referral.toString(),referral.toString(),user.referred_by,cycle.id));
+  if(referralRecipientId&&referral>0n){
+    statements.push(c.env.DB.prepare("INSERT INTO pool_ledger(id,event_type,user_id,amount_raw,reference_id,created_at) SELECT ?,'referral',?,?,?,? WHERE EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='mining_claim' AND reference_id=?)").bind(crypto.randomUUID(),referralRecipientId,referral.toString(),cycle.id,now,cycle.id));
+    statements.push(c.env.DB.prepare("UPDATE reward_balances SET available_raw=CAST(available_raw AS INTEGER)+?,total_earned_raw=CAST(total_earned_raw AS INTEGER)+?,total_referral_raw=CAST(total_referral_raw AS INTEGER)+? WHERE user_id=? AND EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='referral' AND reference_id=?)").bind(referral.toString(),referral.toString(),referral.toString(),referralRecipientId,cycle.id));
   }
   const results=await c.env.DB.batch(statements);
   if(results[0]?.meta?.changes!==1 || results[1]?.meta?.changes!==1)return jsonError(c,'Cycle already claimed or mining pool allocation exhausted',409);
@@ -1127,16 +1142,28 @@ app.post('/api/telegram/webhook',async c=>{
   const command=text.match(/^\/(start|invite|id)(?:@ifzi_bot)?(?:\s+([A-Za-z0-9_-]+))?/i);
   const incomingPayload=command?.[2]||'';
   const invitedBy=/^ref_([0-9]{5,20})$/.exec(incomingPayload)?.[1]||null;
-  const appLink=invitedBy
-    ?'https://t.me/ifzi_bot?startapp=ref_'+encodeURIComponent(invitedBy)
-    :'https://t.me/ifzi_bot?startapp';
+  const campaignMatch=/^camp_([a-z0-9][a-z0-9_-]{2,31})$/i.exec(incomingPayload);
+  const campaignCode=campaignMatch?.[1]?.toLowerCase()||null;
+  if(campaignCode){
+    const campaign=await c.env.DB.prepare('SELECT id FROM ifzi_campaign_codes WHERE code=? AND is_active=TRUE').bind(campaignCode).first() as any;
+    if(campaign){
+      await c.env.DB.prepare("INSERT INTO ifzi_campaign_visits(id,campaign_id,telegram_id,first_started_at,last_started_at,start_count) VALUES(?,?,?,?,?,1) ON CONFLICT(campaign_id,telegram_id) DO UPDATE SET last_started_at=excluded.last_started_at,start_count=ifzi_campaign_visits.start_count+1").bind(crypto.randomUUID(),campaign.id,telegramId,nowSec(),nowSec()).run();
+    }
+  }
+  const appLink=campaignCode
+    ?'https://t.me/ifzi_bot?startapp=camp_'+encodeURIComponent(campaignCode)
+    :invitedBy
+      ?'https://t.me/ifzi_bot?startapp=ref_'+encodeURIComponent(invitedBy)
+      :'https://t.me/ifzi_bot?startapp';
   const personalLink='https://t.me/ifzi_bot?start=ref_'+encodeURIComponent(telegramId);
   const isPersian=String(from.language_code||'').toLowerCase().startsWith('fa');
-  const reply=invitedBy
-    ?(isPersian
-      ?'دعوت شما دریافت شد. برای باز کردن IFZI و ثبت دعوت، دکمه زیر را بزنید.\nکد دعوت‌کننده: <code>'+invitedBy+'</code>'
-      :'Your invitation was received. Tap below to open IFZI and complete referral registration.\nInviter code: <code>'+invitedBy+'</code>')
-    :(isPersian
+  const reply=campaignCode
+    ?(isPersian?'ورود شما از کمپین '+campaignCode+' ثبت شد. برای ادامه، IFZI را باز کنید.':'Your visit from campaign '+campaignCode+' is recorded. Open IFZI to continue.')
+    :invitedBy
+      ?(isPersian
+        ?'دعوت شما دریافت شد. برای باز کردن IFZI و ثبت دعوت، دکمه زیر را بزنید.\nکد دعوت‌کننده: <code>'+invitedBy+'</code>'
+        :'Your invitation was received. Tap below to open IFZI and complete referral registration.\nInviter code: <code>'+invitedBy+'</code>')
+      :(isPersian
       ?'کد دعوت عددی IFZI شما:\n<code>'+telegramId+'</code>\n\nلینک اختصاصی دعوت شما:\n'+personalLink
       :'Your numeric IFZI referral code:\n<code>'+telegramId+'</code>\n\nYour personal invitation link:\n'+personalLink);
   const payload={chat_id:chat.id,text:reply,parse_mode:'HTML',disable_web_page_preview:true,reply_markup:{inline_keyboard:[[{text:isPersian?'باز کردن IFZI':'Open IFZI',url:appLink}]]}};
