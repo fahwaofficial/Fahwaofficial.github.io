@@ -1532,7 +1532,8 @@ async function onWallet(w){
    // when initDataUnsafe.start_param is absent on a client/version.
    const startParam=String(tgApp?.initDataUnsafe?.start_param||launchParams.get('tgWebAppStartParam')||launchParams.get('startapp')||'');
    const referralCode=launchParams.get('ref')||(startParam.startsWith('ref_')?startParam.slice(4):null);
-   const d=await api('/api/wallet/connect','POST',{address:a.address,network:a.chain,referralCode,telegramInitData,telegramContext:!!tgApp});
+   const campaignCode=startParam.startsWith('camp_')?startParam.slice(5).toLowerCase():null;
+   const d=await api('/api/wallet/connect','POST',{address:a.address,network:a.chain,referralCode,campaignCode,telegramInitData,telegramContext:!!tgApp});
    token=d.token;saveSession(a.address,token,telegramId);
    // Configure the referral bot separately and in the background for new sessions.
    if(telegramInitData)void api('/api/telegram/setup','POST',{telegramInitData}).catch(e=>console.warn('IFZI referral bot setup deferred:',e?.message||String(e)));
