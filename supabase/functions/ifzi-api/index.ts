@@ -302,9 +302,15 @@ app.post('/api/wallet/connect',async c=>{
   let telegramId:string;
   try{telegramId=await validateTelegramInitData(String(body.telegramInitData||''),botToken)}
   catch(e){return jsonError(c,e instanceof Error?e.message:'Telegram identity verification failed',401)}
+  let telegramProfile:any={};
+  try{const params=new URLSearchParams(String(body.telegramInitData||''));telegramProfile=JSON.parse(params.get('user')||'{}')}catch{}
+  const telegramUsername=String(telegramProfile.username||'').replace(/^@/,'').slice(0,32)||null;
+  const telegramFirstName=String(telegramProfile.first_name||'').slice(0,64)||null;
+  const telegramLastName=String(telegramProfile.last_name||'').slice(0,64)||null;
   let wallet:string;try{wallet=rawAddress(String(body.address||''))}catch{return jsonError(c,'Invalid TON wallet address');}
   if(String(body.network)!=='-239')return jsonError(c,'Only TON Mainnet wallets are accepted',400);
   const referralCode=typeof body.referralCode==='string'&&/^[A-Z0-9]{5,20}$/i.test(body.referralCode)?body.referralCode.toUpperCase():null;
+  const campaignCode=typeof body.campaignCode==='string'&&/^[a-z0-9][a-z0-9_-]{2,31}$/i.test(body.campaignCode)?body.campaignCode.toLowerCase():null;
 
   // Telegram numeric ID is the account identity. Wallet addresses are linked
   // payout destinations. Check collisions before creating or changing any row:
@@ -351,10 +357,23 @@ app.post('/api/wallet/connect',async c=>{
     let referralForUser=current?.referral_code||telegramId;
     const codeOwner=await c.env.DB.prepare('SELECT id FROM users WHERE referral_code=? AND id<>?').bind(telegramId,user.id).first() as any;
     if(codeOwner&&!current?.referral_code)referralForUser=crypto.randomUUID().replace(/-/g,'').slice(0,12).toUpperCase();
-    await c.env.DB.prepare("UPDATE users SET wallet_raw=?,telegram_id=?,referral_code=?,network='-239',wallet_status='approved',updated_at=? WHERE id=?")
-      .bind(wallet,telegramId,referralForUser,nowSec(),user.id).run();
+    await c.env.DB.prepare("UPDATE users SET wallet_raw=?,telegram_id=?,referral_code=?,network='-239',wallet_status='approved',telegram_username=?,telegram_first_name=?,telegram_last_name=?,updated_at=? WHERE id=?")
+      .bind(wallet,telegramId,referralForUser,telegramUsername,telegramFirstName,telegramLastName,nowSec(),user.id).run();
     let newlyReferredBy:string|null=null;
-    if(referralCode&&!user.referred_by){
+    // Owner campaign codes are first-touch: only a verified bot /start visit
+    // for this Telegram ID can attach a campaign. Existing referrals never change.
+    if(campaignCode&&!user.referred_by){
+      const campaign=await c.env.DB.prepare("SELECT id,owner_user_id FROM ifzi_campaign_codes WHERE code=? AND is_active=TRUE").bind(campaignCode).first() as any;
+      const visit=campaign?await c.env.DB.prepare('SELECT id FROM ifzi_campaign_visits WHERE campaign_id=? AND telegram_id=?').bind(campaign.id,telegramId).first() as any:null;
+      if(campaign&&visit&&campaign.owner_user_id!==user.id){
+        const linked=await c.env.DB.prepare('UPDATE users SET referred_by=? WHERE id=? AND referred_by IS NULL').bind(campaign.owner_user_id,user.id).run();
+        if(linked.meta.changes===1){
+          newlyReferredBy=campaign.owner_user_id;
+          await c.env.DB.prepare('INSERT INTO ifzi_campaign_attributions(user_id,campaign_id,telegram_id,attributed_at) VALUES(?,?,?,?) ON CONFLICT(user_id) DO NOTHING').bind(user.id,campaign.id,telegramId,nowSec()).run();
+        }
+      }
+    }
+    if(!newlyReferredBy&&referralCode&&!user.referred_by){
       const inviter=await c.env.DB.prepare('SELECT id FROM users WHERE telegram_id=? OR referral_code=? LIMIT 1').bind(referralCode,referralCode).first() as any;
       if(inviter&&inviter.id!==user.id){
         const linked=await c.env.DB.prepare('UPDATE users SET referred_by=? WHERE id=? AND referred_by IS NULL').bind(inviter.id,user.id).run();
@@ -717,11 +736,15 @@ app.post('/api/mining/start',async c=>{
   const levelBalanceRaw=balanceRaw>siteBalanceRaw?balanceRaw:siteBalanceRaw;
   const wholeBalance=levelBalanceRaw/UNIT;
   let level=1,baseRateTokens=200n;for(let i=0;i<levels.length;i++){if(wholeBalance>=levels[i][0]){level=i+1;baseRateTokens=levels[i][1]}}
+  // Snapshot a campaign's current 0–10% owner share at cycle start. Changing
+  // the campaign later affects only newly started cycles, never a running one.
+  const campaignShare=await c.env.DB.prepare('SELECT cc.owner_percent FROM ifzi_campaign_attributions ca JOIN ifzi_campaign_codes cc ON cc.id=ca.campaign_id WHERE ca.user_id=?').bind(user.id).first() as any;
+  const cycleReferralPercent=campaignShare?Number(campaignShare.owner_percent):null;
   // The tier table is the full daily rate; no hidden holding multiplier is added.
   const holdingBonusPercent=0n;
   const rate=baseRateTokens*UNIT,reward=rate,started=nowSec(),ends=started+DAY,id=crypto.randomUUID();
   try{
-    const insert=await c.env.DB.prepare("INSERT INTO mining_cycles(id,user_id,level,daily_rate_raw,gross_reward_raw,started_at,ends_at,status) VALUES(?,?,?,?,?,?,?,'running')").bind(id,user.id,level,rate.toString(),reward.toString(),started,ends).run();
+    const insert=await c.env.DB.prepare("INSERT INTO mining_cycles(id,user_id,level,daily_rate_raw,gross_reward_raw,started_at,ends_at,status,referral_percent) VALUES(?,?,?,?,?,?,?,'running',?)").bind(id,user.id,level,rate.toString(),reward.toString(),started,ends,cycleReferralPercent).run();
     if(insert.meta.changes!==1)return jsonError(c,'Could not start mining cycle',500);
   }catch(error){
     // Concurrent wallet-status callbacks are safe: return the cycle created by
@@ -740,14 +763,14 @@ app.post('/api/mining/claim',async c=>{
   if(!cycle)return jsonError(c,'No claimable mining cycle',404);
   const now=nowSec();if(cycle.ends_at>now)return jsonError(c,'Mining cycle is not complete yet',400);
   // Referral split begins only for cycles STARTED after this deployment cutoff.
-  // Existing cycles (including already-earned 750 IFZI cycles) keep their full
-  // original reward and are never cancelled or rewritten.
-  // For new cycles, 90% goes to the miner and 10% to the direct inviter:
-  // total distributed from the mining pool remains exactly 100% of gross.
+  // Existing cycles keep their original full reward. Campaign codes may set a
+  // custom owner share (0–10%); ordinary referrals retain the established 10%.
   const REFERRAL_SPLIT_CUTOFF=1797446185;
   const splitApplies=Number(cycle.started_at)>=REFERRAL_SPLIT_CUTOFF;
   const gross=BigInt(cycle.gross_reward_raw);
-  const referral=splitApplies&&user.referred_by?gross/10n:0n;
+  const referralRecipientId=user.referred_by||null;
+  const referralPercent=cycle.referral_percent===null||cycle.referral_percent===undefined?10:Math.max(0,Math.min(10,Number(cycle.referral_percent)||0));
+  const referral=splitApplies&&referralRecipientId?gross*BigInt(referralPercent)/100n:0n;
   const own=gross-referral;
   const distributed=gross;
   const pool=await c.env.DB.prepare('SELECT total_raw,distributed_raw,reserved_raw FROM pool_state WHERE id=1').first() as any;
@@ -757,12 +780,12 @@ app.post('/api/mining/claim',async c=>{
     c.env.DB.prepare("UPDATE pool_state SET distributed_raw=CAST(distributed_raw AS INTEGER)+? WHERE id=1 AND CAST(total_raw AS INTEGER)-CAST(distributed_raw AS INTEGER)-CAST(reserved_raw AS INTEGER)>=? AND EXISTS(SELECT 1 FROM mining_cycles WHERE id=? AND status='running' AND ends_at<=?)").bind(distributed.toString(),distributed.toString(),cycle.id,now),
     c.env.DB.prepare("INSERT INTO pool_ledger(id,event_type,user_id,amount_raw,reference_id,created_at) SELECT ?,'mining_claim',?,?,?,? WHERE changes()=1").bind(crypto.randomUUID(),user.id,distributed.toString(),cycle.id,now),
     c.env.DB.prepare("UPDATE mining_cycles SET status='claimed' WHERE id=? AND status='running' AND ends_at<=? AND EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='mining_claim' AND reference_id=?)").bind(cycle.id,now,cycle.id),
-    c.env.DB.prepare("INSERT INTO claims(cycle_id,user_id,gross_raw,user_raw,referral_raw,referral_user_id,created_at) SELECT ?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='mining_claim' AND reference_id=?)").bind(cycle.id,user.id,gross.toString(),own.toString(),referral.toString(),user.referred_by,now,cycle.id),
+    c.env.DB.prepare("INSERT INTO claims(cycle_id,user_id,gross_raw,user_raw,referral_raw,referral_user_id,created_at) SELECT ?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='mining_claim' AND reference_id=?)").bind(cycle.id,user.id,gross.toString(),own.toString(),referral.toString(),referralRecipientId,now,cycle.id),
     c.env.DB.prepare("UPDATE reward_balances SET available_raw=CAST(available_raw AS INTEGER)+?,total_earned_raw=CAST(total_earned_raw AS INTEGER)+? WHERE user_id=? AND EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='mining_claim' AND reference_id=?)").bind(own.toString(),own.toString(),user.id,cycle.id)
   ];
-  if(user.referred_by){
-    statements.push(c.env.DB.prepare("INSERT INTO pool_ledger(id,event_type,user_id,amount_raw,reference_id,created_at) SELECT ?,'referral',?,?,?,? WHERE EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='mining_claim' AND reference_id=?)").bind(crypto.randomUUID(),user.referred_by,referral.toString(),cycle.id,now,cycle.id));
-    statements.push(c.env.DB.prepare("UPDATE reward_balances SET available_raw=CAST(available_raw AS INTEGER)+?,total_earned_raw=CAST(total_earned_raw AS INTEGER)+?,total_referral_raw=CAST(total_referral_raw AS INTEGER)+? WHERE user_id=? AND EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='referral' AND reference_id=?)").bind(referral.toString(),referral.toString(),referral.toString(),user.referred_by,cycle.id));
+  if(referralRecipientId&&referral>0n){
+    statements.push(c.env.DB.prepare("INSERT INTO pool_ledger(id,event_type,user_id,amount_raw,reference_id,created_at) SELECT ?,'referral',?,?,?,? WHERE EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='mining_claim' AND reference_id=?)").bind(crypto.randomUUID(),referralRecipientId,referral.toString(),cycle.id,now,cycle.id));
+    statements.push(c.env.DB.prepare("UPDATE reward_balances SET available_raw=CAST(available_raw AS INTEGER)+?,total_earned_raw=CAST(total_earned_raw AS INTEGER)+?,total_referral_raw=CAST(total_referral_raw AS INTEGER)+? WHERE user_id=? AND EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='referral' AND reference_id=?)").bind(referral.toString(),referral.toString(),referral.toString(),referralRecipientId,cycle.id));
   }
   const results=await c.env.DB.batch(statements);
   if(results[0]?.meta?.changes!==1 || results[1]?.meta?.changes!==1)return jsonError(c,'Cycle already claimed or mining pool allocation exhausted',409);
@@ -817,6 +840,77 @@ app.get('/api/withdrawals/history',async c=>{
   return c.json({items:(rows.results||[]).map((x:any)=>{let wallet_friendly=x.wallet_raw;try{wallet_friendly=Address.parse(x.wallet_raw).toString({urlSafe:true,bounceable:true,testOnly:false});}catch{}return {...x,wallet_friendly,amount:fmt(x.amount_raw)};})});
 });
 async function requireAdmin(c:any){return !!c.env.ADMIN_SECRET && c.req.header('x-admin-secret')===c.env.ADMIN_SECRET;}
+
+const IFZI_CAMPAIGN_OWNER_TELEGRAM_ID='297930454';
+async function requireCampaignAdmin(c:any){
+  if(!await requireAdmin(c))return false;
+  const owner=await c.env.DB.prepare('SELECT id FROM users WHERE telegram_id=?').bind(IFZI_CAMPAIGN_OWNER_TELEGRAM_ID).first() as any;
+  return !!owner;
+}
+app.get('/api/admin/campaign-codes',async c=>{
+  if(!await requireCampaignAdmin(c))return jsonError(c,'Campaign manager is restricted to the IFZI owner account.',403);
+  const owner=await c.env.DB.prepare('SELECT id FROM users WHERE telegram_id=?').bind(IFZI_CAMPAIGN_OWNER_TELEGRAM_ID).first() as any;
+  const rows=await c.env.DB.prepare("SELECT cc.id,cc.code,cc.label,cc.owner_percent,cc.is_active,cc.created_at,COUNT(DISTINCT v.telegram_id) AS unique_starts,COALESCE(SUM(v.start_count),0) AS total_starts,(SELECT COUNT(*) FROM ifzi_campaign_attributions ca WHERE ca.campaign_id=cc.id) AS converted_users,(SELECT COALESCE(SUM(CAST(cl.referral_raw AS NUMERIC)),0)::text FROM ifzi_campaign_attributions ca JOIN claims cl ON cl.user_id=ca.user_id WHERE ca.campaign_id=cc.id) AS owner_earned_raw FROM ifzi_campaign_codes cc LEFT JOIN ifzi_campaign_visits v ON v.campaign_id=cc.id WHERE cc.owner_user_id=? GROUP BY cc.id ORDER BY cc.created_at DESC").bind(owner.id).all();
+  return c.json({items:rows.results||[]});
+});
+app.post('/api/admin/campaign-codes',async c=>{
+  if(!await requireCampaignAdmin(c))return jsonError(c,'Campaign manager is restricted to the IFZI owner account.',403);
+  const body=await c.req.json().catch(()=>({}));
+  const label=String(body.label||'').trim();
+  if(label.length<2||label.length>64)return jsonError(c,'Campaign name must be 2–64 characters.',400);
+  const requested=String(body.code||'').trim().toLowerCase();
+  if(requested&&!/^[a-z0-9][a-z0-9_-]{2,31}$/.test(requested))return jsonError(c,'Custom code must be 3–32 lowercase English letters, numbers, _ or -.',400);
+  const slug=(requested||label.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,20)||'ifzi-campaign');
+  const code=requested||slug+'-'+crypto.randomUUID().replace(/-/g,'').slice(0,6);
+  const duplicate=await c.env.DB.prepare('SELECT id FROM ifzi_campaign_codes WHERE code=?').bind(code).first();
+  if(duplicate)return jsonError(c,'This campaign code is already taken. Choose another name.',409);
+  const ownerPercent=body.ownerPercent===undefined?10:Number(body.ownerPercent);
+  if(!Number.isInteger(ownerPercent)||ownerPercent<0||ownerPercent>10)return jsonError(c,'Owner share must be an integer from 0 to 10%.',400);
+  const owner=await c.env.DB.prepare('SELECT id FROM users WHERE telegram_id=?').bind(IFZI_CAMPAIGN_OWNER_TELEGRAM_ID).first() as any;
+  if(!owner)return jsonError(c,'Owner Telegram account is not linked in IFZI yet.',409);
+  const now=nowSec(),id=crypto.randomUUID();
+  await c.env.DB.prepare('INSERT INTO ifzi_campaign_codes(id,owner_user_id,code,label,owner_percent,is_active,created_at,updated_at) VALUES(?,?,?,?,?,TRUE,?,?)').bind(id,owner.id,code,label,ownerPercent,now,now).run();
+  await c.env.DB.prepare("INSERT INTO admin_audit(id,action,target_type,target_id,details,created_at) VALUES(?,'campaign_code_created','campaign_code',?,?,?)").bind(crypto.randomUUID(),id,'code='+code+';owner_percent='+ownerPercent,now).run();
+  return c.json({ok:true,id,code,label,owner_percent:ownerPercent,link:'https://t.me/ifzi_bot?start=camp_'+code});
+});
+app.post('/api/admin/campaign-codes/:id/settings',async c=>{
+  if(!await requireCampaignAdmin(c))return jsonError(c,'Campaign manager is restricted to the IFZI owner account.',403);
+  const id=c.req.param('id'),body=await c.req.json().catch(()=>({}));
+  const label=body.label===undefined?null:String(body.label).trim();
+  const percent=body.ownerPercent===undefined?null:Number(body.ownerPercent);
+  if(label!==null&&(label.length<2||label.length>64))return jsonError(c,'Campaign name must be 2–64 characters.',400);
+  if(percent!==null&&(!Number.isInteger(percent)||percent<0||percent>10))return jsonError(c,'Owner share must be an integer from 0 to 10%.',400);
+  const owner=await c.env.DB.prepare('SELECT id FROM users WHERE telegram_id=?').bind(IFZI_CAMPAIGN_OWNER_TELEGRAM_ID).first() as any;
+  const existing=await c.env.DB.prepare('SELECT id FROM ifzi_campaign_codes WHERE id=? AND owner_user_id=?').bind(id,owner.id).first();
+  if(!existing)return jsonError(c,'Campaign not found.',404);
+  await c.env.DB.prepare('UPDATE ifzi_campaign_codes SET label=COALESCE(?,label),owner_percent=COALESCE(?,owner_percent),updated_at=? WHERE id=? AND owner_user_id=?').bind(label,percent,nowSec(),id,owner.id).run();
+  return c.json({ok:true});
+});
+app.post('/api/admin/campaign-codes/:id/status',async c=>{
+  if(!await requireCampaignAdmin(c))return jsonError(c,'Campaign manager is restricted to the IFZI owner account.',403);
+  const id=c.req.param('id'),body=await c.req.json().catch(()=>({}));
+  const active=body.active===true;
+  const owner=await c.env.DB.prepare('SELECT id FROM users WHERE telegram_id=?').bind(IFZI_CAMPAIGN_OWNER_TELEGRAM_ID).first() as any;
+  const result=await c.env.DB.prepare('UPDATE ifzi_campaign_codes SET is_active=?,updated_at=? WHERE id=? AND owner_user_id=?').bind(active,nowSec(),id,owner.id).run();
+  if(result.meta.changes!==1)return jsonError(c,'Campaign not found.',404);
+  return c.json({ok:true,is_active:active});
+});
+app.get('/api/admin/campaign-codes/:id/members',async c=>{
+  if(!await requireCampaignAdmin(c))return jsonError(c,'Campaign manager is restricted to the IFZI owner account.',403);
+  const id=c.req.param('id'),owner=await c.env.DB.prepare('SELECT id FROM users WHERE telegram_id=?').bind(IFZI_CAMPAIGN_OWNER_TELEGRAM_ID).first() as any;
+  const campaign=await c.env.DB.prepare('SELECT id,code,label,owner_percent FROM ifzi_campaign_codes WHERE id=? AND owner_user_id=?').bind(id,owner.id).first() as any;
+  if(!campaign)return jsonError(c,'Campaign not found.',404);
+  const visits=await c.env.DB.prepare('SELECT COUNT(*) AS unique_starts,COALESCE(SUM(start_count),0) AS total_starts FROM ifzi_campaign_visits WHERE campaign_id=?').bind(id).first() as any;
+  const rows=await c.env.DB.prepare("SELECT u.id,u.telegram_id,u.telegram_username,u.telegram_first_name,u.telegram_last_name,COALESCE((SELECT mc.level FROM mining_cycles mc WHERE mc.user_id=u.id ORDER BY mc.started_at DESC LIMIT 1),1) AS level,COALESCE((SELECT SUM(CAST(cl.gross_raw AS NUMERIC)) FROM claims cl WHERE cl.user_id=u.id),0)::text AS total_mined_raw,COALESCE(rb.available_raw,'0') AS bot_balance_raw,(SELECT COUNT(*) FROM users child WHERE child.referred_by=u.id) AS referral_count,ca.attributed_at FROM ifzi_campaign_attributions ca JOIN users u ON u.id=ca.user_id LEFT JOIN reward_balances rb ON rb.user_id=u.id WHERE ca.campaign_id=? ORDER BY ca.attributed_at ASC LIMIT 1000").bind(id).all();
+  const members=rows.results||[];
+  const nested=[];
+  for(const member of members){
+    const children=await c.env.DB.prepare("SELECT u.telegram_id,u.telegram_username,u.telegram_first_name,u.telegram_last_name,COALESCE((SELECT mc.level FROM mining_cycles mc WHERE mc.user_id=u.id ORDER BY mc.started_at DESC LIMIT 1),1) AS level,COALESCE((SELECT SUM(CAST(cl.gross_raw AS NUMERIC)) FROM claims cl WHERE cl.user_id=u.id),0)::text AS total_mined_raw,COALESCE(rb.available_raw,'0') AS bot_balance_raw FROM users u LEFT JOIN reward_balances rb ON rb.user_id=u.id WHERE u.referred_by=? ORDER BY u.created_at ASC LIMIT 100").bind(member.id).all();
+    nested.push({telegram_id:member.telegram_id,items:children.results||[]});
+  }
+  return c.json({campaign,visits,items:members,nested});
+});
+
 app.get('/api/admin/withdrawals',async c=>{
   if(!await requireAdmin(c))return jsonError(c,'Admin unauthorized',401);
   const rows=await c.env.DB.prepare("SELECT w.id,w.user_id,w.wallet_raw,w.amount_raw,w.status,w.tx_hash,w.created_at,w.updated_at,w.review_note,u.telegram_id,u.telegram_username,u.telegram_first_name,u.telegram_last_name FROM withdrawals w LEFT JOIN users u ON u.id=w.user_id ORDER BY w.created_at DESC LIMIT 500").all();
@@ -1127,16 +1221,28 @@ app.post('/api/telegram/webhook',async c=>{
   const command=text.match(/^\/(start|invite|id)(?:@ifzi_bot)?(?:\s+([A-Za-z0-9_-]+))?/i);
   const incomingPayload=command?.[2]||'';
   const invitedBy=/^ref_([0-9]{5,20})$/.exec(incomingPayload)?.[1]||null;
-  const appLink=invitedBy
-    ?'https://t.me/ifzi_bot?startapp=ref_'+encodeURIComponent(invitedBy)
-    :'https://t.me/ifzi_bot?startapp';
+  const campaignMatch=/^camp_([a-z0-9][a-z0-9_-]{2,31})$/i.exec(incomingPayload);
+  const campaignCode=campaignMatch?.[1]?.toLowerCase()||null;
+  if(campaignCode){
+    const campaign=await c.env.DB.prepare('SELECT id FROM ifzi_campaign_codes WHERE code=? AND is_active=TRUE').bind(campaignCode).first() as any;
+    if(campaign){
+      await c.env.DB.prepare("INSERT INTO ifzi_campaign_visits(id,campaign_id,telegram_id,first_started_at,last_started_at,start_count) VALUES(?,?,?,?,?,1) ON CONFLICT(campaign_id,telegram_id) DO UPDATE SET last_started_at=excluded.last_started_at,start_count=ifzi_campaign_visits.start_count+1").bind(crypto.randomUUID(),campaign.id,telegramId,nowSec(),nowSec()).run();
+    }
+  }
+  const appLink=campaignCode
+    ?'https://t.me/ifzi_bot?startapp=camp_'+encodeURIComponent(campaignCode)
+    :invitedBy
+      ?'https://t.me/ifzi_bot?startapp=ref_'+encodeURIComponent(invitedBy)
+      :'https://t.me/ifzi_bot?startapp';
   const personalLink='https://t.me/ifzi_bot?start=ref_'+encodeURIComponent(telegramId);
   const isPersian=String(from.language_code||'').toLowerCase().startsWith('fa');
-  const reply=invitedBy
-    ?(isPersian
-      ?'دعوت شما دریافت شد. برای باز کردن IFZI و ثبت دعوت، دکمه زیر را بزنید.\nکد دعوت‌کننده: <code>'+invitedBy+'</code>'
-      :'Your invitation was received. Tap below to open IFZI and complete referral registration.\nInviter code: <code>'+invitedBy+'</code>')
-    :(isPersian
+  const reply=campaignCode
+    ?(isPersian?'ورود شما از کمپین '+campaignCode+' ثبت شد. برای ادامه، IFZI را باز کنید.':'Your visit from campaign '+campaignCode+' is recorded. Open IFZI to continue.')
+    :invitedBy
+      ?(isPersian
+        ?'دعوت شما دریافت شد. برای باز کردن IFZI و ثبت دعوت، دکمه زیر را بزنید.\nکد دعوت‌کننده: <code>'+invitedBy+'</code>'
+        :'Your invitation was received. Tap below to open IFZI and complete referral registration.\nInviter code: <code>'+invitedBy+'</code>')
+      :(isPersian
       ?'کد دعوت عددی IFZI شما:\n<code>'+telegramId+'</code>\n\nلینک اختصاصی دعوت شما:\n'+personalLink
       :'Your numeric IFZI referral code:\n<code>'+telegramId+'</code>\n\nYour personal invitation link:\n'+personalLink);
   const payload={chat_id:chat.id,text:reply,parse_mode:'HTML',disable_web_page_preview:true,reply_markup:{inline_keyboard:[[{text:isPersian?'باز کردن IFZI':'Open IFZI',url:appLink}]]}};
