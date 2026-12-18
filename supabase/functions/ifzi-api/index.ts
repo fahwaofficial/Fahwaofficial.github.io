@@ -832,6 +832,75 @@ app.get('/api/withdrawals/history',async c=>{
   return c.json({items:(rows.results||[]).map((x:any)=>{let wallet_friendly=x.wallet_raw;try{wallet_friendly=Address.parse(x.wallet_raw).toString({urlSafe:true,bounceable:true,testOnly:false});}catch{}return {...x,wallet_friendly,amount:fmt(x.amount_raw)};})});
 });
 async function requireAdmin(c:any){return !!c.env.ADMIN_SECRET && c.req.header('x-admin-secret')===c.env.ADMIN_SECRET;}
+
+const IFZI_CAMPAIGN_OWNER_TELEGRAM_ID='297930454';
+async function requireCampaignAdmin(c:any){
+  if(!await requireAdmin(c))return false;
+  const owner=await c.env.DB.prepare('SELECT id FROM users WHERE telegram_id=?').bind(IFZI_CAMPAIGN_OWNER_TELEGRAM_ID).first() as any;
+  return !!owner;
+}
+app.get('/api/admin/campaign-codes',async c=>{
+  if(!await requireCampaignAdmin(c))return jsonError(c,'Campaign manager is restricted to the IFZI owner account.',403);
+  const owner=await c.env.DB.prepare('SELECT id FROM users WHERE telegram_id=?').bind(IFZI_CAMPAIGN_OWNER_TELEGRAM_ID).first() as any;
+  const rows=await c.env.DB.prepare("SELECT cc.id,cc.code,cc.label,cc.owner_percent,cc.is_active,cc.created_at,COUNT(DISTINCT v.telegram_id) AS unique_starts,COALESCE(SUM(v.start_count),0) AS total_starts,(SELECT COUNT(*) FROM ifzi_campaign_attributions ca WHERE ca.campaign_id=cc.id) AS converted_users,(SELECT COALESCE(SUM(CAST(cl.referral_raw AS NUMERIC)),0)::text FROM ifzi_campaign_attributions ca JOIN claims cl ON cl.user_id=ca.user_id WHERE ca.campaign_id=cc.id) AS owner_earned_raw FROM ifzi_campaign_codes cc LEFT JOIN ifzi_campaign_visits v ON v.campaign_id=cc.id WHERE cc.owner_user_id=? GROUP BY cc.id ORDER BY cc.created_at DESC").bind(owner.id).all();
+  return c.json({items:rows.results||[]});
+});
+app.post('/api/admin/campaign-codes',async c=>{
+  if(!await requireCampaignAdmin(c))return jsonError(c,'Campaign manager is restricted to the IFZI owner account.',403);
+  const body=await c.req.json().catch(()=>({}));
+  const label=String(body.label||'').trim();
+  if(label.length<2||label.length>64)return jsonError(c,'Campaign name must be 2–64 characters.',400);
+  const requested=String(body.code||'').trim().toLowerCase();
+  if(requested&&!/^[a-z0-9][a-z0-9_-]{2,31}$/.test(requested))return jsonError(c,'Custom code must be 3–32 lowercase English letters, numbers, _ or -.',400);
+  const slug=(requested||label.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,20)||'ifzi-campaign');
+  const code=requested||slug+'-'+crypto.randomUUID().replace(/-/g,'').slice(0,6);
+  const duplicate=await c.env.DB.prepare('SELECT id FROM ifzi_campaign_codes WHERE code=?').bind(code).first();
+  if(duplicate)return jsonError(c,'This campaign code is already taken. Choose another name.',409);
+  const owner=await c.env.DB.prepare('SELECT id FROM users WHERE telegram_id=?').bind(IFZI_CAMPAIGN_OWNER_TELEGRAM_ID).first() as any;
+  if(!owner)return jsonError(c,'Owner Telegram account is not linked in IFZI yet.',409);
+  const now=nowSec(),id=crypto.randomUUID();
+  await c.env.DB.prepare('INSERT INTO ifzi_campaign_codes(id,owner_user_id,code,label,owner_percent,is_active,created_at,updated_at) VALUES(?,?,?,?,10,TRUE,?,?)').bind(id,owner.id,code,label,now,now).run();
+  await c.env.DB.prepare("INSERT INTO admin_audit(id,action,target_type,target_id,details,created_at) VALUES(?,'campaign_code_created','campaign_code',?,?,?)").bind(crypto.randomUUID(),id,'code='+code,now).run();
+  return c.json({ok:true,id,code,label,owner_percent:10,link:'https://t.me/ifzi_bot?start=camp_'+code});
+});
+app.post('/api/admin/campaign-codes/:id/settings',async c=>{
+  if(!await requireCampaignAdmin(c))return jsonError(c,'Campaign manager is restricted to the IFZI owner account.',403);
+  const id=c.req.param('id'),body=await c.req.json().catch(()=>({}));
+  const label=body.label===undefined?null:String(body.label).trim();
+  const percent=body.ownerPercent===undefined?null:Number(body.ownerPercent);
+  if(label!==null&&(label.length<2||label.length>64))return jsonError(c,'Campaign name must be 2–64 characters.',400);
+  if(percent!==null&&(!Number.isInteger(percent)||percent<0||percent>10))return jsonError(c,'Owner share must be an integer from 0 to 10%.',400);
+  const owner=await c.env.DB.prepare('SELECT id FROM users WHERE telegram_id=?').bind(IFZI_CAMPAIGN_OWNER_TELEGRAM_ID).first() as any;
+  const existing=await c.env.DB.prepare('SELECT id FROM ifzi_campaign_codes WHERE id=? AND owner_user_id=?').bind(id,owner.id).first();
+  if(!existing)return jsonError(c,'Campaign not found.',404);
+  await c.env.DB.prepare('UPDATE ifzi_campaign_codes SET label=COALESCE(?,label),owner_percent=COALESCE(?,owner_percent),updated_at=? WHERE id=? AND owner_user_id=?').bind(label,percent,nowSec(),id,owner.id).run();
+  return c.json({ok:true});
+});
+app.post('/api/admin/campaign-codes/:id/status',async c=>{
+  if(!await requireCampaignAdmin(c))return jsonError(c,'Campaign manager is restricted to the IFZI owner account.',403);
+  const id=c.req.param('id'),body=await c.req.json().catch(()=>({}));
+  const active=body.active===true;
+  const owner=await c.env.DB.prepare('SELECT id FROM users WHERE telegram_id=?').bind(IFZI_CAMPAIGN_OWNER_TELEGRAM_ID).first() as any;
+  const result=await c.env.DB.prepare('UPDATE ifzi_campaign_codes SET is_active=?,updated_at=? WHERE id=? AND owner_user_id=?').bind(active,nowSec(),id,owner.id).run();
+  if(result.meta.changes!==1)return jsonError(c,'Campaign not found.',404);
+  return c.json({ok:true,is_active:active});
+});
+app.get('/api/admin/campaign-codes/:id/members',async c=>{
+  if(!await requireCampaignAdmin(c))return jsonError(c,'Campaign manager is restricted to the IFZI owner account.',403);
+  const id=c.req.param('id'),owner=await c.env.DB.prepare('SELECT id FROM users WHERE telegram_id=?').bind(IFZI_CAMPAIGN_OWNER_TELEGRAM_ID).first() as any;
+  const campaign=await c.env.DB.prepare('SELECT id,code,label,owner_percent FROM ifzi_campaign_codes WHERE id=? AND owner_user_id=?').bind(id,owner.id).first() as any;
+  if(!campaign)return jsonError(c,'Campaign not found.',404);
+  const visits=await c.env.DB.prepare('SELECT COUNT(*) AS unique_starts,COALESCE(SUM(start_count),0) AS total_starts FROM ifzi_campaign_visits WHERE campaign_id=?').bind(id).first() as any;
+  const rows=await c.env.DB.prepare("SELECT u.id,u.telegram_id,u.telegram_username,u.telegram_first_name,u.telegram_last_name,COALESCE((SELECT mc.level FROM mining_cycles mc WHERE mc.user_id=u.id ORDER BY mc.started_at DESC LIMIT 1),1) AS level,COALESCE((SELECT SUM(CAST(cl.gross_raw AS NUMERIC)) FROM claims cl WHERE cl.user_id=u.id),0)::text AS total_mined_raw,COALESCE(rb.available_raw,'0') AS bot_balance_raw,(SELECT COUNT(*) FROM users child WHERE child.referred_by=u.id) AS referral_count,ca.attributed_at FROM ifzi_campaign_attributions ca JOIN users u ON u.id=ca.user_id LEFT JOIN reward_balances rb ON rb.user_id=u.id WHERE ca.campaign_id=? ORDER BY ca.attributed_at ASC LIMIT 1000").bind(id).all();
+  const members=rows.results||[];
+  const nested=[];
+  for(const member of members){
+    const children=await c.env.DB.prepare("SELECT u.telegram_id,u.telegram_username,u.telegram_first_name,u.telegram_last_name,COALESCE((SELECT mc.level FROM mining_cycles mc WHERE mc.user_id=u.id ORDER BY mc.started_at DESC LIMIT 1),1) AS level,COALESCE((SELECT SUM(CAST(cl.gross_raw AS NUMERIC)) FROM claims cl WHERE cl.user_id=u.id),0)::text AS total_mined_raw,COALESCE(rb.available_raw,'0') AS bot_balance_raw FROM users u LEFT JOIN reward_balances rb ON rb.user_id=u.id WHERE u.referred_by=? ORDER BY u.created_at ASC LIMIT 100").bind(member.id).all();
+    nested.push({telegram_id:member.telegram_id,items:children.results||[]});
+  }
+  return c.json({campaign,visits,items:members,nested});
+});
+
 app.get('/api/admin/withdrawals',async c=>{
   if(!await requireAdmin(c))return jsonError(c,'Admin unauthorized',401);
   const rows=await c.env.DB.prepare("SELECT w.id,w.user_id,w.wallet_raw,w.amount_raw,w.status,w.tx_hash,w.created_at,w.updated_at,w.review_note,u.telegram_id,u.telegram_username,u.telegram_first_name,u.telegram_last_name FROM withdrawals w LEFT JOIN users u ON u.id=w.user_id ORDER BY w.created_at DESC LIMIT 500").all();
