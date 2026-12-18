@@ -154,6 +154,8 @@ app.get('/health/ready',async c=>{
     await c.env.DB.prepare('SELECT id,campaign_id,user_id,proof_url,proof_note,reward_raw,status,created_at,reviewed_at FROM mission_submissions LIMIT 0').all();
     await c.env.DB.prepare('SELECT id,campaign_id,advertiser_user_id,user_id,event_type,amount_raw,reference_id,tx_hash,created_at FROM mission_budget_ledger LIMIT 0').all();
     await c.env.DB.prepare('SELECT id,action,target_type,target_id,details,created_at FROM admin_audit LIMIT 0').all();
+    await c.env.DB.prepare('SELECT cycle_id,user_id,opened_at,expires_at,claimed_at FROM daily_task_windows LIMIT 0').all();
+    await c.env.DB.prepare('SELECT cycle_id,user_id,original_gross_raw,expected_gross_raw,adjustment_raw,created_at FROM mining_rate_adjustments LIMIT 0').all();
     await c.env.DB.prepare('SELECT id,loyalty_level_floor FROM ifzi_season_profiles LIMIT 0').all();
     await c.env.DB.prepare('SELECT user_id,balance_raw,verified_at FROM ifzi_season_balance_cache LIMIT 0').all();
     const jwtSecretConfigured=!!c.env.JWT_SECRET&&c.env.JWT_SECRET.length>=32;
@@ -230,6 +232,24 @@ async function getVerifiedIfziBalanceRaw(env:Bindings,walletRaw:string):Promise<
   const data=await response.json() as any;
   if(!data||data.jetton?.address===undefined)throw new Error('IFZI jetton balance response is incomplete');
   return BigInt(data.balance||'0');
+}
+const MINING_RATE_EFFECTIVE_AT = 1797222586;
+function holdingBonusPercent(balanceRaw:bigint):bigint{
+  const whole=balanceRaw/UNIT;if(whole<=2_000_000n)return 0n;
+  const steps=(whole-2_000_000n)/100_000n;return steps>100n?100n:steps;
+}
+async function getMiningBalanceSnapshot(c:any,user:User){
+  let chainBalanceRaw=0n,balanceVerified=true;
+  try{chainBalanceRaw=await getVerifiedIfziBalanceRaw(c.env,user.wallet_raw)}
+  catch(error){
+    balanceVerified=false;
+    const cached=await c.env.DB.prepare('SELECT balance_raw,verified_at FROM ifzi_season_balance_cache WHERE user_id=?').bind(user.id).first() as any;
+    if(cached?.verified_at&&nowSec()-Number(cached.verified_at)<=DAY&&nowSec()>=Number(cached.verified_at))chainBalanceRaw=BigInt(cached.balance_raw||'0');
+    console.warn('IFZI live balance lookup unavailable; using recent verified cache plus internal rewards balance.',error);
+  }
+  const site=await c.env.DB.prepare('SELECT available_raw FROM reward_balances WHERE user_id=?').bind(user.id).first() as any;
+  const siteBalanceRaw=BigInt(site?.available_raw||'0');
+  return {chainBalanceRaw,siteBalanceRaw,levelBalanceRaw:chainBalanceRaw>siteBalanceRaw?chainBalanceRaw:siteBalanceRaw,balanceVerified};
 }
 async function telegramWebhookSecret(botToken:string):Promise<string>{
   const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('IFZI Telegram webhook v1:'+botToken)));
@@ -700,38 +720,33 @@ app.post('/api/mining/start',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
   if(user.wallet_status!=='approved')return jsonError(c,'Wallet account is not active.',403);
   const existing=await c.env.DB.prepare("SELECT id,level,daily_rate_raw,gross_reward_raw,started_at,ends_at,status FROM mining_cycles WHERE user_id=? AND status IN ('running','completed') ORDER BY started_at DESC LIMIT 1").bind(user.id).first() as any;
-  const existingResponse=(cycle:any)=>c.json({ok:true,already_running:true,status:cycle.ends_at<=nowSec()?'ready':'active',cycle_id:cycle.id,ends_at:cycle.ends_at*1000,reward:fmt(cycle.gross_reward_raw),level:cycle.level,daily_rate:fmt(cycle.daily_rate_raw)});
-  if(existing)return existingResponse(existing);
-  // IFZI balance only affects the optional level/holding bonus. A TONAPI outage
-  // must never prevent a connected address-only wallet from starting Level 1.
-  let balanceRaw=0n,balanceVerified=true;
-  try{balanceRaw=await getVerifiedIfziBalanceRaw(c.env,user.wallet_raw)}
-  catch(error){
-    balanceVerified=false;
-    console.warn('IFZI on-chain balance lookup unavailable; using the verified in-site rewards balance for level calculation.',error);
+  const existingResponse=(cycle:any)=>c.json({ok:true,already_running:true,status:cycle.ends_at<=nowSec()?'ready':'active',cycle_id:cycle.id,ends_at:cycle.ends_at*1000,reward:fmt(cycle.gross_reward_raw),level:cycle.level,daily_rate:fmt(cycle.daily_rate_raw),holding_bonus_percent:Number(cycle.holding_bonus_percent||0)});
+  if(existing){
+    if(existing.status==='running'&&Number(existing.level)>=11&&Number(existing.started_at)>=MINING_RATE_EFFECTIVE_AT){
+      const snapshot=await getMiningBalanceSnapshot(c,user),bonus=holdingBonusPercent(snapshot.levelBalanceRaw);
+      const calculated=(60_000n+600n*bonus)*UNIT,current=BigInt(existing.daily_rate_raw||'0');
+      if(calculated>current){
+        const updated=await c.env.DB.prepare("UPDATE mining_cycles SET daily_rate_raw=?,gross_reward_raw=? WHERE id=? AND status='running' AND CAST(daily_rate_raw AS NUMERIC)<CAST(? AS NUMERIC)").bind(calculated.toString(),calculated.toString(),existing.id,calculated.toString()).run();
+        if(updated.meta.changes===1){existing.daily_rate_raw=calculated.toString();existing.gross_reward_raw=calculated.toString();}
+      }
+      existing.holding_bonus_percent=Number(bonus);
+    }
+    return existingResponse(existing);
   }
-  // The user's server-side IFZI rewards balance also counts toward level
-  // progression. Use the larger verified balance; never trust a client value.
-  const siteBalanceRow=await c.env.DB.prepare('SELECT available_raw FROM reward_balances WHERE user_id=?').bind(user.id).first() as any;
-  const siteBalanceRaw=BigInt(siteBalanceRow?.available_raw||'0');
-  const levelBalanceRaw=balanceRaw>siteBalanceRaw?balanceRaw:siteBalanceRaw;
-  const wholeBalance=levelBalanceRaw/UNIT;
-  let level=1,baseRateTokens=200n;for(let i=0;i<levels.length;i++){if(wholeBalance>=levels[i][0]){level=i+1;baseRateTokens=levels[i][1]}}
-  // The tier table is the full daily rate; no hidden holding multiplier is added.
-  const holdingBonusPercent=0n;
-  const rate=baseRateTokens*UNIT,reward=rate,started=nowSec(),ends=started+DAY,id=crypto.randomUUID();
+  const snapshot=await getMiningBalanceSnapshot(c,user),wholeBalance=snapshot.levelBalanceRaw/UNIT;
+  let level=1,baseRateTokens=200n;
+  for(let i=0;i<levels.length;i++){if(wholeBalance>=levels[i][0]){level=i+1;baseRateTokens=levels[i][1]}}
+  const bonus=level>=11?holdingBonusPercent(snapshot.levelBalanceRaw):0n;
+  const rate=baseRateTokens*(100n+bonus)/100n*UNIT,reward=rate,started=nowSec(),ends=started+DAY,id=crypto.randomUUID();
   try{
     const insert=await c.env.DB.prepare("INSERT INTO mining_cycles(id,user_id,level,daily_rate_raw,gross_reward_raw,started_at,ends_at,status) VALUES(?,?,?,?,?,?,?,'running')").bind(id,user.id,level,rate.toString(),reward.toString(),started,ends).run();
     if(insert.meta.changes!==1)return jsonError(c,'Could not start mining cycle',500);
   }catch(error){
-    // Concurrent wallet-status callbacks are safe: return the cycle created by
-    // the first request instead of surfacing a duplicate-cycle server error.
     const raced=await c.env.DB.prepare("SELECT id,level,daily_rate_raw,gross_reward_raw,started_at,ends_at,status FROM mining_cycles WHERE user_id=? AND status IN ('running','completed') ORDER BY started_at DESC LIMIT 1").bind(user.id).first() as any;
     if(raced)return existingResponse(raced);
-    console.error('IFZI mining cycle insert failed',error);
-    return jsonError(c,'Could not start mining cycle. Please retry.',500);
+    console.error('IFZI mining cycle insert failed',error);return jsonError(c,'Could not start mining cycle. Please retry.',500);
   }
-  return c.json({ok:true,already_running:false,status:'active',cycle_id:id,ends_at:ends*1000,reward:fmt(reward),level,daily_rate:fmt(rate),base_daily_rate:fmt(baseRateTokens*UNIT),holding_bonus_percent:Number(holdingBonusPercent),balance_verified:balanceVerified,verified_balance:balanceVerified?fmt(balanceRaw):null,site_rewards_balance:fmt(siteBalanceRaw),level_balance:fmt(levelBalanceRaw)});
+  return c.json({ok:true,already_running:false,status:'active',cycle_id:id,ends_at:ends*1000,reward:fmt(reward),level,daily_rate:fmt(rate),base_daily_rate:fmt(baseRateTokens*UNIT),holding_bonus_percent:Number(bonus),balance_verified:snapshot.balanceVerified,verified_balance:fmt(snapshot.chainBalanceRaw),site_rewards_balance:fmt(snapshot.siteBalanceRaw),level_balance:fmt(snapshot.levelBalanceRaw)});
 });
 app.post('/api/mining/claim',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
