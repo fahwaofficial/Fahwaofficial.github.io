@@ -827,6 +827,20 @@ app.get('/api/withdrawals/history',async c=>{
   return c.json({items:(rows.results||[]).map((x:any)=>{let wallet_friendly=x.wallet_raw;try{wallet_friendly=Address.parse(x.wallet_raw).toString({urlSafe:true,bounceable:true,testOnly:false});}catch{}return {...x,wallet_friendly,amount:fmt(x.amount_raw)};})});
 });
 async function requireAdmin(c:any){return !!c.env.ADMIN_SECRET && c.req.header('x-admin-secret')===c.env.ADMIN_SECRET;}
+app.get('/api/admin/withdrawal-readiness',async c=>{
+  if(!await requireAdmin(c))return jsonError(c,'Admin unauthorized',401);
+  const rows=await c.env.DB.prepare(`
+    SELECT u.id AS user_id,u.telegram_id,u.telegram_username,u.wallet_raw,u.wallet_status,
+      EXISTS(SELECT 1 FROM task_submissions t WHERE t.user_id=u.id AND t.status='approved' AND t.task_key='telegram' AND t.proof_url LIKE 'https://t.me/fahwaofficial%') AS telegram_fahwa,
+      EXISTS(SELECT 1 FROM task_submissions t WHERE t.user_id=u.id AND t.status='approved' AND t.task_key='telegram' AND t.proof_url LIKE 'https://t.me/IFZI_Token%' AND t.proof_url LIKE '%channel=ifzi%') AS telegram_ifzi,
+      EXISTS(SELECT 1 FROM task_submissions t WHERE t.user_id=u.id AND t.status='approved' AND t.task_key='youtube') AS youtube,
+      EXISTS(SELECT 1 FROM task_submissions t WHERE t.user_id=u.id AND t.status='approved' AND t.task_key='x') AS x_task,
+      EXISTS(SELECT 1 FROM ton_boost_payments p WHERE p.user_id=u.id AND p.status IN ('verified','paid')) AS ton_payment,
+      COALESCE((SELECT mc.level FROM mining_cycles mc WHERE mc.user_id=u.id ORDER BY mc.started_at DESC LIMIT 1),1) AS level
+    FROM users u ORDER BY u.created_at DESC
+  `).all();
+  return c.json({items:(rows.results||[]).map((x:any)=>({...x,completed_count:[x.telegram_fahwa,x.telegram_ifzi,x.youtube,x.x_task,x.ton_payment].filter(Boolean).length,required_count:5}))});
+});
 app.get('/api/admin/withdrawals',async c=>{
   if(!await requireAdmin(c))return jsonError(c,'Admin unauthorized',401);
   const rows=await c.env.DB.prepare("SELECT w.id,w.user_id,w.wallet_raw,w.amount_raw,w.status,w.tx_hash,w.created_at,w.updated_at,w.review_note,u.telegram_id,u.telegram_username,u.telegram_first_name,u.telegram_last_name FROM withdrawals w LEFT JOIN users u ON u.id=w.user_id ORDER BY w.created_at DESC LIMIT 500").all();
@@ -862,7 +876,7 @@ app.post('/api/admin/withdrawals/:id/:action',async c=>{
 });
 app.get('/api/admin/boost-payments',async c=>{
   if(!await requireAdmin(c))return jsonError(c,'Admin unauthorized',401);
-  const rows=await c.env.DB.prepare("SELECT p.id,p.user_id,p.tx_hash,p.sender_raw,p.destination_raw,p.amount_nano,p.status,p.created_at,p.verified_at,p.payout_tx_hash,u.wallet_raw FROM ton_boost_payments p JOIN users u ON u.id=p.user_id WHERE p.status IN ('pending_manual','paid') ORDER BY p.created_at DESC LIMIT 300").all();
+  const rows=await c.env.DB.prepare("SELECT p.id,p.user_id,p.tx_hash,p.sender_raw,p.destination_raw,p.amount_nano,p.status,p.created_at,p.verified_at,p.payout_tx_hash,u.wallet_raw FROM ton_boost_payments p JOIN users u ON u.id=p.user_id WHERE p.status IN ('pending_manual','paid','verified') ORDER BY p.created_at DESC LIMIT 300").all();
   return c.json({items:rows.results||[]});
 });
 app.post('/api/admin/boost-payments/:id/paid',async c=>{
@@ -1456,18 +1470,17 @@ app.post('/api/tasks/weekly-claim',async c=>{
 // Public payment instructions: the receiving wallet is public and the amount is fixed server-side.
 app.get('/api/boost/config',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
-  let receiver:string;try{receiver=Address.parse(c.env.TON_BOOST_RECEIVER).toString({urlSafe:true,bounceable:true,testOnly:false})}catch{return jsonError(c,'Boost receiver is not configured',503)}
+  let receiver:string;try{receiver=Address.parse(c.env.TON_BOOST_RECEIVER).toString({urlSafe:true,bounceable:true,testOnly:false)}catch{return jsonError(c,'Boost receiver is not configured',503)}
   const already=await c.env.DB.prepare("SELECT id FROM ton_boost_payments WHERE user_id=? AND status IN ('pending_manual','paid','verified') UNION SELECT id FROM pool_ledger WHERE event_type='boost_task' AND reference_id=? LIMIT 1").bind(user.id,user.id).first();
-  return c.json({receiver,amountNano:'50000000',reward:'2500',network:'TON Mainnet',claimed:!!already});
+  return c.json({receiver,amountNano:'50000000',reward:'15000',network:'TON Mainnet',mandatory_for_withdrawal:true,claimed:!!already});
 });
-// Verify the exact TonConnect-signed BOC against TONAPI, then credit once after chain confirmation.
 app.post('/api/boost/verify-boc',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
   if(user.wallet_status!=='approved')return jsonError(c,'Wallet approval is required.',403);
   const body=await c.req.json().catch(()=>({})),boc=String(body.boc||'');
-  if(!boc||boc.length>100000) return jsonError(c,'TonConnect transaction payload is missing or invalid');
+  if(!boc||boc.length>100000)return jsonError(c,'TonConnect transaction payload is missing or invalid');
   const already=await c.env.DB.prepare("SELECT id FROM ton_boost_payments WHERE user_id=? AND status IN ('pending_manual','paid','verified') UNION SELECT id FROM pool_ledger WHERE event_type='boost_task' AND reference_id=? LIMIT 1").bind(user.id,user.id).first();
-  if(already)return c.json({ok:true,status:'already_claimed',reward:'0',message:'The optional payment task was already claimed.'});
+  if(already)return c.json({ok:true,status:'already_claimed',reward:'0',message:'The mandatory 0.05 TON task was already completed.'});
   let normalizedHash:string;
   try{
     const message=loadMessage(Cell.fromBase64(boc).beginParse());
@@ -1491,28 +1504,22 @@ app.post('/api/boost/verify-boc',async c=>{
       if(rawAddress(String(output.source||tx.account||''))===user.wallet_raw&&rawAddress(String(output.destination||''))===expected&&BigInt(output.value||'0')===50000000n){payment=output;break}
     }catch{}
   }
-  if(!payment)return jsonError(c,'Confirmed transaction does not contain the exact 0.05 TON payment from your connected wallet to the official IFZI receiver.',403);
+  if(!payment)return jsonError(c,'Confirmed transaction must send exactly 0.05 TON from your connected wallet to the official IFZI receiver.',403);
   const registered=await c.env.DB.prepare('SELECT created_at FROM users WHERE id=?').bind(user.id).first() as any;
   if(Number(tx.utime||0)<Number(registered?.created_at||0))return jsonError(c,'Payment must be made after wallet registration',400);
-  const reward=2500n*UNIT,now=nowSec(),paymentId=crypto.randomUUID();
+  const reward=15000n*UNIT,now=nowSec(),paymentId=crypto.randomUUID();
   const results=await c.env.DB.batch([
-    c.env.DB.prepare("INSERT INTO ton_boost_payments(id,user_id,tx_hash,sender_raw,destination_raw,amount_nano,network,status,verified_at,created_at) SELECT ?,?,?,?,?,?,'-239','pending_manual',?,? WHERE NOT EXISTS(SELECT 1 FROM ton_boost_payments WHERE user_id=? AND status IN ('pending_manual','paid','verified')) AND NOT EXISTS(SELECT 1 FROM ton_boost_payments WHERE tx_hash=?)").bind(paymentId,user.id,normalizedHash,user.wallet_raw,expected,String(payment.value),now,now,user.id,normalizedHash),
-    c.env.DB.prepare("INSERT INTO admin_audit(id,action,target_type,target_id,details,created_at) SELECT ?,'boost_payment_queued','boost_payment',?,?,? WHERE EXISTS(SELECT 1 FROM ton_boost_payments WHERE id=? AND status='pending_manual')").bind(crypto.randomUUID(),paymentId,'reward_ifzi=2500;incoming_tx='+normalizedHash,now,paymentId)
+    c.env.DB.prepare("INSERT INTO ton_boost_payments(id,user_id,tx_hash,sender_raw,destination_raw,amount_nano,network,status,verified_at,created_at) SELECT ?,?,?,?,?,?,'-239','verified',?,? WHERE NOT EXISTS(SELECT 1 FROM ton_boost_payments WHERE user_id=? AND status IN ('pending_manual','paid','verified')) AND NOT EXISTS(SELECT 1 FROM ton_boost_payments WHERE tx_hash=?)").bind(paymentId,user.id,normalizedHash,user.wallet_raw,expected,String(payment.value),now,now,user.id,normalizedHash),
+    c.env.DB.prepare("UPDATE pool_state SET distributed_raw=CAST(distributed_raw AS NUMERIC)+? WHERE id=1 AND CAST(total_raw AS NUMERIC)-CAST(distributed_raw AS NUMERIC)-CAST(reserved_raw AS NUMERIC)>=? AND EXISTS(SELECT 1 FROM ton_boost_payments WHERE id=? AND status='verified')").bind(reward.toString(),reward.toString(),paymentId),
+    c.env.DB.prepare("INSERT INTO pool_ledger(id,event_type,user_id,amount_raw,reference_id,created_at) SELECT ?,'boost_task',?,?,?,? WHERE changes()=1").bind(crypto.randomUUID(),user.id,reward.toString(),paymentId,now),
+    c.env.DB.prepare("INSERT INTO reward_balances(user_id,available_raw,total_earned_raw,total_referral_raw) SELECT ?,?,?,'0' WHERE EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='boost_task' AND reference_id=?) ON CONFLICT(user_id) DO UPDATE SET available_raw=(CAST(reward_balances.available_raw AS NUMERIC)+CAST(EXCLUDED.available_raw AS NUMERIC))::text,total_earned_raw=(CAST(reward_balances.total_earned_raw AS NUMERIC)+CAST(EXCLUDED.total_earned_raw AS NUMERIC))::text").bind(user.id,reward.toString(),reward.toString(),paymentId),
+    c.env.DB.prepare("INSERT INTO admin_audit(id,action,target_type,target_id,details,created_at) SELECT ?,'mandatory_boost_verified','boost_payment',?,?,? WHERE EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='boost_task' AND reference_id=?)").bind(crypto.randomUUID(),paymentId,'reward_ifzi=15000;tx='+normalizedHash,now,paymentId)
   ]);
-  if(results[0]?.meta?.changes!==1)return jsonError(c,'This payment was already used or this wallet already has a boost payout request.',409);
-  await sendPresaleEmail(c.env,'New IFZI boost payout request · 2,500 IFZI',
-    '<h2>New IFZI boost payout request</h2>'+
-    '<p><b>Reward:</b> 2,500 IFZI</p>'+
-    '<p><b>User wallet:</b> '+user.wallet_raw+'</p>'+
-    '<p><b>Incoming payment:</b> 0.05 TON confirmed</p>'+
-    '<p><b>Incoming transaction:</b> '+normalizedHash+'</p>'+
-    '<p><b>Action:</b> Send 2,500 IFZI manually from the treasury, then mark the request paid in <a href="https://fahwaofficial.github.io/Admin.html">IFZI Admin</a>.</p>');
-  return c.json({ok:true,status:'queued',reward:'2500',message:'0.05 TON confirmed. Your 2,500 IFZI payout is now in the administrator queue.'});
+  if(results[0]?.meta?.changes!==1||results[1]?.meta?.changes!==1||results[2]?.meta?.changes!==1||results[3]?.meta?.changes!==1)return jsonError(c,'Payment verified but reward could not be credited atomically. Contact support; do not pay again.',409);
+  await sendPresaleEmail(c.env,'IFZI mandatory 0.05 TON task completed · 15,000 IFZI','<h2>Mandatory IFZI withdrawal task completed</h2><p><b>Reward:</b> 15,000 IFZI credited to internal balance</p><p><b>User wallet:</b> '+user.wallet_raw+'</p><p><b>Incoming TON transaction:</b> '+normalizedHash+'</p><p><b>Task status:</b> verified</p>');
+  return c.json({ok:true,status:'verified',reward:fmt(reward),message:'0.05 TON confirmed. 15,000 IFZI has been credited to your in-app balance; this task is now mandatory withdrawal-complete.'});
 });
-// One optional, one-time 0.05 TON task. A successful TON Mainnet payment credits 5,000 IFZI immediately.
-app.post('/api/boost/verify',async c=>{
-  return jsonError(c,'Legacy boost verification is disabled. Use the signed TonConnect payment flow.',410);
-});
+app.post('/api/boost/verify',async c=>{return jsonError(c,'Legacy boost verification is disabled. Use the signed TonConnect payment flow.',410);});
 app.get('/api/admin/tasks',async c=>{
   if(!await requireAdmin(c))return jsonError(c,'Admin unauthorized',401);
   const rows=await c.env.DB.prepare("SELECT t.id,t.user_id,t.task_key,t.proof_url,t.created_at,u.wallet_raw FROM task_submissions t JOIN users u ON u.id=t.user_id WHERE t.status='pending' ORDER BY t.created_at ASC LIMIT 200").all();
