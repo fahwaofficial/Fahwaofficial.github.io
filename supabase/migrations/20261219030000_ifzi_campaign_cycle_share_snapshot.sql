@@ -1,0 +1,1 @@
+alter table public.mining_cycles add column if not exists referral_percent integer null check (referral_percent between 0 and 10);
