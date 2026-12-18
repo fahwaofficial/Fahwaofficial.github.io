@@ -856,12 +856,14 @@ app.post('/api/admin/campaign-codes',async c=>{
   const code=requested||slug+'-'+crypto.randomUUID().replace(/-/g,'').slice(0,6);
   const duplicate=await c.env.DB.prepare('SELECT id FROM ifzi_campaign_codes WHERE code=?').bind(code).first();
   if(duplicate)return jsonError(c,'This campaign code is already taken. Choose another name.',409);
+  const ownerPercent=body.ownerPercent===undefined?10:Number(body.ownerPercent);
+  if(!Number.isInteger(ownerPercent)||ownerPercent<0||ownerPercent>10)return jsonError(c,'Owner share must be an integer from 0 to 10%.',400);
   const owner=await c.env.DB.prepare('SELECT id FROM users WHERE telegram_id=?').bind(IFZI_CAMPAIGN_OWNER_TELEGRAM_ID).first() as any;
   if(!owner)return jsonError(c,'Owner Telegram account is not linked in IFZI yet.',409);
   const now=nowSec(),id=crypto.randomUUID();
-  await c.env.DB.prepare('INSERT INTO ifzi_campaign_codes(id,owner_user_id,code,label,owner_percent,is_active,created_at,updated_at) VALUES(?,?,?,?,10,TRUE,?,?)').bind(id,owner.id,code,label,now,now).run();
-  await c.env.DB.prepare("INSERT INTO admin_audit(id,action,target_type,target_id,details,created_at) VALUES(?,'campaign_code_created','campaign_code',?,?,?)").bind(crypto.randomUUID(),id,'code='+code,now).run();
-  return c.json({ok:true,id,code,label,owner_percent:10,link:'https://t.me/ifzi_bot?start=camp_'+code});
+  await c.env.DB.prepare('INSERT INTO ifzi_campaign_codes(id,owner_user_id,code,label,owner_percent,is_active,created_at,updated_at) VALUES(?,?,?,?,?,TRUE,?,?)').bind(id,owner.id,code,label,ownerPercent,now,now).run();
+  await c.env.DB.prepare("INSERT INTO admin_audit(id,action,target_type,target_id,details,created_at) VALUES(?,'campaign_code_created','campaign_code',?,?,?)").bind(crypto.randomUUID(),id,'code='+code+';owner_percent='+ownerPercent,now).run();
+  return c.json({ok:true,id,code,label,owner_percent:ownerPercent,link:'https://t.me/ifzi_bot?start=camp_'+code});
 });
 app.post('/api/admin/campaign-codes/:id/settings',async c=>{
   if(!await requireCampaignAdmin(c))return jsonError(c,'Campaign manager is restricted to the IFZI owner account.',403);
