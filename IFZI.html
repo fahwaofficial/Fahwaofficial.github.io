@@ -1149,6 +1149,12 @@ body{
 .mandatory-boost-task{margin:14px 0;padding:16px;border:1px solid #e8c66a99;border-radius:16px;background:linear-gradient(145deg,#332b18dd,#101115);box-shadow:0 12px 34px #0007,inset 0 1px #fff2}
 .mandatory-boost-task .row b{color:#ffe49a}.daily-task-timer{margin:10px 0;padding:10px;border:1px solid #83e8d255;border-radius:12px;text-align:center;color:#bceee1;font-weight:800;font-variant-numeric:tabular-nums}
 .withdraw-eligibility{margin:12px 0;padding:12px;border:1px solid #e8c66a55;border-radius:12px;background:#c59b2610;color:#ffe8a6;font-size:12px;line-height:1.8}
+
+/* Telegram Android WebView scroll stability: preserve native vertical pan and reduce GPU-heavy glass blur. */
+html,body{height:auto!important;min-height:100%!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:auto!important;-webkit-overflow-scrolling:touch!important;scroll-behavior:auto!important;touch-action:pan-y pinch-zoom!important}
+body{position:relative!important}
+main,.wrap{min-height:100dvh;overflow:visible!important}
+@media(max-width:768px){.panel,.stat{-webkit-backdrop-filter:blur(8px)!important;backdrop-filter:blur(8px)!important}body:before{position:absolute!important}}
 </style>
 
 </head><body><div id="ifziBootScreen" role="status" aria-live="polite">
@@ -1390,7 +1396,7 @@ body{
 <div class="live-ads-top"><div class="live-ads-heading"><span>✦ LIVE COMMUNITY ADS</span><b id="adCount">—</b></div><div id="adListings" class="ad-list"><p class="muted">تبلیغات فعال در اینجا نمایش داده می‌شوند.</p></div></div>
 
 <p id="taskWarning" class="task-warning">⚠️ All required tasks must be completed honestly and kept active until withdrawal review. If a required Telegram membership is missing during review, the related reward may be reversed and the withdrawal may be rejected. Fake activity, duplicate accounts or attempts to bypass verification can result in account suspension.</p>
-<p class="task-help mandatory-task-notice">🔒 **۵ تسک اجباری برای برداشت:** ابتدا هر ۴ تسک اجتماعی زیر را کامل کن؛ سپس تسک پرداخت دقیقاً ۰٫۰۵ TON را از کیف پول متصل انجام بده. پس از تأیید تراکنش روی TON، ۱۵٬۰۰۰ IFZI به موجودی داخلی اضافه می‌شود. تا تکمیل هر پنج مورد، برداشت فعال نمی‌شود. تسک‌های YouTube و X فعلاً با بازکردن صفحه رسمی و انتظار ۳۰ ثانیه‌ای ثبت می‌شوند؛ عضویت دو کانال تلگرام سمت سرور بررسی می‌شود.</p>
+<p class="task-help mandatory-task-notice">🔒 <strong>۵ تسک اجباری برای برداشت:</strong> ابتدا هر ۴ تسک اجتماعی زیر را کامل کن؛ سپس تسک پرداخت دقیقاً ۰٫۰۵ TON را از کیف پول متصل انجام بده. پس از تأیید تراکنش روی TON، ۱۵٬۰۰۰ IFZI به موجودی داخلی اضافه می‌شود. تا تکمیل هر پنج مورد، برداشت فعال نمی‌شود. تسک‌های YouTube و X فعلاً با بازکردن صفحه رسمی و انتظار ۳۰ ثانیه‌ای ثبت می‌شوند؛ عضویت دو کانال تلگرام سمت سرور بررسی می‌شود.</p>
 <div class="task-item"><div class="row"><a id="taskTitleTelegram" class="task-title-link" href="https://t.me/fahwaofficial" target="_blank" rel="noopener">Official Telegram channel ↗</a><b>1,000 IFZI</b></div><div class="task-actions"><a class="task-link" id="openVerifyTelegramTask" href="https://t.me/fahwaofficial" target="_blank" rel="noopener">JOIN / VERIFY ↗</a><button class="btn green" id="verifyTelegramTask" type="button">CLAIM 1,000 IFZI</button></div></div>
 <div class="task-item"><div class="row"><a id="taskTitleIfzi" class="task-title-link" href="https://t.me/IFZI_Token" target="_blank" rel="noopener">IFZI Token channel ↗</a><b>1,000 IFZI</b></div><div class="task-actions"><a class="task-link" id="openVerifyIfziTelegramTask" href="https://t.me/IFZI_Token" target="_blank" rel="noopener">JOIN / VERIFY ↗</a><button class="btn green" id="verifyIfziTelegramTask" type="button">CLAIM 1,000 IFZI</button></div></div>
 <div class="row"><a id="taskTitleYoutube" class="task-title-link" href="https://youtube.com/channel/UCqLJehqjOYOh9NVv5Ducj_Q" target="_blank" rel="noopener">YouTube ↗</a><b>1,000 IFZI · 30 seconds</b></div><a class="task-link" id="openYoutubeTask" href="https://youtube.com/channel/UCqLJehqjOYOh9NVv5Ducj_Q" target="_blank" rel="noopener" style="width:100%">OPEN OFFICIAL YOUTUBE ↗</a><button class="btn green" id="verifyYoutubeTask" type="button" disabled style="width:100%">OPEN YOUTUBE FIRST</button>
