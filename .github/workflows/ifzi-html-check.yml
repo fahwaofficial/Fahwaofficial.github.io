@@ -3,7 +3,8 @@ name: IFZI HTML syntax check
 on:
   push:
     branches:
-      - fix/ifzi-wallet-tasks-onboarding-ui-20261215
+      - main
+      - fix/ifzi-android-tap-scroll-20261219
     paths:
       - "IFZI.html"
       - ".github/workflows/ifzi-html-check.yml"
