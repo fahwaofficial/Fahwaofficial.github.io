@@ -849,8 +849,9 @@ app.get('/api/withdrawals/eligibility',async c=>{
   const remaining=Math.max(0,cooldownSeconds-(nowSec()-Number(last?.last_at||0)));
   const balance=await c.env.DB.prepare('SELECT available_raw FROM reward_balances WHERE user_id=?').bind(user.id).first() as any;
   const available=BigInt(balance?.available_raw||'0');
-  const canWithdraw=completed===5&&remaining===0&&available>=50_000n*UNIT;
-  return c.json({ok:true,tasks,completed,required:5,missing:Object.entries(tasks).filter(([,v])=>!v).map(([k])=>k),level,tier,daily_cap:caps[level],cooldown_seconds:cooldownSeconds,cooldown_remaining_seconds:remaining,minimum:50000,available:fmt(available),can_withdraw:canWithdraw});
+  const pending=await c.env.DB.prepare("SELECT id FROM withdrawals WHERE user_id=? AND status IN ('pending','approved') LIMIT 1").bind(user.id).first() as any;
+  const canWithdraw=user.wallet_status==='approved'&&!pending&&completed===5&&remaining===0&&available>=50_000n*UNIT;
+  return c.json({ok:true,tasks,completed,required:5,missing:Object.entries(tasks).filter(([,v])=>!v).map(([k])=>k),level,tier,daily_cap:caps[level],cooldown_seconds:cooldownSeconds,cooldown_remaining_seconds:remaining,minimum:50000,available:fmt(available),wallet_status:user.wallet_status,pending_withdrawal:!!pending,can_withdraw:canWithdraw});
 });
 app.get('/api/withdrawals/history',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
