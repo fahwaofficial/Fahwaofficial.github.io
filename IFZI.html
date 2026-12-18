@@ -2703,7 +2703,7 @@ $('wheelSpinBtn')?.addEventListener('click',spinIfziWheel);
 $('leaderboardRefresh')?.addEventListener('click',()=>void loadLeaderboard());
 
 function initBottomNavigation(){
- const screenGroups={tasks:['tasks','streakPanel','optionalTask'],mine:['mine','poolPanel','levelLadder'],wallet:['walletPanel','withdrawalHistoryPanel'],more:['buy'],leaderboard:['leaderboardPanel']};
+ const screenGroups={tasks:['tasks','streakPanel'],mine:['mine','poolPanel','levelLadder'],wallet:['walletPanel','withdrawalHistoryPanel'],more:['buy'],leaderboard:['leaderboardPanel']};
  for(const [screen,ids] of Object.entries(screenGroups)){for(const id of ids){const el=document.getElementById(id);if(el)el.dataset.screen=screen;}}
  const nav=document.querySelector('.app-nav');if(!nav)return;
  const show=(screen)=>{
@@ -2808,7 +2808,7 @@ initBottomNavigation();
   '.ifzi-guide-step:nth-of-type(2) b':'guide1','.ifzi-guide-step:nth-of-type(3) b':'guide2','.ifzi-guide-step:nth-of-type(4) b':'guide3',
   '#poolPanel > h2':'pool','#mine > h2':'mineTitle','#walletPanel > h2':'walletTitle','#withdrawPanel > h2':'withdrawTitle',
   '#withdrawalHistoryPanel > h2':'historyTitle','#tasks > h2':'tasksTitle','#streakPanel > h2':'streakTitle',
-  '#optionalTask > h2':'boostTitle','#swap > h2':'swapTitle','#walletWithdrawJump':'walletJump',
+  '#swap > h2':'swapTitle','#walletWithdrawJump':'walletJump',
   '#disconnectWalletBtn':'disconnect','#copyRef':'copyRef','#withdrawBtn':'withdraw',
   '#verifyTelegramTask':'submitTelegram','#verifyYoutubeTask':'submitYoutube','#verifyXTask':'submitX',
   '#dailyCheck':'daily','#weeklyClaim':'weekly','#boostVerify':'boost','#loadIfziSwap':'loadSwap','#loadWithdrawalHistory':'loadHistory',
