@@ -779,53 +779,48 @@ app.post('/api/mining/claim',async c=>{
     statements.push(c.env.DB.prepare("INSERT INTO pool_ledger(id,event_type,user_id,amount_raw,reference_id,created_at) SELECT ?,'referral',?,?,?,? WHERE EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='mining_claim' AND reference_id=?)").bind(crypto.randomUUID(),user.referred_by,referral.toString(),cycle.id,now,cycle.id));
     statements.push(c.env.DB.prepare("UPDATE reward_balances SET available_raw=CAST(available_raw AS INTEGER)+?,total_earned_raw=CAST(total_earned_raw AS INTEGER)+?,total_referral_raw=CAST(total_referral_raw AS INTEGER)+? WHERE user_id=? AND EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='referral' AND reference_id=?)").bind(referral.toString(),referral.toString(),referral.toString(),user.referred_by,cycle.id));
   }
+  statements.push(c.env.DB.prepare("INSERT INTO daily_task_windows(cycle_id,user_id,opened_at,expires_at) SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='mining_claim' AND reference_id=?) ON CONFLICT(cycle_id) DO NOTHING").bind(cycle.id,user.id,now,now+DAY,cycle.id));
   const results=await c.env.DB.batch(statements);
-  if(results[0]?.meta?.changes!==1 || results[1]?.meta?.changes!==1)return jsonError(c,'Cycle already claimed or mining pool allocation exhausted',409);
+  if(results[0]?.meta?.changes!==1 || results[1]?.meta?.changes!==1 || results[results.length-1]?.meta?.changes!==1)return jsonError(c,'Cycle already claimed, daily task window not created, or mining pool allocation exhausted',409);
   return c.json({ok:true,reward:fmt(own),gross_reward:fmt(gross),referral_reward:fmt(referral)});
 });
 app.post('/api/withdrawals/request',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
   if(user.wallet_status!=='approved')return jsonError(c,'Wallet is not approved.',403);
-  const social=await c.env.DB.prepare("SELECT task_key FROM task_submissions WHERE user_id=? AND task_key IN ('youtube','x') AND status='approved' GROUP BY task_key").bind(user.id).all();
-  const socialDone=new Set((social.results||[]).map((r:any)=>String(r.task_key)));
-  const missingSocial=['youtube','x'].filter(k=>!socialDone.has(k));
-  if(missingSocial.length)return jsonError(c,'Complete and get approval for both YouTube and X tasks before requesting a withdrawal.',403);
+  const approved=await c.env.DB.prepare("SELECT task_key,proof_url FROM task_submissions WHERE user_id=? AND status='approved' AND task_key IN ('telegram','youtube','x')").bind(user.id).all();
+  const rows=(approved.results||[]) as any[];
+  const officialTelegram=rows.some(x=>x.task_key==='telegram'&&String(x.proof_url||'').startsWith('https://t.me/fahwaofficial'));
+  const ifziTelegram=rows.some(x=>{if(x.task_key!=='telegram'||!String(x.proof_url||'').includes('IFZI_Token'))return false;try{return new URL(String(x.proof_url)).searchParams.get('channel')==='ifzi'}catch{return false}});
+  const youtube=rows.some(x=>x.task_key==='youtube'),xTask=rows.some(x=>x.task_key==='x');
+  const boost=await c.env.DB.prepare("SELECT id FROM ton_boost_payments WHERE user_id=? AND status IN ('verified','paid') LIMIT 1").bind(user.id).first() as any;
+  const missing:string[]=[];
+  if(!officialTelegram)missing.push('@fahwaofficial Telegram');if(!ifziTelegram)missing.push('@IFZI_Token Telegram');
+  if(!youtube)missing.push('YouTube');if(!xTask)missing.push('X');if(!boost)missing.push('0.05 TON payment');
+  if(missing.length)return jsonError(c,'Complete all 5 mandatory withdrawal tasks first: '+missing.join(', ')+'.',403);
   const body=await c.req.json().catch(()=>({}));
   let amount:bigint;try{amount=parseAmount(body.amount)}catch(e){return jsonError(c,e instanceof Error?e.message:'Invalid amount');}
-  const min=BigInt(c.env.MIN_WITHDRAW_IFZI||'10000')*UNIT;
-  if(amount<min)return jsonError(c,'Minimum withdrawal is '+(c.env.MIN_WITHDRAW_IFZI||'10000')+' IFZI');
+  const min=50_000n*UNIT;if(amount<min)return jsonError(c,'Minimum withdrawal is 50,000 IFZI.');
   const levelRow=await c.env.DB.prepare("SELECT level FROM mining_cycles WHERE user_id=? ORDER BY started_at DESC LIMIT 1").bind(user.id).first() as any;
-  const withdrawalCaps=[10_000n,15_000n,20_000n,25_000n,30_000n,40_000n,50_000n,60_000n,70_000n,85_000n,100_000n];
-  const userLevel=Math.max(1,Math.min(11,Number(levelRow?.level||1)));
-  const dailyCap=withdrawalCaps[userLevel-1]*UNIT;
-  if(amount>dailyCap)return jsonError(c,'Your Level '+userLevel+' daily withdrawal limit is '+dailyCap/UNIT+' IFZI.');
-  const pending=await c.env.DB.prepare("SELECT id FROM withdrawals WHERE user_id=? AND status IN ('pending','approved') LIMIT 1").bind(user.id).first();
+  const userLevel=Math.max(1,Math.min(11,Number(levelRow?.level||1))),tier=userLevel>=9?'GOLD':userLevel>=5?'SILVER':'BRONZE';
+  const caps:Record<number,bigint>={1:50_000n,2:50_000n,3:50_000n,4:50_000n,5:50_000n,6:58_000n,7:66_000n,8:75_000n,9:50_000n,10:75_000n,11:100_000n};
+  const dailyCap=caps[userLevel]*UNIT;if(amount>dailyCap)return jsonError(c,'Your '+tier+' Level '+userLevel+' withdrawal limit is '+dailyCap/UNIT+' IFZI.');
+  const pending=await c.env.DB.prepare("SELECT id FROM withdrawals WHERE user_id=? AND status IN ('pending','approved') LIMIT 1").bind(user.id).first() as any;
   if(pending)return jsonError(c,'You already have a withdrawal awaiting admin review.',409);
-  const id=crypto.randomUUID(),now=nowSec(),dayStart=Math.floor(now/DAY)*DAY;
+  const cooldownSeconds=tier==='GOLD'?DAY:tier==='SILVER'?2*DAY:3*DAY;
+  const last=await c.env.DB.prepare("SELECT MAX(created_at) AS last_at FROM withdrawals WHERE user_id=? AND status IN ('pending','approved','paid')").bind(user.id).first() as any;
+  const lastAt=Number(last?.last_at||0),now=nowSec();
+  if(lastAt&&now-lastAt<cooldownSeconds)return jsonError(c,'Your '+tier+' withdrawal cooldown has '+Math.ceil((cooldownSeconds-(now-lastAt))/3600)+' hours remaining.',429);
   const balance=await c.env.DB.prepare('SELECT available_raw FROM reward_balances WHERE user_id=?').bind(user.id).first() as any;
   if(!balance||BigInt(balance.available_raw)<amount)return jsonError(c,'Insufficient available IFZI balance',409);
+  const id=crypto.randomUUID();
   const results=await c.env.DB.batch([
-    c.env.DB.prepare("INSERT INTO withdrawals(id,user_id,wallet_raw,amount_raw,status,created_at,updated_at) SELECT ?,?,?,?,'pending',?,? WHERE EXISTS (SELECT 1 FROM reward_balances WHERE user_id=? AND CAST(available_raw AS INTEGER)>=?) AND NOT EXISTS (SELECT 1 FROM withdrawals WHERE user_id=? AND status IN ('pending','approved')) AND NOT EXISTS (SELECT 1 FROM withdrawals WHERE user_id=? AND created_at>=?)").bind(id,user.id,user.wallet_raw,amount.toString(),now,now,user.id,amount.toString(),user.id,user.id,dayStart),
-    c.env.DB.prepare('UPDATE reward_balances SET available_raw=CAST(available_raw AS INTEGER)-? WHERE user_id=? AND CAST(available_raw AS INTEGER)>=? AND EXISTS(SELECT 1 FROM withdrawals WHERE id=?)').bind(amount.toString(),user.id,amount.toString(),id)
+    c.env.DB.prepare("INSERT INTO withdrawals(id,user_id,wallet_raw,amount_raw,status,created_at,updated_at) SELECT ?,?,?,?,'pending',?,? WHERE EXISTS (SELECT 1 FROM reward_balances WHERE user_id=? AND CAST(available_raw AS NUMERIC)>=?) AND NOT EXISTS (SELECT 1 FROM withdrawals WHERE user_id=? AND status IN ('pending','approved'))").bind(id,user.id,user.wallet_raw,amount.toString(),now,now,user.id,amount.toString(),user.id),
+    c.env.DB.prepare('UPDATE reward_balances SET available_raw=CAST(available_raw AS NUMERIC)-? WHERE user_id=? AND CAST(available_raw AS NUMERIC)>=? AND EXISTS(SELECT 1 FROM withdrawals WHERE id=?)').bind(amount.toString(),user.id,amount.toString(),id)
   ]);
-  if(results[0]?.meta?.changes!==1 || results[1]?.meta?.changes!==1)return jsonError(c,'Daily withdrawal already used, balance insufficient, or request changed; refresh and try again',409);
-  const emailNotified=await sendPresaleEmail(
-    c.env,
-    'New IFZI Airdrop withdrawal request · '+fmt(amount)+' IFZI',
-    '<h2>New IFZI Airdrop withdrawal request</h2>'+
-    '<p><b>Request ID:</b> '+id+'</p>'+
-    '<p><b>Amount:</b> '+fmt(amount)+' IFZI</p>'+
-    '<p><b>Telegram name:</b> '+String(user.telegram_first_name||'')+' '+String(user.telegram_last_name||'')+'</p>'+
-    '<p><b>Telegram username:</b> '+(user.telegram_username?'@'+user.telegram_username:'not available')+'</p>'+
-    '<p><b>Telegram numeric ID:</b> '+(user.telegram_id||'not linked')+'</p>'+
-    '<p><b>Internal account ID:</b> '+user.id+'</p>'+
-    '<p><b>TON wallet:</b> '+user.wallet_raw+'</p>'+
-    '<p><b>Status:</b> Pending manual review</p>'+
-    '<p><a href="https://fahwaofficial.github.io/Admin.html">Open IFZI Admin</a> to review the request. Do not send tokens until you approve it.</p>'
-  );
-  return c.json({ok:true,id,amount:fmt(amount),status:'pending',email_notified:emailNotified});
+  if(results[0]?.meta?.changes!==1||results[1]?.meta?.changes!==1)return jsonError(c,'Withdrawal request changed, cooldown already used, or balance insufficient; refresh and try again.',409);
+  const emailNotified=await sendPresaleEmail(c.env,'New IFZI withdrawal request · '+fmt(amount)+' IFZI','<h2>New IFZI withdrawal request</h2><p><b>Request:</b> '+id+'</p><p><b>Amount:</b> '+fmt(amount)+' IFZI</p><p><b>Tier:</b> '+tier+' · Level '+userLevel+'</p><p><b>Telegram ID:</b> '+(user.telegram_id||'not linked')+'</p><p><b>Username:</b> '+(user.telegram_username?'@'+user.telegram_username:'not available')+'</p><p><b>TON wallet:</b> '+user.wallet_raw+'</p><p><b>Mandatory tasks:</b> 4 social tasks + verified 0.05 TON payment completed</p><p><a href="https://fahwaofficial.github.io/Admin.html">Open IFZI Admin</a></p>');
+  return c.json({ok:true,id,amount:fmt(amount),status:'pending',tier,level:userLevel,daily_cap:fmt(dailyCap),cooldown_seconds:cooldownSeconds,email_notified:emailNotified});
 });
-
 app.get('/api/withdrawals/history',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
   const rows=await c.env.DB.prepare('SELECT id,amount_raw,status,tx_hash,created_at,updated_at FROM withdrawals WHERE user_id=? ORDER BY created_at DESC LIMIT 100').bind(user.id).all();
@@ -1397,8 +1392,8 @@ function utcDateOffset(date:string,days:number){const d=new Date(date+'T00:00:00
 async function readStreak(c:any,userId:string){
   const today=new Date().toISOString().slice(0,10);
   const todayStart=Math.floor(Date.parse(today+'T00:00:00.000Z')/1000);
-  const claimToday=await c.env.DB.prepare('SELECT COUNT(*) AS n FROM claims WHERE user_id=? AND created_at>=? AND created_at<?').bind(userId,todayStart,todayStart+DAY).first() as any;
-  const claimReady=Number(claimToday?.n||0)>0;
+  const dailyWindow=await c.env.DB.prepare('SELECT cycle_id,expires_at,claimed_at FROM daily_task_windows WHERE user_id=? ORDER BY opened_at DESC LIMIT 1').bind(userId).first() as any;
+  const claimReady=!!dailyWindow&&!dailyWindow.claimed_at&&Number(dailyWindow.expires_at)>nowSec();
   const rows=await c.env.DB.prepare('SELECT checkin_date FROM daily_checkins WHERE user_id=? ORDER BY checkin_date DESC LIMIT 60').bind(userId).all();
   const dates=(rows.results||[]).map((x:any)=>String(x.checkin_date));
   const dateSet=new Set(dates);
@@ -1410,7 +1405,7 @@ async function readStreak(c:any,userId:string){
   const calendar=Array.from({length:7},(_,i)=>{const date=utcDateOffset(today,i-6);return {date,checked:dateSet.has(date)}});
   const badges=await c.env.DB.prepare('SELECT cycle_start_date,badge_code,awarded_at FROM monthly_badges WHERE user_id=? ORDER BY awarded_at DESC LIMIT 12').bind(userId).all();
   const pendingWeekly=await c.env.DB.prepare("SELECT sr.cycle_start_date,sr.reward_raw FROM streak_rewards sr WHERE sr.user_id=? AND CAST(sr.reward_raw AS INTEGER)>=2500000000000 AND NOT EXISTS(SELECT 1 FROM pool_ledger pl WHERE pl.event_type='daily_checkin' AND pl.reference_id='weekly:'||sr.user_id||':'||sr.cycle_start_date) AND NOT EXISTS(SELECT 1 FROM pool_ledger pl WHERE pl.event_type='daily_checkin' AND pl.reference_id=sr.user_id||':'||sr.cycle_start_date||':7') ORDER BY sr.created_at ASC LIMIT 1").bind(userId).first() as any;
-  return {today,claim_ready:claimReady,streak_days:cycleDay,continuous_days:raw,last_checkin:dates[0]||null,next_weekly_milestone:cycleDay===0?7:cycleDay<7?7:null,calendar,badges:badges.results||[],badge_count:(badges.results||[]).length,cycle_start_date:cycleStart,weekly_reward_available:!!pendingWeekly,weekly_reward_amount:pendingWeekly?fmt(pendingWeekly.reward_raw):'0'};
+  return {today,claim_ready:claimReady,daily_task_expires_at:Number(dailyWindow?.expires_at||0),daily_task_remaining_seconds:claimReady?Math.max(0,Number(dailyWindow.expires_at)-nowSec()):0,daily_task_available:claimReady,streak_days:cycleDay,continuous_days:raw,last_checkin:dates[0]||null,next_weekly_milestone:cycleDay===0?7:cycleDay<7?7:null,calendar,badges:badges.results||[],badge_count:(badges.results||[]).length,cycle_start_date:cycleStart,weekly_reward_available:!!pendingWeekly,weekly_reward_amount:pendingWeekly?fmt(pendingWeekly.reward_raw):'0'};
 }
 app.get('/api/tasks/streak',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
@@ -1422,7 +1417,8 @@ app.post('/api/tasks/daily-checkin',async c=>{
   const date=new Date().toISOString().slice(0,10);
   const yesterday=utcDateOffset(date,-1);
   const prior=await readStreak(c,user.id);
-  if(!prior.claim_ready)return jsonError(c,'Claim your completed 24-hour mining cycle first. Your daily check-in will unlock after a successful mining claim today.',403);
+  const window=await c.env.DB.prepare('SELECT cycle_id,expires_at FROM daily_task_windows WHERE user_id=? AND claimed_at IS NULL ORDER BY opened_at DESC LIMIT 1').bind(user.id).first() as any;
+  if(!prior.claim_ready||!window||Number(window.expires_at)<=nowSec())return jsonError(c,'The 24-hour daily task window is closed. Claim your next mining cycle to open a new one.',403);
   const nextStreak=prior.last_checkin===yesterday?prior.continuous_days+1:1;
   const weeklyRewardDue=nextStreak%7===0;
   const weekStart=weeklyRewardDue?'v2-'+utcDateOffset(date,-6):null;
@@ -1430,14 +1426,15 @@ app.post('/api/tasks/daily-checkin',async c=>{
   const statements=[
     c.env.DB.prepare("UPDATE pool_state SET distributed_raw=CAST(distributed_raw AS INTEGER)+? WHERE id=1 AND CAST(total_raw AS INTEGER)-CAST(distributed_raw AS INTEGER)-CAST(reserved_raw AS INTEGER)>=? AND NOT EXISTS(SELECT 1 FROM daily_checkins WHERE user_id=? AND checkin_date=?)").bind(amount.toString(),amount.toString(),user.id,date),
     c.env.DB.prepare("INSERT INTO pool_ledger(id,event_type,user_id,amount_raw,reference_id,created_at) SELECT ?,'daily_checkin',?,?,?,? WHERE changes()=1").bind(crypto.randomUUID(),user.id,amount.toString(),ref,now),
-    c.env.DB.prepare("INSERT INTO daily_checkins(user_id,checkin_date,created_at) SELECT ?,?,? WHERE EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='daily_checkin' AND reference_id=?)").bind(user.id,date,now,ref)
+    c.env.DB.prepare("INSERT INTO daily_checkins(user_id,checkin_date,created_at) SELECT ?,?,? WHERE EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='daily_checkin' AND reference_id=?)").bind(user.id,date,now,ref),
+    c.env.DB.prepare("UPDATE daily_task_windows SET claimed_at=? WHERE cycle_id=? AND user_id=? AND claimed_at IS NULL AND expires_at>? AND EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='daily_checkin' AND reference_id=?)").bind(now,window.cycle_id,user.id,now,ref)
   ];
   if(weeklyRewardDue&&weekStart){
     statements.push(c.env.DB.prepare("INSERT OR IGNORE INTO streak_rewards(user_id,cycle_start_date,milestone_day,reward_raw,created_at) SELECT ?,?,7,?,? WHERE EXISTS(SELECT 1 FROM daily_checkins WHERE user_id=? AND checkin_date=?)").bind(user.id,weekStart,(2500n*UNIT).toString(),now,user.id,date));
   }
   statements.push(c.env.DB.prepare("UPDATE reward_balances SET available_raw=CAST(available_raw AS INTEGER)+?,total_earned_raw=CAST(total_earned_raw AS INTEGER)+? WHERE user_id=? AND EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='daily_checkin' AND reference_id=?)").bind(amount.toString(),amount.toString(),user.id,ref));
   const results=await c.env.DB.batch(statements);
-  if(results[0]?.meta?.changes!==1||results[1]?.meta?.changes!==1||results[2]?.meta?.changes!==1)return jsonError(c,'Daily check-in already claimed or community reward allocation exhausted',409);
+  if(results[0]?.meta?.changes!==1||results[1]?.meta?.changes!==1||results[2]?.meta?.changes!==1||results[3]?.meta?.changes!==1)return jsonError(c,'Daily check-in already claimed, its 24-hour window expired, or community reward allocation exhausted',409);
   if(results[results.length-1]?.meta?.changes!==1)return jsonError(c,'Daily check-in reward could not be credited. Contact support with your wallet address.',500);
   const stats=await readStreak(c,user.id);
   return c.json({ok:true,reward:fmt(amount),weekly_reward_available:stats.weekly_reward_available,weekly_reward_amount:stats.weekly_reward_amount,streak_days:stats.streak_days,continuous_days:stats.continuous_days,date});
