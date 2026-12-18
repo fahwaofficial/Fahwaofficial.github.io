@@ -821,6 +821,27 @@ app.post('/api/withdrawals/request',async c=>{
   const emailNotified=await sendPresaleEmail(c.env,'New IFZI withdrawal request · '+fmt(amount)+' IFZI','<h2>New IFZI withdrawal request</h2><p><b>Request:</b> '+id+'</p><p><b>Amount:</b> '+fmt(amount)+' IFZI</p><p><b>Tier:</b> '+tier+' · Level '+userLevel+'</p><p><b>Telegram ID:</b> '+(user.telegram_id||'not linked')+'</p><p><b>Username:</b> '+(user.telegram_username?'@'+user.telegram_username:'not available')+'</p><p><b>TON wallet:</b> '+user.wallet_raw+'</p><p><b>Mandatory tasks:</b> 4 social tasks + verified 0.05 TON payment completed</p><p><a href="https://fahwaofficial.github.io/Admin.html">Open IFZI Admin</a></p>');
   return c.json({ok:true,id,amount:fmt(amount),status:'pending',tier,level:userLevel,daily_cap:fmt(dailyCap),cooldown_seconds:cooldownSeconds,email_notified:emailNotified});
 });
+app.get('/api/withdrawals/eligibility',async c=>{
+  const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
+  const approved=await c.env.DB.prepare("SELECT task_key,proof_url FROM task_submissions WHERE user_id=? AND status='approved' AND task_key IN ('telegram','youtube','x')").bind(user.id).all();
+  const rows=(approved.results||[]) as any[];
+  const telegramFahwa=rows.some(x=>x.task_key==='telegram'&&String(x.proof_url||'').startsWith('https://t.me/fahwaofficial'));
+  const telegramIfzi=rows.some(x=>{if(x.task_key!=='telegram'||!String(x.proof_url||'').includes('IFZI_Token'))return false;try{return new URL(String(x.proof_url)).searchParams.get('channel')==='ifzi'}catch{return false}});
+  const youtube=rows.some(x=>x.task_key==='youtube'),xTask=rows.some(x=>x.task_key==='x');
+  const boost=await c.env.DB.prepare("SELECT id FROM ton_boost_payments WHERE user_id=? AND status IN ('verified','paid') LIMIT 1").bind(user.id).first() as any;
+  const tasks={telegram_fahwa:telegramFahwa,telegram_ifzi:telegramIfzi,youtube,x:xTask,ton_payment:!!boost};
+  const completed=Object.values(tasks).filter(Boolean).length;
+  const levelRow=await c.env.DB.prepare("SELECT level FROM mining_cycles WHERE user_id=? ORDER BY started_at DESC LIMIT 1").bind(user.id).first() as any;
+  const level=Math.max(1,Math.min(11,Number(levelRow?.level||1))),tier=level>=9?'GOLD':level>=5?'SILVER':'BRONZE';
+  const caps:Record<number,number>={1:50000,2:50000,3:50000,4:50000,5:50000,6:58000,7:66000,8:75000,9:50000,10:75000,11:100000};
+  const cooldownSeconds=tier==='GOLD'?DAY:tier==='SILVER'?2*DAY:3*DAY;
+  const last=await c.env.DB.prepare("SELECT MAX(created_at) AS last_at FROM withdrawals WHERE user_id=? AND status IN ('pending','approved','paid')").bind(user.id).first() as any;
+  const remaining=Math.max(0,cooldownSeconds-(nowSec()-Number(last?.last_at||0)));
+  const balance=await c.env.DB.prepare('SELECT available_raw FROM reward_balances WHERE user_id=?').bind(user.id).first() as any;
+  const available=BigInt(balance?.available_raw||'0');
+  const canWithdraw=completed===5&&remaining===0&&available>=50_000n*UNIT;
+  return c.json({ok:true,tasks,completed,required:5,missing:Object.entries(tasks).filter(([,v])=>!v).map(([k])=>k),level,tier,daily_cap:caps[level],cooldown_seconds:cooldownSeconds,cooldown_remaining_seconds:remaining,minimum:50000,available:fmt(available),can_withdraw:canWithdraw});
+});
 app.get('/api/withdrawals/history',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
   const rows=await c.env.DB.prepare('SELECT id,amount_raw,status,tx_hash,created_at,updated_at FROM withdrawals WHERE user_id=? ORDER BY created_at DESC LIMIT 100').bind(user.id).all();
