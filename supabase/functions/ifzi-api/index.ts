@@ -302,6 +302,11 @@ app.post('/api/wallet/connect',async c=>{
   let telegramId:string;
   try{telegramId=await validateTelegramInitData(String(body.telegramInitData||''),botToken)}
   catch(e){return jsonError(c,e instanceof Error?e.message:'Telegram identity verification failed',401)}
+  let telegramProfile:any={};
+  try{const params=new URLSearchParams(String(body.telegramInitData||''));telegramProfile=JSON.parse(params.get('user')||'{}')}catch{}
+  const telegramUsername=String(telegramProfile.username||'').replace(/^@/,'').slice(0,32)||null;
+  const telegramFirstName=String(telegramProfile.first_name||'').slice(0,64)||null;
+  const telegramLastName=String(telegramProfile.last_name||'').slice(0,64)||null;
   let wallet:string;try{wallet=rawAddress(String(body.address||''))}catch{return jsonError(c,'Invalid TON wallet address');}
   if(String(body.network)!=='-239')return jsonError(c,'Only TON Mainnet wallets are accepted',400);
   const referralCode=typeof body.referralCode==='string'&&/^[A-Z0-9]{5,20}$/i.test(body.referralCode)?body.referralCode.toUpperCase():null;
@@ -352,8 +357,8 @@ app.post('/api/wallet/connect',async c=>{
     let referralForUser=current?.referral_code||telegramId;
     const codeOwner=await c.env.DB.prepare('SELECT id FROM users WHERE referral_code=? AND id<>?').bind(telegramId,user.id).first() as any;
     if(codeOwner&&!current?.referral_code)referralForUser=crypto.randomUUID().replace(/-/g,'').slice(0,12).toUpperCase();
-    await c.env.DB.prepare("UPDATE users SET wallet_raw=?,telegram_id=?,referral_code=?,network='-239',wallet_status='approved',updated_at=? WHERE id=?")
-      .bind(wallet,telegramId,referralForUser,nowSec(),user.id).run();
+    await c.env.DB.prepare("UPDATE users SET wallet_raw=?,telegram_id=?,referral_code=?,network='-239',wallet_status='approved',telegram_username=?,telegram_first_name=?,telegram_last_name=?,updated_at=? WHERE id=?")
+      .bind(wallet,telegramId,referralForUser,telegramUsername,telegramFirstName,telegramLastName,nowSec(),user.id).run();
     let newlyReferredBy:string|null=null;
     // Owner campaign codes are first-touch: only a verified bot /start visit
     // for this Telegram ID can attach a campaign. Existing referrals never change.
