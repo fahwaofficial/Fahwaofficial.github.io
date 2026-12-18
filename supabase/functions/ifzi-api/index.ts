@@ -1470,7 +1470,7 @@ app.post('/api/tasks/weekly-claim',async c=>{
 // Public payment instructions: the receiving wallet is public and the amount is fixed server-side.
 app.get('/api/boost/config',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
-  let receiver:string;try{receiver=Address.parse(c.env.TON_BOOST_RECEIVER).toString({urlSafe:true,bounceable:true,testOnly:false)}catch{return jsonError(c,'Boost receiver is not configured',503)}
+  let receiver:string;try{receiver=Address.parse(c.env.TON_BOOST_RECEIVER).toString({urlSafe:true,bounceable:true,testOnly:false})}catch{return jsonError(c,'Boost receiver is not configured',503)}
   const already=await c.env.DB.prepare("SELECT id FROM ton_boost_payments WHERE user_id=? AND status IN ('pending_manual','paid','verified') UNION SELECT id FROM pool_ledger WHERE event_type='boost_task' AND reference_id=? LIMIT 1").bind(user.id,user.id).first();
   return c.json({receiver,amountNano:'50000000',reward:'15000',network:'TON Mainnet',mandatory_for_withdrawal:true,claimed:!!already});
 });
