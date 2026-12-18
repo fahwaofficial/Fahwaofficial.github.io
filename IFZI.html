@@ -1765,7 +1765,7 @@ async function refresh(){
  void loadLeaderboard();
  const s=await api('/api/mining/status');
  if(s.status==='active'||s.status==='ready'){
-  cycleEnd=s.ends_at;applyLevelStyle(s.level);$('mineLevel').textContent='LEVEL '+s.level;$('profileLevel').textContent='LEVEL '+s.level;$('dailyRate').textContent=s.daily_rate+' IFZI';
+  cycleEnd=s.ends_at;applyLevelStyle(s.level);$('mineLevel').textContent='LEVEL '+s.level;$('profileLevel').textContent='LEVEL '+s.level;$('dailyRate').textContent=dailyRateLabel(s);
   countdown();$('mineStatus').textContent=s.status==='ready'?'Cycle complete · tap logo to claim':'Mining active';
   $('startBtn').disabled=true;$('claimBtn').disabled=s.status!=='ready';syncMineAction();
  }else{
@@ -1859,7 +1859,7 @@ async function loadStreak(){
 }
 
 // ==================== رویدادها ====================
-$('startBtn').onclick=async()=>{try{$('startBtn').disabled=true;const d=await api('/api/mining/start','POST',{});cycleEnd=d.ends_at;$('mineLevel').textContent='Level '+d.level;$('dailyRate').textContent=d.daily_rate+' IFZI';countdown();$('mineStatus').textContent='Mining active';$('claimBtn').disabled=true;syncMineAction();msg('mineMsg','ok','Mining cycle started.')}catch(e){msg('mineMsg','err',e.message);$('startBtn').disabled=false;syncMineAction()}};
+$('startBtn').onclick=async()=>{try{$('startBtn').disabled=true;const d=await api('/api/mining/start','POST',{});cycleEnd=d.ends_at;$('mineLevel').textContent='Level '+d.level;$('dailyRate').textContent=dailyRateLabel(d);countdown();$('mineStatus').textContent='Mining active';$('claimBtn').disabled=true;syncMineAction();msg('mineMsg','ok','Mining cycle started.')}catch(e){msg('mineMsg','err',e.message);$('startBtn').disabled=false;syncMineAction()}};
 
 $('claimBtn').onclick=async()=>{
  $('claimBtn').disabled=true;let d;
@@ -1872,7 +1872,7 @@ $('claimBtn').onclick=async()=>{
   next=await api('/api/mining/start','POST',{});
   cycleEnd=next.ends_at;
   applyLevelStyle(next.level);$('mineLevel').textContent='LEVEL '+next.level;$('profileLevel').textContent='LEVEL '+next.level;
-  $('dailyRate').textContent=next.daily_rate+' IFZI';
+  $('dailyRate').textContent=dailyRateLabel(next);
   $('startBtn').disabled=true;
   $('claimBtn').disabled=true;
   $('mineStatus').textContent='Next 24-hour cycle started';
@@ -1892,7 +1892,7 @@ $('claimBtn').onclick=async()=>{
   // The cycle is already running; only the secondary account display failed.
   cycleEnd=next.ends_at;
   $('mineLevel').textContent='Level '+next.level;
-  $('dailyRate').textContent=next.daily_rate+' IFZI';
+  $('dailyRate').textContent=dailyRateLabel(next);
   $('startBtn').disabled=true;
   $('claimBtn').disabled=true;
   countdown();
@@ -2128,8 +2128,7 @@ async function loadWithdrawalEligibility(){
   const missing=labels.filter(([key])=>!d.tasks?.[key]).map(([,label])=>label);
   const host=$('withdrawEligibility');
   if(host)host.textContent='Mandatory tasks: '+d.completed+'/5 complete'+(missing.length?' · Missing: '+missing.join(', '):' · All complete')+' · '+d.tier+' · Level '+d.level+' · Max '+Number(d.daily_cap||0).toLocaleString()+' IFZI'+(d.cooldown_remaining_seconds>0?' · Cooldown '+formatIfziCountdown(d.cooldown_remaining_seconds):'');
-  const enough=BigInt(String(d.available||'0').replace(/,/g,''))*1n>=50000n;
-  const can=!!d.can_withdraw&&enough;
+  const can=!!d.can_withdraw;
   $('withdrawBtn').disabled=!can;
   $('withdrawBtn').textContent=can?'REQUEST WITHDRAWAL':missing.length?'COMPLETE REQUIRED TASKS ('+d.completed+'/5)':d.cooldown_remaining_seconds>0?'WITHDRAWAL COOLDOWN':'MINIMUM 50,000 IFZI';
  }catch(e){const host=$('withdrawEligibility');if(host)host.textContent='Withdrawal eligibility could not be refreshed. The server will still verify every requirement before accepting a request.'}
@@ -2569,6 +2568,7 @@ function animateIfziWheel(amount){
   track.dataset.rotation=String(finalRotation);
  });
 }
+function dailyRateLabel(data){const bonus=Number(data?.holding_bonus_percent||0);return String(data?.daily_rate||'—')+' IFZI'+(bonus>0?' · +'+bonus+'% HOLDING BONUS':'')}
 function formatIfziCountdown(seconds){
  const s=Math.max(0,Math.floor(seconds)),h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sec=s%60;
  return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0');
