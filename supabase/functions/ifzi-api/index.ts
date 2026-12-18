@@ -813,11 +813,19 @@ app.post('/api/withdrawals/request',async c=>{
   const balance=await c.env.DB.prepare('SELECT available_raw FROM reward_balances WHERE user_id=?').bind(user.id).first() as any;
   if(!balance||BigInt(balance.available_raw)<amount)return jsonError(c,'Insufficient available IFZI balance',409);
   const id=crypto.randomUUID();
-  const results=await c.env.DB.batch([
-    c.env.DB.prepare("INSERT INTO withdrawals(id,user_id,wallet_raw,amount_raw,status,created_at,updated_at) SELECT ?,?,?,?,'pending',?,? WHERE EXISTS (SELECT 1 FROM reward_balances WHERE user_id=? AND CAST(available_raw AS NUMERIC)>=?) AND NOT EXISTS (SELECT 1 FROM withdrawals WHERE user_id=? AND status IN ('pending','approved'))").bind(id,user.id,user.wallet_raw,amount.toString(),now,now,user.id,amount.toString(),user.id),
-    c.env.DB.prepare('UPDATE reward_balances SET available_raw=CAST(available_raw AS NUMERIC)-? WHERE user_id=? AND CAST(available_raw AS NUMERIC)>=? AND EXISTS(SELECT 1 FROM withdrawals WHERE id=?)').bind(amount.toString(),user.id,amount.toString(),id)
-  ]);
-  if(results[0]?.meta?.changes!==1||results[1]?.meta?.changes!==1)return jsonError(c,'Withdrawal request changed, cooldown already used, or balance insufficient; refresh and try again.',409);
+  const reserved=await c.env.DB.prepare(`
+    WITH reserved AS (
+      UPDATE reward_balances
+      SET available_raw=(CAST(available_raw AS NUMERIC)-CAST(? AS NUMERIC))::text
+      WHERE user_id=? AND CAST(available_raw AS NUMERIC)>=CAST(? AS NUMERIC)
+        AND NOT EXISTS(SELECT 1 FROM withdrawals WHERE user_id=? AND status IN ('pending','approved'))
+      RETURNING user_id
+    )
+    INSERT INTO withdrawals(id,user_id,wallet_raw,amount_raw,status,created_at,updated_at)
+    SELECT ?,reserved.user_id,?,?, 'pending',?,? FROM reserved
+    RETURNING id
+  `).bind(amount.toString(),user.id,amount.toString(),user.id,id,user.wallet_raw,amount.toString(),now,now).run();
+  if(reserved.meta.changes!==1)return jsonError(c,'Withdrawal request changed, cooldown already used, or balance insufficient; refresh and try again.',409);
   const emailNotified=await sendPresaleEmail(c.env,'New IFZI withdrawal request · '+fmt(amount)+' IFZI','<h2>New IFZI withdrawal request</h2><p><b>Request:</b> '+id+'</p><p><b>Amount:</b> '+fmt(amount)+' IFZI</p><p><b>Tier:</b> '+tier+' · Level '+userLevel+'</p><p><b>Telegram ID:</b> '+(user.telegram_id||'not linked')+'</p><p><b>Username:</b> '+(user.telegram_username?'@'+user.telegram_username:'not available')+'</p><p><b>TON wallet:</b> '+user.wallet_raw+'</p><p><b>Mandatory tasks:</b> 4 social tasks + verified 0.05 TON payment completed</p><p><a href="https://fahwaofficial.github.io/Admin.html">Open IFZI Admin</a></p>');
   return c.json({ok:true,id,amount:fmt(amount),status:'pending',tier,level:userLevel,daily_cap:fmt(dailyCap),cooldown_seconds:cooldownSeconds,email_notified:emailNotified});
 });
@@ -1530,7 +1538,7 @@ app.post('/api/boost/verify-boc',async c=>{
   if(Number(tx.utime||0)<Number(registered?.created_at||0))return jsonError(c,'Payment must be made after wallet registration',400);
   const reward=15000n*UNIT,now=nowSec(),paymentId=crypto.randomUUID();
   const results=await c.env.DB.batch([
-    c.env.DB.prepare("INSERT INTO ton_boost_payments(id,user_id,tx_hash,sender_raw,destination_raw,amount_nano,network,status,verified_at,created_at) SELECT ?,?,?,?,?,?,'-239','verified',?,? WHERE NOT EXISTS(SELECT 1 FROM ton_boost_payments WHERE user_id=? AND status IN ('pending_manual','paid','verified')) AND NOT EXISTS(SELECT 1 FROM ton_boost_payments WHERE tx_hash=?)").bind(paymentId,user.id,normalizedHash,user.wallet_raw,expected,String(payment.value),now,now,user.id,normalizedHash),
+    c.env.DB.prepare("INSERT INTO ton_boost_payments(id,user_id,tx_hash,sender_raw,destination_raw,amount_nano,network,status,verified_at,created_at) SELECT ?,?,?,?,?,?,'-239','verified',?,? WHERE NOT EXISTS(SELECT 1 FROM ton_boost_payments WHERE user_id=? AND status IN ('pending_manual','paid','verified')) AND NOT EXISTS(SELECT 1 FROM ton_boost_payments WHERE tx_hash=?) AND EXISTS(SELECT 1 FROM pool_state WHERE id=1 AND CAST(total_raw AS NUMERIC)-CAST(distributed_raw AS NUMERIC)-CAST(reserved_raw AS NUMERIC)>=15000000000000)").bind(paymentId,user.id,normalizedHash,user.wallet_raw,expected,String(payment.value),now,now,user.id,normalizedHash),
     c.env.DB.prepare("UPDATE pool_state SET distributed_raw=CAST(distributed_raw AS NUMERIC)+? WHERE id=1 AND CAST(total_raw AS NUMERIC)-CAST(distributed_raw AS NUMERIC)-CAST(reserved_raw AS NUMERIC)>=? AND EXISTS(SELECT 1 FROM ton_boost_payments WHERE id=? AND status='verified')").bind(reward.toString(),reward.toString(),paymentId),
     c.env.DB.prepare("INSERT INTO pool_ledger(id,event_type,user_id,amount_raw,reference_id,created_at) SELECT ?,'boost_task',?,?,?,? WHERE changes()=1").bind(crypto.randomUUID(),user.id,reward.toString(),paymentId,now),
     c.env.DB.prepare("INSERT INTO reward_balances(user_id,available_raw,total_earned_raw,total_referral_raw) SELECT ?,?,?,'0' WHERE EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='boost_task' AND reference_id=?) ON CONFLICT(user_id) DO UPDATE SET available_raw=(CAST(reward_balances.available_raw AS NUMERIC)+CAST(EXCLUDED.available_raw AS NUMERIC))::text,total_earned_raw=(CAST(reward_balances.total_earned_raw AS NUMERIC)+CAST(EXCLUDED.total_earned_raw AS NUMERIC))::text").bind(user.id,reward.toString(),reward.toString(),paymentId),
