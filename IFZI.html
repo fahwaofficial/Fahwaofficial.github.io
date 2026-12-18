@@ -1320,7 +1320,7 @@ main,.wrap{min-height:100dvh;overflow:visible!important}
  <div class="ifzi-guide-step"><b>1 · Connect wallet</b><span>Open IFZI inside Telegram, connect a TON Mainnet wallet and approve the connection request.</span></div>
  <div class="ifzi-guide-step"><b>2 · Start mining</b><span>After the wallet is connected, the app creates your 24-hour mining cycle automatically.</span></div>
  <div class="ifzi-guide-step"><b>3 · Claim & repeat</b><span>When the timer finishes, return to IFZI and tap the mining control to claim. Start the next cycle when prompted.</span></div>
- <div class="ifzi-guide-note">برداشت فقط پس از تکمیل چهار تسک اجتماعی و پرداخت اجباری ۰٫۰۵ TON فعال می‌شود. پرداخت پس از تأیید شبکه، ۱۵٬۰۰۰ IFZI به موجودی داخلی اضافه می‌کند. درخواست برداشت دستی بررسی می‌شود. سهم دائمی معرف طبق قواعد چرخه استخراج محاسبه می‌شود.</div>
+ <div class="ifzi-guide-note">Withdrawals unlock only after the four social tasks and the mandatory 0.05 TON payment are completed. Once confirmed on TON Mainnet, the payment task credits 15,000 IFZI to your in-app balance. Withdrawal requests are reviewed manually. Referral rewards follow the existing mining-cycle rules.</div>
 </section>
 
 
@@ -1396,7 +1396,7 @@ main,.wrap{min-height:100dvh;overflow:visible!important}
 <div class="live-ads-top"><div class="live-ads-heading"><span>✦ LIVE COMMUNITY ADS</span><b id="adCount">—</b></div><div id="adListings" class="ad-list"><p class="muted">تبلیغات فعال در اینجا نمایش داده می‌شوند.</p></div></div>
 
 <p id="taskWarning" class="task-warning">⚠️ All required tasks must be completed honestly and kept active until withdrawal review. If a required Telegram membership is missing during review, the related reward may be reversed and the withdrawal may be rejected. Fake activity, duplicate accounts or attempts to bypass verification can result in account suspension.</p>
-<p class="task-help mandatory-task-notice">🔒 <strong>۵ تسک اجباری برای برداشت:</strong> ابتدا هر ۴ تسک اجتماعی زیر را کامل کن؛ سپس تسک پرداخت دقیقاً ۰٫۰۵ TON را از کیف پول متصل انجام بده. پس از تأیید تراکنش روی TON، ۱۵٬۰۰۰ IFZI به موجودی داخلی اضافه می‌شود. تا تکمیل هر پنج مورد، برداشت فعال نمی‌شود. تسک‌های YouTube و X فعلاً با بازکردن صفحه رسمی و انتظار ۳۰ ثانیه‌ای ثبت می‌شوند؛ عضویت دو کانال تلگرام سمت سرور بررسی می‌شود.</p>
+<p class="task-help mandatory-task-notice">🔒 <strong>5 REQUIRED WITHDRAWAL TASKS:</strong> Complete the four social tasks below, then make an exact 0.05 TON payment from your connected wallet. After TON Mainnet confirms it, 15,000 IFZI is credited to your in-app balance. Withdrawals stay locked until all five are complete. Telegram membership is checked by the server; YouTube and X currently use the 30-second open-and-return flow and do not independently verify follows/subscriptions.</p>
 <div class="task-item"><div class="row"><a id="taskTitleTelegram" class="task-title-link" href="https://t.me/fahwaofficial" target="_blank" rel="noopener">Official Telegram channel ↗</a><b>1,000 IFZI</b></div><div class="task-actions"><a class="task-link" id="openVerifyTelegramTask" href="https://t.me/fahwaofficial" target="_blank" rel="noopener">JOIN / VERIFY ↗</a><button class="btn green" id="verifyTelegramTask" type="button">CLAIM 1,000 IFZI</button></div></div>
 <div class="task-item"><div class="row"><a id="taskTitleIfzi" class="task-title-link" href="https://t.me/IFZI_Token" target="_blank" rel="noopener">IFZI Token channel ↗</a><b>1,000 IFZI</b></div><div class="task-actions"><a class="task-link" id="openVerifyIfziTelegramTask" href="https://t.me/IFZI_Token" target="_blank" rel="noopener">JOIN / VERIFY ↗</a><button class="btn green" id="verifyIfziTelegramTask" type="button">CLAIM 1,000 IFZI</button></div></div>
 <div class="row"><a id="taskTitleYoutube" class="task-title-link" href="https://youtube.com/channel/UCqLJehqjOYOh9NVv5Ducj_Q" target="_blank" rel="noopener">YouTube ↗</a><b>1,000 IFZI · 30 seconds</b></div><a class="task-link" id="openYoutubeTask" href="https://youtube.com/channel/UCqLJehqjOYOh9NVv5Ducj_Q" target="_blank" rel="noopener" style="width:100%">OPEN OFFICIAL YOUTUBE ↗</a><button class="btn green" id="verifyYoutubeTask" type="button" disabled style="width:100%">OPEN YOUTUBE FIRST</button>
@@ -2210,7 +2210,7 @@ $('boostPay').onclick=async()=>{
   if(!verified)throw new Error('Payment was submitted. Your signed transaction has been saved on this device; press Verify payment again shortly. '+(lastError?.message||''));
   pendingBoostBoc=null;localStorage.removeItem('ifzi_pending_boost_boc');
   msg('boostMsg','ok',verified.status==='already_claimed'?'This one-time mandatory payment task was already completed.':'0.05 TON confirmed · 15,000 IFZI credited to your in-app balance. Withdrawal requirement completed.');
-  if(verified.status==='verified')showRewardCelebration(verified.reward,'تسک اجباری TON تکمیل شد');
+  if(verified.status==='verified')showRewardCelebration(verified.reward,'Mandatory TON task completed');
   await refresh();
  }catch(e){msg('boostMsg','err',e.message)}
  finally{boostBusy=false;$('boostPay').disabled=false;$('boostPay').textContent=pendingBoostBoc?'VERIFY PREVIOUS TON PAYMENT':'PAY 0.05 TON · GET 15,000 IFZI'}
