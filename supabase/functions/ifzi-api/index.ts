@@ -239,22 +239,22 @@ function holdingBonusPercent(balanceRaw:bigint):bigint{
   const steps=(whole-2_000_000n)/100_000n;return steps>100n?100n:steps;
 }
 async function getMiningBalanceSnapshot(c:any,user:User){
-  let chainBalanceRaw=0n,balanceVerified=true;
+  let chainBalanceRaw=0n,balanceVerified=true,cacheUsed=false;
   try{chainBalanceRaw=await getVerifiedIfziBalanceRaw(c.env,user.wallet_raw)}
   catch(error){
     balanceVerified=false;
     const cached=await c.env.DB.prepare('SELECT balance_raw,verified_at FROM ifzi_season_balance_cache WHERE user_id=?').bind(user.id).first() as any;
-    if(cached?.verified_at&&nowSec()-Number(cached.verified_at)<=DAY&&nowSec()>=Number(cached.verified_at))chainBalanceRaw=BigInt(cached.balance_raw||'0');
+    if(cached?.verified_at&&nowSec()-Number(cached.verified_at)<=DAY&&nowSec()>=Number(cached.verified_at)){chainBalanceRaw=BigInt(cached.balance_raw||'0');cacheUsed=true;}
     console.warn('IFZI live balance lookup unavailable; using recent verified cache plus internal rewards balance.',error);
   }
   const site=await c.env.DB.prepare('SELECT available_raw FROM reward_balances WHERE user_id=?').bind(user.id).first() as any;
   const siteBalanceRaw=BigInt(site?.available_raw||'0');
-  return {chainBalanceRaw,siteBalanceRaw,levelBalanceRaw:chainBalanceRaw>siteBalanceRaw?chainBalanceRaw:siteBalanceRaw,balanceVerified};
+  return {chainBalanceRaw,siteBalanceRaw,levelBalanceRaw:chainBalanceRaw>siteBalanceRaw?chainBalanceRaw:siteBalanceRaw,balanceVerified,cacheUsed};
 }
 async function ensureCycleHoldingSnapshot(c:any,user:User,cycle:any){
   if(cycle.status!=='running'||Number(cycle.level)<11||Number(cycle.started_at)<MINING_RATE_EFFECTIVE_AT||Number(cycle.holding_snapshot_at||0)>0)return cycle;
   const snapshot=await getMiningBalanceSnapshot(c,user);
-  const usable=snapshot.balanceVerified||snapshot.chainBalanceRaw>0n||snapshot.siteBalanceRaw>=2_000_000n*UNIT;
+  const usable=snapshot.balanceVerified||snapshot.cacheUsed||snapshot.siteBalanceRaw>=2_000_000n*UNIT;
   const baseRate=60_000n*UNIT,current=BigInt(cycle.daily_rate_raw||'0');
   if(!usable){
     if(current<baseRate){
@@ -755,20 +755,23 @@ app.post('/api/mining/start',async c=>{
     existing=await ensureCycleHoldingSnapshot(c,user,existing);
     return existingResponse(existing);
   }
-  const snapshot=await getMiningBalanceSnapshot(c,user),wholeBalance=snapshot.levelBalanceRaw/UNIT;
+  const snapshot=await getMiningBalanceSnapshot(c,user);
+  const snapshotUsable=snapshot.balanceVerified||snapshot.cacheUsed||snapshot.siteBalanceRaw>=2_000_000n*UNIT;
+  if(!snapshotUsable)return jsonError(c,'Could not verify your IFZI wallet balance. Mining start is paused to avoid assigning an incorrect level or reward. Please retry in a moment.',503);
+  const wholeBalance=snapshot.levelBalanceRaw/UNIT;
   let level=1,baseRateTokens=200n;
   for(let i=0;i<levels.length;i++){if(wholeBalance>=levels[i][0]){level=i+1;baseRateTokens=levels[i][1]}}
   const bonus=level>=11?holdingBonusPercent(snapshot.levelBalanceRaw):0n;
   const rate=baseRateTokens*(100n+bonus)/100n*UNIT,reward=rate,started=nowSec(),ends=started+DAY,id=crypto.randomUUID();
   try{
-    const insert=await c.env.DB.prepare("INSERT INTO mining_cycles(id,user_id,level,daily_rate_raw,gross_reward_raw,started_at,ends_at,status,holding_bonus_percent,balance_snapshot_raw,holding_snapshot_at) VALUES(?,?,?,?,?,?,?,'running',?,?,?)").bind(id,user.id,level,rate.toString(),reward.toString(),started,ends,Number(bonus),snapshot.levelBalanceRaw.toString(),(snapshot.balanceVerified||snapshot.chainBalanceRaw>0n||snapshot.siteBalanceRaw>=2_000_000n*UNIT)?started:0).run();
+    const insert=await c.env.DB.prepare("INSERT INTO mining_cycles(id,user_id,level,daily_rate_raw,gross_reward_raw,started_at,ends_at,status,holding_bonus_percent,balance_snapshot_raw,holding_snapshot_at) VALUES(?,?,?,?,?,?,?,'running',?,?,?)").bind(id,user.id,level,rate.toString(),reward.toString(),started,ends,Number(bonus),snapshot.levelBalanceRaw.toString(),snapshotUsable?started:0).run();
     if(insert.meta.changes!==1)return jsonError(c,'Could not start mining cycle',500);
   }catch(error){
     const raced=await c.env.DB.prepare("SELECT id,level,daily_rate_raw,gross_reward_raw,started_at,ends_at,status,holding_bonus_percent,balance_snapshot_raw,holding_snapshot_at FROM mining_cycles WHERE user_id=? AND status IN ('running','completed') ORDER BY started_at DESC LIMIT 1").bind(user.id).first() as any;
     if(raced)return existingResponse(raced);
     console.error('IFZI mining cycle insert failed',error);return jsonError(c,'Could not start mining cycle. Please retry.',500);
   }
-  return c.json({ok:true,already_running:false,status:'active',cycle_id:id,ends_at:ends*1000,reward:fmt(reward),level,daily_rate:fmt(rate),base_daily_rate:fmt(baseRateTokens*UNIT),holding_bonus_percent:Number(bonus),balance_verified:snapshot.balanceVerified,verified_balance:fmt(snapshot.chainBalanceRaw),site_rewards_balance:fmt(snapshot.siteBalanceRaw),level_balance:fmt(snapshot.levelBalanceRaw)});
+  return c.json({ok:true,already_running:false,status:'active',cycle_id:id,ends_at:ends*1000,reward:fmt(reward),level,daily_rate:fmt(rate),base_daily_rate:fmt(baseRateTokens*UNIT),holding_bonus_percent:Number(bonus),balance_verified:snapshot.balanceVerified||snapshot.cacheUsed,balance_source:snapshot.balanceVerified?'live':snapshot.cacheUsed?'recent_cache':'internal',verified_balance:fmt(snapshot.chainBalanceRaw),site_rewards_balance:fmt(snapshot.siteBalanceRaw),level_balance:fmt(snapshot.levelBalanceRaw)});
 });
 app.post('/api/mining/claim',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
