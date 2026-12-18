@@ -2210,6 +2210,7 @@ $('boostPay').onclick=async()=>{
   if(!verified)throw new Error('Payment was submitted. Your signed transaction has been saved on this device; press Verify payment again shortly. '+(lastError?.message||''));
   pendingBoostBoc=null;localStorage.removeItem('ifzi_pending_boost_boc');
   msg('boostMsg','ok',verified.status==='already_claimed'?'This one-time mandatory payment task was already completed.':'0.05 TON confirmed · 15,000 IFZI credited to your in-app balance. Withdrawal requirement completed.');
+  if(verified.status==='verified')showRewardCelebration(verified.reward,'تسک اجباری TON تکمیل شد');
   await refresh();
  }catch(e){msg('boostMsg','err',e.message)}
  finally{boostBusy=false;$('boostPay').disabled=false;$('boostPay').textContent=pendingBoostBoc?'VERIFY PREVIOUS TON PAYMENT':'PAY 0.05 TON · GET 15,000 IFZI'}
