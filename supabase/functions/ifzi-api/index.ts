@@ -731,11 +731,15 @@ app.post('/api/mining/start',async c=>{
   const levelBalanceRaw=balanceRaw>siteBalanceRaw?balanceRaw:siteBalanceRaw;
   const wholeBalance=levelBalanceRaw/UNIT;
   let level=1,baseRateTokens=200n;for(let i=0;i<levels.length;i++){if(wholeBalance>=levels[i][0]){level=i+1;baseRateTokens=levels[i][1]}}
+  // Snapshot a campaign's current 0–10% owner share at cycle start. Changing
+  // the campaign later affects only newly started cycles, never a running one.
+  const campaignShare=await c.env.DB.prepare('SELECT cc.owner_percent FROM ifzi_campaign_attributions ca JOIN ifzi_campaign_codes cc ON cc.id=ca.campaign_id WHERE ca.user_id=? AND cc.is_active=TRUE').bind(user.id).first() as any;
+  const cycleReferralPercent=campaignShare?Number(campaignShare.owner_percent):null;
   // The tier table is the full daily rate; no hidden holding multiplier is added.
   const holdingBonusPercent=0n;
   const rate=baseRateTokens*UNIT,reward=rate,started=nowSec(),ends=started+DAY,id=crypto.randomUUID();
   try{
-    const insert=await c.env.DB.prepare("INSERT INTO mining_cycles(id,user_id,level,daily_rate_raw,gross_reward_raw,started_at,ends_at,status) VALUES(?,?,?,?,?,?,?,'running')").bind(id,user.id,level,rate.toString(),reward.toString(),started,ends).run();
+    const insert=await c.env.DB.prepare("INSERT INTO mining_cycles(id,user_id,level,daily_rate_raw,gross_reward_raw,started_at,ends_at,status,referral_percent) VALUES(?,?,?,?,?,?,?,'running',?)").bind(id,user.id,level,rate.toString(),reward.toString(),started,ends,cycleReferralPercent).run();
     if(insert.meta.changes!==1)return jsonError(c,'Could not start mining cycle',500);
   }catch(error){
     // Concurrent wallet-status callbacks are safe: return the cycle created by
@@ -759,9 +763,8 @@ app.post('/api/mining/claim',async c=>{
   const REFERRAL_SPLIT_CUTOFF=1797446185;
   const splitApplies=Number(cycle.started_at)>=REFERRAL_SPLIT_CUTOFF;
   const gross=BigInt(cycle.gross_reward_raw);
-  const campaignAttribution=await c.env.DB.prepare('SELECT cc.owner_user_id,cc.owner_percent FROM ifzi_campaign_attributions ca JOIN ifzi_campaign_codes cc ON cc.id=ca.campaign_id WHERE ca.user_id=?').bind(user.id).first() as any;
-  const referralRecipientId=campaignAttribution?.owner_user_id||user.referred_by||null;
-  const referralPercent=campaignAttribution?Math.max(0,Math.min(10,Number(campaignAttribution.owner_percent)||0)):10;
+  const referralRecipientId=user.referred_by||null;
+  const referralPercent=cycle.referral_percent===null||cycle.referral_percent===undefined?10:Math.max(0,Math.min(10,Number(cycle.referral_percent)||0));
   const referral=splitApplies&&referralRecipientId?gross*BigInt(referralPercent)/100n:0n;
   const own=gross-referral;
   const distributed=gross;
