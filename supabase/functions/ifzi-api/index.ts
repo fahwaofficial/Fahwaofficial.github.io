@@ -156,7 +156,7 @@ app.get('/health/ready',async c=>{
     await c.env.DB.prepare('SELECT id,action,target_type,target_id,details,created_at FROM admin_audit LIMIT 0').all();
     await c.env.DB.prepare('SELECT cycle_id,user_id,opened_at,expires_at,claimed_at FROM daily_task_windows LIMIT 0').all();
     await c.env.DB.prepare('SELECT cycle_id,user_id,original_gross_raw,expected_gross_raw,adjustment_raw,created_at FROM mining_rate_adjustments LIMIT 0').all();
-    await c.env.DB.prepare('SELECT id,loyalty_level_floor FROM ifzi_season_profiles LIMIT 0').all();
+    await c.env.DB.prepare('SELECT card_number,loyalty_level_floor FROM ifzi_season_profiles LIMIT 0').all();
     await c.env.DB.prepare('SELECT user_id,balance_raw,verified_at FROM ifzi_season_balance_cache LIMIT 0').all();
     const jwtSecretConfigured=!!c.env.JWT_SECRET&&c.env.JWT_SECRET.length>=32;
     const adminSecretConfigured=!!c.env.ADMIN_SECRET&&c.env.ADMIN_SECRET.length>=32;
