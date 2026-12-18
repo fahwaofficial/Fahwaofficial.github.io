@@ -4,7 +4,10 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - supabase-ifzi-migration-foundation
+      - main
+    paths:
+      - "supabase/functions/ifzi-api/**"
+      - ".github/workflows/deploy-ifzi-supabase.yml"
 
 jobs:
   deploy:
@@ -14,8 +17,6 @@ jobs:
       PROJECT_REF: ujaohrvinlqyicnkqjwi
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: supabase-ifzi-migration-foundation
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
