@@ -1211,7 +1211,7 @@ body.ifzi-screen-tasks .top,body.ifzi-screen-more .top{display:none!important}
 .pixelhell-art.tier-bronze{filter:drop-shadow(0 0 12px #d89b6d30)}
 .brand img{filter:drop-shadow(0 0 18px #8be8d14a)}
 @media(max-width:520px){.ifzi-info-content{right:auto;left:0}.mission-image{max-height:160px}}
-</style></head><body><div id="ifziBootScreen" role="status" aria-live="polite">
+</style><style>.campaign-highlight{border-color:#8be8d1!important;box-shadow:0 0 0 2px #8be8d144,0 0 38px #8be8d12a!important;animation:ifziCampaignPulse 1.8s ease-in-out 2}@keyframes ifziCampaignPulse{50%{transform:translateY(-3px);filter:brightness(1.18)}}</style></head><body><div id="ifziBootScreen" role="status" aria-live="polite">
  <div class="boot-watermark" aria-hidden="true"></div>
  <div class="boot-nft-field" aria-hidden="true">
   <div class="boot-nft-card nft-one"><span>GENESIS</span><img src="https://fahwaofficial.github.io/images/logo-ifc.jpg" alt=""><b>IFZI / 001</b></div>
@@ -2557,12 +2557,15 @@ function missionStatus(s){return String(s||'').replaceAll('_',' ').toUpperCase()
 async function shareIfziCampaign(id,title='IFZI Campaign'){const link='https://fahwaofficial.github.io/IFZI.html?campaign='+encodeURIComponent(id),textValue=title+' · Join this IFZI campaign and earn IFZI rewards.',shareUrl='https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent(textValue),tg=window.Telegram?.WebApp;try{if(tg?.openTelegramLink){tg.openTelegramLink(shareUrl);return}}catch(e){}try{if(navigator.share){await navigator.share({title,text:textValue,url:link});return}}catch(e){if(e?.name==='AbortError')return}try{await navigator.clipboard.writeText(link);msg('missionCreateMsg','ok','لینک کمپین کپی شد.');return}catch(e){}try{window.open(shareUrl,'_blank','noopener,noreferrer')}catch(e){msg('missionCreateMsg','err','کپی لینک ممکن نشد.')}}
 async function loadMissionMarketplace(){
  const list=$('missionCampaignList');if(!list)return;
+ const requestedCampaign=new URLSearchParams(window.location.search).get('campaign');
+ if(requestedCampaign){const taskTab=document.querySelector('[data-screen-nav="tasks"]');if(taskTab&&!taskTab.classList.contains('active'))taskTab.click();}
  try{
   const d=await api('/api/marketplace/campaigns'),items=Array.isArray(d.items)?d.items:[];
   $('missionLiveCount').textContent=items.length+' LIVE';list.innerHTML='';
   if(!items.length)list.append(missionNode('div','mission-empty','هنوز مأموریت تبلیغاتی فعالی وجود ندارد. اولین کمپین را ایجاد کن یا بعداً دوباره سر بزن.'));
   for(const x of items){
    const card=missionNode('article','mission-card'),type=missionNode('span','mission-type',missionTypeLabels[x.task_type]||'MISSION'),title=missionNode('h4','',x.title),desc=missionNode('p','',x.description),reward=missionNode('div','mission-reward');
+   card.dataset.campaignId=x.id;
    if(x.image_url){const image=missionNode('img','mission-image');image.src=x.image_url;image.alt=x.title;image.loading='lazy';card.append(image)}
    reward.append(missionNode('b','',x.reward),missionNode('span','','IFZI / COMPLETED'));
    const meta=missionNode('div','mission-meta');meta.append(missionNode('span','','Slots left: '+x.slots_left),missionNode('span','','Budget: '+x.remaining+' IFZI'));
@@ -2573,6 +2576,7 @@ async function loadMissionMarketplace(){
    const submit=missionNode('button','mission-btn','SUBMIT PROOF / ارسال برای بررسی');
    submit.onclick=async()=>{try{if(!token)throw new Error('ابتدا کیف پول را متصل کن.');submit.disabled=true;const result=await api('/api/marketplace/campaigns/'+encodeURIComponent(x.id)+'/submit','POST',{proofUrl:proof.value.trim(),proofNote:note.value.trim()});msg('missionCreateMsg','ok',result.message||'Proof submitted for review.');proof.value='';note.value='';await loadMissionMarketplace()}catch(e){msg('missionCreateMsg','err',e.message)}finally{submit.disabled=false}};
    card.append(type,title,desc,reward,meta,link,share,proof,note,submit);list.append(card);
+   if(requestedCampaign===x.id){card.classList.add('campaign-highlight');setTimeout(()=>card.scrollIntoView({behavior:'smooth',block:'center'}),250)}
   }
   if(token){
    const mine=await api('/api/marketplace/mine'),myCampaigns=$('missionMyCampaigns');myCampaigns.innerHTML='';
