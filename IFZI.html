@@ -2170,6 +2170,21 @@ async function loadWithdrawalEligibility(){
   const missing=labels.filter(([key])=>!d.tasks?.[key]).map(([,label])=>label);
   const host=$('withdrawEligibility');
   if(host)host.textContent='Mandatory tasks: '+d.completed+'/5 complete'+(missing.length?' · Missing: '+missing.join(', '):' · All complete')+' · '+d.tier+' · Level '+d.level+' · Max '+Number(d.daily_cap||0).toLocaleString()+' IFZI'+(d.cooldown_remaining_seconds>0?' · Cooldown '+formatIfziCountdown(d.cooldown_remaining_seconds):'');
+  const taskElements=[
+   ['telegram_fahwa','requiredTelegramFahwa'],['telegram_ifzi','requiredTelegramIfzi'],
+   ['youtube','requiredYoutube'],['x','requiredX'],['ton_payment','mandatoryBoostTask']
+  ];
+  for(const [key,id] of taskElements){
+   const el=$(id);if(!el)continue;
+   const done=!!d.tasks?.[key];
+   el.classList.toggle('task-completed',done);
+   el.dataset.completed=done?'true':'false';
+  }
+  const boostButton=$('boostPay');
+  if(boostButton){
+   if(d.tasks?.ton_payment){boostButton.disabled=true;boostButton.textContent='✓ PAYMENT VERIFIED · 15,000 IFZI CREDITED'}
+   else if(!boostBusy){boostButton.disabled=false;boostButton.textContent=pendingBoostBoc?'VERIFY PREVIOUS TON PAYMENT':'PAY 0.05 TON · GET 15,000 IFZI'}
+  }
   const can=!!d.can_withdraw;
   $('withdrawBtn').disabled=!can;
   $('withdrawAmount').max=String(d.daily_cap||50000);
@@ -2221,26 +2236,87 @@ async function loadReferrals(){
 }
 $('referralDrawer')?.addEventListener('toggle',()=>{if($('referralDrawer').open)void loadReferrals()});
 $('copyRef').onclick=async()=>{try{await navigator.clipboard.writeText($('refLink').value);msg('taskMsg','ok','Referral link copied.')}catch(e){const input=$('refLink');input.focus();input.select();try{document.execCommand('copy');msg('taskMsg','ok','Referral link copied.')}catch(_){msg('taskMsg','err','Copy failed.')}}};
-$('shareRef').onclick=()=>{const link=$('refLink').value;const text='Join IFZI, start mining and earn rewards with my invite link:';const shareUrl='https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent(text);if(window.Telegram?.WebApp?.openTelegramLink){window.Telegram.WebApp.openTelegramLink(shareUrl)}else if(navigator.share){navigator.share({title:'Join IFZI',text,url:link}).catch(()=>{})}else{window.open(shareUrl,'_blank','noopener,noreferrer')}};
-const walletWithdrawJump=$('walletWithdrawJump');if(walletWithdrawJump)walletWithdrawJump.onclick=()=>{$('withdrawPanel')?.scrollIntoView({behavior:'smooth',block:'start'});};
+$('shareRef').onclick=async()=>{
+ const link=String($('refLink')?.value||'').trim();
+ if(!/^https:\/\/t\.me\/ifzi_bot\?start=ref_\d{5,20}$/.test(link)){
+  msg('taskMsg','err','Open IFZI inside @ifzi_bot first so your personal invitation code can be created.');return;
+ }
+ const shareText='Join IFZI, start mining and earn rewards with my personal invite link:';
+ const shareUrl='https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent(shareText);
+ const tg=window.Telegram?.WebApp;
+ try{
+  if(tg?.openTelegramLink){tg.openTelegramLink(shareUrl);return}
+ }catch(e){console.warn('Telegram share sheet unavailable:',e?.message||String(e))}
+ try{
+  if(tg?.openLink){tg.openLink(shareUrl);return}
+ }catch(e){console.warn('Telegram openLink unavailable:',e?.message||String(e))}
+ try{
+  if(navigator.share){await navigator.share({title:'Join IFZI',text:shareText,url:link});return}
+ }catch(e){if(e?.name==='AbortError')return}
+ try{
+  if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(link);msg('taskMsg','ok','Your personal invite link was copied. Paste it into any chat to share.');return}
+  const input=$('refLink');input.focus();input.select();
+  if(document.execCommand('copy')){msg('taskMsg','ok','Your personal invite link was copied. Paste it into any chat to share.');return}
+ }catch(e){}
+ try{window.open(shareUrl,'_blank','noopener,noreferrer')}catch(e){msg('taskMsg','err','Could not open the share sheet. Use COPY LINK to share your personal invite.')}
+};
+const walletWithdrawJump=const walletWithdrawJump=$('walletWithdrawJump');if(walletWithdrawJump)walletWithdrawJump.onclick=()=>{$('withdrawPanel')?.scrollIntoView({behavior:'smooth',block:'start'});};
 
 let boostBusy=false,pendingBoostBoc=localStorage.getItem('ifzi_pending_boost_boc')||null;
+let boostAutoCheckAt=0;
+function clearPendingBoost(){
+ pendingBoostBoc=null;
+ try{localStorage.removeItem('ifzi_pending_boost_boc');localStorage.removeItem('ifzi_boost_pending_since')}catch(e){}
+}
+async function handleVerifiedBoost(result,automatic=false){
+ clearPendingBoost();
+ const already=result.status==='already_claimed';
+ msg('boostMsg','ok',already?'This one-time mandatory payment task was already completed.':'0.05 TON confirmed · 15,000 IFZI credited to your in-app balance. Withdrawal requirement completed.');
+ if(!already)showRewardCelebration(result.reward||15000,'Mandatory TON task completed');
+ await refresh();
+ await loadWithdrawalEligibility();
+}
+async function retryPendingBoostOnReturn(){
+ if(!token||!wallet||boostBusy||Date.now()-boostAutoCheckAt<7000)return;
+ const pendingSince=(()=>{try{return Number(localStorage.getItem('ifzi_boost_pending_since')||0)}catch(e){return 0}})();
+ if(!pendingBoostBoc&&!pendingSince)return;
+ boostAutoCheckAt=Date.now();boostBusy=true;
+ try{
+  const result=pendingBoostBoc
+   ?await api('/api/boost/verify-boc','POST',{boc:pendingBoostBoc})
+   :await api('/api/boost/verify-recent','POST',{});
+  if(result.status==='verified'||result.status==='already_claimed'){await handleVerifiedBoost(result,true);return}
+  if(result.status==='pending')msg('boostMsg','ok','Payment detected. Waiting for TON Mainnet confirmation; the app will check again automatically.');
+ }catch(e){console.warn('IFZI automatic TON payment recovery:',e?.message||String(e))}
+ finally{
+  boostBusy=false;
+  const button=$('boostPay');
+  if(button){button.disabled=false;button.textContent=pendingBoostBoc?'VERIFY PREVIOUS TON PAYMENT':'PAY 0.05 TON · GET 15,000 IFZI'}
+ }
+}
 $('boostPay').onclick=async()=>{
  if(boostBusy)return;
- boostBusy=true;$('boostPay').disabled=true;$('boostPay').textContent=pendingBoostBoc?'CHECKING YOUR PREVIOUS PAYMENT…':'OPENING YOUR TON WALLET…';
+ boostBusy=true;$('boostPay').disabled=true;$('boostPay').textContent=pendingBoostBoc?'CHECKING YOUR PREVIOUS PAYMENT…':'CHECKING RECENT TON PAYMENTS…';
  try{
   if(!token||!wallet)throw new Error('Connect your TON Mainnet wallet first.');
+  // Recover a payment that reached TON even if the wallet callback was interrupted.
+  const recovered=await api('/api/boost/verify-recent','POST',{});
+  if(recovered.status==='verified'||recovered.status==='already_claimed'){await handleVerifiedBoost(recovered);return}
   const client=await ensureTonConnectUI();
   if(!client.wallet?.account?.address)throw new Error('Reconnect your TON wallet, then try again.');
   const config=await api('/api/boost/config');
   if(config.claimed&&!pendingBoostBoc)throw new Error('This one-time boost has already been claimed by this wallet.');
   let boc=pendingBoostBoc;
   if(!boc){
+   try{localStorage.setItem('ifzi_boost_pending_since',String(Date.now()))}catch(e){}
    const sent=await client.sendTransaction({validUntil:Math.floor(Date.now()/1000)+300,network:'-239',messages:[{address:config.receiver,amount:config.amountNano}]});
-   if(!sent?.boc)throw new Error('The wallet did not return a signed transaction. No IFZI was charged by this app.');
+   if(!sent?.boc){
+    msg('boostMsg','ok','Wallet returned without a BOC. IFZI will automatically check the connected wallet’s recent TON payments when you return.');
+    return;
+   }
    boc=sent.boc;pendingBoostBoc=boc;localStorage.setItem('ifzi_pending_boost_boc',boc);
   }
-  $('boostPay').textContent='PAYMENT SENT · WAITING FOR TON CONFIRMATION…';
+  $('boostPay').textContent='PAYMENT SENT · VERIFYING TON…';
   let verified=null,lastError=null;
   for(let attempt=0;attempt<8;attempt++){
    try{
@@ -2249,17 +2325,24 @@ $('boostPay').onclick=async()=>{
    }catch(e){lastError=e}
    await new Promise(resolve=>setTimeout(resolve,Math.min(1500*(attempt+1),6000)));
   }
-  if(!verified)throw new Error('Payment was submitted. Your signed transaction has been saved on this device; press Verify payment again shortly. '+(lastError?.message||''));
-  pendingBoostBoc=null;localStorage.removeItem('ifzi_pending_boost_boc');
-  msg('boostMsg','ok',verified.status==='already_claimed'?'This one-time mandatory payment task was already completed.':'0.05 TON confirmed · 15,000 IFZI credited to your in-app balance. Withdrawal requirement completed.');
-  if(verified.status==='verified')showRewardCelebration(verified.reward,'Mandatory TON task completed');
-  await refresh();
+  if(!verified){
+   msg('boostMsg','ok','Payment was submitted. The app saved its verification data and will keep checking automatically when you return. Do not pay again.');
+   return;
+  }
+  await handleVerifiedBoost(verified);
  }catch(e){msg('boostMsg','err',e.message)}
- finally{boostBusy=false;$('boostPay').disabled=false;$('boostPay').textContent=pendingBoostBoc?'VERIFY PREVIOUS TON PAYMENT':'PAY 0.05 TON · GET 15,000 IFZI'}
+ finally{
+  boostBusy=false;$('boostPay').disabled=false;
+  $('boostPay').textContent=pendingBoostBoc?'VERIFY PREVIOUS TON PAYMENT':'PAY 0.05 TON · GET 15,000 IFZI';
+  void loadWithdrawalEligibility();
+ }
 };
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)window.setTimeout(()=>void retryPendingBoostOnReturn(),900)});
+window.addEventListener('pageshow',()=>window.setTimeout(()=>void retryPendingBoostOnReturn(),1200));
+window.addEventListener('focus',()=>window.setTimeout(()=>void retryPendingBoostOnReturn(),900));
+setInterval(()=>{if(!document.hidden)void retryPendingBoostOnReturn()},30000);
 
-
-let adBusy=false,pendingAdPayment=null;
+let adBusy=false,pendingAdPayment=null;let adBusy=false,pendingAdPayment=null;
 try{pendingAdPayment=JSON.parse(localStorage.getItem('ifzi_pending_ad_payment')||'null')}catch(e){pendingAdPayment=null}
 async function loadAds(){
  const host=$('adListings');if(!host)return;
