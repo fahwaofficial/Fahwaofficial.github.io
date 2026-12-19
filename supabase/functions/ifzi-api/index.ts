@@ -1499,27 +1499,28 @@ app.post('/api/tasks/daily-checkin',async c=>{
   const date=new Date().toISOString().slice(0,10);
   const yesterday=utcDateOffset(date,-1);
   const prior=await readStreak(c,user.id);
-  const window=await c.env.DB.prepare('SELECT cycle_id,expires_at FROM daily_task_windows WHERE user_id=? AND claimed_at IS NULL ORDER BY opened_at DESC LIMIT 1').bind(user.id).first() as any;
-  if(!prior.claim_ready||!window||Number(window.expires_at)<=nowSec())return jsonError(c,'The 24-hour daily task window is closed. Claim your next mining cycle to open a new one.',403);
   const nextStreak=prior.last_checkin===yesterday?prior.continuous_days+1:1;
   const weeklyRewardDue=nextStreak%7===0;
-  const weekStart=weeklyRewardDue?'v2-'+utcDateOffset(date,-6):null;
-  const amount=50n*UNIT,now=nowSec(),ref=user.id+':'+date; // Fixed daily check-in reward: 50 IFZI.
+  const weekStart=weeklyRewardDue?'v3-'+utcDateOffset(date,-6):null;
+  const amount=50n*UNIT,weeklyAmount=3500n*UNIT,now=nowSec(),ref=user.id+':'+date;
   const statements=[
-    c.env.DB.prepare("UPDATE pool_state SET distributed_raw=CAST(distributed_raw AS INTEGER)+? WHERE id=1 AND CAST(total_raw AS INTEGER)-CAST(distributed_raw AS INTEGER)-CAST(reserved_raw AS INTEGER)>=? AND NOT EXISTS(SELECT 1 FROM daily_checkins WHERE user_id=? AND checkin_date=?) AND EXISTS(SELECT 1 FROM daily_task_windows WHERE cycle_id=? AND user_id=? AND claimed_at IS NULL AND expires_at>?)").bind(amount.toString(),amount.toString(),user.id,date,window.cycle_id,user.id,now),
+    c.env.DB.prepare("UPDATE pool_state SET distributed_raw=CAST(distributed_raw AS INTEGER)+? WHERE id=1 AND CAST(total_raw AS INTEGER)-CAST(distributed_raw AS INTEGER)-CAST(reserved_raw AS INTEGER)>=? AND NOT EXISTS(SELECT 1 FROM daily_checkins WHERE user_id=? AND checkin_date=?)").bind(amount.toString(),amount.toString(),user.id,date),
     c.env.DB.prepare("INSERT INTO pool_ledger(id,event_type,user_id,amount_raw,reference_id,created_at) SELECT ?,'daily_checkin',?,?,?,? WHERE changes()=1").bind(crypto.randomUUID(),user.id,amount.toString(),ref,now),
-    c.env.DB.prepare("INSERT INTO daily_checkins(user_id,checkin_date,created_at) SELECT ?,?,? WHERE EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='daily_checkin' AND reference_id=?)").bind(user.id,date,now,ref),
-    c.env.DB.prepare("UPDATE daily_task_windows SET claimed_at=? WHERE cycle_id=? AND user_id=? AND claimed_at IS NULL AND expires_at>? AND EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='daily_checkin' AND reference_id=?)").bind(now,window.cycle_id,user.id,now,ref)
+    c.env.DB.prepare("INSERT INTO daily_checkins(user_id,checkin_date,created_at) SELECT ?,?,? WHERE EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='daily_checkin' AND reference_id=?)").bind(user.id,date,ref),
+    c.env.DB.prepare("UPDATE reward_balances SET available_raw=CAST(available_raw AS INTEGER)+?,total_earned_raw=CAST(total_earned_raw AS INTEGER)+? WHERE user_id=? AND EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='daily_checkin' AND reference_id=?)").bind(amount.toString(),amount.toString(),user.id,ref)
   ];
   if(weeklyRewardDue&&weekStart){
-    statements.push(c.env.DB.prepare("INSERT OR IGNORE INTO streak_rewards(user_id,cycle_start_date,milestone_day,reward_raw,created_at) SELECT ?,?,7,?,? WHERE EXISTS(SELECT 1 FROM daily_checkins WHERE user_id=? AND checkin_date=?)").bind(user.id,weekStart,(2500n*UNIT).toString(),now,user.id,date));
+    const weeklyRef='weekly:'+user.id+':'+weekStart;
+    statements.push(c.env.DB.prepare("INSERT OR IGNORE INTO streak_rewards(user_id,cycle_start_date,milestone_day,reward_raw,created_at) SELECT ?,?,7,?,? WHERE EXISTS(SELECT 1 FROM daily_checkins WHERE user_id=? AND checkin_date=?)").bind(user.id,weekStart,weeklyAmount.toString(),now,user.id,date));
+    statements.push(c.env.DB.prepare("UPDATE pool_state SET distributed_raw=CAST(distributed_raw AS INTEGER)+? WHERE id=1 AND CAST(total_raw AS INTEGER)-CAST(distributed_raw AS INTEGER)-CAST(reserved_raw AS INTEGER)>=? AND EXISTS(SELECT 1 FROM streak_rewards WHERE user_id=? AND cycle_start_date=? AND milestone_day=7 AND CAST(reward_raw AS INTEGER)=?) AND NOT EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='daily_checkin' AND reference_id=?)").bind(weeklyAmount.toString(),weeklyAmount.toString(),user.id,weekStart,weeklyAmount.toString(),weeklyRef));
+    statements.push(c.env.DB.prepare("INSERT INTO pool_ledger(id,event_type,user_id,amount_raw,reference_id,created_at) SELECT ?,'daily_checkin',?,?,?,? WHERE changes()=1").bind(crypto.randomUUID(),user.id,weeklyAmount.toString(),weeklyRef,now));
+    statements.push(c.env.DB.prepare("UPDATE reward_balances SET available_raw=CAST(available_raw AS INTEGER)+?,total_earned_raw=CAST(total_earned_raw AS INTEGER)+? WHERE user_id=? AND EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='daily_checkin' AND reference_id=?)").bind(weeklyAmount.toString(),weeklyAmount.toString(),user.id,weeklyRef));
   }
-  statements.push(c.env.DB.prepare("UPDATE reward_balances SET available_raw=CAST(available_raw AS INTEGER)+?,total_earned_raw=CAST(total_earned_raw AS INTEGER)+? WHERE user_id=? AND EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='daily_checkin' AND reference_id=?)").bind(amount.toString(),amount.toString(),user.id,ref));
   const results=await c.env.DB.batch(statements);
-  if(results[0]?.meta?.changes!==1||results[1]?.meta?.changes!==1||results[2]?.meta?.changes!==1||results[3]?.meta?.changes!==1)return jsonError(c,'Daily check-in already claimed, its 24-hour window expired, or community reward allocation exhausted',409);
-  if(results[results.length-1]?.meta?.changes!==1)return jsonError(c,'Daily check-in reward could not be credited. Contact support with your wallet address.',500);
+  if(results[0]?.meta?.changes!==1||results[1]?.meta?.changes!==1||results[2]?.meta?.changes!==1||results[3]?.meta?.changes!==1)return jsonError(c,'Daily check-in already claimed or community reward allocation exhausted',409);
+  if(weeklyRewardDue&&(results[4]?.meta?.changes!==1||results[5]?.meta?.changes!==1||results[6]?.meta?.changes!==1||results[7]?.meta?.changes!==1))return jsonError(c,'Seven-day reward could not be credited. Please contact support; do not check in again today.',500);
   const stats=await readStreak(c,user.id);
-  return c.json({ok:true,reward:fmt(amount),weekly_reward_available:stats.weekly_reward_available,weekly_reward_amount:stats.weekly_reward_amount,streak_days:stats.streak_days,continuous_days:stats.continuous_days,date});
+  return c.json({ok:true,reward:fmt(amount),weekly_reward_credited:weeklyRewardDue,weekly_reward:weeklyRewardDue?fmt(weeklyAmount):'0',weekly_reward_available:false,weekly_reward_amount:'0',streak_days:stats.streak_days,continuous_days:stats.continuous_days,date});
 });
 app.post('/api/tasks/weekly-claim',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
