@@ -1930,6 +1930,7 @@ async function loadChainBalance(address){
   $('nativeTonBalance').textContent=fmt(Number(d.balance||0)/1e9)+' TON';
  }catch{$('nativeTonBalance').textContent='Unavailable'}
 }
+const ifziWalletBalanceRefresh=setInterval(()=>{if(token&&wallet)void loadChainBalance(wallet)},60000);
 async function loadPoolStatus(){try{const d=await api('/api/pool/status');$('poolRemaining').textContent=fmt(d.remaining)+' IFZI';$('poolDistributed').textContent=fmt(d.distributed)+' IFZI';$('poolReserved').textContent=fmt(d.reserved)+' IFZI';const p=Math.max(0,Math.min(100,Number(d.distributed_percent||0)));$('poolProgress').style.width=p+'%';$('poolPercent').textContent=p.toFixed(2)+'% distributed'}catch(e){$('poolRemaining').textContent='API unavailable';$('poolPercent').textContent='Live data unavailable'}}
 
 async function loadStreak(){
