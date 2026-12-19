@@ -2291,13 +2291,13 @@ async function retryPendingBoostOnReturn(){
  finally{
   boostBusy=false;
   const button=$('boostPay');
-  if(button){button.disabled=false;button.textContent=(pendingBoostBoc||localStorage.getItem('ifzi_boost_pending_since'))?'VERIFY PREVIOUS TON PAYMENT':'PAY 0.05 TON · GET 15,000 IFZI'}
+  if(button){button.disabled=false;button.textContent=(pendingBoostBoc||localStorage.getItem('ifzi_boost_pending_since'))?ifziRuntimeText('boostVerify'):ifziRuntimeText('boostPay')}
   void loadWithdrawalEligibility();
  }
 }
 $('boostPay').onclick=async()=>{
  if(boostBusy)return;
- boostBusy=true;$('boostPay').disabled=true;$('boostPay').textContent=pendingBoostBoc?'CHECKING YOUR PREVIOUS PAYMENT…':'CHECKING RECENT TON PAYMENTS…';
+ boostBusy=true;$('boostPay').disabled=true;$('boostPay').textContent=ifziFeatureText('wheelSpinning')==='La ruota gira…'?ifziRuntimeText('boostVerify'):ifziRuntimeText('boostVerify');
  try{
   if(!token||!wallet)throw new Error('Connect your TON Mainnet wallet first.');
   // Recover a payment that reached TON even if the wallet callback was interrupted.
