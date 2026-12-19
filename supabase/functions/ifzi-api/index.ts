@@ -978,7 +978,7 @@ app.post('/api/tasks/daily-checkin',async c=>{
   const yesterday=utcDateOffset(date,-1);
   const prior=await readStreak(c,user.id);
   const nextStreak=prior.last_checkin===yesterday?prior.continuous_days+1:1;
-  const weeklyRewardDue=nextStreak===7;
+  const weeklyRewardDue=nextStreak%7===0;
   const weekStart=weeklyRewardDue?'v3-'+utcDateOffset(date,-6):null;
   const amount=BigInt(c.env.DAILY_CHECKIN_REWARD_IFZI||'10')*UNIT,weeklyAmount=3500n*UNIT,now=nowSec(),ref=user.id+':'+date;
   const statements=[
