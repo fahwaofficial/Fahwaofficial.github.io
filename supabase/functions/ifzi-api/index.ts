@@ -536,7 +536,7 @@ app.get('/api/notifications',async c=>{
 app.get('/api/wheel/state',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
   const now=nowSec(),monthKey=ifziUtcMonthKey(now);
-  const [month,cooldown,entry,entryCount,lastSpin,lastWinner,bonusRow]=await Promise.all([
+  const [month,cooldown,entry,entryCount,lastSpin,bonusRow,lastWinner]=await Promise.all([
     c.env.DB.prepare('SELECT spin_budget_raw,spin_distributed_raw,jackpot_reserved_raw,jackpot_awarded_user_id,jackpot_awarded_at FROM wheel_months WHERE month_key=?').bind(monthKey).first() as Promise<any>,
     c.env.DB.prepare('SELECT next_spin_at,last_spin_at FROM wheel_cooldowns WHERE user_id=?').bind(user.id).first() as Promise<any>,
     c.env.DB.prepare('SELECT user_id FROM wheel_entries WHERE month_key=? AND user_id=?').bind(monthKey,user.id).first() as Promise<any>,
