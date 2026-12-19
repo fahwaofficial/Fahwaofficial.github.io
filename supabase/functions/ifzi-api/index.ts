@@ -1618,15 +1618,16 @@ app.post('/api/boost/verify-recent',async c=>{
   const incoming=match.in_msg||match.inMsg;
   const txHash=String(match.hash||match.transaction_id?.hash||incoming.hash||'');
   if(!txHash)return jsonError(c,'The confirmed TON transaction has no verifiable hash.',503);
-  const reward=parseAmount(c.env.TON_BOOST_REWARD_IFZI||'15000')*UNIT;
+  const reward=15000n*UNIT;
   const now=nowSec(),paymentId=crypto.randomUUID();
   const results=await c.env.DB.batch([
     c.env.DB.prepare("INSERT INTO ton_boost_payments(id,user_id,tx_hash,sender_raw,destination_raw,amount_nano,network,status,verified_at,created_at) SELECT ?,?,?,?,?,?,'-239','verified',?,? WHERE NOT EXISTS(SELECT 1 FROM ton_boost_payments WHERE user_id=? AND status IN ('pending_manual','paid','verified')) AND NOT EXISTS(SELECT 1 FROM ton_boost_payments WHERE tx_hash=?) AND EXISTS(SELECT 1 FROM pool_state WHERE id=1 AND CAST(total_raw AS NUMERIC)-CAST(distributed_raw AS NUMERIC)-CAST(reserved_raw AS NUMERIC)>=?)").bind(paymentId,user.id,txHash,wallet,expected,'50000000',now,now,user.id,txHash,reward.toString()),
     c.env.DB.prepare("UPDATE pool_state SET distributed_raw=(CAST(distributed_raw AS NUMERIC)+?)::text WHERE id=1 AND CAST(total_raw AS NUMERIC)-CAST(distributed_raw AS NUMERIC)-CAST(reserved_raw AS NUMERIC)>=? AND EXISTS(SELECT 1 FROM ton_boost_payments WHERE id=? AND status='verified')").bind(reward.toString(),reward.toString(),paymentId),
     c.env.DB.prepare("INSERT INTO pool_ledger(id,event_type,user_id,amount_raw,reference_id,created_at) SELECT ?,'boost_task',?,?,?,? WHERE EXISTS(SELECT 1 FROM ton_boost_payments WHERE id=? AND status='verified') AND NOT EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='boost_task' AND reference_id=?)").bind(crypto.randomUUID(),user.id,reward.toString(),paymentId,now,paymentId,paymentId),
-    c.env.DB.prepare("INSERT INTO reward_balances(user_id,available_raw,total_earned_raw,total_referral_raw) SELECT ?,?,?,'0' WHERE EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='boost_task' AND reference_id=?) ON CONFLICT(user_id) DO UPDATE SET available_raw=(CAST(reward_balances.available_raw AS NUMERIC)+CAST(EXCLUDED.available_raw AS NUMERIC))::text,total_earned_raw=(CAST(reward_balances.total_earned_raw AS NUMERIC)+CAST(EXCLUDED.total_earned_raw AS NUMERIC))::text").bind(user.id,reward.toString(),reward.toString(),paymentId)
+    c.env.DB.prepare("INSERT INTO reward_balances(user_id,available_raw,total_earned_raw,total_referral_raw) SELECT ?,?,?,'0' WHERE EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='boost_task' AND reference_id=?) ON CONFLICT(user_id) DO UPDATE SET available_raw=(CAST(reward_balances.available_raw AS NUMERIC)+CAST(EXCLUDED.available_raw AS NUMERIC))::text,total_earned_raw=(CAST(reward_balances.total_earned_raw AS NUMERIC)+CAST(EXCLUDED.total_earned_raw AS NUMERIC))::text").bind(user.id,reward.toString(),reward.toString(),paymentId),
+    c.env.DB.prepare("INSERT INTO admin_audit(id,action,target_type,target_id,details,created_at) SELECT ?,'mandatory_boost_verified','boost_payment',?,?,? WHERE EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='boost_task' AND reference_id=?)").bind(crypto.randomUUID(),paymentId,'reward_ifzi=15000;tx='+txHash,now,paymentId)
   ]);
-  if(results[0]?.meta?.changes!==1||results[1]?.meta?.changes!==1||results[2]?.meta?.changes!==1||results[3]?.meta?.changes!==1){
+  if(results[0]?.meta?.changes!==1||results[1]?.meta?.changes!==1||results[2]?.meta?.changes!==1||results[3]?.meta?.changes!==1||results[4]?.meta?.changes!==1){
     const completed=await c.env.DB.prepare("SELECT id FROM ton_boost_payments WHERE user_id=? AND status IN ('verified','paid') LIMIT 1").bind(user.id).first() as any;
     if(completed)return c.json({ok:true,status:'already_claimed',reward:'0',message:'The mandatory payment was already credited.'});
     return jsonError(c,'Payment was found, but the reward could not be credited. Contact support with transaction '+txHash+'. Do not pay again.',409);
@@ -1803,7 +1804,7 @@ const env: Bindings = {
   TONAPI_BASE: requiredEnv('TONAPI_BASE', 'https://tonapi.io'),
   TON_BOOST_RECEIVER: requiredEnv('TON_BOOST_RECEIVER'),
   TON_BOOST_AMOUNT_NANO: requiredEnv('TON_BOOST_AMOUNT_NANO', '50000000'),
-  TON_BOOST_REWARD_IFZI: requiredEnv('TON_BOOST_REWARD_IFZI', '5000'),
+  TON_BOOST_REWARD_IFZI: requiredEnv('TON_BOOST_REWARD_IFZI', '15000'),
   TASK_REWARD_IFZI: requiredEnv('TASK_REWARD_IFZI', '1000'),
   DAILY_CHECKIN_REWARD_IFZI: requiredEnv('DAILY_CHECKIN_REWARD_IFZI', '10'),
   PRESALE_TREASURY: requiredEnv('PRESALE_TREASURY'),
