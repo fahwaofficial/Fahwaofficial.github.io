@@ -547,12 +547,14 @@ app.get('/api/wheel/state',async c=>{
       ORDER BY wm.jackpot_awarded_at DESC LIMIT 1
     `).first() as Promise<any>
   ]);
-  const next=Number(cooldown?.next_spin_at||0),bonusCount=Number(bonusRow?.count||0);
+  const storedNext=Number(cooldown?.next_spin_at||0),lastSpin=Number(cooldown?.last_spin_at||0),bonusCount=Number(bonusRow?.count||0);
+  // Cap legacy cooldowns at three hours from the last successful spin.
+  const next=lastSpin?Math.min(storedNext||lastSpin+10800,lastSpin+10800):storedNext;
   const reserved=BigInt(month?.jackpot_reserved_raw||'0')>0n;
   const budget=BigInt(month?.spin_budget_raw||'400000000000000');
   const spent=BigInt(month?.spin_distributed_raw||'0');
   return c.json({
-    ok:true,month_key:monthKey,can_spin:!next||next<=now||bonusCount>0,next_spin_at:next,
+    ok:true,month_key:monthKey,server_now:now,can_spin:!next||next<=now||bonusCount>0,next_spin_at:next,
     cooldown_seconds:Math.max(0,next-now),bonus_spins_available:bonusCount,bonus_spin_ready:!!(next>now&&bonusCount>0),last_spin_at:Number(lastSpin?.spin_at||0),
     last_reward_tokens:Number(lastSpin?.reward_tokens||0),monthly_jackpot:100000,
     monthly_jackpot_status:reserved?'OPEN':month?'NOT_RESERVED':'OPENS_ON_FIRST_SPIN',
@@ -571,6 +573,8 @@ app.post('/api/wheel/spin',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
   if(user.wallet_status!=='approved')return jsonError(c,'Wallet account is not active.',403);
   const now=nowSec(),monthKey=ifziUtcMonthKey(now),prize=pickIfziWheelPrize(),spinId=crypto.randomUUID();
+  // Repair any legacy 24-hour cooldown row before the transactional spin function checks it.
+  await c.env.DB.prepare("UPDATE wheel_cooldowns SET next_spin_at=LEAST(next_spin_at,last_spin_at+10800) WHERE user_id=? AND last_spin_at>0 AND next_spin_at>last_spin_at+10800").bind(user.id).run();
   try{
     const row=await c.env.DB.prepare('SELECT private.ifzi_spin_wheel_with_bonus(?,?,?,?,?) AS result')
       .bind(user.id,prize.tokens,spinId,now,monthKey).first() as any;
@@ -1540,7 +1544,6 @@ app.get('/api/boost/config',async c=>{
 });
 app.post('/api/boost/verify-boc',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
-  if(user.wallet_status!=='approved')return jsonError(c,'Wallet approval is required.',403);
   const body=await c.req.json().catch(()=>({})),boc=String(body.boc||'');
   if(!boc||boc.length>100000)return jsonError(c,'TonConnect transaction payload is missing or invalid');
   const already=await c.env.DB.prepare("SELECT id FROM ton_boost_payments WHERE user_id=? AND status IN ('pending_manual','paid','verified') UNION SELECT id FROM pool_ledger WHERE event_type='boost_task' AND reference_id=? LIMIT 1").bind(user.id,user.id).first();
@@ -1588,7 +1591,6 @@ app.post('/api/boost/verify-boc',async c=>{
 // callback was interrupted while the user switched back to Telegram.
 app.post('/api/boost/verify-recent',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
-  if(user.wallet_status!=='approved')return jsonError(c,'Wallet approval is required.',403);
   const already=await c.env.DB.prepare("SELECT id FROM ton_boost_payments WHERE user_id=? AND status IN ('pending_manual','paid','verified') LIMIT 1").bind(user.id).first() as any;
   if(already)return c.json({ok:true,status:'already_claimed',reward:'0',message:'The mandatory 0.05 TON task was already completed.'});
   let expected:string;try{expected=rawAddress(c.env.TON_BOOST_RECEIVER)}catch{return jsonError(c,'Boost receiver is not configured',503)}
