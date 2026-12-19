@@ -1188,7 +1188,30 @@ body.ifzi-screen-tasks .top,body.ifzi-screen-more .top{display:none!important}
 @media(max-width:380px){.ifzi-wheel-countdown-chip{padding:6px 10px;gap:6px}.ifzi-wheel-countdown-chip #wheelCountdown{font-size:11px!important}}
 </style>
 <style id="ifzi-boost-verify-button">#boostVerifyRecent{border:1px solid #6ccfc655;background:linear-gradient(110deg,#122a2a,#111b29);color:#c8eee5;font-size:11px;font-weight:800;letter-spacing:.04em}#boostVerifyRecent:disabled{opacity:.55}</style>
-</head><body><div id="ifziBootScreen" role="status" aria-live="polite">
+<style>
+:root{--ifzi-mint:#8be8d1;--ifzi-blue:#9bb8ff;--ifzi-gold:#f0cb82}
+.ifzi-info-toggle{display:inline-block;position:relative;vertical-align:middle;margin:5px 4px;z-index:5}
+.ifzi-info-toggle>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:center;width:25px;height:25px;border:1px solid #8be8d177;border-radius:50%;background:linear-gradient(145deg,#243d3c,#111a20);color:#c6fff0;font:900 13px Manrope;box-shadow:0 4px 16px #0008,0 0 16px #8be8d11c}
+.ifzi-info-toggle>summary::-webkit-details-marker{display:none}
+.ifzi-info-content{position:absolute;top:31px;right:0;width:min(330px,82vw);padding:12px;border:1px solid #8be8d155;border-radius:14px;background:linear-gradient(145deg,#18242b,#090d12);box-shadow:0 18px 45px #000d;color:#d7e2e8;font-size:12px;line-height:1.75;z-index:2000}
+.ifzi-info-content>*{margin:0!important}
+.mission-image{display:block;width:100%;max-height:190px;object-fit:cover;border-radius:15px;margin-bottom:12px;border:1px solid #ffffff24;box-shadow:0 10px 28px #0008}
+.mission-share{background:linear-gradient(115deg,#183a39,#1b2638)!important;border-color:#8be8d166!important;color:#d6fff5!important}
+#missionMarket .mission-hero{box-shadow:inset 0 1px #ffffff18,0 12px 30px #0007}
+#missionMarket .mission-hero p{max-width:520px}
+#missionAdvertiserForm .mission-form-body{display:grid;gap:10px}
+#missionAdvertiserForm .mission-form-body .mission-help{margin:0}
+#missionImage{border-color:#8be8d155}
+#paidAdsPanel{display:none!important}
+.streak-day.done{box-shadow:inset 0 0 18px #76e0b21c,0 0 12px #76e0b20b}
+.pixelhell-season{background:radial-gradient(circle at 8% 0%,#8c78ff20,transparent 36%),radial-gradient(circle at 100% 100%,#8be8d117,transparent 42%),linear-gradient(145deg,#171c24,#080b10);border-color:#a6c6d833;box-shadow:0 24px 70px #000b,0 0 35px #8be8d10b,inset 0 1px #ffffff17}
+.pixelhell-art{box-shadow:inset 0 1px #ffffff22,0 14px 34px #0009}
+.pixelhell-art.tier-silver{filter:drop-shadow(0 0 14px #9bd9ff30)}
+.pixelhell-art.tier-gold{filter:drop-shadow(0 0 18px #f2cb8038)}
+.pixelhell-art.tier-bronze{filter:drop-shadow(0 0 12px #d89b6d30)}
+.brand img{filter:drop-shadow(0 0 18px #8be8d14a)}
+@media(max-width:520px){.ifzi-info-content{right:auto;left:0}.mission-image{max-height:160px}}
+</style></head><body><div id="ifziBootScreen" role="status" aria-live="polite">
  <div class="boot-watermark" aria-hidden="true"></div>
  <div class="boot-nft-field" aria-hidden="true">
   <div class="boot-nft-card nft-one"><span>GENESIS</span><img src="https://fahwaofficial.github.io/images/logo-ifc.jpg" alt=""><b>IFZI / 001</b></div>
@@ -1466,13 +1489,13 @@ body.ifzi-screen-tasks .top,body.ifzi-screen-more .top{display:none!important}
 
 <div id="missionMarket" aria-label="IFZI sponsored mission marketplace">
  <div id="missionHowTo" class="mission-howto">How it works: open a sponsored mission, complete the exact action described by the advertiser, return to IFZI, submit a proof link or written note, then wait for manual review. The reward is credited only after approval and comes from the advertiser-funded campaign budget, never from the mining pool.</div>
-<div class="mission-hero"><div class="mission-kicker">✦ IFZI · SPONSORED MISSIONS</div><h3>Earn IFZI. Grow the community.</h3><p>مأموریت‌های تبلیغاتی مستقل از استخراج؛ پاداش هر مأموریت از بودجه‌ای پرداخت می‌شود که تبلیغ‌دهنده جداگانه تأمین کرده است. هر ارسال پس از بررسی مدیر تأیید و به موجودی IFZI شما اضافه می‌شود.</p><span class="mission-pill">◈ Advertiser-funded rewards · No mining-pool deductions</span></div>
+<div class="mission-hero"><div class="mission-kicker">✦ IFZI · SPONSORED MISSIONS</div><h3>Earn IFZI. Grow the community.</h3><p>کمپین بساز، با IFZI پاداش بده و جامعه را رشد بده.</p><span class="mission-pill">◈ Advertiser-funded rewards · No mining-pool deductions</span></div>
  <div class="mission-section-title"><span>LIVE MISSIONS / مأموریت‌های فعال</span><small id="missionLiveCount">Loading…</small></div><div class="mission-grid" id="missionCampaignList"><div class="mission-empty">در حال بارگذاری مأموریت‌ها…</div></div>
  <details class="mission-form" id="missionAdvertiserForm"><summary>＋ CREATE A SPONSORED MISSION / ساخت کمپین تبلیغاتی</summary><div class="mission-form-body">
- <p class="mission-help">بودجه پاداش را با IFZI به خزانه رسمی می‌فرستی. پس از بررسی دستی تراکنش، کمپین برای کاربران فعال می‌شود. هیچ مبلغی از استخر استخراج یا موجودی کاربران کم نمی‌شود.</p>
+ <p class="mission-help">بودجه کمپین از موجودی IFZI خودت رزرو می‌شود.</p>
  <input class="mission-input" id="missionTitle" maxlength="80" placeholder="Campaign title / عنوان مأموریت"><textarea class="mission-input" id="missionDescription" maxlength="500" rows="3" placeholder="Explain what users must do / توضیح دقیق کار"></textarea>
- <div class="mission-form-grid"><select class="mission-input" id="missionType"><option value="telegram">Telegram channel / group</option><option value="youtube">YouTube</option><option value="x">X / Twitter</option><option value="website">Website visit</option><option value="other">Other / سایر</option></select><input class="mission-input" id="missionTarget" type="url" placeholder="https://destination-link"><input class="mission-input" id="missionReward" type="number" min="1" step="1" placeholder="IFZI reward per user"><input class="mission-input" id="missionSlots" type="number" min="1" max="10000" step="1" placeholder="Number of participants"></div>
- <div class="mission-help" id="missionBudgetPreview">Total budget = reward per user × participant limit. Maximum campaign budget: 100,000,000 IFZI.</div><button class="mission-btn" id="missionCreateBtn" type="button">CREATE CAMPAIGN · محاسبه و ساخت</button><div id="missionCreateMsg" aria-live="polite"></div>
+ <div class="mission-form-grid"><select class="mission-input" id="missionType"><option value="telegram">Telegram channel / group</option><option value="youtube">YouTube</option><option value="x">X / Twitter</option><option value="website">Website visit</option><option value="other">Other / سایر</option></select><input class="mission-input" id="missionTarget" type="url" placeholder="لینک مقصد (HTTPS)"><input class="mission-input" id="missionImage" type="url" placeholder="لینک تصویر کمپین (اختیاری)"><input class="mission-input" id="missionReward" type="number" min="1000" step="1" placeholder="پاداش هر نفر · حداقل ۱۰۰۰ IFZI"><input class="mission-input" id="missionSlots" type="number" min="100" step="1" placeholder="تعداد شرکت‌کننده · حداقل ۱۰۰ نفر"></div>
+ <div class="mission-help" id="missionBudgetPreview">حداقل ۱۰۰ نفر · حداقل ۱۰۰۰ IFZI برای هر نفر</div><button class="mission-btn" id="missionCreateBtn" type="button">CREATE CAMPAIGN · محاسبه و ساخت</button><div id="missionCreateMsg" aria-live="polite"></div>
  </div></details>
  <div class="mission-section-title"><span>MY CAMPAIGNS / کمپین‌های من</span><small>Funding & status</small></div><div id="missionMyCampaigns" class="mission-grid"><div class="mission-empty">برای دیدن کمپین‌های خود کیف پول را متصل کنید.</div></div>
  <div class="mission-section-title"><span>MY SUBMISSIONS / مأموریت‌های من</span><small>Review history</small></div><div id="missionMySubmissions" class="mission-grid"><div class="mission-empty">پس از ارسال مأموریت، وضعیت بررسی اینجا نمایش داده می‌شود.</div></div>
@@ -1920,7 +1943,7 @@ async function loadStreak(){
    host.append(el);
   }
   const badges=$('streakBadges');
-  if(badges)badges.textContent=d.streak_days===7?'Seven consecutive check-ins completed. The 3,500 IFZI weekly bonus has been credited automatically.':'Check in once each day. Missing a day resets the 7-day streak; the 3,500 IFZI bonus is paid automatically on day 7.';
+  if(badges)badges.textContent=d.streak_days===7?'۷/۷ · پاداش ۳۵۰۰ IFZI ثبت شد.':'هر روز فعال باش؛ روز هفتم ۳۵۰۰ IFZI پاداش می‌گیری.';
  }catch(e){$('streakCalendar').textContent='Streak information is temporarily unavailable.'}
 }
 
@@ -2214,7 +2237,7 @@ $('verifyXTask').onclick=async()=>{
  }catch(e){status.textContent=e.message;button.disabled=false;button.textContent='SUBMIT FOR ADMIN REVIEW · 1,000 IFZI'}
 };
 
-$('dailyCheck').onclick=async()=>{try{$('dailyCheck').disabled=true;const d=await api('/api/tasks/daily-checkin','POST',{});if(d.weekly_reward_credited)showRewardCelebration('3,500','پاداش تکمیل ۷ روز استمرار');else if(d.reward)showRewardCelebration(d.reward,'پاداش حضور روزانه');msg('taskMsg','ok',d.weekly_reward_credited?'Seven consecutive days completed · 3,500 IFZI credited automatically.':'Daily check-in recorded. '+d.streak_days+'/7 consecutive days.');await refresh();await loadStreak()}catch(e){$('dailyCheck').disabled=false;const safe='امکان ثبت دیلی‌چک در حال حاضر فراهم نشد. چند لحظه بعد دوباره امتحان کن.';const host=$('taskMsg');if(host){host.className='muted';host.textContent=safe}await loadStreak()}};
+$('dailyCheck').onclick=async()=>{try{$('dailyCheck').disabled=true;const d=await api('/api/tasks/daily-checkin','POST',{});if(d.weekly_reward_credited)showRewardCelebration('3,500','پاداش تکمیل ۷ روز استمرار');else if(d.reward)showRewardCelebration(d.reward,'پاداش حضور روزانه');msg('taskMsg','ok',d.weekly_reward_credited?'۷/۷ · ۳۵۰۰ IFZI دریافت شد.':'ثبت شد · '+d.streak_days+'/7');await refresh();await loadStreak()}catch(e){$('dailyCheck').disabled=false;const safe='امکان ثبت دیلی‌چک در حال حاضر فراهم نشد. چند لحظه بعد دوباره امتحان کن.';const host=$('taskMsg');if(host){host.className='muted';host.textContent=safe}await loadStreak()}};
 async function loadWithdrawalEligibility(){
  if(!token)return;
  try{
@@ -2298,21 +2321,15 @@ async function loadReferrals(){
 $('referralDrawer')?.addEventListener('toggle',()=>{if($('referralDrawer').open)void loadReferrals()});
 $('copyRef').onclick=async()=>{try{await navigator.clipboard.writeText($('refLink').value);msg('taskMsg','ok','Referral link copied.')}catch(e){const input=$('refLink');input.focus();input.select();try{document.execCommand('copy');msg('taskMsg','ok','Referral link copied.')}catch(_){msg('taskMsg','err','Copy failed.')}}};
 $('shareRef').onclick=async()=>{
- const link=String($('refLink')?.value||'').trim();
- if(!/^https:\/\/t\.me\/ifzi_bot\?start=ref_\d{5,20}$/.test(link)){
-  const input=$('refLink');input?.focus();input?.select();
-  const host=$('referralSummary');if(host)host.textContent='لینک اختصاصی هنوز آماده نیست؛ یک‌بار برنامه را از داخل ربات @ifzi_bot باز و دوباره تلاش کن.';
-  return;
- }
- const inviteCode=link.split('start=ref_')[1];
- const shareText=ifziRuntimeText('shareText').replace('{code}',inviteCode).replace('{link}',link);
- const shareUrl='https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent(shareText);
- const tg=window.Telegram?.WebApp;
+ const telegramId=String(currentTelegramId||window.Telegram?.WebApp?.initDataUnsafe?.user?.id||'');
+ if(!/^\\d{1,20}$/.test(telegramId)){msg('taskMsg','err','برنامه را از داخل ربات باز کن.');return}
+ const link='https://t.me/ifzi_bot?start=ref_'+telegramId;$('refLink').value=link;
+ const shareText=ifziRuntimeText('shareText').replace('{code}',telegramId).replace('{link}',link);
+ const shareUrl='https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent(shareText),tg=window.Telegram?.WebApp;
  try{if(tg?.openTelegramLink){tg.openTelegramLink(shareUrl);return}}catch(e){}
  try{if(navigator.share){await navigator.share({title:'Join IFZI',text:shareText,url:link});return}}catch(e){if(e?.name==='AbortError')return}
- try{await navigator.clipboard.writeText(link);const host=$('referralSummary');if(host)host.textContent='لینک دعوت کپی شد؛ آن را در گفت‌وگو یا گروه موردنظرت ارسال کن.';return}catch(e){}
- const input=$('refLink');if(input){input.focus();input.select();try{if(document.execCommand('copy')){const host=$('referralSummary');if(host)host.textContent='لینک دعوت کپی شد؛ آن را در گفت‌وگو یا گروه موردنظرت ارسال کن.';return}}catch(e){}}
- try{window.location.href=shareUrl}catch(e){const host=$('referralSummary');if(host)host.textContent='برای دعوت، لینک نمایش‌داده‌شده را کپی و ارسال کن.'}
+ try{await navigator.clipboard.writeText(link);msg('taskMsg','ok','لینک دعوت کپی شد. ارسالش کن.');return}catch(e){}
+ try{window.open(shareUrl,'_blank','noopener,noreferrer')}catch(e){msg('taskMsg','err','لینک دعوت را کپی کن.')}
 }
 const walletWithdrawJump=$('walletWithdrawJump');if(walletWithdrawJump)walletWithdrawJump.onclick=()=>{$('withdrawPanel')?.scrollIntoView({behavior:'smooth',block:'start'});};
 
@@ -2529,7 +2546,7 @@ async function payMissionPlacement(campaignId,button){
    await new Promise(resolve=>setTimeout(resolve,Math.min(1500*(attempt+1),6000)));
   }
   if(!verified)throw new Error('پرداخت ارسال شده؛ برای بررسی دوباره همین دکمه را بزن. '+(lastError?.message||''));
-  localStorage.removeItem(missionPendingKey());msg('missionCreateMsg','ok','هزینه انتشار '+(order.amount||'TON')+' تأیید شد. حالا بودجه IFZI را جداگانه تأمین کن.');
+  localStorage.removeItem(missionPendingKey());msg('missionCreateMsg','ok','پرداخت انتشار تأیید شد.');
   await loadMissionMarketplace();
  }catch(e){msg('missionCreateMsg','err',e.message||String(e))}
  finally{button.disabled=false;button.textContent=getPendingMissionPlacement()?.campaignId===campaignId?'VERIFY PREVIOUS $10 TON PAYMENT':original}
@@ -2537,6 +2554,7 @@ async function payMissionPlacement(campaignId,button){
 
 function missionNode(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=String(text);return n}
 function missionStatus(s){return String(s||'').replaceAll('_',' ').toUpperCase()}
+async function shareIfziCampaign(id,title='IFZI Campaign'){const link='https://fahwaofficial.github.io/IFZI.html?campaign='+encodeURIComponent(id),textValue=title+' · Join this IFZI campaign and earn IFZI rewards.',shareUrl='https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent(textValue),tg=window.Telegram?.WebApp;try{if(tg?.openTelegramLink){tg.openTelegramLink(shareUrl);return}}catch(e){}try{if(navigator.share){await navigator.share({title,text:textValue,url:link});return}}catch(e){if(e?.name==='AbortError')return}try{await navigator.clipboard.writeText(link);msg('missionCreateMsg','ok','لینک کمپین کپی شد.');return}catch(e){}try{window.open(shareUrl,'_blank','noopener,noreferrer')}catch(e){msg('missionCreateMsg','err','کپی لینک ممکن نشد.')}}
 async function loadMissionMarketplace(){
  const list=$('missionCampaignList');if(!list)return;
  try{
@@ -2545,14 +2563,16 @@ async function loadMissionMarketplace(){
   if(!items.length)list.append(missionNode('div','mission-empty','هنوز مأموریت تبلیغاتی فعالی وجود ندارد. اولین کمپین را ایجاد کن یا بعداً دوباره سر بزن.'));
   for(const x of items){
    const card=missionNode('article','mission-card'),type=missionNode('span','mission-type',missionTypeLabels[x.task_type]||'MISSION'),title=missionNode('h4','',x.title),desc=missionNode('p','',x.description),reward=missionNode('div','mission-reward');
+   if(x.image_url){const image=missionNode('img','mission-image');image.src=x.image_url;image.alt=x.title;image.loading='lazy';card.append(image)}
    reward.append(missionNode('b','',x.reward),missionNode('span','','IFZI / COMPLETED'));
    const meta=missionNode('div','mission-meta');meta.append(missionNode('span','','Slots left: '+x.slots_left),missionNode('span','','Budget: '+x.remaining+' IFZI'));
    const link=missionNode('a','','OPEN TASK ↗');link.href=x.target_url;link.target='_blank';link.rel='noopener noreferrer';
+   const share=missionNode('button','mission-btn mission-share','SHARE CAMPAIGN ↗');share.type='button';share.onclick=()=>shareIfziCampaign(x.id,x.title);
    const proof=missionNode('input','mission-input');proof.type='url';proof.placeholder='Proof URL (optional if you add a note)';
    const note=missionNode('textarea','mission-input');note.rows=2;note.maxLength=500;note.placeholder='Describe what you completed / توضیح انجام مأموریت';
    const submit=missionNode('button','mission-btn','SUBMIT PROOF / ارسال برای بررسی');
    submit.onclick=async()=>{try{if(!token)throw new Error('ابتدا کیف پول را متصل کن.');submit.disabled=true;const result=await api('/api/marketplace/campaigns/'+encodeURIComponent(x.id)+'/submit','POST',{proofUrl:proof.value.trim(),proofNote:note.value.trim()});msg('missionCreateMsg','ok',result.message||'Proof submitted for review.');proof.value='';note.value='';await loadMissionMarketplace()}catch(e){msg('missionCreateMsg','err',e.message)}finally{submit.disabled=false}};
-   card.append(type,title,desc,reward,meta,link,proof,note,submit);list.append(card);
+   card.append(type,title,desc,reward,meta,link,share,proof,note,submit);list.append(card);
   }
   if(token){
    const mine=await api('/api/marketplace/mine'),myCampaigns=$('missionMyCampaigns');myCampaigns.innerHTML='';
@@ -2560,6 +2580,7 @@ async function loadMissionMarketplace(){
    for(const x of mine.campaigns){
     const card=missionNode('article','mission-card'),head=missionNode('div','mission-meta');head.append(missionNode('b','','BUDGET '+x.budget+' IFZI'),missionNode('span','mission-status '+x.status,x.status));
     card.append(head,missionNode('h4','',x.title),missionNode('p','','Reward '+x.reward+' IFZI · '+x.completed_count+'/'+x.max_completions+' completed'));
+    const myShare=missionNode('button','mission-btn mission-share','SHARE CAMPAIGN ↗');myShare.type='button';myShare.onclick=()=>shareIfziCampaign(x.id,x.title);card.append(myShare);
     if(x.status==='awaiting_placement'){
      card.append(missionNode('p','mission-help','مرحله اول: هزینه انتشار جداگانه، معادل ۱۰ دلار آمریکا با TON است. بعد از تأیید پرداخت، بودجه پاداش IFZI را جداگانه به خزانه منتقل می‌کنی.'));
      const pay=missionNode('button','mission-btn',getPendingMissionPlacement()?.campaignId===x.id?'VERIFY PREVIOUS $10 TON PAYMENT':'PAY $10 USD-EQUIVALENT TON · PUBLISH');
@@ -2581,10 +2602,11 @@ async function loadMissionMarketplace(){
    for(const x of mine.submissions){const card=missionNode('article','mission-card');card.append(missionNode('h4','',x.campaign_title),missionNode('div','mission-status '+x.status,missionStatus(x.status)),missionNode('p','','Reward: '+x.reward+' IFZI'),missionNode('p','',x.review_note||'Your proof is in the review queue.'));mineSub.append(card)}
   }
  }catch(e){$('missionLiveCount').textContent='Unavailable';list.innerHTML='';list.append(missionNode('div','mission-empty','Marketplace is temporarily unavailable: '+e.message))}
+ installIfziInfoToggles($('missionMarket'));
 }
-function updateMissionBudgetPreview(){const reward=Number($('missionReward')?.value||0),slots=Number($('missionSlots')?.value||0),total=reward*slots,out=$('missionBudgetPreview');if(out)out.textContent='Total budget: '+(Number.isFinite(total)?total.toLocaleString():'—')+' IFZI · '+reward.toLocaleString()+' per user × '+slots.toLocaleString()+' slots. Maximum: 100,000,000 IFZI.'}
+function updateMissionBudgetPreview(){const reward=Number($('missionReward')?.value||0),slots=Number($('missionSlots')?.value||0),total=reward*slots,out=$('missionBudgetPreview');if(out)out.textContent=reward>=1000&&slots>=100?'بودجه کل: '+(Number.isFinite(total)?total.toLocaleString():'—')+' IFZI':'حداقل ۱۰۰ نفر و ۱۰۰۰ IFZI برای هر نفر.'}
 $('missionReward')?.addEventListener('input',updateMissionBudgetPreview);$('missionSlots')?.addEventListener('input',updateMissionBudgetPreview);
-$('missionCreateBtn')?.addEventListener('click',async()=>{const b=$('missionCreateBtn');try{if(!token)throw new Error('برای ساخت کمپین ابتدا کیف پول TON را متصل کن.');b.disabled=true;b.textContent='CREATING CAMPAIGN…';const d=await api('/api/marketplace/campaigns','POST',{title:$('missionTitle').value,description:$('missionDescription').value,taskType:$('missionType').value,targetUrl:$('missionTarget').value,rewardPerUser:$('missionReward').value,maxCompletions:$('missionSlots').value});msg('missionCreateMsg','ok','کمپین ساخته شد. بودجه موردنیاز: '+d.budget+' IFZI. برای فعال‌سازی باید انتقال را انجام دهی و هش تراکنش را ثبت کنی.');$('missionAdvertiserForm').open=false;$('missionTitle').value='';$('missionDescription').value='';$('missionTarget').value='';$('missionReward').value='';$('missionSlots').value='';updateMissionBudgetPreview();await loadMissionMarketplace()}catch(e){msg('missionCreateMsg','err',e.message)}finally{b.disabled=false;b.textContent='CREATE CAMPAIGN · محاسبه و ساخت'}});
+$('missionCreateBtn')?.addEventListener('click',async()=>{const b=$('missionCreateBtn');try{if(!token)throw new Error('برای ساخت کمپین ابتدا کیف پول TON را متصل کن.');b.disabled=true;b.textContent='CREATING CAMPAIGN…';const d=await api('/api/marketplace/campaigns','POST',{title:$('missionTitle').value,description:$('missionDescription').value,taskType:$('missionType').value,targetUrl:$('missionTarget').value,imageUrl:$('missionImage').value,rewardPerUser:$('missionReward').value,maxCompletions:$('missionSlots').value});msg('missionCreateMsg','ok','کمپین فعال شد · '+d.budget+' IFZI از موجودی رزرو شد.');$('missionAdvertiserForm').open=false;$('missionTitle').value='';$('missionDescription').value='';$('missionTarget').value='';$('missionImage').value='';$('missionReward').value='';$('missionSlots').value='';updateMissionBudgetPreview();await loadMissionMarketplace()}catch(e){msg('missionCreateMsg','err',e.message)}finally{b.disabled=false;b.textContent='CREATE CAMPAIGN · محاسبه و ساخت'}});
 
 async function loadWithdrawalHistory(){
  const host=$('withdrawalHistory');if(!host)return;
@@ -3254,4 +3276,11 @@ setInterval(()=>{if(token)void loadNotifications()},20000);
   <span>Website ownership verification · Telegram2.app</span><br>
   <code style="display:inline-block;margin-top:4px;padding:5px 10px;border:1px solid #ffffff22;border-radius:7px;background:#090b0e;color:#b8c2ce;font:600 11px ui-monospace,monospace;letter-spacing:.04em">T2APP-dad44ab6644a72278605</code>
 </footer>
-</body></html>
+<script>
+function installIfziInfoToggles(root=document){
+ if(!root?.querySelectorAll)return;
+ const nodes=[...root.querySelectorAll('#mandatoryTaskNotice,#streakBadges,#missionHowTo,.task-help,.mission-help,.ifzi-guide')];
+ for(const el of nodes){if(el.dataset.ifziInfoReady==='1'||el.closest('.ifzi-info-content'))continue;const details=document.createElement('details');details.className='ifzi-info-toggle';const summary=document.createElement('summary');summary.textContent='!';const content=document.createElement('div');content.className='ifzi-info-content';el.dataset.ifziInfoReady='1';const parent=el.parentNode;if(!parent)continue;parent.insertBefore(details,el);details.append(summary,content);content.append(el)}
+}
+document.addEventListener('DOMContentLoaded',()=>installIfziInfoToggles());
+</script></body></html>
