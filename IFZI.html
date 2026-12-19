@@ -1419,13 +1419,13 @@ body.ifzi-screen-tasks .top,body.ifzi-screen-more .top{display:none!important}
 <section class="panel screen-hidden" id="tasks" data-screen="tasks"><div class="screen-toolbar"><span>IFZI · COMMUNITY</span><button type="button" data-back-to-mining>← BACK TO MINING</button></div><h2>01 / Community tasks</h2><section class="panel" id="streakPanel"><h2>01 / DAILY CHECK-IN · 7-DAY STREAK</h2><p class="muted">هر روز روی خانه امروز بزن و حضور روزانه‌ات را ثبت کن. با ۷ روز پشت‌سرهم، ۳٬۵۰۰ IFZI به‌صورت خودکار به موجودی‌ات اضافه می‌شود. اگر یک روز را از دست بدهی، شمارش استمرار از نو شروع می‌شود و پاداش هفتگی آن دوره صفر خواهد شد.</p><div class="streak-meta"><div class="streak-stat"><b id="streakCount">0 / 7</b><span>CONSECUTIVE DAYS</span></div><div class="streak-stat"><b id="streakNext">7 days</b><span>UNTIL WEEKLY REWARD</span></div><div class="streak-stat"><b id="badgeCount">3,500</b><span>WEEKLY BONUS · IFZI</span></div></div><div class="streak-grid" id="streakCalendar" aria-live="polite"></div><button class="btn green" id="dailyCheck" type="button" style="width:100%;margin:8px 0">CHECK IN TODAY</button><div id="streakBadges" class="muted">Tap today’s day to check in. Your 3,500 IFZI bonus is credited automatically after day 7.</div><div id="taskMsg"></div></section>
 <div class="live-ads-top"><div class="live-ads-heading"><span>✦ LIVE COMMUNITY ADS</span><b id="adCount">—</b></div><div id="adListings" class="ad-list"><p class="muted">تبلیغات فعال در اینجا نمایش داده می‌شوند.</p></div></div>
 
-<p class="task-help mandatory-task-notice" id="mandatoryTaskNotice">🔒 Complete these 5 tasks only to withdraw. Mining stays available. A confirmed 0.05 TON payment adds 15,000 IFZI once.</p>
+<p class="task-help mandatory-task-notice" id="mandatoryTaskNotice">🔒 فقط ۳ تسک برای برداشت اجباری است: عضویت در دو کانال تلگرام و پرداخت تأییدشده ۰٫۰۵ TON. تسک‌های یوتیوب و X اختیاری‌اند و پس از بررسی ادمین پوینت می‌گیرند. استخراج همیشه فعال می‌ماند.</p>
 <div class="task-item required-withdrawal-task" id="requiredTelegramFahwa"><div class="row"><a id="taskTitleTelegram" class="task-title-link" href="https://t.me/fahwaofficial" target="_blank" rel="noopener">Official Telegram channel ↗</a><b>1,000 IFZI</b></div><div class="task-actions"><a class="task-link" id="openVerifyTelegramTask" href="https://t.me/fahwaofficial" target="_blank" rel="noopener">JOIN / VERIFY ↗</a><button class="btn green" id="verifyTelegramTask" type="button">CLAIM 1,000 IFZI</button></div></div>
 <div class="task-item required-withdrawal-task" id="requiredTelegramIfzi"><div class="row"><a id="taskTitleIfzi" class="task-title-link" href="https://t.me/IFZI_Token" target="_blank" rel="noopener">IFZI Token channel ↗</a><b>1,000 IFZI</b></div><div class="task-actions"><a class="task-link" id="openVerifyIfziTelegramTask" href="https://t.me/IFZI_Token" target="_blank" rel="noopener">JOIN / VERIFY ↗</a><button class="btn green" id="verifyIfziTelegramTask" type="button">CLAIM 1,000 IFZI</button></div></div>
-<div class="task-item required-withdrawal-task" id="requiredYoutube"><div class="row"><a id="taskTitleYoutube" class="task-title-link" href="https://youtube.com/channel/UCqLJehqjOYOh9NVv5Ducj_Q" target="_blank" rel="noopener">YouTube ↗</a><b>1,000 IFZI · Admin review</b></div><p class="muted">Subscribe to the official IFZI channel, then enter your own YouTube channel ID (starts with UC) or @handle. Your request will show as under review; we normally approve it within 24 hours after checking.</p><a class="task-link" id="openYoutubeTask" href="https://youtube.com/channel/UCqLJehqjOYOh9NVv5Ducj_Q" target="_blank" rel="noopener" style="width:100%">OPEN OFFICIAL YOUTUBE ↗</a><input id="youtubeAccountInput" type="text" maxlength="80" placeholder="Your YouTube channel ID (UC...) or @handle" style="width:100%;margin:7px 0;padding:12px;border-radius:10px;background:#111519;color:#fff;border:1px solid #ffffff30"><button class="btn green" id="submitYoutubeTask" type="button" style="width:100%">SUBMIT FOR REVIEW · 1,000 IFZI</button><div id="youtubeTaskStatus" class="muted" aria-live="polite"></div></div>
-<div class="task-item required-withdrawal-task" id="requiredX"><div class="row"><a id="taskTitleX" class="task-title-link" href="https://x.com/fahwaofficial" target="_blank" rel="noopener">X / Twitter ↗</a><b>1,000 IFZI · automatic check</b></div><a class="task-link" id="openXTask" href="https://x.com/fahwaofficial" target="_blank" rel="noopener" style="width:100%">OPEN OFFICIAL X ↗</a><p class="muted">Follow @fahwaofficial. Automatic verification is being connected to the official X API; this task will not award points from a timer or an unverified click.</p><button class="btn" id="verifyXTask" type="button" disabled style="width:100%">AUTOMATIC VERIFICATION SETUP PENDING</button></div>
+<div class="task-item optional-task" id="requiredYoutube"><div class="row"><a id="taskTitleYoutube" class="task-title-link" href="https://youtube.com/channel/UCqLJehqjOYOh9NVv5Ducj_Q" target="_blank" rel="noopener">YouTube ↗</a><b>1,000 IFZI · Admin review</b></div><p class="muted">Subscribe to the official IFZI channel, then enter your own YouTube channel ID (starts with UC) or @handle. Your request will show as under review; we normally approve it within 24 hours after checking.</p><a class="task-link" id="openYoutubeTask" href="https://youtube.com/channel/UCqLJehqjOYOh9NVv5Ducj_Q" target="_blank" rel="noopener" style="width:100%">OPEN OFFICIAL YOUTUBE ↗</a><input id="youtubeAccountInput" type="text" maxlength="80" placeholder="Your YouTube channel ID (UC...) or @handle" style="width:100%;margin:7px 0;padding:12px;border-radius:10px;background:#111519;color:#fff;border:1px solid #ffffff30"><button class="btn green" id="submitYoutubeTask" type="button" style="width:100%">SUBMIT FOR REVIEW · 1,000 IFZI</button><div id="youtubeTaskStatus" class="muted" aria-live="polite"></div></div>
+<div class="task-item optional-task" id="requiredX"><div class="row"><a id="taskTitleX" class="task-title-link" href="https://x.com/fahwaofficial" target="_blank" rel="noopener">X / Twitter ↗</a><b>1,000 IFZI · admin review</b></div><p class="muted">Follow @fahwaofficial, then enter your X username or numeric user ID. This task is optional; points are added only after the IFZI admin checks and approves it. Please wait for review (normally within 24 hours).</p><a class="task-link" id="openXTask" href="https://x.com/fahwaofficial" target="_blank" rel="noopener" style="width:100%">OPEN OFFICIAL X ↗</a><input id="xAccountInput" type="text" maxlength="40" placeholder="Your X username (without @) or numeric user ID" style="width:100%;margin:7px 0;padding:12px;border-radius:10px;background:#111519;color:#fff;border:1px solid #ffffff30"><button class="btn green" id="submitXTask" type="button" style="width:100%">SUBMIT FOR REVIEW · 1,000 IFZI</button><div id="xTaskStatus" class="muted" aria-live="polite"></div></div>
 <div class="task-item mandatory-boost-task required-withdrawal-task" id="mandatoryBoostTask">
- <div class="row"><b>05 / REQUIRED FOR WITHDRAWAL · 0.05 TON</b><b>+15,000 IFZI</b></div>
+ <div class="row"><b>03 / REQUIRED FOR WITHDRAWAL · 0.05 TON</b><b>+15,000 IFZI</b></div>
  <p class="muted" id="boostTaskHelp">دقیقاً ۰٫۰۵ TON را از کیف پول متصل‌شده به آدرس رسمی IFZI بفرست. با برگشت به ربات، تراکنش به‌صورت خودکار از روی BOC ذخیره‌شده یا تاریخچه TON بررسی می‌شود؛ پس از تأیید شبکه، ۱۵٬۰۰۰ IFZI فقط یک‌بار به موجودی داخلی اضافه خواهد شد. این شرط فقط برای برداشت است و استخراج را متوقف نمی‌کند.</p>
  <button class="btn primary" id="boostPay" type="button" style="width:100%">PAY 0.05 TON · GET 15,000 IFZI</button><button class="btn" id="boostVerifyRecent" type="button" style="width:100%;margin-top:7px">ALREADY PAID? VERIFY ON TON</button><div id="boostMsg" aria-live="polite"></div>
 </div>
@@ -2062,22 +2062,23 @@ async function loadTelegramTaskStatus(){
   }
   const social=d.social||{};
   for(const key of ['youtube','x']){
-   const state=social[key]||{status:'not_started',remaining_seconds:0};
+   const state=social[key]||{status:'not_started'};
    const open=$(key==='youtube'?'openYoutubeTask':'openXTask');
    const title=$(key==='youtube'?'taskTitleYoutube':'taskTitleX');
-   const claim=$(key==='youtube'?'verifyYoutubeTask':'verifyXTask');
+   const submit=$(key==='youtube'?'submitYoutubeTask':'submitXTask');
+   const status=$(key==='youtube'?'youtubeTaskStatus':'xTaskStatus');
    if(state.status==='approved'){
-    [open,title,claim].forEach(el=>{if(!el)return;el.dataset.completed='true';if('disabled'in el)el.disabled=true;el.setAttribute('aria-disabled','true');el.classList.add('task-completed')});
-    claim.disabled=true;claim.textContent='تسک تکمیل شد · ۱٬۰۰۰ IFZI';
+    [open,title,submit].forEach(el=>{if(el){el.dataset.completed='true';el.classList.add('task-completed')}});
+    submit.disabled=true;submit.textContent='تسک تأیید شد · ۱٬۰۰۰ IFZI';
+    if(status)status.textContent='تأیید شد؛ ۱٬۰۰۰ IFZI به موجودی اضافه شده است.';
    }else if(state.status==='pending'){
-    [open,title].forEach(el=>{if(el){el.dataset.pending='true';el.classList.remove('task-completed')}});
-    const left=Math.max(0,Number(state.remaining_seconds||0));
-    claim.dataset.completed='false';claim.disabled=left>0;
-    claim.textContent=left>0?ifziRuntimeText('taskWait').replace('{n}',String(left)):ifziRuntimeText('taskClaim');
-    if(left>0){const timerKey='ifzi_social_'+key;if(window[timerKey])clearInterval(window[timerKey]);const until=Date.now()+left*1000;window[timerKey]=setInterval(()=>{const remaining=Math.max(0,Math.ceil((until-Date.now())/1000));claim.disabled=remaining>0;claim.textContent=remaining>0?ifziRuntimeText('taskWait').replace('{n}',String(remaining)):ifziRuntimeText('taskClaim');if(!remaining)clearInterval(window[timerKey])},250)}
+    [open,title].forEach(el=>{if(el)el.classList.remove('task-completed')});
+    submit.dataset.completed='false';submit.disabled=true;submit.textContent='در انتظار بررسی ادمین';
+    if(status)status.textContent='درخواست ثبت شد. لطفاً منتظر بررسی ادمین بمانید؛ معمولاً تا ۲۴ ساعت.';
    }else{
-    [open,title].forEach(el=>{if(el){delete el.dataset.pending;delete el.dataset.completed;el.removeAttribute('aria-disabled');el.classList.remove('task-completed')}});
-    if(claim.dataset.completed!=='true'){claim.disabled=true;claim.textContent=ifziRuntimeText('taskOpenFirst')}
+    [open,title].forEach(el=>{if(el)el.classList.remove('task-completed')});
+    submit.disabled=false;submit.textContent='ارسال برای بررسی · ۱٬۰۰۰ IFZI';
+    if(status)status.textContent=state.status==='rejected'?'درخواست قبلی رد شده است؛ در صورت اصلاح شناسه دوباره ارسال کنید.':'پس از انجام تسک، شناسه حساب خود را وارد و برای بررسی ارسال کنید.';
    }
   }
  }catch(e){console.warn('IFZI task status unavailable:',e?.message||String(e))}
@@ -2156,32 +2157,45 @@ $('submitYoutubeTask').onclick=async()=>{
  try{
   if(!token)throw new Error('ابتدا کیف پول و حساب تلگرام را متصل کنید.');
   const account=String(input.value||'').trim();
-  if(!account)throw new Error('شناسه یا هندل کانال یوتیوب خودت را وارد کن.');
+  if(!account)throw new Error('شناسه کانال یا هندل یوتیوب خودت را وارد کن.');
   $('submitYoutubeTask').disabled=true;
   const d=await api('/api/tasks/youtube/submit','POST',{account});
   status.textContent=d.status==='approved'?'این تسک قبلاً تأیید شده است.':'در انتظار بررسی ادمین · معمولاً حداکثر تا ۲۴ ساعت.';
   status.style.color='#f1d38b';
   $('submitYoutubeTask').textContent=d.status==='approved'?'APPROVED':'UNDER REVIEW';
-  await loadWithdrawalEligibility();
+  await loadTelegramTaskStatus();await loadPixelHellSeason();
  }catch(e){status.textContent=e.message;$('submitYoutubeTask').disabled=false}
+};
+$('submitXTask').onclick=async()=>{
+ const input=$('xAccountInput'),status=$('xTaskStatus');
+ try{
+  if(!token)throw new Error('ابتدا کیف پول و حساب تلگرام را متصل کنید.');
+  const account=String(input.value||'').trim();
+  if(!account)throw new Error('نام کاربری X یا شناسه عددی خود را وارد کنید.');
+  $('submitXTask').disabled=true;
+  const d=await api('/api/tasks/x/submit','POST',{account});
+  status.textContent=d.status==='approved'?'این تسک قبلاً تأیید شده است.':'در انتظار بررسی ادمین · معمولاً حداکثر تا ۲۴ ساعت.';
+  status.style.color='#f1d38b';
+  $('submitXTask').textContent=d.status==='approved'?'APPROVED':'UNDER REVIEW';
+  await loadTelegramTaskStatus();await loadPixelHellSeason();
+ }catch(e){status.textContent=e.message;$('submitXTask').disabled=false}
 };
 $('openXTask').addEventListener('click',()=>{});
 $('taskTitleX').addEventListener('click',()=>{});
 $('taskTitleYoutube').addEventListener('click',()=>{});
-$('verifyXTask').onclick=()=>{msg('taskMsg','err','تأیید خودکار X هنوز به API رسمی متصل نشده و هیچ امتیازی با تایمر ثبت نمی‌شود.');};
 
 $('dailyCheck').onclick=async()=>{try{$('dailyCheck').disabled=true;const d=await api('/api/tasks/daily-checkin','POST',{});if(d.weekly_reward_credited)showRewardCelebration('3,500','پاداش تکمیل ۷ روز استمرار');else if(d.reward)showRewardCelebration(d.reward,'پاداش حضور روزانه');msg('taskMsg','ok',d.weekly_reward_credited?'Seven consecutive days completed · 3,500 IFZI credited automatically.':'Daily check-in recorded. '+d.streak_days+'/7 consecutive days.');await refresh();await loadStreak()}catch(e){$('dailyCheck').disabled=false;const safe='امکان ثبت دیلی‌چک در حال حاضر فراهم نشد. چند لحظه بعد دوباره امتحان کن.';const host=$('taskMsg');if(host){host.className='muted';host.textContent=safe}await loadStreak()}};
 async function loadWithdrawalEligibility(){
  if(!token)return;
  try{
   const d=await api('/api/withdrawals/eligibility');
-  const labels=[['telegram_fahwa','@fahwaofficial'],['telegram_ifzi','@IFZI_Token'],['youtube','YouTube'],['x','X'],['ton_payment','0.05 TON']];
+  const labels=[['telegram_fahwa','@fahwaofficial'],['telegram_ifzi','@IFZI_Token'],['ton_payment','0.05 TON']];
   const missing=labels.filter(([key])=>!d.tasks?.[key]).map(([,label])=>label);
   const host=$('withdrawEligibility');
-  if(host)host.textContent=ifziRuntimeText('withdrawTasks')+': '+d.completed+'/5 '+ifziRuntimeText('complete')+(missing.length?' · '+ifziRuntimeText('missing')+': '+missing.join(', '):' · '+ifziRuntimeText('allComplete'))+' · '+d.tier+' · Level '+d.level+' · Max '+Number(d.daily_cap||0).toLocaleString()+' IFZI'+(d.cooldown_remaining_seconds>0?' · Cooldown '+formatIfziCountdown(d.cooldown_remaining_seconds):'');
+  if(host)host.textContent=ifziRuntimeText('withdrawTasks')+': '+d.completed+'/3 '+ifziRuntimeText('complete')+(missing.length?' · '+ifziRuntimeText('missing')+': '+missing.join(', '):' · '+ifziRuntimeText('allComplete'))+' · '+d.tier+' · Level '+d.level+' · Max '+Number(d.daily_cap||0).toLocaleString()+' IFZI'+(d.cooldown_remaining_seconds>0?' · Cooldown '+formatIfziCountdown(d.cooldown_remaining_seconds):'');
   const taskElements=[
    ['telegram_fahwa','requiredTelegramFahwa'],['telegram_ifzi','requiredTelegramIfzi'],
-   ['youtube','requiredYoutube'],['x','requiredX'],['ton_payment','mandatoryBoostTask']
+   ['ton_payment','mandatoryBoostTask']
   ];
   for(const [key,id] of taskElements){
    const el=$(id);if(!el)continue;
@@ -2198,7 +2212,7 @@ async function loadWithdrawalEligibility(){
   const can=!!d.can_withdraw;
   $('withdrawBtn').disabled=!can;
   $('withdrawAmount').max=String(d.daily_cap||50000);
-  $('withdrawBtn').textContent=can?'REQUEST WITHDRAWAL':d.wallet_status!=='approved'?'WALLET APPROVAL REQUIRED':d.pending_withdrawal?'WITHDRAWAL UNDER REVIEW':missing.length?'COMPLETE REQUIRED TASKS ('+d.completed+'/5)':d.cooldown_remaining_seconds>0?'WITHDRAWAL COOLDOWN':'MINIMUM 50,000 IFZI';
+  $('withdrawBtn').textContent=can?'REQUEST WITHDRAWAL':d.wallet_status!=='approved'?'WALLET APPROVAL REQUIRED':d.pending_withdrawal?'WITHDRAWAL UNDER REVIEW':missing.length?'COMPLETE REQUIRED TASKS ('+d.completed+'/3)':d.cooldown_remaining_seconds>0?'WITHDRAWAL COOLDOWN':'MINIMUM 50,000 IFZI';
  }catch(e){$('withdrawBtn').disabled=true;const host=$('withdrawEligibility');if(host)host.textContent='Withdrawal eligibility could not be refreshed. The server will still verify every requirement before accepting a request.'}
 }
 async function loadReferrals(){
@@ -2996,7 +3010,7 @@ setInterval(()=>{if(token)void loadNotifications()},20000);
    loadSwap:'LOAD SECURE SWAP WIDGET',loadHistory:'REFRESH MY WITHDRAWALS',
    taskHelp:'Open the official platform, complete the task, return here and tap Verify. Rewards are credited only after the platform confirms the action. Daily check-in is available once per day.',
    taskFree:'Ordinary social tasks are free. Clicking an official link does not award points. Submit proof and wait for administrator approval. No TON payment is required for Telegram, YouTube, X or Daily Check-in.',
-   available:'AVAILABLE IFZI BALANCE',cycle:'24H CYCLE PROGRESS',taskTg:'Official Telegram channel ↗',taskIfzi:'IFZI Token channel ↗',taskReza:'Reza HLP1 Telegram channel ↗',taskYt:'YouTube ↗',taskX:'X / Twitter ↗',join:'JOIN / VERIFY ↗',openYt:'OPEN OFFICIAL YOUTUBE ↗',openX:'OPEN OFFICIAL X ↗',profileId:'Telegram account ID',profileLevel:'Current mining level',tokenomics:'IFZI TOKENOMICS',taskWarning:'All required tasks must be completed honestly and kept active until withdrawal review. If a required Telegram membership is missing during review, the related reward may be reversed and the withdrawal may be rejected. Fake activity, duplicate accounts or attempts to bypass verification can result in account suspension.',missionHowTo:'How it works: open a sponsored mission, complete the exact action described by the advertiser, return to IFZI, submit a proof link or written note, then wait for manual review. The reward is credited only after approval and comes from the advertiser-funded campaign budget, never from the mining pool.',taskNotice:"🔒 Complete these 5 tasks only to withdraw. Mining stays available. A confirmed 0.05 TON payment adds 15,000 IFZI once."
+   available:'AVAILABLE IFZI BALANCE',cycle:'24H CYCLE PROGRESS',taskTg:'Official Telegram channel ↗',taskIfzi:'IFZI Token channel ↗',taskReza:'Reza HLP1 Telegram channel ↗',taskYt:'YouTube ↗',taskX:'X / Twitter ↗',join:'JOIN / VERIFY ↗',openYt:'OPEN OFFICIAL YOUTUBE ↗',openX:'OPEN OFFICIAL X ↗',profileId:'Telegram account ID',profileLevel:'Current mining level',tokenomics:'IFZI TOKENOMICS',taskWarning:'All required tasks must be completed honestly and kept active until withdrawal review. If a required Telegram membership is missing during review, the related reward may be reversed and the withdrawal may be rejected. Fake activity, duplicate accounts or attempts to bypass verification can result in account suspension.',missionHowTo:'How it works: open a sponsored mission, complete the exact action described by the advertiser, return to IFZI, submit a proof link or written note, then wait for manual review. The reward is credited only after approval and comes from the advertiser-funded campaign budget, never from the mining pool.',taskNotice:"🔒 فقط ۳ تسک برای برداشت اجباری است: عضویت در دو کانال تلگرام و پرداخت تأییدشده ۰٫۰۵ TON. تسک‌های یوتیوب و X اختیاری‌اند و پس از بررسی ادمین پوینت می‌گیرند. استخراج همیشه فعال می‌ماند."
   },
   fa:{
    brand:'پروتکل IFZI',lang:'زبان',mine:'استخراج',tasks:'وظایف',wallet:'کیف پول',more:'بیشتر',
