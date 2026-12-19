@@ -10,6 +10,7 @@
 
 <p align="center">
   <a href="https://fahwaofficial.github.io/IFZI-project.html">Project Hub</a> ·
+  <a href="https://fahwaofficial.github.io/IFZI-press.html">Press Kit</a> ·
   <a href="https://fahwaofficial.github.io/IFZI.html">Official Website</a> ·
   <a href="https://t.me/ifzi_bot">Telegram Mining Bot</a> ·
   <a href="https://app.ston.fi/pools/EQBjAe1hG6qi7AqSEXR7B6tueAvY5uONHDAIa8fJuX_B64f8">STON.fi Pool</a>
@@ -42,6 +43,7 @@ IFZI is a TON-based community project. Its Telegram bot provides a mining-style 
 - Launch: [@ifzi_bot](https://t.me/ifzi_bot)
 - Community and announcements: [@fahwaofficial](https://t.me/fahwaofficial)
 - Project hub: [IFZI ecosystem page](https://fahwaofficial.github.io/IFZI-project.html)
+- [Official press kit and directory description](https://fahwaofficial.github.io/IFZI-press.html)
 
 ## Trading and liquidity
 
@@ -61,11 +63,11 @@ Pool liquidity, price, slippage and trading availability change over time. Check
 | Resource | Link |
 |---|---|
 | Project hub | https://fahwaofficial.github.io/IFZI-project.html |
+| Press kit | https://fahwaofficial.github.io/IFZI-press.html |
 | Official IFZI website | https://fahwaofficial.github.io/IFZI.html |
 | Telegram mining bot | https://t.me/ifzi_bot |
 | Telegram community | https://t.me/fahwaofficial |
 | X | https://x.com/fahwaofficial |
-| Instagram | https://www.instagram.com/fahwaofficial/ |
 | YouTube | https://www.youtube.com/@fahwaofficial |
 | Project GitHub | https://github.com/fahwaofficial/Fahwaofficial.github.io |
 
