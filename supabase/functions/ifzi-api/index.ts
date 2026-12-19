@@ -1583,6 +1583,58 @@ app.post('/api/boost/verify-boc',async c=>{
   await sendPresaleEmail(c.env,'IFZI mandatory 0.05 TON task completed · 15,000 IFZI','<h2>Mandatory IFZI withdrawal task completed</h2><p><b>Reward:</b> 15,000 IFZI credited to internal balance</p><p><b>User wallet:</b> '+user.wallet_raw+'</p><p><b>Incoming TON transaction:</b> '+normalizedHash+'</p><p><b>Task status:</b> verified</p>');
   return c.json({ok:true,status:'verified',reward:fmt(reward),message:'0.05 TON confirmed. 15,000 IFZI has been credited to your in-app balance; this task is now mandatory withdrawal-complete.'});
 });
+
+// Recovery path for a payment that was confirmed in the wallet but whose BOC
+// callback was interrupted while the user switched back to Telegram.
+app.post('/api/boost/verify-recent',async c=>{
+  const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
+  if(user.wallet_status!=='approved')return jsonError(c,'Wallet approval is required.',403);
+  const already=await c.env.DB.prepare("SELECT id FROM ton_boost_payments WHERE user_id=? AND status IN ('pending_manual','paid','verified') LIMIT 1").bind(user.id).first() as any;
+  if(already)return c.json({ok:true,status:'already_claimed',reward:'0',message:'The mandatory 0.05 TON task was already completed.'});
+  let expected:string;try{expected=rawAddress(c.env.TON_BOOST_RECEIVER)}catch{return jsonError(c,'Boost receiver is not configured',503)}
+  const base=(c.env.TONAPI_BASE||'https://tonapi.io').replace(/\/$/,'');
+  let payload:any;
+  try{
+    const response=await fetch(base+'/v2/blockchain/accounts/'+encodeURIComponent(expected)+'/transactions?limit=100',{signal:AbortSignal.timeout(12000)});
+    if(!response.ok)return jsonError(c,'TON Mainnet payment history is temporarily unavailable (HTTP '+response.status+').',503);
+    payload=await response.json();
+  }catch{return jsonError(c,'Could not check recent TON payments. Please retry when the network is available.',503)}
+  const transactions=Array.isArray(payload?.transactions)?payload.transactions:Array.isArray(payload?.data?.transactions)?payload.data.transactions:[];
+  const registered=await c.env.DB.prepare('SELECT created_at FROM users WHERE id=?').bind(user.id).first() as any;
+  const wallet=user.wallet_raw;
+  let match:any=null;
+  for(const tx of transactions){
+    const incoming=tx?.in_msg||tx?.inMsg;
+    if(tx?.success!==true||!incoming)continue;
+    try{
+      if(rawAddress(String(incoming.source||''))!==wallet)continue;
+      if(rawAddress(String(incoming.destination||''))!==expected)continue;
+      if(BigInt(String(incoming.value||'0'))!==50000000n)continue;
+      if(Number(tx.utime||0)<Number(registered?.created_at||0))continue;
+      match=tx;break;
+    }catch{continue}
+  }
+  if(!match)return c.json({ok:true,status:'not_found',message:'No confirmed exact 0.05 TON payment from this connected wallet to the official IFZI receiver was found yet.'});
+  const incoming=match.in_msg||match.inMsg;
+  const txHash=String(match.hash||match.transaction_id?.hash||incoming.hash||'');
+  if(!txHash)return jsonError(c,'The confirmed TON transaction has no verifiable hash.',503);
+  const reward=parseAmount(c.env.TON_BOOST_REWARD_IFZI||'15000')*UNIT;
+  const now=nowSec(),paymentId=crypto.randomUUID();
+  const results=await c.env.DB.batch([
+    c.env.DB.prepare("INSERT INTO ton_boost_payments(id,user_id,tx_hash,sender_raw,destination_raw,amount_nano,network,status,verified_at,created_at) SELECT ?,?,?,?,?,?,'-239','verified',?,? WHERE NOT EXISTS(SELECT 1 FROM ton_boost_payments WHERE user_id=? AND status IN ('pending_manual','paid','verified')) AND NOT EXISTS(SELECT 1 FROM ton_boost_payments WHERE tx_hash=?) AND EXISTS(SELECT 1 FROM pool_state WHERE id=1 AND CAST(total_raw AS NUMERIC)-CAST(distributed_raw AS NUMERIC)-CAST(reserved_raw AS NUMERIC)>=?)").bind(paymentId,user.id,txHash,wallet,expected,'50000000',now,now,user.id,txHash,reward.toString()),
+    c.env.DB.prepare("UPDATE pool_state SET distributed_raw=(CAST(distributed_raw AS NUMERIC)+?)::text WHERE id=1 AND CAST(total_raw AS NUMERIC)-CAST(distributed_raw AS NUMERIC)-CAST(reserved_raw AS NUMERIC)>=? AND EXISTS(SELECT 1 FROM ton_boost_payments WHERE id=? AND status='verified')").bind(reward.toString(),reward.toString(),paymentId),
+    c.env.DB.prepare("INSERT INTO pool_ledger(id,event_type,user_id,amount_raw,reference_id,created_at) SELECT ?,'boost_task',?,?,?,? WHERE EXISTS(SELECT 1 FROM ton_boost_payments WHERE id=? AND status='verified') AND NOT EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='boost_task' AND reference_id=?)").bind(crypto.randomUUID(),user.id,reward.toString(),paymentId,now,paymentId,paymentId),
+    c.env.DB.prepare("INSERT INTO reward_balances(user_id,available_raw,total_earned_raw,total_referral_raw) SELECT ?,?,?,'0' WHERE EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='boost_task' AND reference_id=?) ON CONFLICT(user_id) DO UPDATE SET available_raw=(CAST(reward_balances.available_raw AS NUMERIC)+CAST(EXCLUDED.available_raw AS NUMERIC))::text,total_earned_raw=(CAST(reward_balances.total_earned_raw AS NUMERIC)+CAST(EXCLUDED.total_earned_raw AS NUMERIC))::text").bind(user.id,reward.toString(),reward.toString(),paymentId)
+  ]);
+  if(results[0]?.meta?.changes!==1||results[1]?.meta?.changes!==1||results[2]?.meta?.changes!==1||results[3]?.meta?.changes!==1){
+    const completed=await c.env.DB.prepare("SELECT id FROM ton_boost_payments WHERE user_id=? AND status IN ('verified','paid') LIMIT 1").bind(user.id).first() as any;
+    if(completed)return c.json({ok:true,status:'already_claimed',reward:'0',message:'The mandatory payment was already credited.'});
+    return jsonError(c,'Payment was found, but the reward could not be credited. Contact support with transaction '+txHash+'. Do not pay again.',409);
+  }
+  await sendPresaleEmail(c.env,'IFZI mandatory 0.05 TON task completed · 15,000 IFZI','<h2>Mandatory IFZI withdrawal task completed</h2><p><b>Reward:</b> '+fmt(reward)+' IFZI credited to internal balance</p><p><b>User wallet:</b> '+wallet+'</p><p><b>TON transaction:</b> '+txHash+'</p><p><b>Task status:</b> verified</p>');
+  return c.json({ok:true,status:'verified',reward:fmt(reward),tx_hash:txHash,message:'0.05 TON confirmed on TON Mainnet. 15,000 IFZI has been credited to your in-app balance.'});
+});
+
 app.post('/api/boost/verify',async c=>{return jsonError(c,'Legacy boost verification is disabled. Use the signed TonConnect payment flow.',410);});
 app.get('/api/admin/tasks',async c=>{
   if(!await requireAdmin(c))return jsonError(c,'Admin unauthorized',401);
