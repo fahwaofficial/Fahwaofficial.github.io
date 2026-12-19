@@ -1890,9 +1890,46 @@ setInterval(()=>{if(token)void loadPixelHellSeason()},60000);
 
 function renderIfziWalletValue(){
  const asset=$('ifziWalletValue'),chart=$('ifziChartWalletValue');
- if(walletIfziAmount===null||ifziUnitUsd===null||!Number.isFinite(ifziUnitUsd)||ifziUnitUsd<=0){if(asset)asset.textContent='Price / balance unavailable';if(chart)chart.textContent='Price / balance unavailable';return;}
- const value='
-
+ if(walletIfziAmount===null||ifziUnitUsd===null||!Number.isFinite(ifziUnitUsd)||ifziUnitUsd<=0){
+  if(asset)asset.textContent='Price / balance unavailable';
+  if(chart)chart.textContent='Price / balance unavailable';
+  return;
+ }
+ const total=walletIfziAmount*ifziUnitUsd;
+ const value=String.fromCharCode(36)+total.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+ if(asset)asset.textContent=value;
+ if(chart)chart.textContent=value;
+}
+function setIfziUnitPrice(value){
+ const price=Number(value);
+ if(!Number.isFinite(price)||price<=0)return;
+ ifziUnitUsd=price;
+ const label=$('ifziLivePrice');
+ if(label)label.textContent='Unit price · '+formatUsdPrice(price);
+ renderIfziWalletValue();
+}
+async function loadChainBalance(address){
+ try{
+  const r=await fetch(TONAPI+'/accounts/'+encodeURIComponent(address)+'/jettons/'+encodeURIComponent(MASTER));
+  if(!r.ok)throw new Error('IFZI wallet balance unavailable');
+  const d=await r.json();
+  const decimals=Number(d.jetton?.decimals??9);
+  const raw=BigInt(String(d.balance||'0'));
+  walletIfziAmount=Number(raw)/Math.pow(10,decimals);
+  $('chainBalance').textContent=fmt(walletIfziAmount)+' IFZI';
+  renderIfziWalletValue();
+ }catch{
+  walletIfziAmount=null;
+  $('chainBalance').textContent='Unavailable';
+  renderIfziWalletValue();
+ }
+ try{
+  const r=await fetch(TONAPI+'/accounts/'+encodeURIComponent(address));
+  if(!r.ok)throw new Error('TON balance unavailable');
+  const d=await r.json();
+  $('nativeTonBalance').textContent=fmt(Number(d.balance||0)/1e9)+' TON';
+ }catch{$('nativeTonBalance').textContent='Unavailable'}
+}
 async function loadPoolStatus(){try{const d=await api('/api/pool/status');$('poolRemaining').textContent=fmt(d.remaining)+' IFZI';$('poolDistributed').textContent=fmt(d.distributed)+' IFZI';$('poolReserved').textContent=fmt(d.reserved)+' IFZI';const p=Math.max(0,Math.min(100,Number(d.distributed_percent||0)));$('poolProgress').style.width=p+'%';$('poolPercent').textContent=p.toFixed(2)+'% distributed'}catch(e){$('poolRemaining').textContent='API unavailable';$('poolPercent').textContent='Live data unavailable'}}
 
 async function loadStreak(){
