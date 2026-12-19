@@ -447,7 +447,8 @@ const IFZI_WHEEL_PRIZES = [
   {tokens:100,weight:1000,probability:10},
   {tokens:1000,weight:600,probability:6},
   {tokens:10000,weight:250,probability:2.5},
-  {tokens:50000,weight:150,probability:1.5}
+  {tokens:50000,weight:100,probability:1},
+  {tokens:100000,weight:50,probability:0.5}
 ];
 function pickIfziWheelPrize(){
   const total=10000,limit=Math.floor(0x100000000/total)*total;
