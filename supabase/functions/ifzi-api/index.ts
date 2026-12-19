@@ -303,6 +303,22 @@ async function ensureTelegramWebhook(botToken:string):Promise<void>{
   const result=await response.json().catch(()=>({}));
   if(!response.ok||result?.ok!==true)throw new Error(result?.description||'Telegram webhook setup failed');
 }
+app.get('/health/telegram',async c=>{
+  const botToken=normalizeTelegramBotToken(c.env.TELEGRAM_BOT_TOKEN||'');
+  if(!botToken)return c.json({ok:false,webhook_configured:false,error:'Telegram bot token is not configured'},503);
+  try{
+    await ensureTelegramWebhook(botToken);
+    const response=await fetch('https://api.telegram.org/bot'+botToken+'/getWebhookInfo',{signal:AbortSignal.timeout(8000)});
+    const info=await response.json().catch(()=>({}));
+    if(!response.ok||info?.ok!==true)throw new Error('Telegram webhook status check failed');
+    const expected='https://ujaohrvinlqyicnkqjwi.supabase.co/functions/v1/ifzi-api/api/telegram/webhook';
+    const configured=String(info.result?.url||'')===expected;
+    return c.json({ok:configured,webhook_configured:configured,pending_updates:Number(info.result?.pending_update_count||0)},configured?200:503);
+  }catch{
+    return c.json({ok:false,webhook_configured:false,error:'Telegram webhook could not be verified or repaired'},503);
+  }
+});
+
 function normalizeTelegramBotToken(value:string):string{
   let token=String(value||'').trim();
   // Accept either the raw BotFather token or the commonly pasted `bot<TOKEN>` form.
