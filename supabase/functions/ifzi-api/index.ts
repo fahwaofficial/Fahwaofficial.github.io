@@ -525,12 +525,8 @@ app.get('/api/leaderboard',async c=>{
 });
 app.get('/api/notifications',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
-  const rows=await c.env.DB.prepare("SELECT id,kind,title,body,amount_tokens,created_at FROM user_notifications WHERE user_id=? AND shown_at IS NULL ORDER BY created_at ASC LIMIT 5").bind(user.id).all() as any;
+  const rows=await c.env.DB.prepare("UPDATE user_notifications SET shown_at=? WHERE id IN (SELECT id FROM user_notifications WHERE user_id=? AND shown_at IS NULL ORDER BY created_at ASC LIMIT 5 FOR UPDATE SKIP LOCKED) RETURNING id,kind,title,body,amount_tokens,created_at").bind(nowSec(),user.id).all() as any;
   const items=(rows.results||[]) as any[];
-  if(items.length){
-    const now=nowSec();
-    await c.env.DB.batch(items.map((item:any)=>c.env.DB.prepare("UPDATE user_notifications SET shown_at=? WHERE id=? AND user_id=? AND shown_at IS NULL").bind(now,item.id,user.id)));
-  }
   return c.json({ok:true,items:items.map((item:any)=>({id:String(item.id),kind:String(item.kind),title:String(item.title),body:String(item.body),amount_tokens:item.amount_tokens==null?null:String(item.amount_tokens),created_at:Number(item.created_at||0)}))});
 });
 app.get('/api/wheel/state',async c=>{
