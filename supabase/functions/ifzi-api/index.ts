@@ -1372,38 +1372,6 @@ app.post('/api/marketplace/campaigns',async c=>{
 app.post('/api/marketplace/campaigns/:id/placement-order',async c=>jsonError(c,'TON placement fees are no longer used. Create a new IFZI-funded campaign.',410));
 app.post('/api/marketplace/campaigns/:id/funding-proof',async c=>jsonError(c,'External TON funding is no longer used. Create a new IFZI-funded campaign.',410));
 
-app.post('/api/marketplace/campaigns/:id/placement-order',async c=>{
- const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
- if(user.wallet_status!=='approved')return jsonError(c,'Wallet approval is required.',403);
- const id=c.req.param('id'),campaign=await c.env.DB.prepare("SELECT * FROM mission_campaigns WHERE id=? AND advertiser_user_id=?").bind(id,user.id).first() as any;
- if(!campaign)return jsonError(c,'Campaign not found.',404);
- if(campaign.status!=='awaiting_placement')return jsonError(c,'Campaign placement fee is already paid or the campaign has moved to another stage.',409);
- if(campaign.placement_order_id){
-  const existing=await c.env.DB.prepare("SELECT id,amount_nano,expires_at,status FROM ad_campaigns WHERE id=? AND user_id=?").bind(campaign.placement_order_id,user.id).first() as any;
-  if(existing&&existing.status==='awaiting_payment'&&Number(existing.expires_at)>nowSec())return c.json({ok:true,id:existing.id,receiver:c.env.TON_BOOST_RECEIVER,amountNano:existing.amount_nano,amount:fmt(existing.amount_nano)+' TON',amountUsd:'10.00',expires_at:existing.expires_at,network:'TON Mainnet'});
- }
- let receiver:string;try{receiver=Address.parse(c.env.TON_BOOST_RECEIVER).toString({urlSafe:true,bounceable:true,testOnly:false})}catch{return jsonError(c,'The IFZI advertising receiver is not configured.',503)}
- let tonUsd:number;
- try{const priceResponse=await fetch('https://api.coingecko.com/api/v3/simple/price?ids=the-open-network&vs_currencies=usd',{signal:AbortSignal.timeout(8000)});if(!priceResponse.ok)throw new Error('TON price provider returned HTTP '+priceResponse.status);const priceData=await priceResponse.json() as any;tonUsd=Number(priceData?.['the-open-network']?.usd);if(!Number.isFinite(tonUsd)||tonUsd<=0)throw new Error('Invalid TON/USD quote')}catch{return jsonError(c,'Live TON/USD quote is unavailable. Try again shortly. No payment order was created.',503)}
- const amountNano=BigInt(Math.ceil((10/tonUsd)*1e9)).toString(),orderId=crypto.randomUUID(),now=nowSec(),expires=now+600;
- await c.env.DB.prepare("INSERT INTO ad_campaigns(id,user_id,wallet_raw,target,target_type,amount_nano,status,created_at,expires_at) VALUES(?,?,?,?,?,?,'awaiting_payment',?,?)").bind(orderId,user.id,user.wallet_raw,campaign.target_url,'mission',amountNano,now,expires).run();
- const linked=await c.env.DB.prepare("UPDATE mission_campaigns SET placement_order_id=?,updated_at=? WHERE id=? AND advertiser_user_id=? AND status='awaiting_placement'").bind(orderId,now,id,user.id).run();
- if(linked.meta.changes!==1)return jsonError(c,'Campaign stage changed; refresh and try again.',409);
- return c.json({ok:true,id:orderId,receiver,amountNano,amount:fmt(amountNano)+' TON',amountUsd:'10.00',tonUsd,expires_at:expires,network:'TON Mainnet'});
-});
-
-app.post('/api/marketplace/campaigns/:id/funding-proof',async c=>{
- const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
- const id=c.req.param('id'),body=await c.req.json().catch(()=>({})),hash=String(body.txHash||'').trim();
- if(!/^[A-Za-z0-9_-]{20,160}$/.test(hash))return jsonError(c,'Enter the TON transaction hash.');
- const order=await c.env.DB.prepare('SELECT id,status FROM mission_campaigns WHERE id=? AND advertiser_user_id=?').bind(id,user.id).first() as any;
- if(!order)return jsonError(c,'Campaign not found.',404);
- if(order.status!=='awaiting_funding')return jsonError(c,'This campaign is not waiting for funding proof.',409);
- const result=await c.env.DB.prepare("UPDATE mission_campaigns SET funding_tx_hash=?,status='funding_review',updated_at=? WHERE id=? AND advertiser_user_id=? AND status='awaiting_funding'").bind(hash,nowSec(),id,user.id).run();
- if(result.meta.changes!==1)return jsonError(c,'Campaign changed; refresh and try again.',409);
- await sendPresaleEmail(c.env,'IFZI campaign funding needs review · '+id,'<h2>IFZI campaign funding submitted</h2><p><b>Campaign:</b> '+id+'</p><p><b>Advertiser account:</b> '+user.id+'</p><p><b>Funding transaction:</b> '+hash+'</p><p>Verify the IFZI master, treasury recipient, exact amount and memo in TON Explorer before activation.</p><p><a href="https://fahwaofficial.github.io/Admin.html">Open IFZI Admin</a></p>');
- return c.json({ok:true,status:'funding_review',message:'Transaction submitted for manual treasury verification.'});
-});
 app.post('/api/marketplace/campaigns/:id/submit',async c=>{
  const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
  if(user.wallet_status!=='approved')return jsonError(c,'Wallet approval is required before earning mission rewards.',403);
