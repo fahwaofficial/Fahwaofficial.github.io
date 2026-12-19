@@ -2585,20 +2585,11 @@ async function loadMissionMarketplace(){
     const card=missionNode('article','mission-card'),head=missionNode('div','mission-meta');head.append(missionNode('b','','BUDGET '+x.budget+' IFZI'),missionNode('span','mission-status '+x.status,x.status));
     card.append(head,missionNode('h4','',x.title),missionNode('p','','Reward '+x.reward+' IFZI · '+x.completed_count+'/'+x.max_completions+' completed'));
     const myShare=missionNode('button','mission-btn mission-share','SHARE CAMPAIGN ↗');myShare.type='button';myShare.onclick=()=>shareIfziCampaign(x.id,x.title);card.append(myShare);
-    if(x.status==='awaiting_placement'){
-     card.append(missionNode('p','mission-help','مرحله اول: هزینه انتشار جداگانه، معادل ۱۰ دلار آمریکا با TON است. بعد از تأیید پرداخت، بودجه پاداش IFZI را جداگانه به خزانه منتقل می‌کنی.'));
-     const pay=missionNode('button','mission-btn',getPendingMissionPlacement()?.campaignId===x.id?'VERIFY PREVIOUS $10 TON PAYMENT':'PAY $10 USD-EQUIVALENT TON · PUBLISH');
-     pay.onclick=()=>payMissionPlacement(x.id,pay);card.append(pay);
-    }else if(x.status==='awaiting_funding'){
-     const box=missionNode('div','mission-fund-box','مرحله دوم: دقیقاً '+x.budget+' IFZI را به خزانه زیر بفرست. در Comment این شناسه را وارد کن؛ سپس هش تراکنش را ثبت کن. تا تأیید دستی، کمپین نمایش داده نمی‌شود.');
-     box.append(missionNode('p','','Treasury: '+MISSION_TREASURY),missionNode('p','','Memo: IFZI-MISSION:'+x.id));
-     const hash=missionNode('input','mission-input');hash.placeholder='TON transaction hash';
-     const send=missionNode('button','mission-btn','SUBMIT IFZI FUNDING TRANSACTION');
-     send.onclick=async()=>{try{send.disabled=true;await api('/api/marketplace/campaigns/'+encodeURIComponent(x.id)+'/funding-proof','POST',{txHash:hash.value.trim()});msg('missionCreateMsg','ok','IFZI funding proof sent for manual verification.');await loadMissionMarketplace()}catch(e){msg('missionCreateMsg','err',e.message)}finally{send.disabled=false}};
-     const copy=missionNode('button','mission-btn','COPY TREASURY ADDRESS');copy.onclick=async()=>{try{await navigator.clipboard.writeText(MISSION_TREASURY);msg('missionCreateMsg','ok','Treasury address copied.')}catch{msg('missionCreateMsg','err','Copy failed; select the address manually.')}};
-     card.append(box,hash,send,copy);
-    }else if(x.status==='funding_review')card.append(missionNode('p','mission-help','پرداخت انتشار TON تأیید شده است؛ اکنون بودجه IFZI در صف بررسی دستی خزانه قرار دارد.'));
-    else card.append(missionNode('p','mission-help','Remaining budget: '+x.remaining+' IFZI · Status: '+missionStatus(x.status)));
+    if(['awaiting_placement','awaiting_funding','funding_review'].includes(x.status)){
+     card.append(missionNode('p','mission-help','پیش‌نویس قدیمی؛ برای انتشار با روش جدید IFZI یک کمپین تازه بساز.'));
+    }else{
+     card.append(missionNode('p','mission-help','مانده بودجه: '+x.remaining+' IFZI · '+missionStatus(x.status)));
+    }
     myCampaigns.append(card);
    }
    const mineSub=$('missionMySubmissions');mineSub.innerHTML='';
