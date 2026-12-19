@@ -671,7 +671,7 @@ app.get('/api/season/profile',async c=>{
     FROM ifzi_season_profiles p JOIN users u ON u.id=p.user_id
     LEFT JOIN ifzi_season_balance_cache b ON b.user_id=u.id
     WHERE u.wallet_status='approved'
-  `).bind(season.starts_at,season.starts_at,season.starts_at,season.starts_at).all() as any;
+  `).bind(season.starts_at,season.starts_at).all() as any;
   const ranked=(leaderboard.results||[]).map((x:any)=>{
     let bal=0n,buy=0n;
     try{bal=BigInt(x.balance_raw||'0')}catch{}
