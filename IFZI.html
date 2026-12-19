@@ -2319,7 +2319,7 @@ $('boostPay').onclick=async()=>{
   if(!token||!wallet)throw new Error('Connect your TON Mainnet wallet first.');
   // Recover a payment that reached TON even if the wallet callback was interrupted.
   const previousSince=Number(localStorage.getItem('ifzi_boost_pending_since')||0);
-  if(pendingBoostBoc||previousSince){await retryPendingBoostOnReturn();return}
+  if(pendingBoostBoc||previousSince){boostBusy=false;await retryPendingBoostOnReturn();return}
   const client=await ensureTonConnectUI();
   if(!client.wallet?.account?.address)throw new Error('Reconnect your TON wallet, then try again.');
   const config=await api('/api/boost/config');
