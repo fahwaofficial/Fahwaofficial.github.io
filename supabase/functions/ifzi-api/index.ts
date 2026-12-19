@@ -872,7 +872,7 @@ app.get('/api/withdrawals/eligibility',async c=>{
   const telegramFahwa=rows.some(x=>String(x.proof_url||'').startsWith('https://t.me/fahwaofficial'));
   const telegramIfzi=rows.some(x=>{if(!String(x.proof_url||'').includes('IFZI_Token'))return false;try{return new URL(String(x.proof_url)).searchParams.get('channel')==='ifzi'}catch{return false}});
   const boost=await c.env.DB.prepare("SELECT id FROM ton_boost_payments WHERE user_id=? AND status IN ('verified','paid') LIMIT 1").bind(user.id).first() as any;
-  const tasks={telegram_fahwa:telegramFahwa,telegram_ifzi,ton_payment:!!boost};
+  const tasks={telegram_fahwa:telegramFahwa,telegram_ifzi:telegramIfzi,ton_payment:!!boost};
   const completed=Object.values(tasks).filter(Boolean).length;
   const levelRow=await c.env.DB.prepare("SELECT level FROM mining_cycles WHERE user_id=? ORDER BY started_at DESC LIMIT 1").bind(user.id).first() as any;
   const level=Math.max(1,Math.min(11,Number(levelRow?.level||1))),tier=level>=9?'GOLD':level>=5?'SILVER':'BRONZE';
