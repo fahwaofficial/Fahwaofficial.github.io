@@ -549,7 +549,7 @@ app.get('/api/wheel/state',async c=>{
   ]);
   const storedNext=Number(cooldown?.next_spin_at||0),lastSpinAt=Number(cooldown?.last_spin_at||0),bonusCount=Number(bonusRow?.count||0);
   // Cap legacy cooldowns at three hours from the last successful spin.
-  const next=lastSpinAt?lastSpinAt+10800:storedNext;
+  const next=lastSpinAt>0?lastSpinAt+10800:0;
   const reserved=BigInt(month?.jackpot_reserved_raw||'0')>0n;
   const budget=BigInt(month?.spin_budget_raw||'400000000000000');
   const spent=BigInt(month?.spin_distributed_raw||'0');
@@ -1613,24 +1613,38 @@ app.post('/api/boost/verify-recent',async c=>{
   if(already)return c.json({ok:true,status:'already_claimed',reward:'0',message:'The mandatory 0.05 TON task was already completed.'});
   let expected:string;try{expected=rawAddress(c.env.TON_BOOST_RECEIVER)}catch{return jsonError(c,'Boost receiver is not configured',503)}
   const base=(c.env.TONAPI_BASE||'https://tonapi.io').replace(/\/$/,'');
-  let payload:any;
+  const wallet=user.wallet_raw,requiredAmount=50_000_000n,transactions:any[]=[];
+  // Scan several TONAPI pages. A fixed first-page-only scan can miss a real payment
+  // when the wallet has been active since the task was introduced.
+  let beforeLt='';
   try{
-    const response=await fetch(base+'/v2/blockchain/accounts/'+encodeURIComponent(user.wallet_raw)+'/transactions?limit=100&archival=true',{signal:AbortSignal.timeout(12000)});
-    if(!response.ok)return jsonError(c,'TON Mainnet wallet history is temporarily unavailable (HTTP '+response.status+').',503);
-    payload=await response.json();
+    for(let page=0;page<5;page++){
+      const query='?limit=100&archival=true'+(beforeLt?'&before_lt='+encodeURIComponent(beforeLt):'');
+      const response=await fetch(base+'/v2/blockchain/accounts/'+encodeURIComponent(wallet)+'/transactions'+query,{signal:AbortSignal.timeout(15000)});
+      if(!response.ok)return jsonError(c,'TON Mainnet wallet history is temporarily unavailable (HTTP '+response.status+').',503);
+      const payload:any=await response.json();
+      const batch=Array.isArray(payload?.transactions)?payload.transactions:Array.isArray(payload?.data?.transactions)?payload.data.transactions:[];
+      transactions.push(...batch);
+      if(batch.length<100)break;
+      const oldest=batch.reduce((min:number,tx:any)=>{const lt=Number(tx?.lt||tx?.transaction_id?.lt||0);return lt>0&&(min===0||lt<min)?lt:min},0);
+      if(!oldest||String(oldest)===beforeLt)break;
+      beforeLt=String(oldest);
+    }
   }catch{return jsonError(c,'Could not check the connected wallet transaction history. Please retry when TON Mainnet is available.',503)}
-  const transactions=Array.isArray(payload?.transactions)?payload.transactions:Array.isArray(payload?.data?.transactions)?payload.data.transactions:[];
-  const registered=await c.env.DB.prepare('SELECT created_at FROM users WHERE id=?').bind(user.id).first() as any;
-  const createdAt=Number(registered?.created_at||0),wallet=user.wallet_raw,requiredAmount=50_000_000n;
+  const addressOf=(value:any):string=>{
+    if(typeof value==='string')return value;
+    if(value&&typeof value==='object'&&typeof value.address==='string')return value.address;
+    return '';
+  };
   let match:any=null;
   for(const tx of transactions){
-    if(tx?.success!==true||Number(tx.utime||0)<createdAt)continue;
+    if(tx?.success!==true||tx?.aborted===true)continue;
     const outputs=Array.isArray(tx.out_msgs)?tx.out_msgs:[];
     for(const output of outputs){
       try{
-        const sender=rawAddress(String(output.source||tx.account||''));
-        const destination=rawAddress(String(output.destination||''));
-        if(sender!==wallet||destination!==expected)continue;
+        const sender=rawAddress(addressOf(output.source)||addressOf(tx.account)||wallet);
+        const destination=rawAddress(addressOf(output.destination));
+        if(sender!==wallet||destination!==expected||output.bounced===true)continue;
         if(BigInt(String(output.value||'0'))!==requiredAmount)continue;
         match={tx,output};break;
       }catch{}
