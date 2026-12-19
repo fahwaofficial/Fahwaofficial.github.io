@@ -2290,6 +2290,7 @@ async function retryPendingBoostOnReturn(){
    :await api('/api/boost/verify-recent','POST',{});
   if(result.status==='verified'||result.status==='already_claimed'){await handleVerifiedBoost(result,true);return}
   if(result.status==='pending')msg('boostMsg','ok',ifziRuntimeText('boostPending'));
+  if(result.status==='not_found'&&!pendingBoostBoc&&pendingSince&&Date.now()-pendingSince>86400000){clearPendingBoost();msg('boostMsg','ok',ifziRuntimeText('boostNotFound'));}
  }catch(e){console.warn('IFZI automatic TON payment recovery:',e?.message||String(e))}
  finally{
   boostBusy=false;
@@ -2749,6 +2750,7 @@ function applyIfziFeatureLanguage(lang){
  const navLabel=document.querySelector('[data-screen-nav="leaderboard"] span:last-child');
  if(navLabel)navLabel.textContent=({en:'RANKS',fa:'رتبه',ar:'الترتيب',ru:'РЕЙТИНГ',es:'RANGOS',fr:'CLASSEMENT',de:'RANGLISTE',zh:'排名',tr:'SIRALAMA'}[lang]||'RANKS');
  const wheelLabel=document.querySelector('.ifzi-wheel-countdown-label');if(wheelLabel)wheelLabel.textContent=({en:'NEXT SPIN',fa:'چرخش بعدی',ar:'الدورة التالية',ru:'СЛЕДУЮЩИЙ',es:'PRÓXIMO GIRO',fr:'PROCHAIN TOUR',de:'NÄCHSTER DREH',zh:'下次旋转',tr:'SONRAKİ DÖNÜŞ'}[lang]||'NEXT SPIN');
+ const verifyRecent=document.getElementById('boostVerifyRecent');if(verifyRecent)verifyRecent.textContent=ifziRuntimeText('boostVerifyAction');
  if($('wheelSpinBtn')&&!wheelBusy){
   $('wheelSpinBtn').textContent=wheelState&&wheelState.can_spin?ifziFeatureText('wheelSpin'):ifziFeatureText('wheelCooldown');
  }
