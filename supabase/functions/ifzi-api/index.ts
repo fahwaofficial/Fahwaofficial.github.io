@@ -1210,8 +1210,6 @@ app.post('/api/tasks/youtube/submit',async c=>{
   await c.env.DB.prepare("INSERT INTO task_submissions(id,user_id,task_key,proof_url,status,created_at) VALUES(?,?,'youtube',?,'pending',?)").bind(id,user.id,proof,nowSec()).run();
   return c.json({ok:true,status:'pending',message:'Submitted. The IFZI team reviews YouTube tasks daily and normally within 24 hours.'});
 });
-  return c.json({ok:true,status:'pending',message:'Submitted. Your X task is waiting for admin review, normally within 24 hours.'});
-});
 app.post('/api/tasks/x/submit',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
   const body=await c.req.json().catch(()=>({}));
