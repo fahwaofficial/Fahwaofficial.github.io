@@ -1705,7 +1705,8 @@ app.post('/api/boost/verify',async c=>{return jsonError(c,'Legacy boost verifica
 app.get('/api/admin/tasks',async c=>{
   if(!await requireAdmin(c))return jsonError(c,'Admin unauthorized',401);
   const rows=await c.env.DB.prepare("SELECT t.id,t.user_id,t.task_key,t.proof_url,t.created_at,u.wallet_raw,u.telegram_id,u.telegram_username,u.telegram_first_name,u.telegram_last_name FROM task_submissions t JOIN users u ON u.id=t.user_id WHERE t.status='pending' AND t.task_key IN ('youtube','x') ORDER BY t.created_at ASC LIMIT 200").all();
-  return c.json({items:rows.results||[]});
+  const stats=await c.env.DB.prepare("SELECT task_key,COUNT(*) AS submitted,COUNT(*) FILTER (WHERE status='approved') AS approved,COUNT(*) FILTER (WHERE status='pending') AS pending,COUNT(*) FILTER (WHERE status='rejected') AS rejected FROM task_submissions WHERE task_key IN ('youtube','x') GROUP BY task_key").all();
+  return c.json({items:rows.results||[],stats:stats.results||[]});
 });
 app.post('/api/admin/tasks/:id/:action',async c=>{
   if(!await requireAdmin(c))return jsonError(c,'Admin unauthorized',401);
