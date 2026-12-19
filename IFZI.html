@@ -2169,7 +2169,7 @@ async function loadWithdrawalEligibility(){
   const labels=[['telegram_fahwa','@fahwaofficial'],['telegram_ifzi','@IFZI_Token'],['youtube','YouTube'],['x','X'],['ton_payment','0.05 TON']];
   const missing=labels.filter(([key])=>!d.tasks?.[key]).map(([,label])=>label);
   const host=$('withdrawEligibility');
-  if(host)host.textContent='Mandatory tasks: '+d.completed+'/5 complete'+(missing.length?' · Missing: '+missing.join(', '):' · All complete')+' · '+d.tier+' · Level '+d.level+' · Max '+Number(d.daily_cap||0).toLocaleString()+' IFZI'+(d.cooldown_remaining_seconds>0?' · Cooldown '+formatIfziCountdown(d.cooldown_remaining_seconds):'');
+  if(host)host.textContent=ifziRuntimeText('withdrawTasks')+': '+d.completed+'/5 '+ifziRuntimeText('complete')+(missing.length?' · '+ifziRuntimeText('missing')+': '+missing.join(', '):' · '+ifziRuntimeText('allComplete'))+' · '+d.tier+' · Level '+d.level+' · Max '+Number(d.daily_cap||0).toLocaleString()+' IFZI'+(d.cooldown_remaining_seconds>0?' · Cooldown '+formatIfziCountdown(d.cooldown_remaining_seconds):'');
   const taskElements=[
    ['telegram_fahwa','requiredTelegramFahwa'],['telegram_ifzi','requiredTelegramIfzi'],
    ['youtube','requiredYoutube'],['x','requiredX'],['ton_payment','mandatoryBoostTask']
@@ -2182,8 +2182,8 @@ async function loadWithdrawalEligibility(){
   }
   const boostButton=$('boostPay');
   if(boostButton){
-   if(d.tasks?.ton_payment){boostButton.disabled=true;boostButton.textContent='✓ PAYMENT VERIFIED · 15,000 IFZI CREDITED'}
-   else if(!boostBusy){boostButton.disabled=false;boostButton.textContent=pendingBoostBoc?'VERIFY PREVIOUS TON PAYMENT':'PAY 0.05 TON · GET 15,000 IFZI'}
+   if(d.tasks?.ton_payment){boostButton.disabled=true;boostButton.textContent=ifziRuntimeText('boostDone')}
+   else if(!boostBusy){boostButton.disabled=false;boostButton.textContent=(pendingBoostBoc||localStorage.getItem('ifzi_boost_pending_since'))?ifziRuntimeText('boostVerify'):ifziRuntimeText('boostPay')}
   }
   const can=!!d.can_withdraw;
   $('withdrawBtn').disabled=!can;
@@ -2336,7 +2336,7 @@ $('boostPay').onclick=async()=>{
  }catch(e){msg('boostMsg','err',e.message)}
  finally{
   boostBusy=false;$('boostPay').disabled=false;
-  $('boostPay').textContent=(pendingBoostBoc||localStorage.getItem('ifzi_boost_pending_since'))?'VERIFY PREVIOUS TON PAYMENT':'PAY 0.05 TON · GET 15,000 IFZI';
+  $('boostPay').textContent=(pendingBoostBoc||localStorage.getItem('ifzi_boost_pending_since'))?ifziRuntimeText('boostVerify'):ifziRuntimeText('boostPay');
   void loadWithdrawalEligibility();
  }
 };
@@ -2710,6 +2710,21 @@ const IFZI_FEATURE_TEXT={
 function ifziFeatureText(key){
  const lang=document.documentElement.lang||'en';
  return (IFZI_FEATURE_TEXT[lang]&&IFZI_FEATURE_TEXT[lang][key])||IFZI_FEATURE_TEXT.en[key]||key;
+}
+const IFZI_RUNTIME_TEXT={
+ en:{boostPay:'PAY 0.05 TON · GET 15,000 IFZI',boostVerify:'VERIFY PREVIOUS TON PAYMENT',boostDone:'✓ PAYMENT VERIFIED · 15,000 IFZI CREDITED',withdrawTasks:'Mandatory withdrawal tasks',complete:'complete',missing:'Missing',allComplete:'All complete'},
+ fa:{boostPay:'پرداخت ۰٫۰۵ TON · دریافت ۱۵٬۰۰۰ IFZI',boostVerify:'بررسی پرداخت قبلی TON',boostDone:'✓ پرداخت تأیید شد · ۱۵٬۰۰۰ IFZI واریز شد',withdrawTasks:'تسک‌های اجباری برداشت',complete:'تکمیل‌شده',missing:'باقی‌مانده',allComplete:'همه تکمیل شدند'},
+ ar:{boostPay:'ادفع 0.05 TON · استلم 15,000 IFZI',boostVerify:'تحقق من الدفعة السابقة',boostDone:'✓ تم تأكيد الدفع · تمت إضافة 15,000 IFZI',withdrawTasks:'مهام السحب الإلزامية',complete:'مكتمل',missing:'المتبقي',allComplete:'اكتملت جميع المهام'},
+ ru:{boostPay:'ОПЛАТИТЬ 0,05 TON · ПОЛУЧИТЬ 15 000 IFZI',boostVerify:'ПРОВЕРИТЬ ПРЕДЫДУЩИЙ ПЛАТЁЖ',boostDone:'✓ ПЛАТЁЖ ПОДТВЕРЖДЁН · 15 000 IFZI ЗАЧИСЛЕНО',withdrawTasks:'Обязательные задания для вывода',complete:'выполнено',missing:'Не выполнено',allComplete:'Все задания выполнены'},
+ es:{boostPay:'PAGAR 0,05 TON · RECIBIR 15.000 IFZI',boostVerify:'VERIFICAR PAGO ANTERIOR',boostDone:'✓ PAGO VERIFICADO · 15.000 IFZI ACREDITADOS',withdrawTasks:'Tareas obligatorias para retirar',complete:'completadas',missing:'Faltan',allComplete:'Todas completadas'},
+ fr:{boostPay:'PAYER 0,05 TON · RECEVOIR 15 000 IFZI',boostVerify:'VÉRIFIER LE PAIEMENT PRÉCÉDENT',boostDone:'✓ PAIEMENT CONFIRMÉ · 15 000 IFZI CRÉDITÉS',withdrawTasks:'Tâches obligatoires pour le retrait',complete:'terminées',missing:'Manquantes',allComplete:'Toutes terminées'},
+ de:{boostPay:'0,05 TON ZAHLEN · 15.000 IFZI ERHALTEN',boostVerify:'VORHERIGE TON-ZAHLUNG PRÜFEN',boostDone:'✓ ZAHLUNG BESTÄTIGT · 15.000 IFZI GUTGESCHRIEBEN',withdrawTasks:'Pflichtaufgaben für Auszahlungen',complete:'abgeschlossen',missing:'Fehlt',allComplete:'Alle abgeschlossen'},
+ zh:{boostPay:'支付 0.05 TON · 领取 15,000 IFZI',boostVerify:'检查之前的 TON 付款',boostDone:'✓ 付款已确认 · 已发放 15,000 IFZI',withdrawTasks:'提现必需任务',complete:'已完成',missing:'未完成',allComplete:'全部完成'},
+ tr:{boostPay:'0,05 TON ÖDE · 15.000 IFZI AL',boostVerify:'ÖNCEKİ TON ÖDEMESİNİ DOĞRULA',boostDone:'✓ ÖDEME ONAYLANDI · 15.000 IFZI EKLENDİ',withdrawTasks:'Çekim için zorunlu görevler',complete:'tamamlandı',missing:'Eksik',allComplete:'Hepsi tamamlandı'}
+};
+function ifziRuntimeText(key){
+ const lang=document.documentElement.lang||'en';
+ return (IFZI_RUNTIME_TEXT[lang]&&IFZI_RUNTIME_TEXT[lang][key])||IFZI_RUNTIME_TEXT.en[key]||key;
 }
 function applyIfziFeatureLanguage(lang){
  const d=IFZI_FEATURE_TEXT[lang]||IFZI_FEATURE_TEXT.en;
