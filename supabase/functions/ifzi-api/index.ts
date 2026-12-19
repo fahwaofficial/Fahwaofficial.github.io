@@ -287,6 +287,14 @@ async function telegramWebhookSecret(botToken:string):Promise<string>{
 async function ensureTelegramWebhook(botToken:string):Promise<void>{
   const secret=await telegramWebhookSecret(botToken);
   const url='https://ujaohrvinlqyicnkqjwi.supabase.co/functions/v1/ifzi-api/api/telegram/webhook';
+  // Avoid racing duplicate setWebhook calls: wallet/connect and the Mini App
+  // both used to configure the same webhook at once, triggering Telegram 429s.
+  const infoResponse=await fetch('https://api.telegram.org/bot'+botToken+'/getWebhookInfo',{
+    signal:AbortSignal.timeout(8000)
+  });
+  const info=await infoResponse.json().catch(()=>({}));
+  if(!infoResponse.ok||info?.ok!==true)throw new Error(info?.description||'Telegram webhook status check failed');
+  if(String(info.result?.url||'')===url)return;
   const response=await fetch('https://api.telegram.org/bot'+botToken+'/setWebhook',{
     method:'POST',headers:{'content-type':'application/json'},
     body:JSON.stringify({url,secret_token:secret,allowed_updates:['message']}),
@@ -423,7 +431,7 @@ app.post('/api/wallet/connect',async c=>{
   }
   if(!user)return jsonError(c,'Could not create or load the Telegram IFZI account',500);
   await c.env.DB.prepare("INSERT OR IGNORE INTO reward_balances(user_id,available_raw,total_earned_raw,total_referral_raw) VALUES(?,'0','0','0')").bind(user.id).run();
-  try{void ensureTelegramWebhook(botToken).catch(e=>console.warn('IFZI Telegram webhook setup deferred:',e instanceof Error?e.message:String(e)))}catch{}
+  // The Mini App calls /api/telegram/setup after wallet connection; do not race it here.
   return c.json({ok:true,token:await issueJWT(c.env,user),wallet_status:user.wallet_status,ownership_verified:false,account_identity:'telegram'});
 });
 app.get('/api/user',async c=>{
