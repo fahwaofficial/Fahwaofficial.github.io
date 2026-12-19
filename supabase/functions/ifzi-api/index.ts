@@ -1297,15 +1297,39 @@ app.post('/api/telegram/webhook',async c=>{
 /* IFZI MISSION MARKETPLACE. Advertiser-funded only; never draws from mining pool. */
 app.get('/api/marketplace/campaigns',async c=>{
  const now=nowSec();
- const rows=await c.env.DB.prepare("SELECT id,title,description,task_type,target_url,reward_raw,total_budget_raw,remaining_raw,max_completions,completed_count,created_at,expires_at FROM mission_campaigns WHERE status='active' AND expires_at>? AND CAST(remaining_raw AS BIGINT)>0 ORDER BY created_at DESC LIMIT 100").bind(now).all();
+ const rows=await c.env.DB.prepare("SELECT id,title,description,task_type,target_url,image_url,reward_raw,total_budget_raw,remaining_raw,max_completions,completed_count,created_at,expires_at FROM mission_campaigns WHERE status='active' AND expires_at>? AND CAST(remaining_raw AS BIGINT)>0 ORDER BY created_at DESC LIMIT 100").bind(now).all();
  return c.json({items:(rows.results||[]).map((x:any)=>({...x,reward:fmt(x.reward_raw),remaining:fmt(x.remaining_raw),budget:fmt(x.total_budget_raw),slots_left:Math.max(0,Number(x.max_completions)-Number(x.completed_count))}))});
 });
 app.get('/api/marketplace/mine',async c=>{
  const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
- const campaigns=await c.env.DB.prepare("SELECT id,title,task_type,target_url,reward_raw,total_budget_raw,funded_raw,remaining_raw,max_completions,completed_count,status,funding_tx_hash,placement_order_id,placement_paid_at,created_at,expires_at FROM mission_campaigns WHERE advertiser_user_id=? ORDER BY created_at DESC LIMIT 100").bind(user.id).all();
+ const campaigns=await c.env.DB.prepare("SELECT id,title,description,task_type,target_url,image_url,reward_raw,total_budget_raw,funded_raw,remaining_raw,max_completions,completed_count,status,funding_tx_hash,placement_order_id,placement_paid_at,created_at,expires_at FROM mission_campaigns WHERE advertiser_user_id=? ORDER BY created_at DESC LIMIT 100").bind(user.id).all();
  const submissions=await c.env.DB.prepare("SELECT s.id,s.campaign_id,s.proof_url,s.proof_note,s.reward_raw,s.status,s.review_note,s.created_at,s.reviewed_at,c.title AS campaign_title FROM mission_submissions s JOIN mission_campaigns c ON c.id=s.campaign_id WHERE s.user_id=? ORDER BY s.created_at DESC LIMIT 100").bind(user.id).all();
  return c.json({campaigns:(campaigns.results||[]).map((x:any)=>({...x,reward:fmt(x.reward_raw),budget:fmt(x.total_budget_raw),funded:fmt(x.funded_raw),remaining:fmt(x.remaining_raw)})),submissions:(submissions.results||[]).map((x:any)=>({...x,reward:fmt(x.reward_raw)}))});
 });
+app.post('/api/marketplace/images',async c=>{
+ const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
+ if(user.wallet_status!=='approved')return jsonError(c,'Wallet approval is required.',403);
+ const body=await c.req.json().catch(()=>({}));
+ const mime=String(body.mimeType||''),extensions:Record<string,string>={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
+ if(!extensions[mime])return jsonError(c,'Use a JPG, PNG or WebP image.',400);
+ const encoded=String(body.dataBase64||'');
+ if(!encoded||encoded.length>2800000)return jsonError(c,'Image must be 2 MB or smaller.',413);
+ let binary:string;try{binary=atob(encoded)}catch{return jsonError(c,'Invalid image data.',400)}
+ if(binary.length>2097152)return jsonError(c,'Image must be 2 MB or smaller.',413);
+ const validImage=mime==='image/jpeg'?(binary.charCodeAt(0)===255&&binary.charCodeAt(1)===216&&binary.charCodeAt(2)===255):mime==='image/png'?(binary.charCodeAt(0)===137&&binary.slice(1,4)==='PNG'&&binary.charCodeAt(4)===13&&binary.charCodeAt(5)===10&&binary.charCodeAt(6)===26&&binary.charCodeAt(7)===10):(binary.slice(0,4)==='RIFF'&&binary.slice(8,12)==='WEBP');
+ if(!validImage)return jsonError(c,'Image content does not match its file type.',400);
+ const supabaseUrl=requiredEnv('SUPABASE_URL'),serviceKey=requiredEnv('SUPABASE_SERVICE_ROLE_KEY');
+ if(!supabaseUrl||!serviceKey)return jsonError(c,'Image storage is not configured.',503);
+ const storageBase=supabaseUrl.endsWith('/')?supabaseUrl.slice(0,-1):supabaseUrl;
+ const objectPath=user.id+'/'+crypto.randomUUID()+'.'+extensions[mime];
+ const upload=await fetch(storageBase+'/storage/v1/object/ifzi-campaign-images/'+objectPath,{
+  method:'POST',headers:{Authorization:'Bearer '+serviceKey,apikey:serviceKey,'Content-Type':mime,'x-upsert':'false'},
+  body:Uint8Array.from(binary,ch=>ch.charCodeAt(0))
+ });
+ if(!upload.ok){console.error('IFZI campaign image upload failed',upload.status,await upload.text().catch(()=>'no response'));return jsonError(c,'Image upload failed. Try a smaller JPG, PNG or WebP image.',502)}
+ return c.json({ok:true,imageUrl:storageBase+'/storage/v1/object/public/ifzi-campaign-images/'+objectPath});
+});
+
 app.post('/api/marketplace/campaigns',async c=>{
  const user=await getUser(c);if(!user)return jsonError(c,'Connect your TON wallet first.',401);
  if(user.wallet_status!=='approved')return jsonError(c,'Wallet approval is required.',403);
@@ -1315,16 +1339,38 @@ app.post('/api/marketplace/campaigns',async c=>{
  if(description.length<10||description.length>500)return jsonError(c,'Campaign description must be 10–500 characters.');
  if(!['telegram','youtube','x','website','other'].includes(taskType))return jsonError(c,'Choose a supported mission type.');
  let targetUrl:string;try{const u=new URL(String(body.targetUrl||''));if(u.protocol!=='https:'||!u.hostname||u.username||u.password||u.hostname==='localhost'||u.hostname.endsWith('.local')||u.pathname==='/')throw 0;targetUrl=u.toString()}catch{return jsonError(c,'Enter a valid public HTTPS destination link.');}
+ let imageUrl:string|null=null;
+ if(body.imageUrl){try{const u=new URL(String(body.imageUrl));if(u.protocol!=='https:'||!u.hostname||u.username||u.password||u.hostname==='localhost'||u.hostname.endsWith('.local'))throw 0;imageUrl=u.toString()}catch{return jsonError(c,'Campaign image must be a public HTTPS image URL.');}}
  let reward:bigint;try{reward=parseAmount(String(body.rewardPerUser||''))}catch{return jsonError(c,'Enter a valid IFZI reward per participant.');}
  const slots=Number(body.maxCompletions);
- if(reward<UNIT||reward>1_000_000n*UNIT)return jsonError(c,'Reward per user must be between 1 and 1,000,000 IFZI.');
- if(!Number.isInteger(slots)||slots<1||slots>10000)return jsonError(c,'Participant limit must be between 1 and 10,000.');
+ if(reward<1000n*UNIT||reward>1_000_000n*UNIT)return jsonError(c,'Reward per user must be between 1,000 and 1,000,000 IFZI.');
+ if(!Number.isSafeInteger(slots)||slots<100||slots>2147483647)return jsonError(c,'Minimum campaign size is 100 participants.');
  const budget=reward*BigInt(slots);
  if(budget>100_000_000n*UNIT)return jsonError(c,'Campaign budget cannot exceed 100,000,000 IFZI.');
- const id=crypto.randomUUID(),now=nowSec();
- await c.env.DB.prepare("INSERT INTO mission_campaigns(id,advertiser_user_id,advertiser_wallet_raw,title,description,task_type,target_url,reward_raw,total_budget_raw,funded_raw,remaining_raw,max_completions,completed_count,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,'0','0',?,0,'awaiting_placement',?,?)").bind(id,user.id,user.wallet_raw,title,description,taskType,targetUrl,reward.toString(),budget.toString(),slots,now,now).run();
- return c.json({ok:true,id,title,reward:fmt(reward),slots,budget:fmt(budget),budget_raw:budget.toString(),receiver:c.env.TON_BOOST_RECEIVER,memo:'IFZI-MISSION:'+id,status:'awaiting_funding'});
+ const id=crypto.randomUUID(),now=nowSec(),expires=now+30*DAY;
+ const created=await c.env.DB.prepare(`
+  WITH debit AS (
+   UPDATE reward_balances
+   SET available_raw=(CAST(available_raw AS BIGINT)-CAST(? AS BIGINT))::text
+   WHERE user_id=? AND CAST(available_raw AS BIGINT)>=CAST(? AS BIGINT)
+   RETURNING user_id
+  ), campaign AS (
+   INSERT INTO mission_campaigns(id,advertiser_user_id,advertiser_wallet_raw,title,description,task_type,target_url,image_url,reward_raw,total_budget_raw,funded_raw,remaining_raw,max_completions,completed_count,status,created_at,updated_at,expires_at)
+   SELECT ?,?,?,?,?,?,?,?,?,?,?,?, ?,0,'active',?,?,? FROM debit
+   RETURNING id
+  ), ledger AS (
+   INSERT INTO mission_budget_ledger(id,campaign_id,advertiser_user_id,event_type,amount_raw,reference_id,created_at)
+   SELECT ?,campaign.id,?,'funding',?,'funding:'||campaign.id,? FROM campaign
+   RETURNING campaign_id
+  )
+  SELECT id FROM campaign
+ `).bind(budget.toString(),user.id,budget.toString(),id,user.id,user.wallet_raw,title,description,taskType,targetUrl,imageUrl,reward.toString(),budget.toString(),budget.toString(),budget.toString(),slots,now,now,expires,crypto.randomUUID(),user.id,budget.toString(),now).first() as any;
+ if(!created?.id)return jsonError(c,'Insufficient available IFZI balance. Your balance was not changed.',409);
+ return c.json({ok:true,id:created.id,title,reward:fmt(reward),slots,budget:fmt(budget),budget_raw:budget.toString(),status:'active',expires_at:expires,image_url:imageUrl,share_url:'https://fahwaofficial.github.io/IFZI.html?campaign='+encodeURIComponent(id)});
 });
+
+app.post('/api/marketplace/campaigns/:id/placement-order',async c=>jsonError(c,'TON placement fees are no longer used. Create a new IFZI-funded campaign.',410));
+app.post('/api/marketplace/campaigns/:id/funding-proof',async c=>jsonError(c,'External TON funding is no longer used. Create a new IFZI-funded campaign.',410));
 
 app.post('/api/marketplace/campaigns/:id/placement-order',async c=>{
  const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
@@ -1362,15 +1408,15 @@ app.post('/api/marketplace/campaigns/:id/submit',async c=>{
  const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
  if(user.wallet_status!=='approved')return jsonError(c,'Wallet approval is required before earning mission rewards.',403);
  const id=c.req.param('id'),body=await c.req.json().catch(()=>({}));
- const campaign=await c.env.DB.prepare("SELECT id,advertiser_user_id,reward_raw,status,remaining_raw,expires_at FROM mission_campaigns WHERE id=?").bind(id).first() as any;
+ const campaign=await c.env.DB.prepare("SELECT id,advertiser_user_id,advertiser_wallet_raw,reward_raw,status,remaining_raw,expires_at FROM mission_campaigns WHERE id=?").bind(id).first() as any;
  if(!campaign||campaign.status!=='active'||Number(campaign.expires_at||0)<=nowSec()||BigInt(campaign.remaining_raw||'0')<BigInt(campaign.reward_raw||'0'))return jsonError(c,'This mission is no longer available.',409);
- if(campaign.advertiser_user_id===user.id)return jsonError(c,'You cannot complete your own sponsored mission.',403);
+ if(campaign.advertiser_user_id===user.id||String(campaign.advertiser_wallet_raw||'').toLowerCase()===String(user.wallet_raw||'').toLowerCase())return jsonError(c,'You cannot complete a campaign from the same account or wallet.',403);
  const proofNote=String(body.proofNote||'').trim().slice(0,500);let proofUrl:string|null=null;
  if(body.proofUrl){try{const u=new URL(String(body.proofUrl));if(u.protocol!=='https:'||!u.hostname)throw 0;proofUrl=u.toString()}catch{return jsonError(c,'Proof link must be a valid HTTPS URL.');}}
  if(!proofUrl&&!proofNote)return jsonError(c,'Add a proof link or a short explanation for review.');
- const existing=await c.env.DB.prepare('SELECT id,status FROM mission_submissions WHERE campaign_id=? AND user_id=?').bind(id,user.id).first() as any,now=nowSec();
+ const existing=await c.env.DB.prepare('SELECT s.id,s.status FROM mission_submissions s JOIN users u ON u.id=s.user_id WHERE s.campaign_id=? AND u.wallet_raw=? LIMIT 1').bind(id,user.wallet_raw).first() as any,now=nowSec();
  if(existing&&existing.status!=='rejected')return jsonError(c,'You have already submitted this mission.',409);
- if(existing){await c.env.DB.prepare("UPDATE mission_submissions SET proof_url=?,proof_note=?,status='pending',review_note=NULL,created_at=?,reviewed_at=NULL WHERE id=? AND status='rejected'").bind(proofUrl,proofNote,now,existing.id).run();await sendPresaleEmail(c.env,'IFZI sponsored mission proof resubmitted · '+existing.id,'<h2>Mission proof resubmitted</h2><p><b>Submission:</b> '+existing.id+'</p><p><b>Campaign:</b> '+id+'</p><p><b>User account:</b> '+user.id+'</p><p><a href="https://fahwaofficial.github.io/Admin.html">Open IFZI Admin</a> to review the proof.</p>');return c.json({ok:true,id:existing.id,status:'pending'});}
+ if(existing){await c.env.DB.prepare("UPDATE mission_submissions SET user_id=?,proof_url=?,proof_note=?,status='pending',review_note=NULL,created_at=?,reviewed_at=NULL WHERE id=? AND status='rejected'").bind(user.id,proofUrl,proofNote,now,existing.id).run();await sendPresaleEmail(c.env,'IFZI sponsored mission proof resubmitted · '+existing.id,'<h2>Mission proof resubmitted</h2><p><b>Submission:</b> '+existing.id+'</p><p><b>Campaign:</b> '+id+'</p><p><b>User account:</b> '+user.id+'</p><p><a href="https://fahwaofficial.github.io/Admin.html">Open IFZI Admin</a> to review the proof.</p>');return c.json({ok:true,id:existing.id,status:'pending'});}
  const submissionId=crypto.randomUUID();
  await c.env.DB.prepare("INSERT INTO mission_submissions(id,campaign_id,user_id,proof_url,proof_note,reward_raw,status,created_at) VALUES(?,?,?,?,?,?,'pending',?)").bind(submissionId,id,user.id,proofUrl,proofNote,campaign.reward_raw,now).run();
  await sendPresaleEmail(c.env,'IFZI sponsored mission proof needs review · '+submissionId,'<h2>New sponsored mission proof</h2><p><b>Submission:</b> '+submissionId+'</p><p><b>Campaign:</b> '+id+'</p><p><b>User account:</b> '+user.id+'</p><p><a href="https://fahwaofficial.github.io/Admin.html">Open IFZI Admin</a> to review the proof.</p>');
@@ -1536,8 +1582,9 @@ async function readStreak(c:any,userId:string){
   const anchor=dateSet.has(today)?today:utcDateOffset(today,-1);
   let raw=0;
   if(dateSet.has(anchor)){let cursor=anchor;while(dateSet.has(cursor)&&raw<365){raw++;cursor=utcDateOffset(cursor,-1)}}
-  const cycleDay=raw?((raw-1)%7)+1:0;
-  const cycleStart=raw?utcDateOffset(anchor,-((raw-1)%7)):null;
+  const completedCycleWaiting=raw>0&&raw%7===0&&!dateSet.has(today);
+  const cycleDay=completedCycleWaiting?0:raw?((raw-1)%7)+1:0;
+  const cycleStart=raw?utcDateOffset(anchor,completedCycleWaiting?0:-((raw-1)%7)):null;
   const calendar=Array.from({length:7},(_,i)=>{const date=utcDateOffset(today,i-6);return {date,checked:dateSet.has(date)}});
   const badges=await c.env.DB.prepare('SELECT cycle_start_date,badge_code,awarded_at FROM monthly_badges WHERE user_id=? ORDER BY awarded_at DESC LIMIT 12').bind(userId).all();
   const pendingWeekly=await c.env.DB.prepare("SELECT sr.cycle_start_date,sr.reward_raw FROM streak_rewards sr WHERE sr.user_id=? AND CAST(sr.reward_raw AS INTEGER)>=2500000000000 AND NOT EXISTS(SELECT 1 FROM pool_ledger pl WHERE pl.event_type='daily_checkin' AND pl.reference_id='weekly:'||sr.user_id||':'||sr.cycle_start_date) AND NOT EXISTS(SELECT 1 FROM pool_ledger pl WHERE pl.event_type='daily_checkin' AND pl.reference_id=sr.user_id||':'||sr.cycle_start_date||':7') ORDER BY sr.created_at ASC LIMIT 1").bind(userId).first() as any;
