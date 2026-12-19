@@ -2260,7 +2260,7 @@ $('shareRef').onclick=async()=>{
  }catch(e){}
  try{window.open(shareUrl,'_blank','noopener,noreferrer')}catch(e){msg('taskMsg','err','Could not open the share sheet. Use COPY LINK to share your personal invite.')}
 };
-const walletWithdrawJump=const walletWithdrawJump=$('walletWithdrawJump');if(walletWithdrawJump)walletWithdrawJump.onclick=()=>{$('withdrawPanel')?.scrollIntoView({behavior:'smooth',block:'start'});};
+const walletWithdrawJump=$('walletWithdrawJump');if(walletWithdrawJump)walletWithdrawJump.onclick=()=>{$('withdrawPanel')?.scrollIntoView({behavior:'smooth',block:'start'});};
 
 let boostBusy=false,pendingBoostBoc=localStorage.getItem('ifzi_pending_boost_boc')||null;
 let boostAutoCheckAt=0;
@@ -2345,7 +2345,7 @@ window.addEventListener('pageshow',()=>window.setTimeout(()=>void retryPendingBo
 window.addEventListener('focus',()=>window.setTimeout(()=>void retryPendingBoostOnReturn(),900));
 setInterval(()=>{if(!document.hidden)void retryPendingBoostOnReturn()},30000);
 
-let adBusy=false,pendingAdPayment=null;let adBusy=false,pendingAdPayment=null;
+let adBusy=false,pendingAdPayment=null;
 try{pendingAdPayment=JSON.parse(localStorage.getItem('ifzi_pending_ad_payment')||'null')}catch(e){pendingAdPayment=null}
 async function loadAds(){
  const host=$('adListings');if(!host)return;
@@ -3000,7 +3000,7 @@ setInterval(()=>{if(token)void loadNotifications()},20000);
    taskHelp:'Открой официальную платформу, выполни действие, вернись сюда и нажми «Проверить». Награда начисляется только после подтверждения платформой. Ежедневная отметка доступна раз в день.',
    taskFree:'Обычные социальные задания бесплатны. Один клик по ссылке не даёт баллы. Отправь подтверждение и дождись одобрения администратора. Для Telegram, YouTube, X и ежедневной отметки TON не нужен.',
    available:'ДОСТУПНЫЙ БАЛАНС IFZI',cycle:'ПРОГРЕСС ЦИКЛА 24 ЧАСА',taskTg:'Официальный Telegram-канал ↗',taskIfzi:'Канал токена IFZI ↗',taskReza:'Telegram-канал Reza HLP1 ↗',taskYt:'YouTube ↗',taskX:'X / Twitter ↗',join:'ПОДПИСАТЬСЯ / ПРОВЕРИТЬ ↗',openYt:'ОТКРЫТЬ YOUTUBE ↗',openX:'ОТКРЫТЬ X ↗',profileId:'Числовой ID Telegram',profileLevel:'Текущий уровень майнинга',tokenomics:'ТОКЕНОМИКА IFZI',taskWarning:'⚠️ Выполняйте все обязательные задания честно и сохраняйте подписки до проверки вывода. Если во время проверки обязательная подписка Telegram отсутствует, награда может быть отменена, а запрос на вывод отклонён. Поддельная активность, дубли аккаунтов и обход проверки могут привести к блокировке аккаунта.',missionHowTo:'Как это работает: откройте рекламное задание, выполните точное действие из описания рекламодателя, вернитесь в IFZI и отправьте ссылку на доказательство или текстовое пояснение. Награда начисляется после ручной проверки и одобрения из отдельного бюджета рекламодателя, а не из пула майнинга.',taskNotice:'🔒 5 ЗАДАНИЙ НУЖНЫ ТОЛЬКО ДЛЯ ВЫВОДА: два официальных Telegram-канала, YouTube, X и точный платёж 0,05 TON. До их выполнения можно майнить и накапливать IFZI; заблокирован только вывод. После возвращения платёж проверяется автоматически, и после подтверждения TON ровно 15 000 IFZI начисляются один раз.'
-  }
+  },
   es:{
    brand:'PROTOCOLO IFZI',lang:'Idioma',mine:'MINERÍA',tasks:'TAREAS',wallet:'BILLETERA',more:'MÁS',
    heroEyebrow:'ECOSISTEMA TON · MINERÍA COMUNITARIA',heroTitle:'Extrae el futuro digital.',heroText:'Gana IFZI en ciclos transparentes de 24 horas. Conecta tu billetera TON y consulta tus recompensas.',
