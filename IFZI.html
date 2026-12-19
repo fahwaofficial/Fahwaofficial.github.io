@@ -2387,7 +2387,7 @@ async function retryPendingBoostOnReturn(){
  try{
   const result=await verifyBoostPayment(pendingBoostBoc);
   if(result.status==='verified'||result.status==='already_claimed'){await handleVerifiedBoost(result,true);return}
-  if(result.status==='pending')msg('boostMsg','ok',ifziRuntimeText('boostPending'));
+  if(result.status==='pending'||result.status==='not_found')msg('boostMsg','ok','Checking the connected wallet on TON Mainnet. If the transaction is still indexing, IFZI will retry automatically. Do not pay again.');
   if(result.status==='not_found'&&!pendingBoostBoc&&pendingSince&&Date.now()-pendingSince>86400000){clearPendingBoost();msg('boostMsg','ok',ifziRuntimeText('boostNotFound'));}
  }catch(e){console.warn('IFZI automatic TON payment recovery:',e?.message||String(e))}
  finally{
@@ -2395,6 +2395,11 @@ async function retryPendingBoostOnReturn(){
   const button=$('boostPay');
   if(button){button.disabled=false;button.textContent=(pendingBoostBoc||localStorage.getItem('ifzi_boost_pending_since'))?ifziRuntimeText('boostVerify'):ifziRuntimeText('boostPay')}
   void loadWithdrawalEligibility();
+  let stillPending=!!pendingBoostBoc;
+  try{stillPending=stillPending||!!localStorage.getItem('ifzi_boost_pending_since')}catch{}
+  if(stillPending&&(!pendingSince||Date.now()-pendingSince<86400000)){
+   window.setTimeout(()=>{if(!document.hidden)void retryPendingBoostOnReturn()},8000);
+  }
  }
 }
 $('boostVerifyRecent').onclick=async()=>{
@@ -3747,7 +3752,7 @@ async function retryPendingBoostOnReturn(){
  try{
   const result=await verifyBoostPayment(pendingBoostBoc);
   if(result.status==='verified'||result.status==='already_claimed'){await handleVerifiedBoost(result,true);return}
-  if(result.status==='pending')msg('boostMsg','ok',ifziRuntimeText('boostPending'));
+  if(result.status==='pending'||result.status==='not_found')msg('boostMsg','ok','Checking the connected wallet on TON Mainnet. If the transaction is still indexing, IFZI will retry automatically. Do not pay again.');
   if(result.status==='not_found'&&!pendingBoostBoc&&pendingSince&&Date.now()-pendingSince>86400000){clearPendingBoost();msg('boostMsg','ok',ifziRuntimeText('boostNotFound'));}
  }catch(e){console.warn('IFZI automatic TON payment recovery:',e?.message||String(e))}
  finally{
@@ -3755,6 +3760,11 @@ async function retryPendingBoostOnReturn(){
   const button=$('boostPay');
   if(button){button.disabled=false;button.textContent=(pendingBoostBoc||localStorage.getItem('ifzi_boost_pending_since'))?ifziRuntimeText('boostVerify'):ifziRuntimeText('boostPay')}
   void loadWithdrawalEligibility();
+  let stillPending=!!pendingBoostBoc;
+  try{stillPending=stillPending||!!localStorage.getItem('ifzi_boost_pending_since')}catch{}
+  if(stillPending&&(!pendingSince||Date.now()-pendingSince<86400000)){
+   window.setTimeout(()=>{if(!document.hidden)void retryPendingBoostOnReturn()},8000);
+  }
  }
 }
 $('boostVerifyRecent').onclick=async()=>{
