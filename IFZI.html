@@ -2158,7 +2158,7 @@ $('taskTitleX').addEventListener('click',()=>startTimedSocialTask('x',$('taskTit
 $('verifyYoutubeTask').onclick=()=>claimTimedSocialTask('youtube',$('verifyYoutubeTask'),'YouTube');
 $('verifyXTask').onclick=()=>claimTimedSocialTask('x',$('verifyXTask'),'X');
 
-$('dailyCheck').onclick=async()=>{try{$('dailyCheck').disabled=true;const d=await api('/api/tasks/daily-checkin','POST',{});if(d.weekly_reward_credited)showRewardCelebration('3,500','پاداش تکمیل ۷ روز استمرار');else if(d.reward)showRewardCelebration(d.reward,'پاداش حضور روزانه');msg('taskMsg','ok',d.weekly_reward_credited?'Seven consecutive days completed · 3,500 IFZI credited automatically.':'Daily check-in recorded. '+d.streak_days+'/7 consecutive days.');await refresh();await loadStreak()}catch(e){msg('taskMsg','err',e.message);await loadStreak()}};
+$('dailyCheck').onclick=async()=>{try{$('dailyCheck').disabled=true;const d=await api('/api/tasks/daily-checkin','POST',{});if(d.weekly_reward_credited)showRewardCelebration('3,500','پاداش تکمیل ۷ روز استمرار');else if(d.reward)showRewardCelebration(d.reward,'پاداش حضور روزانه');msg('taskMsg','ok',d.weekly_reward_credited?'Seven consecutive days completed · 3,500 IFZI credited automatically.':'Daily check-in recorded. '+d.streak_days+'/7 consecutive days.');await refresh();await loadStreak()}catch(e){$('dailyCheck').disabled=false;const safe='امکان ثبت دیلی‌چک در حال حاضر فراهم نشد. چند لحظه بعد دوباره امتحان کن.';const host=$('taskMsg');if(host){host.className='muted';host.textContent=safe}await loadStreak()}};
 async function loadWithdrawalEligibility(){
  if(!token)return;
  try{
@@ -2237,28 +2237,20 @@ $('copyRef').onclick=async()=>{try{await navigator.clipboard.writeText($('refLin
 $('shareRef').onclick=async()=>{
  const link=String($('refLink')?.value||'').trim();
  if(!/^https:\/\/t\.me\/ifzi_bot\?start=ref_\d{5,20}$/.test(link)){
-  msg('taskMsg','err','Open IFZI inside @ifzi_bot first so your personal invitation code can be created.');return;
+  const input=$('refLink');input?.focus();input?.select();
+  const host=$('referralSummary');if(host)host.textContent='لینک اختصاصی هنوز آماده نیست؛ یک‌بار برنامه را از داخل ربات @ifzi_bot باز و دوباره تلاش کن.';
+  return;
  }
- const inviteCode=new URL(link).searchParams.get('start')?.replace(/^ref_/,'')||'';
+ const inviteCode=link.split('start=ref_')[1];
  const shareText=ifziRuntimeText('shareText').replace('{code}',inviteCode).replace('{link}',link);
  const shareUrl='https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent(shareText);
  const tg=window.Telegram?.WebApp;
- try{
-  if(navigator.share){await navigator.share({title:'Join IFZI',text:shareText,url:link});return}
- }catch(e){if(e?.name==='AbortError')return}
- try{
-  if(tg?.openTelegramLink){tg.openTelegramLink(shareUrl);return}
- }catch(e){console.warn('Telegram share sheet unavailable:',e?.message||String(e))}
- try{
-  if(tg?.openLink){tg.openLink(shareUrl);return}
- }catch(e){console.warn('Telegram openLink unavailable:',e?.message||String(e))}
- try{
-  if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(link);msg('taskMsg','ok','Your personal invite link was copied. Paste it into any chat to share.');return}
-  const input=$('refLink');input.focus();input.select();
-  if(document.execCommand('copy')){msg('taskMsg','ok','Your personal invite link was copied. Paste it into any chat to share.');return}
- }catch(e){}
- try{window.open(shareUrl,'_blank','noopener,noreferrer')}catch(e){msg('taskMsg','err','Could not open the share sheet. Use COPY LINK to share your personal invite.')}
-};
+ try{if(tg?.openTelegramLink){tg.openTelegramLink(shareUrl);return}}catch(e){}
+ try{if(navigator.share){await navigator.share({title:'Join IFZI',text:shareText,url:link});return}}catch(e){if(e?.name==='AbortError')return}
+ try{await navigator.clipboard.writeText(link);const host=$('referralSummary');if(host)host.textContent='لینک دعوت کپی شد؛ آن را در گفت‌وگو یا گروه موردنظرت ارسال کن.';return}catch(e){}
+ const input=$('refLink');if(input){input.focus();input.select();try{if(document.execCommand('copy')){const host=$('referralSummary');if(host)host.textContent='لینک دعوت کپی شد؛ آن را در گفت‌وگو یا گروه موردنظرت ارسال کن.';return}}catch(e){}}
+ try{window.location.href=shareUrl}catch(e){const host=$('referralSummary');if(host)host.textContent='برای دعوت، لینک نمایش‌داده‌شده را کپی و ارسال کن.'}
+}
 const walletWithdrawJump=$('walletWithdrawJump');if(walletWithdrawJump)walletWithdrawJump.onclick=()=>{$('withdrawPanel')?.scrollIntoView({behavior:'smooth',block:'start'});};
 
 let boostBusy=false,pendingBoostBoc=localStorage.getItem('ifzi_pending_boost_boc')||null;
