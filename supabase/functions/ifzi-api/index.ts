@@ -597,7 +597,7 @@ async function getSeasonMetrics(c:any, userId:string){
     SELECT
       (SELECT COUNT(*) FROM claims WHERE user_id=? AND created_at>=s.starts_at) AS claims_count,
       (SELECT COUNT(*) FROM daily_checkins WHERE user_id=? AND created_at>=s.starts_at) AS checkins_count,
-      ((SELECT COUNT(*) FROM task_submissions WHERE user_id=? AND status='approved' AND reviewed_at>=s.starts_at)+(SELECT COUNT(*) FROM mission_submissions WHERE user_id=? AND status='approved' AND reviewed_at>=s.starts_at)) AS tasks_count,
+      ((SELECT COUNT(*) FROM task_submissions WHERE user_id=? AND status='approved')+(SELECT COUNT(*) FROM mission_submissions WHERE user_id=? AND status='approved')) AS tasks_count,
       (SELECT COUNT(*) FROM users r WHERE r.referred_by=? AND r.created_at>=s.starts_at AND EXISTS
         (SELECT 1 FROM claims cl WHERE cl.user_id=r.id AND cl.created_at>=s.starts_at)) AS active_referrals
     FROM ifzi_season_config s WHERE s.id=1
@@ -663,8 +663,8 @@ app.get('/api/season/profile',async c=>{
       COALESCE(NULLIF(u.telegram_username,''),NULLIF(u.telegram_first_name,''),'IFZI Player') AS display_name,
       COALESCE(b.balance_raw,'0') AS balance_raw,
       (SELECT COALESCE(SUM(CAST(po.amount_raw AS NUMERIC)),0) FROM presale_orders po WHERE po.buyer_wallet_raw=u.wallet_raw AND po.status='delivered' AND COALESCE(po.outgoing_tx_hash,'')<>'') AS purchases_raw,
-      (SELECT COUNT(*) FROM task_submissions ts WHERE ts.user_id=u.id AND ts.status='approved' AND ts.reviewed_at>=?) +
-      (SELECT COUNT(*) FROM mission_submissions ms WHERE ms.user_id=u.id AND ms.status='approved' AND ms.reviewed_at>=?) AS tasks_count,
+      (SELECT COUNT(*) FROM task_submissions ts WHERE ts.user_id=u.id AND ts.status='approved') +
+      (SELECT COUNT(*) FROM mission_submissions ms WHERE ms.user_id=u.id AND ms.status='approved') AS tasks_count,
       (SELECT COUNT(*) FROM users r WHERE r.referred_by=u.id AND r.created_at>=? AND EXISTS
         (SELECT 1 FROM claims rc WHERE rc.user_id=r.id AND rc.created_at>=?)) AS active_referrals,
       COALESCE((SELECT MAX(mc.level) FROM mining_cycles mc WHERE mc.user_id=u.id),1) AS legacy_mining_level
@@ -825,16 +825,14 @@ app.post('/api/mining/claim',async c=>{
 app.post('/api/withdrawals/request',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
   if(user.wallet_status!=='approved')return jsonError(c,'Wallet is not approved.',403);
-  const approved=await c.env.DB.prepare("SELECT task_key,proof_url FROM task_submissions WHERE user_id=? AND status='approved' AND task_key IN ('telegram','youtube','x')").bind(user.id).all();
+  const approved=await c.env.DB.prepare("SELECT proof_url FROM task_submissions WHERE user_id=? AND status='approved' AND task_key='telegram'").bind(user.id).all();
   const rows=(approved.results||[]) as any[];
-  const officialTelegram=rows.some(x=>x.task_key==='telegram'&&String(x.proof_url||'').startsWith('https://t.me/fahwaofficial'));
-  const ifziTelegram=rows.some(x=>{if(x.task_key!=='telegram'||!String(x.proof_url||'').includes('IFZI_Token'))return false;try{return new URL(String(x.proof_url)).searchParams.get('channel')==='ifzi'}catch{return false}});
-  const youtube=rows.some(x=>x.task_key==='youtube'),xTask=rows.some(x=>x.task_key==='x');
+  const officialTelegram=rows.some(x=>String(x.proof_url||'').startsWith('https://t.me/fahwaofficial'));
+  const ifziTelegram=rows.some(x=>{if(!String(x.proof_url||'').includes('IFZI_Token'))return false;try{return new URL(String(x.proof_url)).searchParams.get('channel')==='ifzi'}catch{return false}});
   const boost=await c.env.DB.prepare("SELECT id FROM ton_boost_payments WHERE user_id=? AND status IN ('verified','paid') LIMIT 1").bind(user.id).first() as any;
   const missing:string[]=[];
-  if(!officialTelegram)missing.push('@fahwaofficial Telegram');if(!ifziTelegram)missing.push('@IFZI_Token Telegram');
-  if(!youtube)missing.push('YouTube');if(!xTask)missing.push('X');if(!boost)missing.push('0.05 TON payment');
-  if(missing.length)return jsonError(c,'Complete all 5 mandatory withdrawal tasks first: '+missing.join(', ')+'.',403);
+  if(!officialTelegram)missing.push('@fahwaofficial Telegram');if(!ifziTelegram)missing.push('@IFZI_Token Telegram');if(!boost)missing.push('0.05 TON payment');
+  if(missing.length)return jsonError(c,'Complete all 3 mandatory withdrawal tasks first: '+missing.join(', ')+'.',403);
   const body=await c.req.json().catch(()=>({}));
   let amount:bigint;try{amount=parseAmount(body.amount)}catch(e){return jsonError(c,e instanceof Error?e.message:'Invalid amount');}
   const min=50_000n*UNIT;if(amount<min)return jsonError(c,'Minimum withdrawal is 50,000 IFZI.');
@@ -869,13 +867,12 @@ app.post('/api/withdrawals/request',async c=>{
 });
 app.get('/api/withdrawals/eligibility',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
-  const approved=await c.env.DB.prepare("SELECT task_key,proof_url FROM task_submissions WHERE user_id=? AND status='approved' AND task_key IN ('telegram','youtube','x')").bind(user.id).all();
+  const approved=await c.env.DB.prepare("SELECT proof_url FROM task_submissions WHERE user_id=? AND status='approved' AND task_key='telegram'").bind(user.id).all();
   const rows=(approved.results||[]) as any[];
-  const telegramFahwa=rows.some(x=>x.task_key==='telegram'&&String(x.proof_url||'').startsWith('https://t.me/fahwaofficial'));
-  const telegramIfzi=rows.some(x=>{if(x.task_key!=='telegram'||!String(x.proof_url||'').includes('IFZI_Token'))return false;try{return new URL(String(x.proof_url)).searchParams.get('channel')==='ifzi'}catch{return false}});
-  const youtube=rows.some(x=>x.task_key==='youtube'),xTask=rows.some(x=>x.task_key==='x');
+  const telegramFahwa=rows.some(x=>String(x.proof_url||'').startsWith('https://t.me/fahwaofficial'));
+  const telegramIfzi=rows.some(x=>{if(!String(x.proof_url||'').includes('IFZI_Token'))return false;try{return new URL(String(x.proof_url)).searchParams.get('channel')==='ifzi'}catch{return false}});
   const boost=await c.env.DB.prepare("SELECT id FROM ton_boost_payments WHERE user_id=? AND status IN ('verified','paid') LIMIT 1").bind(user.id).first() as any;
-  const tasks={telegram_fahwa:telegramFahwa,telegram_ifzi:telegramIfzi,youtube,x:xTask,ton_payment:!!boost};
+  const tasks={telegram_fahwa:telegramFahwa,telegram_ifzi,ton_payment:!!boost};
   const completed=Object.values(tasks).filter(Boolean).length;
   const levelRow=await c.env.DB.prepare("SELECT level FROM mining_cycles WHERE user_id=? ORDER BY started_at DESC LIMIT 1").bind(user.id).first() as any;
   const level=Math.max(1,Math.min(11,Number(levelRow?.level||1))),tier=level>=9?'GOLD':level>=5?'SILVER':'BRONZE';
@@ -886,8 +883,8 @@ app.get('/api/withdrawals/eligibility',async c=>{
   const balance=await c.env.DB.prepare('SELECT available_raw FROM reward_balances WHERE user_id=?').bind(user.id).first() as any;
   const available=BigInt(balance?.available_raw||'0');
   const pending=await c.env.DB.prepare("SELECT id FROM withdrawals WHERE user_id=? AND status IN ('pending','approved') LIMIT 1").bind(user.id).first() as any;
-  const canWithdraw=user.wallet_status==='approved'&&!pending&&completed===5&&remaining===0&&available>=50_000n*UNIT;
-  return c.json({ok:true,tasks,completed,required:5,missing:Object.entries(tasks).filter(([,v])=>!v).map(([k])=>k),level,tier,daily_cap:caps[level],cooldown_seconds:cooldownSeconds,cooldown_remaining_seconds:remaining,minimum:50000,available:fmt(available),wallet_status:user.wallet_status,pending_withdrawal:!!pending,can_withdraw:canWithdraw});
+  const canWithdraw=user.wallet_status==='approved'&&!pending&&completed===3&&remaining===0&&available>=50_000n*UNIT;
+  return c.json({ok:true,tasks,completed,required:3,missing:Object.entries(tasks).filter(([,v])=>!v).map(([k])=>k),level,tier,daily_cap:caps[level],cooldown_seconds:cooldownSeconds,cooldown_remaining_seconds:remaining,minimum:50000,available:fmt(available),wallet_status:user.wallet_status,pending_withdrawal:!!pending,can_withdraw:canWithdraw});
 });
 app.get('/api/withdrawals/history',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
@@ -901,13 +898,11 @@ app.get('/api/admin/withdrawal-readiness',async c=>{
     SELECT u.id AS user_id,u.telegram_id,u.telegram_username,u.wallet_raw,u.wallet_status,
       EXISTS(SELECT 1 FROM task_submissions t WHERE t.user_id=u.id AND t.status='approved' AND t.task_key='telegram' AND t.proof_url LIKE 'https://t.me/fahwaofficial%') AS telegram_fahwa,
       EXISTS(SELECT 1 FROM task_submissions t WHERE t.user_id=u.id AND t.status='approved' AND t.task_key='telegram' AND t.proof_url LIKE 'https://t.me/IFZI_Token%' AND t.proof_url LIKE '%channel=ifzi%') AS telegram_ifzi,
-      EXISTS(SELECT 1 FROM task_submissions t WHERE t.user_id=u.id AND t.status='approved' AND t.task_key='youtube') AS youtube,
-      EXISTS(SELECT 1 FROM task_submissions t WHERE t.user_id=u.id AND t.status='approved' AND t.task_key='x') AS x_task,
       EXISTS(SELECT 1 FROM ton_boost_payments p WHERE p.user_id=u.id AND p.status IN ('verified','paid')) AS ton_payment,
       COALESCE((SELECT mc.level FROM mining_cycles mc WHERE mc.user_id=u.id ORDER BY mc.started_at DESC LIMIT 1),1) AS level
     FROM users u ORDER BY u.created_at DESC
   `).all();
-  return c.json({items:(rows.results||[]).map((x:any)=>({...x,completed_count:[x.telegram_fahwa,x.telegram_ifzi,x.youtube,x.x_task,x.ton_payment].filter(Boolean).length,required_count:5}))});
+  return c.json({items:(rows.results||[]).map((x:any)=>({...x,completed_count:[x.telegram_fahwa,x.telegram_ifzi,x.ton_payment].filter(Boolean).length,required_count:3}))});
 });
 app.get('/api/admin/withdrawals',async c=>{
   if(!await requireAdmin(c))return jsonError(c,'Admin unauthorized',401);
@@ -1079,7 +1074,7 @@ app.post('/api/tasks/telegram/status',async c=>{
     const key=String(row.task_key||'');
     if(!['youtube','x'].includes(key)||social[key].status!=='not_started')continue;
     const status=String(row.status||'');
-    social[key]={status,remaining_seconds:status==='pending'?Math.max(0,30-(nowSec()-Number(row.created_at||nowSec()))):0};
+    social[key]={status,remaining_seconds:0};
   }
   return c.json({ok:true,completed,social});
 });
@@ -1214,6 +1209,21 @@ app.post('/api/tasks/youtube/submit',async c=>{
   const id=crypto.randomUUID();
   await c.env.DB.prepare("INSERT INTO task_submissions(id,user_id,task_key,proof_url,status,created_at) VALUES(?,?,'youtube',?,'pending',?)").bind(id,user.id,proof,nowSec()).run();
   return c.json({ok:true,status:'pending',message:'Submitted. The IFZI team reviews YouTube tasks daily and normally within 24 hours.'});
+});
+  return c.json({ok:true,status:'pending',message:'Submitted. Your X task is waiting for admin review, normally within 24 hours.'});
+});
+app.post('/api/tasks/x/submit',async c=>{
+  const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
+  const body=await c.req.json().catch(()=>({}));
+  const submitted=String(body.account||'').trim().replace(/^@/,'');
+  if(!/^(?:[A-Za-z0-9_]{1,15}|[0-9]{5,25})$/.test(submitted))return jsonError(c,'Enter your X username (without @) or numeric X user ID.');
+  const proof=/^[0-9]+$/.test(submitted)?'https://x.com/i/user/'+submitted:'https://x.com/'+submitted;
+  const existing=await c.env.DB.prepare("SELECT id,status FROM task_submissions WHERE user_id=? AND task_key='x' AND status IN ('pending','approved') ORDER BY created_at DESC LIMIT 1").bind(user.id).first() as any;
+  if(existing?.status==='approved')return c.json({ok:true,status:'approved',already:true,message:'X task already approved.'});
+  if(existing?.status==='pending')return c.json({ok:true,status:'pending',already:true,message:'Your X account is already waiting for admin review.'});
+  const id=crypto.randomUUID();
+  await c.env.DB.prepare("INSERT INTO task_submissions(id,user_id,task_key,proof_url,status,created_at) VALUES(?,?,'x',?,'pending',?)").bind(id,user.id,proof,nowSec()).run();
+  return c.json({ok:true,status:'pending',message:'Submitted. Your X task is waiting for admin review, normally within 24 hours.'});
 });
 app.post('/api/tasks/social/start',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
@@ -1694,7 +1704,7 @@ app.post('/api/boost/verify-recent',async c=>{
 app.post('/api/boost/verify',async c=>{return jsonError(c,'Legacy boost verification is disabled. Use the signed TonConnect payment flow.',410);});
 app.get('/api/admin/tasks',async c=>{
   if(!await requireAdmin(c))return jsonError(c,'Admin unauthorized',401);
-  const rows=await c.env.DB.prepare("SELECT t.id,t.user_id,t.task_key,t.proof_url,t.created_at,u.wallet_raw,u.telegram_id,u.telegram_username,u.telegram_first_name FROM task_submissions t JOIN users u ON u.id=t.user_id WHERE t.status='pending' ORDER BY t.created_at ASC LIMIT 200").all();
+  const rows=await c.env.DB.prepare("SELECT t.id,t.user_id,t.task_key,t.proof_url,t.created_at,u.wallet_raw,u.telegram_id,u.telegram_username,u.telegram_first_name,u.telegram_last_name FROM task_submissions t JOIN users u ON u.id=t.user_id WHERE t.status='pending' AND t.task_key IN ('youtube','x') ORDER BY t.created_at ASC LIMIT 200").all();
   return c.json({items:rows.results||[]});
 });
 app.post('/api/admin/tasks/:id/:action',async c=>{
