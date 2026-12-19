@@ -2291,7 +2291,8 @@ async function retryPendingBoostOnReturn(){
  finally{
   boostBusy=false;
   const button=$('boostPay');
-  if(button){button.disabled=false;button.textContent=pendingBoostBoc?'VERIFY PREVIOUS TON PAYMENT':'PAY 0.05 TON · GET 15,000 IFZI'}
+  if(button){button.disabled=false;button.textContent=(pendingBoostBoc||localStorage.getItem('ifzi_boost_pending_since'))?'VERIFY PREVIOUS TON PAYMENT':'PAY 0.05 TON · GET 15,000 IFZI'}
+  void loadWithdrawalEligibility();
  }
 }
 $('boostPay').onclick=async()=>{
@@ -2307,6 +2308,8 @@ $('boostPay').onclick=async()=>{
   const config=await api('/api/boost/config');
   if(config.claimed&&!pendingBoostBoc)throw new Error('This one-time boost has already been claimed by this wallet.');
   let boc=pendingBoostBoc;
+  const pendingSince=Number(localStorage.getItem('ifzi_boost_pending_since')||0);
+  if(!boc&&pendingSince&&Date.now()-pendingSince<86400000){msg('boostMsg','ok','A previous payment is still being checked automatically. Please do not send another 0.05 TON.');return}
   if(!boc){
    try{localStorage.setItem('ifzi_boost_pending_since',String(Date.now()))}catch(e){}
    const sent=await client.sendTransaction({validUntil:Math.floor(Date.now()/1000)+300,network:'-239',messages:[{address:config.receiver,amount:config.amountNano}]});
@@ -2333,7 +2336,7 @@ $('boostPay').onclick=async()=>{
  }catch(e){msg('boostMsg','err',e.message)}
  finally{
   boostBusy=false;$('boostPay').disabled=false;
-  $('boostPay').textContent=pendingBoostBoc?'VERIFY PREVIOUS TON PAYMENT':'PAY 0.05 TON · GET 15,000 IFZI';
+  $('boostPay').textContent=(pendingBoostBoc||localStorage.getItem('ifzi_boost_pending_since'))?'VERIFY PREVIOUS TON PAYMENT':'PAY 0.05 TON · GET 15,000 IFZI';
   void loadWithdrawalEligibility();
  }
 };
@@ -2637,6 +2640,71 @@ const IFZI_FEATURE_TEXT={
   liveLabel:'LIVE',refreshLabel:'ОБНОВИТЬ',rankLabel:'МЕСТО',playerLabel:'ИГРОК',telegramIdLabel:'TELEGRAM ID',minedLabel:'БАЛАНС БОТА',levelLabel:'УРОВЕНЬ',leagueLabel:'ЛИГА',claimsLabel:'ВЫПЛАТЫ',activityLabel:'ПОСЛЕДНЯЯ ВЫПЛАТА',
   leaderboardLoading:'Загружаем рейтинг…',leaderboardEmpty:'Пока нет подтверждённых майнеров.',leaderboardConnect:'Подключите IFZI, чтобы увидеть рейтинг.',
   leaderboardPlayers:'ИГРОКИ',leaderboardMyRank:'ВАШЕ МЕСТО',leaderboardUpdated:'ОБНОВЛЕНО',leaderboardMe:'ВЫ',leaderboardError:'Рейтинг временно недоступен.'
+ },
+ es:{
+  wheelTitle:'RULETA DE RECOMPENSAS IFZI',wheelSubtitle:'Un giro cada 3 horas · la recompensa se acredita directamente en tu saldo IFZI.',wheelMonthlyShort:'PREMIO MENSUAL',
+  wheelJackpotLabel:'PREMIO MAYOR MENSUAL',wheelEntriesLabel:'PARTICIPACIONES DEL MES',wheelBudgetLabel:'PRESUPUESTO RESTANTE',
+  wheelOdds:'Probabilidades diarias: 90 % para 10–100 IFZI · 10 % para 1.000–50.000 IFZI. El premio de 100.000 IFZI es un sorteo mensual independiente.',
+  wheelSpin:'GIRAR AHORA',wheelCooldown:'PRÓXIMO GIRO EN',wheelJackpotOpen:'100.000 IFZI reservados · un ganador',wheelJackpotPending:'Se activa con el primer giro del mes',wheelJackpotUnavailable:'Premio mensual no reservado',
+  wheelEntries:'Un boleto por usuario cada mes',wheelLastWinner:'Último ganador mensual',wheelNoWinner:'Aún no hay ganador mensual',
+  wheelRewardLabel:'PREMIO DIARIO DE RULETA · ACREDITADO',wheelJackpotWon:'GANADOR DEL PREMIO MENSUAL · 100.000 IFZI',wheelOtherWinner:'Premio mensual otorgado al ID de Telegram ',
+  wheelSpinning:'La ruleta está girando…',wheelSpinError:'No se pudo completar el giro. Inténtalo de nuevo.',wheelConnect:'Conecta tu cuenta IFZI desde @ifzi_bot para girar.',
+  leaderboardTitle:'CLASIFICACIÓN DE MINERÍA EN VIVO',leaderboardSubtitle:'Reclamos verificados · ID exacto de Telegram · actualización cada 15 segundos.',
+  liveLabel:'EN VIVO',refreshLabel:'ACTUALIZAR',rankLabel:'RANGO',playerLabel:'JUGADOR',telegramIdLabel:'ID DE TELEGRAM',minedLabel:'SALDO DEL BOT',levelLabel:'NIVEL',leagueLabel:'LIGA',claimsLabel:'RECLAMOS',activityLabel:'ÚLTIMO RECLAMO',
+  leaderboardLoading:'Cargando clasificación…',leaderboardEmpty:'Aún no hay mineros aprobados.',leaderboardConnect:'Conecta tu cuenta IFZI para ver la clasificación.',
+  leaderboardPlayers:'JUGADORES',leaderboardMyRank:'TU RANGO',leaderboardUpdated:'ACTUALIZADO',leaderboardMe:'TÚ',leaderboardError:'La clasificación no está disponible temporalmente.'
+ },
+ fr:{
+  wheelTitle:'ROUE DES RÉCOMPENSES IFZI',wheelSubtitle:'Un tour toutes les 3 heures · la récompense est créditée directement sur ton solde IFZI.',wheelMonthlyShort:'JACKPOT MENSUEL',
+  wheelJackpotLabel:'JACKPOT MENSUEL',wheelEntriesLabel:'PARTICIPATIONS DU MOIS',wheelBudgetLabel:'BUDGET RESTANT',
+  wheelOdds:'Probabilités quotidiennes : 90 % pour 10–100 IFZI · 10 % pour 1 000–50 000 IFZI. Le prix de 100 000 IFZI fait l’objet d’un tirage mensuel séparé.',
+  wheelSpin:'TOURNER',wheelCooldown:'PROCHAIN TOUR DANS',wheelJackpotOpen:'100 000 IFZI réservés · un gagnant',wheelJackpotPending:'Ouverture au premier tour du mois',wheelJackpotUnavailable:'Jackpot mensuel non réservé',
+  wheelEntries:'Un ticket par utilisateur et par mois',wheelLastWinner:'Dernier gagnant mensuel',wheelNoWinner:'Aucun gagnant mensuel pour le moment',
+  wheelRewardLabel:'RÉCOMPENSE QUOTIDIENNE · CRÉDITÉE',wheelJackpotWon:'GAGNANT DU JACKPOT MENSUEL · 100 000 IFZI',wheelOtherWinner:'Jackpot mensuel attribué à l’ID Telegram ',
+  wheelSpinning:'La roue tourne…',wheelSpinError:'Impossible de terminer le tour. Réessaie.',wheelConnect:'Connecte ton compte IFZI depuis @ifzi_bot pour jouer.',
+  leaderboardTitle:'CLASSEMENT DU MINAGE EN DIRECT',leaderboardSubtitle:'Récompenses vérifiées · ID Telegram exact · actualisation toutes les 15 secondes.',
+  liveLabel:'EN DIRECT',refreshLabel:'ACTUALISER',rankLabel:'RANG',playerLabel:'JOUEUR',telegramIdLabel:'ID TELEGRAM',minedLabel:'SOLDE DU BOT',levelLabel:'NIVEAU',leagueLabel:'LIGUE',claimsLabel:'RÉCOMPENSES',activityLabel:'DERNIÈRE RÉCOMPENSE',
+  leaderboardLoading:'Chargement du classement…',leaderboardEmpty:'Aucun mineur approuvé pour le moment.',leaderboardConnect:'Connecte ton compte IFZI pour voir le classement.',
+  leaderboardPlayers:'JOUEURS',leaderboardMyRank:'TON RANG',leaderboardUpdated:'MIS À JOUR',leaderboardMe:'TOI',leaderboardError:'Le classement est temporairement indisponible.'
+ },
+ de:{
+  wheelTitle:'IFZI-BELOHNUNGSRAD',wheelSubtitle:'Ein Dreh alle 3 Stunden · die Prämie wird direkt deinem IFZI-Guthaben gutgeschrieben.',wheelMonthlyShort:'MONATLICHER JACKPOT',
+  wheelJackpotLabel:'MONATLICHER JACKPOT',wheelEntriesLabel:'MONATLICHE TEILNAHMEN',wheelBudgetLabel:'VERBLEIBENDES BUDGET',
+  wheelOdds:'Tägliche Chancen: 90 % für 10–100 IFZI · 10 % für 1.000–50.000 IFZI. Der Preis von 100.000 IFZI wird separat monatlich verlost.',
+  wheelSpin:'JETZT DREHEN',wheelCooldown:'NÄCHSTER DREH IN',wheelJackpotOpen:'100.000 IFZI reserviert · ein Gewinner',wheelJackpotPending:'Wird mit dem ersten Dreh des Monats geöffnet',wheelJackpotUnavailable:'Monatlicher Jackpot nicht reserviert',
+  wheelEntries:'Ein Los pro Nutzer und Monat',wheelLastWinner:'Letzter Monatsgewinner',wheelNoWinner:'Noch kein Monatsgewinner',
+  wheelRewardLabel:'TÄGLICHE RADPRÄMIE · GUTGESCHRIEBEN',wheelJackpotWon:'MONATLICHER JACKPOT-GEWINNER · 100.000 IFZI',wheelOtherWinner:'Monatlicher Jackpot ging an Telegram-ID ',
+  wheelSpinning:'Das Rad dreht sich…',wheelSpinError:'Drehung fehlgeschlagen. Bitte erneut versuchen.',wheelConnect:'Verbinde dein IFZI-Konto in @ifzi_bot, um zu drehen.',
+  leaderboardTitle:'LIVE-MINING-RANGLISTE',leaderboardSubtitle:'Bestätigte Ansprüche · exakte Telegram-IDs · Aktualisierung alle 15 Sekunden.',
+  liveLabel:'LIVE',refreshLabel:'AKTUALISIEREN',rankLabel:'RANG',playerLabel:'SPIELER',telegramIdLabel:'TELEGRAM-ID',minedLabel:'BOT-GUTHABEN',levelLabel:'LEVEL',leagueLabel:'LIGA',claimsLabel:'ANSPRÜCHE',activityLabel:'LETZTER ANSPRUCH',
+  leaderboardLoading:'Rangliste wird geladen…',leaderboardEmpty:'Noch keine bestätigten Miner.',leaderboardConnect:'Verbinde dein IFZI-Konto, um die Rangliste zu sehen.',
+  leaderboardPlayers:'SPIELER',leaderboardMyRank:'DEIN RANG',leaderboardUpdated:'AKTUALISIERT',leaderboardMe:'DU',leaderboardError:'Rangliste vorübergehend nicht verfügbar.'
+ },
+ zh:{
+  wheelTitle:'IFZI 奖励转盘',wheelSubtitle:'每 3 小时可转一次 · 奖励直接计入 IFZI 余额。',wheelMonthlyShort:'每月大奖',
+  wheelJackpotLabel:'每月大奖',wheelEntriesLabel:'本月参与人数',wheelBudgetLabel:'剩余转盘预算',
+  wheelOdds:'每日奖励概率：10–100 IFZI 为 90%，1,000–50,000 IFZI 为 10%。100,000 IFZI 为独立月度抽奖。',
+  wheelSpin:'立即旋转',wheelCooldown:'距离下次旋转',wheelJackpotOpen:'已预留 100,000 IFZI · 一名获奖者',wheelJackpotPending:'本月首次旋转后开启',wheelJackpotUnavailable:'月度大奖尚未预留',
+  wheelEntries:'每位用户每月一张抽奖券',wheelLastWinner:'上月获奖者',wheelNoWinner:'暂无月度获奖者',
+  wheelRewardLabel:'每日转盘奖励 · 已入账',wheelJackpotWon:'月度大奖得主 · 100,000 IFZI',wheelOtherWinner:'月度大奖已发给 Telegram ID ',
+  wheelSpinning:'转盘正在旋转…',wheelSpinError:'旋转失败，请重试。',wheelConnect:'请在 @ifzi_bot 中连接 IFZI 账户后参与。',
+  leaderboardTitle:'实时挖矿排行榜',leaderboardSubtitle:'已验证的奖励领取 · 精确 Telegram ID · 每 15 秒更新。',
+  liveLabel:'实时',refreshLabel:'刷新',rankLabel:'排名',playerLabel:'用户',telegramIdLabel:'TELEGRAM ID',minedLabel:'机器人余额',levelLabel:'等级',leagueLabel:'联赛',claimsLabel:'领取次数',activityLabel:'最近领取',
+  leaderboardLoading:'正在加载排行榜…',leaderboardEmpty:'暂无已批准的矿工。',leaderboardConnect:'连接 IFZI 账户以查看排行榜。',
+  leaderboardPlayers:'用户',leaderboardMyRank:'我的排名',leaderboardUpdated:'已更新',leaderboardMe:'我',leaderboardError:'排行榜暂时不可用。'
+ },
+ tr:{
+  wheelTitle:'IFZI ÖDÜL ÇARKI',wheelSubtitle:'Her 3 saatte bir dönüş · ödül doğrudan IFZI bakiyene eklenir.',wheelMonthlyShort:'AYLIK BÜYÜK ÖDÜL',
+  wheelJackpotLabel:'AYLIK BÜYÜK ÖDÜL',wheelEntriesLabel:'AYLIK KATILIMLAR',wheelBudgetLabel:'KALAN ÇARK BÜTÇESİ',
+  wheelOdds:'Günlük olasılıklar: 10–100 IFZI için %90 · 1.000–50.000 IFZI için %10. 100.000 IFZI ödülü ayrı bir aylık çekiliştir.',
+  wheelSpin:'ŞİMDİ ÇEVİR',wheelCooldown:'SONRAKİ DÖNÜŞE',wheelJackpotOpen:'100.000 IFZI ayrıldı · tek kazanan',wheelJackpotPending:'Bu ayın ilk dönüşüyle açılır',wheelJackpotUnavailable:'Aylık ödül ayrılmadı',
+  wheelEntries:'Her kullanıcıya ayda bir bilet',wheelLastWinner:'Son aylık kazanan',wheelNoWinner:'Henüz aylık kazanan yok',
+  wheelRewardLabel:'GÜNLÜK ÇARK ÖDÜLÜ · EKLENDİ',wheelJackpotWon:'AYLIK BÜYÜK ÖDÜL KAZANANI · 100.000 IFZI',wheelOtherWinner:'Aylık büyük ödülün verildiği Telegram ID ',
+  wheelSpinning:'Çark dönüyor…',wheelSpinError:'Dönüş tamamlanamadı. Tekrar dene.',wheelConnect:'Çarkı çevirmek için @ifzi_bot içinden IFZI hesabını bağla.',
+  leaderboardTitle:'CANLI MADENCİLİK LİSTESİ',leaderboardSubtitle:'Doğrulanmış ödül talepleri · tam Telegram ID · 15 saniyede bir yenilenir.',
+  liveLabel:'CANLI',refreshLabel:'YENİLE',rankLabel:'SIRA',playerLabel:'OYUNCU',telegramIdLabel:'TELEGRAM ID',minedLabel:'BOT BAKİYESİ',levelLabel:'SEVİYE',leagueLabel:'LİG',claimsLabel:'TALEPLER',activityLabel:'SON TALEP',
+  leaderboardLoading:'Sıralama yükleniyor…',leaderboardEmpty:'Henüz onaylı madenci yok.',leaderboardConnect:'Sıralamayı görmek için IFZI hesabını bağla.',
+  leaderboardPlayers:'OYUNCULAR',leaderboardMyRank:'SIRALAMAN',leaderboardUpdated:'GÜNCELLENDİ',leaderboardMe:'SEN',leaderboardError:'Sıralama geçici olarak kullanılamıyor.'
  }
 };
 function ifziFeatureText(key){
@@ -2650,7 +2718,8 @@ function applyIfziFeatureLanguage(lang){
   if(d[key])el.textContent=d[key];
  });
  const navLabel=document.querySelector('[data-screen-nav="leaderboard"] span:last-child');
- if(navLabel)navLabel.textContent=({en:'RANKS',fa:'رتبه',ar:'الترتيب',ru:'РЕЙТИНГ'}[lang]||'RANKS');
+ if(navLabel)navLabel.textContent=({en:'RANKS',fa:'رتبه',ar:'الترتيب',ru:'РЕЙТИНГ',es:'RANGOS',fr:'CLASSEMENT',de:'RANGLISTE',zh:'排名',tr:'SIRALAMA'}[lang]||'RANKS');
+ const wheelLabel=document.querySelector('.ifzi-wheel-countdown-label');if(wheelLabel)wheelLabel.textContent=({en:'NEXT SPIN',fa:'چرخش بعدی',ar:'الدورة التالية',ru:'СЛЕДУЮЩИЙ',es:'PRÓXIMO GIRO',fr:'PROCHAIN TOUR',de:'NÄCHSTER DREH',zh:'下次旋转',tr:'SONRAKİ DÖNÜŞ'}[lang]||'NEXT SPIN');
  if($('wheelSpinBtn')&&!wheelBusy){
   $('wheelSpinBtn').textContent=wheelState&&wheelState.can_spin?ifziFeatureText('wheelSpin'):ifziFeatureText('wheelCooldown');
  }
@@ -2885,7 +2954,7 @@ setInterval(()=>{if(token)void loadNotifications()},20000);
    loadSwap:'LOAD SECURE SWAP WIDGET',loadHistory:'REFRESH MY WITHDRAWALS',
    taskHelp:'Open the official platform, complete the task, return here and tap Verify. Rewards are credited only after the platform confirms the action. Daily check-in is available once per day.',
    taskFree:'Ordinary social tasks are free. Clicking an official link does not award points. Submit proof and wait for administrator approval. No TON payment is required for Telegram, YouTube, X or Daily Check-in.',
-   available:'AVAILABLE IFZI BALANCE',cycle:'24H CYCLE PROGRESS',taskTg:'Official Telegram channel ↗',taskIfzi:'IFZI Token channel ↗',taskReza:'Reza HLP1 Telegram channel ↗',taskYt:'YouTube ↗',taskX:'X / Twitter ↗',join:'JOIN / VERIFY ↗',openYt:'OPEN OFFICIAL YOUTUBE ↗',openX:'OPEN OFFICIAL X ↗',profileId:'Telegram account ID',profileLevel:'Current mining level',tokenomics:'IFZI TOKENOMICS',taskWarning:'All required tasks must be completed honestly and kept active until withdrawal review. If a required Telegram membership is missing during review, the related reward may be reversed and the withdrawal may be rejected. Fake activity, duplicate accounts or attempts to bypass verification can result in account suspension.',missionHowTo:'How it works: open a sponsored mission, complete the exact action described by the advertiser, return to IFZI, submit a proof link or written note, then wait for manual review. The reward is credited only after approval and comes from the advertiser-funded campaign budget, never from the mining pool.'
+   available:'AVAILABLE IFZI BALANCE',cycle:'24H CYCLE PROGRESS',taskTg:'Official Telegram channel ↗',taskIfzi:'IFZI Token channel ↗',taskReza:'Reza HLP1 Telegram channel ↗',taskYt:'YouTube ↗',taskX:'X / Twitter ↗',join:'JOIN / VERIFY ↗',openYt:'OPEN OFFICIAL YOUTUBE ↗',openX:'OPEN OFFICIAL X ↗',profileId:'Telegram account ID',profileLevel:'Current mining level',tokenomics:'IFZI TOKENOMICS',taskWarning:'All required tasks must be completed honestly and kept active until withdrawal review. If a required Telegram membership is missing during review, the related reward may be reversed and the withdrawal may be rejected. Fake activity, duplicate accounts or attempts to bypass verification can result in account suspension.',missionHowTo:'How it works: open a sponsored mission, complete the exact action described by the advertiser, return to IFZI, submit a proof link or written note, then wait for manual review. The reward is credited only after approval and comes from the advertiser-funded campaign budget, never from the mining pool.',taskNotice:'🔒 5 TASKS REQUIRED ONLY FOR WITHDRAWAL: both official Telegram channels, YouTube, X, and the exact 0.05 TON payment. You can mine and earn before completing them; only withdrawal is locked. The payment is checked automatically when you return and exactly 15,000 IFZI is credited once after TON confirmation.'
   },
   fa:{
    brand:'پروتکل IFZI',lang:'زبان',mine:'استخراج',tasks:'وظایف',wallet:'کیف پول',more:'بیشتر',
@@ -2900,7 +2969,7 @@ setInterval(()=>{if(token)void loadNotifications()},20000);
    loadSwap:'بارگذاری صرافی امن',loadHistory:'به‌روزرسانی تاریخچه برداشت',
    taskHelp:'صفحه رسمی پلتفرم را باز کن، عضویت یا دنبال‌کردن را انجام بده و به اینجا برگرد؛ سپس دکمه تأیید را بزن. پاداش فقط پس از تأیید خود پلتفرم واریز می‌شود. ورود روزانه روزی یک‌بار فعال است.',
    taskFree:'وظایف عادی اجتماعی رایگان هستند. صرفاً کلیک روی لینک رسمی امتیاز نمی‌دهد. مدرک را ارسال کن و منتظر تأیید مدیر بمان. برای وظایف تلگرام، یوتیوب، X و ورود روزانه نیازی به پرداخت TON نیست.',
-   available:'موجودی قابل‌برداشت IFZI',cycle:'پیشرفت چرخه ۲۴ ساعته',taskTg:'کانال رسمی تلگرام ↗',taskIfzi:'کانال توکن IFZI ↗',taskReza:'کانال تلگرام Reza HLP1 ↗',taskYt:'یوتیوب ↗',taskX:'ایکس / توییتر ↗',join:'عضویت / تأیید ↗',openYt:'باز کردن یوتیوب رسمی ↗',openX:'باز کردن ایکس رسمی ↗',profileId:'شناسه عددی تلگرام',profileLevel:'سطح استخراج فعلی',tokenomics:'اقتصاد توکن IFZI',taskWarning:'⚠️ تمام وظایف الزامی را واقعی انجام دهید و تا زمان بررسی برداشت، عضویت‌ها را حفظ کنید. اگر هنگام بررسی، عضویت تلگرامی موردنیاز برقرار نباشد، پاداش مربوطه قابل برگشت است و درخواست برداشت رد می‌شود. فعالیت جعلی، حساب تکراری یا تلاش برای دور زدن بررسی می‌تواند باعث تعلیق حساب شود.',missionHowTo:'روش کار: مأموریت تبلیغاتی را باز کنید، دقیقاً کاری را که تبلیغ‌دهنده توضیح داده انجام دهید، به IFZI برگردید و لینک مدرک یا توضیح انجام کار را ارسال کنید. پس از بررسی دستی و تأیید مدیر، پاداش از بودجه اختصاصی همان تبلیغ‌دهنده پرداخت می‌شود و به استخر استخراج ارتباطی ندارد.'
+   available:'موجودی قابل‌برداشت IFZI',cycle:'پیشرفت چرخه ۲۴ ساعته',taskTg:'کانال رسمی تلگرام ↗',taskIfzi:'کانال توکن IFZI ↗',taskReza:'کانال تلگرام Reza HLP1 ↗',taskYt:'یوتیوب ↗',taskX:'ایکس / توییتر ↗',join:'عضویت / تأیید ↗',openYt:'باز کردن یوتیوب رسمی ↗',openX:'باز کردن ایکس رسمی ↗',profileId:'شناسه عددی تلگرام',profileLevel:'سطح استخراج فعلی',tokenomics:'اقتصاد توکن IFZI',taskWarning:'⚠️ تمام وظایف الزامی را واقعی انجام دهید و تا زمان بررسی برداشت، عضویت‌ها را حفظ کنید. اگر هنگام بررسی، عضویت تلگرامی موردنیاز برقرار نباشد، پاداش مربوطه قابل برگشت است و درخواست برداشت رد می‌شود. فعالیت جعلی، حساب تکراری یا تلاش برای دور زدن بررسی می‌تواند باعث تعلیق حساب شود.',missionHowTo:'روش کار: مأموریت تبلیغاتی را باز کنید، دقیقاً کاری را که تبلیغ‌دهنده توضیح داده انجام دهید، به IFZI برگردید و لینک مدرک یا توضیح انجام کار را ارسال کنید. پس از بررسی دستی و تأیید مدیر، پاداش از بودجه اختصاصی همان تبلیغ‌دهنده پرداخت می‌شود و به استخر استخراج ارتباطی ندارد.',taskNotice:'🔒 ۵ تسک فقط برای برداشت اجباری هستند: دو کانال رسمی تلگرام، یوتیوب، X و پرداخت دقیق ۰٫۰۵ TON. قبل از تکمیل آن‌ها هم می‌توانی استخراج کنی و IFZI جمع کنی؛ فقط برداشت قفل می‌ماند. پس از بازگشت، پرداخت خودکار بررسی می‌شود و بعد از تأیید TON دقیقاً ۱۵٬۰۰۰ IFZI فقط یک‌بار واریز می‌شود.'
   },
   ar:{
    brand:'بروتوكول IFZI',lang:'اللغة',mine:'التعدين',tasks:'المهام',wallet:'المحفظة',more:'المزيد',
@@ -2915,7 +2984,7 @@ setInterval(()=>{if(token)void loadNotifications()},20000);
    loadSwap:'تحميل منصة المبادلة الآمنة',loadHistory:'تحديث سجل السحوبات',
    taskHelp:'افتح المنصة الرسمية ونفّذ المطلوب، ثم عُد إلى هنا واضغط تحقق. تُضاف المكافأة بعد تأكيد المنصة. تسجيل الحضور اليومي متاح مرة واحدة يومياً.',
    taskFree:'المهام الاجتماعية العادية مجانية. الضغط على الرابط وحده لا يمنح نقاطاً. أرسل الإثبات وانتظر موافقة المدير. لا يلزم دفع TON لمهام تيليجرام أو يوتيوب أو X أو الحضور اليومي.',
-   available:'رصيد IFZI المتاح',cycle:'تقدم دورة ٢٤ ساعة',taskTg:'قناة تيليجرام الرسمية ↗',taskIfzi:'قناة رمز IFZI ↗',taskReza:'قناة Reza HLP1 ↗',taskYt:'يوتيوب ↗',taskX:'إكس / تويتر ↗',join:'انضمام / تحقق ↗',openYt:'افتح يوتيوب الرسمي ↗',openX:'افتح إكس الرسمي ↗',profileId:'معرّف تيليجرام الرقمي',profileLevel:'مستوى التعدين الحالي',tokenomics:'اقتصاد رمز IFZI',taskWarning:'⚠️ يجب إكمال جميع المهام المطلوبة بصدق والحفاظ على العضويات حتى مراجعة السحب. إذا لم تكن عضوية تيليجرام المطلوبة نشطة وقت المراجعة، فقد تُسترد المكافأة ويُرفض طلب السحب. قد يؤدي النشاط المزيف أو الحسابات المكررة أو محاولة تجاوز التحقق إلى تعليق الحساب.',missionHowTo:'طريقة العمل: افتح المهمة الممولة، ونفّذ الإجراء المحدد من المعلن، ثم عُد إلى IFZI وأرسل رابط إثبات أو ملاحظة توضح ما أنجزته. تُضاف المكافأة بعد المراجعة اليدوية والموافقة، وتُدفع من ميزانية المعلن فقط وليس من مجمع التعدين.'
+   available:'رصيد IFZI المتاح',cycle:'تقدم دورة ٢٤ ساعة',taskTg:'قناة تيليجرام الرسمية ↗',taskIfzi:'قناة رمز IFZI ↗',taskReza:'قناة Reza HLP1 ↗',taskYt:'يوتيوب ↗',taskX:'إكس / تويتر ↗',join:'انضمام / تحقق ↗',openYt:'افتح يوتيوب الرسمي ↗',openX:'افتح إكس الرسمي ↗',profileId:'معرّف تيليجرام الرقمي',profileLevel:'مستوى التعدين الحالي',tokenomics:'اقتصاد رمز IFZI',taskWarning:'⚠️ يجب إكمال جميع المهام المطلوبة بصدق والحفاظ على العضويات حتى مراجعة السحب. إذا لم تكن عضوية تيليجرام المطلوبة نشطة وقت المراجعة، فقد تُسترد المكافأة ويُرفض طلب السحب. قد يؤدي النشاط المزيف أو الحسابات المكررة أو محاولة تجاوز التحقق إلى تعليق الحساب.',missionHowTo:'طريقة العمل: افتح المهمة الممولة، ونفّذ الإجراء المحدد من المعلن، ثم عُد إلى IFZI وأرسل رابط إثبات أو ملاحظة توضح ما أنجزته. تُضاف المكافأة بعد المراجعة اليدوية والموافقة، وتُدفع من ميزانية المعلن فقط وليس من مجمع التعدين.',taskNotice:'🔒 ٥ مهام مطلوبة للسحب فقط: قناتا تيليجرام الرسميتان، يوتيوب، X، ودفع 0.05 TON بالضبط. يمكنك التعدين وتجميع IFZI قبل إكمالها؛ السحب وحده يبقى مقفلاً. عند العودة، يتم فحص الدفع تلقائياً وتُضاف 15,000 IFZI مرة واحدة بعد تأكيد شبكة TON.'
   },
   ru:{
    brand:'ПРОТОКОЛ IFZI',lang:'Язык',mine:'МАЙНИНГ',tasks:'ЗАДАНИЯ',wallet:'КОШЕЛЁК',more:'ЕЩЁ',
@@ -2930,7 +2999,7 @@ setInterval(()=>{if(token)void loadNotifications()},20000);
    loadSwap:'ЗАГРУЗИТЬ БЕЗОПАСНЫЙ ОБМЕН',loadHistory:'ОБНОВИТЬ ИСТОРИЮ ВЫВОДОВ',
    taskHelp:'Открой официальную платформу, выполни действие, вернись сюда и нажми «Проверить». Награда начисляется только после подтверждения платформой. Ежедневная отметка доступна раз в день.',
    taskFree:'Обычные социальные задания бесплатны. Один клик по ссылке не даёт баллы. Отправь подтверждение и дождись одобрения администратора. Для Telegram, YouTube, X и ежедневной отметки TON не нужен.',
-   available:'ДОСТУПНЫЙ БАЛАНС IFZI',cycle:'ПРОГРЕСС ЦИКЛА 24 ЧАСА',taskTg:'Официальный Telegram-канал ↗',taskIfzi:'Канал токена IFZI ↗',taskReza:'Telegram-канал Reza HLP1 ↗',taskYt:'YouTube ↗',taskX:'X / Twitter ↗',join:'ПОДПИСАТЬСЯ / ПРОВЕРИТЬ ↗',openYt:'ОТКРЫТЬ YOUTUBE ↗',openX:'ОТКРЫТЬ X ↗',profileId:'Числовой ID Telegram',profileLevel:'Текущий уровень майнинга',tokenomics:'ТОКЕНОМИКА IFZI',taskWarning:'⚠️ Выполняйте все обязательные задания честно и сохраняйте подписки до проверки вывода. Если во время проверки обязательная подписка Telegram отсутствует, награда может быть отменена, а запрос на вывод отклонён. Поддельная активность, дубли аккаунтов и обход проверки могут привести к блокировке аккаунта.',missionHowTo:'Как это работает: откройте рекламное задание, выполните точное действие из описания рекламодателя, вернитесь в IFZI и отправьте ссылку на доказательство или текстовое пояснение. Награда начисляется после ручной проверки и одобрения из отдельного бюджета рекламодателя, а не из пула майнинга.'
+   available:'ДОСТУПНЫЙ БАЛАНС IFZI',cycle:'ПРОГРЕСС ЦИКЛА 24 ЧАСА',taskTg:'Официальный Telegram-канал ↗',taskIfzi:'Канал токена IFZI ↗',taskReza:'Telegram-канал Reza HLP1 ↗',taskYt:'YouTube ↗',taskX:'X / Twitter ↗',join:'ПОДПИСАТЬСЯ / ПРОВЕРИТЬ ↗',openYt:'ОТКРЫТЬ YOUTUBE ↗',openX:'ОТКРЫТЬ X ↗',profileId:'Числовой ID Telegram',profileLevel:'Текущий уровень майнинга',tokenomics:'ТОКЕНОМИКА IFZI',taskWarning:'⚠️ Выполняйте все обязательные задания честно и сохраняйте подписки до проверки вывода. Если во время проверки обязательная подписка Telegram отсутствует, награда может быть отменена, а запрос на вывод отклонён. Поддельная активность, дубли аккаунтов и обход проверки могут привести к блокировке аккаунта.',missionHowTo:'Как это работает: откройте рекламное задание, выполните точное действие из описания рекламодателя, вернитесь в IFZI и отправьте ссылку на доказательство или текстовое пояснение. Награда начисляется после ручной проверки и одобрения из отдельного бюджета рекламодателя, а не из пула майнинга.',taskNotice:'🔒 5 ЗАДАНИЙ НУЖНЫ ТОЛЬКО ДЛЯ ВЫВОДА: два официальных Telegram-канала, YouTube, X и точный платёж 0,05 TON. До их выполнения можно майнить и накапливать IFZI; заблокирован только вывод. После возвращения платёж проверяется автоматически, и после подтверждения TON ровно 15 000 IFZI начисляются один раз.'
   }
   es:{
    brand:'PROTOCOLO IFZI',lang:'Idioma',mine:'MINERÍA',tasks:'TAREAS',wallet:'BILLETERA',more:'MÁS',
