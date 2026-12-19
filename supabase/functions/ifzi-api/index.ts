@@ -148,6 +148,8 @@ app.get('/health/ready',async c=>{
     await c.env.DB.prepare('SELECT month_key,user_id,created_at FROM wheel_entries LIMIT 0').all();
     await c.env.DB.prepare('SELECT id,user_id,month_key,reward_tokens,reward_raw,spin_at FROM wheel_spins LIMIT 0').all();
     await c.env.DB.prepare('SELECT user_id,next_spin_at,last_spin_at FROM wheel_cooldowns LIMIT 0').all();
+    await c.env.DB.prepare('SELECT id,user_id,referred_user_id,credited_at,consumed_at,used_spin_id FROM wheel_bonus_spins LIMIT 0').all();
+    await c.env.DB.prepare('SELECT id,user_id,event_key,kind,title,body,amount_tokens,created_at,shown_at FROM user_notifications LIMIT 0').all();
     await c.env.DB.prepare('SELECT id,user_id,tx_hash,sender_raw,destination_raw,amount_nano,network,status,verified_at,created_at,payout_tx_hash FROM ton_boost_payments LIMIT 0').all();
     await c.env.DB.prepare('SELECT id,user_id,wallet_raw,target,target_type,amount_nano,status,tx_hash,created_at,paid_at,expires_at FROM ad_campaigns LIMIT 0').all();
     await c.env.DB.prepare('SELECT id,advertiser_user_id,advertiser_wallet_raw,title,description,task_type,target_url,reward_raw,total_budget_raw,funded_raw,remaining_raw,max_completions,completed_count,status,funding_tx_hash,created_at,expires_at FROM mission_campaigns LIMIT 0').all();
@@ -521,15 +523,22 @@ app.get('/api/leaderboard',async c=>{
     my_telegram_id:user.telegram_id,updated_at:nowSec()*1000,refresh_seconds:15
   });
 });
+app.get('/api/notifications',async c=>{
+  const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
+  const rows=await c.env.DB.prepare("UPDATE user_notifications SET shown_at=? WHERE id IN (SELECT id FROM user_notifications WHERE user_id=? AND shown_at IS NULL ORDER BY created_at ASC LIMIT 5 FOR UPDATE SKIP LOCKED) RETURNING id,kind,title,body,amount_tokens,created_at").bind(nowSec(),user.id).all() as any;
+  const items=(rows.results||[]) as any[];
+  return c.json({ok:true,items:items.map((item:any)=>({id:String(item.id),kind:String(item.kind),title:String(item.title),body:String(item.body),amount_tokens:item.amount_tokens==null?null:String(item.amount_tokens),created_at:Number(item.created_at||0)}))});
+});
 app.get('/api/wheel/state',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
   const now=nowSec(),monthKey=ifziUtcMonthKey(now);
-  const [month,cooldown,entry,entryCount,lastSpin,lastWinner]=await Promise.all([
+  const [month,cooldown,entry,entryCount,lastSpin,bonusRow,lastWinner]=await Promise.all([
     c.env.DB.prepare('SELECT spin_budget_raw,spin_distributed_raw,jackpot_reserved_raw,jackpot_awarded_user_id,jackpot_awarded_at FROM wheel_months WHERE month_key=?').bind(monthKey).first() as Promise<any>,
     c.env.DB.prepare('SELECT next_spin_at,last_spin_at FROM wheel_cooldowns WHERE user_id=?').bind(user.id).first() as Promise<any>,
     c.env.DB.prepare('SELECT user_id FROM wheel_entries WHERE month_key=? AND user_id=?').bind(monthKey,user.id).first() as Promise<any>,
     c.env.DB.prepare('SELECT COUNT(*) AS count FROM wheel_entries WHERE month_key=?').bind(monthKey).first() as Promise<any>,
     c.env.DB.prepare('SELECT reward_tokens,spin_at FROM wheel_spins WHERE user_id=? ORDER BY spin_at DESC LIMIT 1').bind(user.id).first() as Promise<any>,
+    c.env.DB.prepare('SELECT COUNT(*) AS count FROM wheel_bonus_spins WHERE user_id=? AND consumed_at IS NULL').bind(user.id).first() as Promise<any>,
     c.env.DB.prepare(`
       SELECT wm.month_key,wm.jackpot_awarded_at,u.telegram_id,u.telegram_username
       FROM wheel_months wm
@@ -538,13 +547,13 @@ app.get('/api/wheel/state',async c=>{
       ORDER BY wm.jackpot_awarded_at DESC LIMIT 1
     `).first() as Promise<any>
   ]);
-  const next=Number(cooldown?.next_spin_at||0);
+  const next=Number(cooldown?.next_spin_at||0),bonusCount=Number(bonusRow?.count||0);
   const reserved=BigInt(month?.jackpot_reserved_raw||'0')>0n;
   const budget=BigInt(month?.spin_budget_raw||'400000000000000');
   const spent=BigInt(month?.spin_distributed_raw||'0');
   return c.json({
-    ok:true,month_key:monthKey,can_spin:!next||next<=now,next_spin_at:next,
-    cooldown_seconds:Math.max(0,next-now),last_spin_at:Number(lastSpin?.spin_at||0),
+    ok:true,month_key:monthKey,can_spin:!next||next<=now||bonusCount>0,next_spin_at:next,
+    cooldown_seconds:Math.max(0,next-now),bonus_spins_available:bonusCount,bonus_spin_ready:!!(next>now&&bonusCount>0),last_spin_at:Number(lastSpin?.spin_at||0),
     last_reward_tokens:Number(lastSpin?.reward_tokens||0),monthly_jackpot:100000,
     monthly_jackpot_status:reserved?'OPEN':month?'NOT_RESERVED':'OPENS_ON_FIRST_SPIN',
     monthly_jackpot_reserved:reserved,monthly_entries:Number(entryCount?.count||0),
@@ -563,7 +572,7 @@ app.post('/api/wheel/spin',async c=>{
   if(user.wallet_status!=='approved')return jsonError(c,'Wallet account is not active.',403);
   const now=nowSec(),monthKey=ifziUtcMonthKey(now),prize=pickIfziWheelPrize(),spinId=crypto.randomUUID();
   try{
-    const row=await c.env.DB.prepare('SELECT private.ifzi_spin_wheel(?,?,?,?,?) AS result')
+    const row=await c.env.DB.prepare('SELECT private.ifzi_spin_wheel_with_bonus(?,?,?,?,?) AS result')
       .bind(user.id,prize.tokens,spinId,now,monthKey).first() as any;
     const result=typeof row?.result==='string'?JSON.parse(row.result):row?.result;
     if(!result?.ok)return jsonError(c,'Wheel result was not confirmed. No reward was credited.',503);
@@ -571,7 +580,7 @@ app.post('/api/wheel/spin',async c=>{
   }catch(error){
     const message=error instanceof Error?error.message:String(error);
     const cooldown=message.match(/WHEEL_COOLDOWN:(\d+)/);
-    if(cooldown)return c.json({error:'You can spin again after the 24-hour cooldown.',next_spin_at:Number(cooldown[1])},429);
+    if(cooldown)return c.json({error:'You can spin again after the 3-hour cooldown.',next_spin_at:Number(cooldown[1])},429);
     if(message.includes('WHEEL_MONTHLY_BUDGET_EXHAUSTED'))return jsonError(c,'The monthly wheel reward budget has been used. New spins unlock next month.',409);
     if(message.includes('WHEEL_POOL_EXHAUSTED'))return jsonError(c,'The IFZI community reward pool cannot cover this prize right now.',409);
     console.error('IFZI wheel spin failed',message);

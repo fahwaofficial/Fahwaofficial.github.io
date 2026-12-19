@@ -1157,6 +1157,17 @@ main,.wrap{min-height:100dvh;overflow:visible!important}
 @media(max-width:768px){.panel,.stat{-webkit-backdrop-filter:blur(8px)!important;backdrop-filter:blur(8px)!important}body:before{position:absolute!important}}
 </style>
 
+<style id="ifzi-task-more-layout-fix">
+body.ifzi-screen-tasks .grid{display:none!important}
+body.ifzi-screen-more .grid main{display:none!important}
+body.ifzi-screen-more .grid aside{margin:0!important;padding:0!important;min-height:0!important}
+body.ifzi-screen-tasks .top,body.ifzi-screen-more .top{display:none!important}
+#tasks,#buy{margin-top:0!important}
+.ifzi-activity-notice{position:fixed;z-index:4000;top:calc(14px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(360px,calc(100vw - 28px));display:flex;flex-direction:column;gap:5px;padding:14px 16px;border:1px solid #9de8d488;border-radius:16px;background:linear-gradient(145deg,rgba(24,52,48,.98),rgba(8,13,18,.98));box-shadow:0 16px 48px #000b,0 0 24px #6de5c522;color:#f2fff9;animation:ifziNoticeIn .25s ease both}
+.ifzi-activity-notice strong{font-size:13px}.ifzi-activity-notice span{font-size:12px;color:#c5ded5;line-height:1.55}
+@keyframes ifziNoticeIn{from{opacity:0;transform:translate(-50%,-8px)}to{opacity:1;transform:translate(-50%,0)}}
+@media(prefers-reduced-motion:reduce){.ifzi-activity-notice{animation:none}}
+</style>
 </head><body><div id="ifziBootScreen" role="status" aria-live="polite">
  <div class="boot-watermark" aria-hidden="true"></div>
  <div class="boot-nft-field" aria-hidden="true">
@@ -1463,7 +1474,7 @@ main,.wrap{min-height:100dvh;overflow:visible!important}
 const API='https://ujaohrvinlqyicnkqjwi.supabase.co/functions/v1/ifzi-api',MASTER='EQB9KGhnd0PA00ml_eXZoVrQKWrcxRv3NN3LNWoQp_RqDaA0',TONAPI='https://tonapi.io/v2';
 const $=id=>document.getElementById(id);let token=null,wallet=null,cycleEnd=0,tick=null,currentTelegramId='',autoClaimBusy=false;
 let ui=null,tonConnectLoadPromise=null,tonConnectListenersReady=false;
-let wheelBusy=false,wheelState=null,wheelTicker=null,leaderboardPoll=null,leaderboardLoading=false;
+let wheelBusy=false,wheelState=null,wheelTicker=null,leaderboardPoll=null,leaderboardLoading=false,notificationsLoading=false;
 function telegramHaptic(kind='success'){try{const webApp=window.Telegram?.WebApp;const h=webApp?.HapticFeedback;if(kind==='tap')h?.impactOccurred?.('light');else if(kind==='error')h?.notificationOccurred?.('error');else h?.notificationOccurred?.('success')}catch{}try{if(kind==='tap')navigator.vibrate?.(22);else if(kind==='error')navigator.vibrate?.([35,35,35]);else navigator.vibrate?.([18,30,18])}catch{}}
 function showRewardCelebration(amount,label='پاداش IFZI'){
  const old=document.getElementById('rewardCelebration');if(old)old.remove();
@@ -1475,6 +1486,24 @@ function showRewardCelebration(amount,label='پاداش IFZI'){
  for(let i=0;i<28;i++){const angle=(i/28)*Math.PI*2,dist=72+(i%4)*19;const p=document.createElement('i');p.className='reward-spark';p.style.left='50%';p.style.top='50%';p.style.setProperty('--sx',(Math.cos(angle)*dist)+'px');p.style.setProperty('--sy',(Math.sin(angle)*dist*.78)+'px');box.append(p)}
  for(let i=0;i<5;i++){const beam=document.createElement('i');beam.className='reward-beam';beam.style.setProperty('--angle',((i-2)*24)+'deg');box.append(beam)}
  telegramHaptic('success');window.setTimeout(()=>box.remove(),2300);
+}
+function showActivityNotification(item){
+ const old=document.getElementById('ifziActivityNotice');if(old)old.remove();
+ const box=document.createElement('div');box.id='ifziActivityNotice';box.className='ifzi-activity-notice';box.setAttribute('role','status');box.setAttribute('aria-live','polite');
+ const title=document.createElement('strong');title.textContent=String(item.title||'IFZI activity');
+ const body=document.createElement('span');body.textContent=String(item.body||'');
+ box.append(title,body);document.body.append(box);
+ telegramHaptic('success');window.setTimeout(()=>{if(box.isConnected)box.remove()},5200);
+}
+async function loadNotifications(){
+ if(!token||notificationsLoading)return;
+ notificationsLoading=true;
+ try{
+  const d=await api('/api/notifications');
+  const items=Array.isArray(d.items)?d.items:[];
+  items.forEach((item,index)=>window.setTimeout(()=>showActivityNotification(item),index*5600));
+ }catch(e){console.warn('IFZI notifications could not be loaded:',e?.message||String(e))}
+ finally{notificationsLoading=false}
 }
 function lockTaskLinks(ids){
  for(const id of ids){const el=$(id);if(!el)continue;el.dataset.completed='true';el.setAttribute('aria-disabled','true');el.setAttribute('tabindex','-1');el.classList.add('task-completed');if('disabled'in el)el.disabled=true}
@@ -1639,6 +1668,7 @@ async function onWallet(w){
   try{await refresh()}catch(e){msg('walletMsg','err','Mining is active, but account details could not refresh: '+e.message)}
   await loadChainBalance(a.address);
   await loadPoolStatus();
+  void loadNotifications();
  }catch(e){
   $('startBtn').disabled=!token;$('claimBtn').disabled=true;$('withdrawBtn').disabled=!token;
   const walletConflict=String(e?.message||e).includes('HTTP 409');
@@ -2586,14 +2616,15 @@ async function loadWheelState(){
    ?ifziFeatureText('wheelLastWinner')+': '+(d.last_jackpot_winner.username?'@'+d.last_jackpot_winner.username+' · ':'')+'ID '+(d.last_jackpot_winner.telegram_id||'—')
    :ifziFeatureText('wheelNoWinner');
   const btn=$('wheelSpinBtn');btn.disabled=wheelBusy||!d.can_spin;
-  btn.textContent=d.can_spin?ifziFeatureText('wheelSpin'):ifziFeatureText('wheelCooldown')+' · '+formatIfziCountdown(d.cooldown_seconds);
-  $('wheelCountdown').textContent=d.can_spin?ifziFeatureText('wheelEntries'):ifziFeatureText('wheelCooldown')+' · '+formatIfziCountdown(d.cooldown_seconds);
+  const bonusCount=Number(d.bonus_spins_available||0),bonusReady=Number(d.cooldown_seconds||0)>0&&bonusCount>0;
+  btn.textContent=bonusReady?('🎁 BONUS SPIN ×'+bonusCount):d.can_spin?ifziFeatureText('wheelSpin'):ifziFeatureText('wheelCooldown')+' · '+formatIfziCountdown(d.cooldown_seconds);
+  $('wheelCountdown').textContent=bonusReady?('🎁 '+bonusCount+' bonus spin(s) available'):d.can_spin?ifziFeatureText('wheelEntries'):ifziFeatureText('wheelCooldown')+' · '+formatIfziCountdown(d.cooldown_seconds);
   if(wheelTicker)clearInterval(wheelTicker);
   wheelTicker=setInterval(()=>{
    if(!wheelState)return;
-   const left=Math.max(0,Number(wheelState.next_spin_at||0)-Math.floor(Date.now()/1000));
-   if($('wheelSpinBtn')){$('wheelSpinBtn').disabled=wheelBusy||left>0;$('wheelSpinBtn').textContent=left>0?ifziFeatureText('wheelCooldown')+' · '+formatIfziCountdown(left):ifziFeatureText('wheelSpin')}
-   if($('wheelCountdown'))$('wheelCountdown').textContent=left>0?ifziFeatureText('wheelCooldown')+' · '+formatIfziCountdown(left):ifziFeatureText('wheelEntries');
+   const left=Math.max(0,Number(wheelState.next_spin_at||0)-Math.floor(Date.now()/1000)),bonusCount=Number(wheelState.bonus_spins_available||0),bonusReady=left>0&&bonusCount>0;
+   if($('wheelSpinBtn')){$('wheelSpinBtn').disabled=wheelBusy||(left>0&&!bonusReady);$('wheelSpinBtn').textContent=bonusReady?('🎁 BONUS SPIN ×'+bonusCount):left>0?ifziFeatureText('wheelCooldown')+' · '+formatIfziCountdown(left):ifziFeatureText('wheelSpin')}
+   if($('wheelCountdown'))$('wheelCountdown').textContent=bonusReady?('🎁 '+bonusCount+' bonus spin(s) available'):left>0?ifziFeatureText('wheelCooldown')+' · '+formatIfziCountdown(left):ifziFeatureText('wheelEntries');
   },1000);
  }catch(e){
   $('wheelJackpotStatus').textContent='—';$('wheelMsg').textContent=e.message||ifziFeatureText('wheelSpinError');
@@ -2681,7 +2712,7 @@ async function spinIfziWheel(){
   animateIfziWheel(Number(d.reward_tokens));
   $('wheelMsg').textContent=ifziFeatureText('wheelSpinning');
   await new Promise(resolve=>setTimeout(resolve,4900));
-  showRewardCelebration(Number(d.reward_tokens),ifziFeatureText('wheelRewardLabel'));
+  showRewardCelebration(Number(d.reward_tokens),d.bonus_spin_used?'پاداش چرخش هدیه بابت دعوت':ifziFeatureText('wheelRewardLabel'));
   const awards=Array.isArray(d.jackpot_awards)?d.jackpot_awards:[];
   const myAward=awards.find(x=>String(x.telegram_id||'')===String(currentTelegramId||''));
   if(myAward){
@@ -2710,6 +2741,8 @@ function initBottomNavigation(){
  const nav=document.querySelector('.app-nav');if(!nav)return;
  const show=(screen)=>{
   if(!screenGroups[screen])screen='mine';
+  document.body.classList.remove('ifzi-screen-mine','ifzi-screen-tasks','ifzi-screen-wallet','ifzi-screen-more','ifzi-screen-leaderboard');
+  document.body.classList.add('ifzi-screen-'+screen);
   document.querySelectorAll('[data-screen]').forEach(el=>{const visible=el.dataset.screen===screen;el.classList.toggle('screen-hidden',!visible);if(visible){el.classList.remove('screen-enter');void el.offsetWidth;el.classList.add('screen-enter')}});
   nav.querySelectorAll('button[data-screen-nav]').forEach(b=>{const active=b.dataset.screenNav===screen;b.classList.toggle('active',active);b.setAttribute('aria-current',active?'page':'false')});
   window.scrollTo(0,0);
@@ -2725,6 +2758,7 @@ function initBottomNavigation(){
  show('mine');
 }
 initBottomNavigation();
+setInterval(()=>{if(token)void loadNotifications()},20000);
 
 // ==================== راه‌اندازی اولیه ====================
 (async()=>{
