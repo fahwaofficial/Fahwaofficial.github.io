@@ -1474,7 +1474,7 @@ body.ifzi-screen-tasks .top,body.ifzi-screen-more .top{display:none!important}
 const API='https://ujaohrvinlqyicnkqjwi.supabase.co/functions/v1/ifzi-api',MASTER='EQB9KGhnd0PA00ml_eXZoVrQKWrcxRv3NN3LNWoQp_RqDaA0',TONAPI='https://tonapi.io/v2';
 const $=id=>document.getElementById(id);let token=null,wallet=null,cycleEnd=0,tick=null,currentTelegramId='',autoClaimBusy=false;
 let ui=null,tonConnectLoadPromise=null,tonConnectListenersReady=false;
-let wheelBusy=false,wheelState=null,wheelTicker=null,leaderboardPoll=null,leaderboardLoading=false;
+let wheelBusy=false,wheelState=null,wheelTicker=null,leaderboardPoll=null,leaderboardLoading=false,notificationsLoading=false;
 function telegramHaptic(kind='success'){try{const webApp=window.Telegram?.WebApp;const h=webApp?.HapticFeedback;if(kind==='tap')h?.impactOccurred?.('light');else if(kind==='error')h?.notificationOccurred?.('error');else h?.notificationOccurred?.('success')}catch{}try{if(kind==='tap')navigator.vibrate?.(22);else if(kind==='error')navigator.vibrate?.([35,35,35]);else navigator.vibrate?.([18,30,18])}catch{}}
 function showRewardCelebration(amount,label='پاداش IFZI'){
  const old=document.getElementById('rewardCelebration');if(old)old.remove();
@@ -1496,12 +1496,14 @@ function showActivityNotification(item){
  telegramHaptic('success');window.setTimeout(()=>{if(box.isConnected)box.remove()},5200);
 }
 async function loadNotifications(){
- if(!token)return;
+ if(!token||notificationsLoading)return;
+ notificationsLoading=true;
  try{
   const d=await api('/api/notifications');
   const items=Array.isArray(d.items)?d.items:[];
   items.forEach((item,index)=>window.setTimeout(()=>showActivityNotification(item),index*5600));
  }catch(e){console.warn('IFZI notifications could not be loaded:',e?.message||String(e))}
+ finally{notificationsLoading=false}
 }
 function lockTaskLinks(ids){
  for(const id of ids){const el=$(id);if(!el)continue;el.dataset.completed='true';el.setAttribute('aria-disabled','true');el.setAttribute('tabindex','-1');el.classList.add('task-completed');if('disabled'in el)el.disabled=true}
