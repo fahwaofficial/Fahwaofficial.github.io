@@ -1631,6 +1631,10 @@ app.post('/api/boost/verify-recent',async c=>{
       beforeLt=String(oldest);
     }
   }catch{return jsonError(c,'Could not check the connected wallet transaction history. Please retry when TON Mainnet is available.',503)}
+  const registered=await c.env.DB.prepare('SELECT created_at,wallet_verified_at FROM users WHERE id=?').bind(user.id).first() as any;
+  // Only accept transfers made after this Telegram account's wallet was registered
+  // and after the 0.05 TON task existed; never credit unrelated older treasury transfers.
+  const earliestEligibleAt=Math.max(Number(registered?.wallet_verified_at||registered?.created_at||0),1795132800);
   const addressOf=(value:any):string=>{
     if(typeof value==='string')return value;
     if(value&&typeof value==='object'&&typeof value.address==='string')return value.address;
@@ -1638,7 +1642,7 @@ app.post('/api/boost/verify-recent',async c=>{
   };
   let match:any=null;
   for(const tx of transactions){
-    if(tx?.success!==true||tx?.aborted===true)continue;
+    if(tx?.success!==true||tx?.aborted===true||Number(tx.utime||0)<earliestEligibleAt)continue;
     const outputs=Array.isArray(tx.out_msgs)?tx.out_msgs:[];
     for(const output of outputs){
       try{
