@@ -2241,7 +2241,8 @@ $('shareRef').onclick=async()=>{
  if(!/^https:\/\/t\.me\/ifzi_bot\?start=ref_\d{5,20}$/.test(link)){
   msg('taskMsg','err','Open IFZI inside @ifzi_bot first so your personal invitation code can be created.');return;
  }
- const shareText='Join IFZI, start mining and earn rewards with my personal invite link:';
+ const inviteCode=new URL(link).searchParams.get('start')?.replace(/^ref_/,'')||'';
+ const shareText='Join IFZI, start mining and earn rewards. My invite code: '+inviteCode+' · Personal invite link: '+link;
  const shareUrl='https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent(shareText);
  const tg=window.Telegram?.WebApp;
  try{
