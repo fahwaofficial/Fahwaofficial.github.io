@@ -2051,8 +2051,8 @@ async function loadTelegramTaskStatus(){
  try{
   const d=await api('/api/tasks/telegram/status','POST',{telegramInitData});
   const entries=[
-   ['telegram','verifyTelegramTask','تسک کانال رسمی تکمیل شد · ۱٬۰۰۰ IFZI'],
-   ['telegram_ifzi_token','verifyIfziTelegramTask','تسک کانال IFZI تکمیل شد · ۱٬۰۰۰ IFZI']
+   ['telegram','verifyTelegramTask',ifziRuntimeText('taskComplete')],
+   ['telegram_ifzi_token','verifyIfziTelegramTask',ifziRuntimeText('taskComplete')]
   ];
   for(const [key,id,label] of entries){
    const b=$(id);
@@ -2074,11 +2074,11 @@ async function loadTelegramTaskStatus(){
     [open,title].forEach(el=>{if(el){el.dataset.pending='true';el.classList.remove('task-completed')}});
     const left=Math.max(0,Number(state.remaining_seconds||0));
     claim.dataset.completed='false';claim.disabled=left>0;
-    claim.textContent=left>0?'دریافت پس از '+left+' ثانیه':'دریافت ۱٬۰۰۰ IFZI';
-    if(left>0){const timerKey='ifzi_social_'+key;if(window[timerKey])clearInterval(window[timerKey]);const until=Date.now()+left*1000;window[timerKey]=setInterval(()=>{const remaining=Math.max(0,Math.ceil((until-Date.now())/1000));claim.disabled=remaining>0;claim.textContent=remaining>0?'دریافت پس از '+remaining+' ثانیه':'دریافت ۱٬۰۰۰ IFZI';if(!remaining)clearInterval(window[timerKey])},250)}
+    claim.textContent=left>0?ifziRuntimeText('taskWait').replace('{n}',String(left)):ifziRuntimeText('taskClaim');
+    if(left>0){const timerKey='ifzi_social_'+key;if(window[timerKey])clearInterval(window[timerKey]);const until=Date.now()+left*1000;window[timerKey]=setInterval(()=>{const remaining=Math.max(0,Math.ceil((until-Date.now())/1000));claim.disabled=remaining>0;claim.textContent=remaining>0?ifziRuntimeText('taskWait').replace('{n}',String(remaining)):ifziRuntimeText('taskClaim');if(!remaining)clearInterval(window[timerKey])},250)}
    }else{
     [open,title].forEach(el=>{if(el){delete el.dataset.pending;delete el.dataset.completed;el.removeAttribute('aria-disabled');el.classList.remove('task-completed')}});
-    if(claim.dataset.completed!=='true'){claim.disabled=true;claim.textContent='ابتدا صفحه رسمی را باز کنید'}
+    if(claim.dataset.completed!=='true'){claim.disabled=true;claim.textContent=ifziRuntimeText('taskOpenFirst')}
    }
   }
  }catch(e){console.warn('IFZI task status unavailable:',e?.message||String(e))}
@@ -2720,7 +2720,16 @@ const IFZI_RUNTIME_TEXT={
  fr:{boostPay:'PAYER 0,05 TON · RECEVOIR 15 000 IFZI',boostVerify:'VÉRIFIER LE PAIEMENT PRÉCÉDENT',boostDone:'✓ PAIEMENT CONFIRMÉ · 15 000 IFZI CRÉDITÉS',withdrawTasks:'Tâches obligatoires pour le retrait',complete:'terminées',missing:'Manquantes',allComplete:'Toutes terminées'},
  de:{boostPay:'0,05 TON ZAHLEN · 15.000 IFZI ERHALTEN',boostVerify:'VORHERIGE TON-ZAHLUNG PRÜFEN',boostDone:'✓ ZAHLUNG BESTÄTIGT · 15.000 IFZI GUTGESCHRIEBEN',withdrawTasks:'Pflichtaufgaben für Auszahlungen',complete:'abgeschlossen',missing:'Fehlt',allComplete:'Alle abgeschlossen'},
  zh:{boostPay:'支付 0.05 TON · 领取 15,000 IFZI',boostVerify:'检查之前的 TON 付款',boostDone:'✓ 付款已确认 · 已发放 15,000 IFZI',withdrawTasks:'提现必需任务',complete:'已完成',missing:'未完成',allComplete:'全部完成'},
- tr:{boostPay:'0,05 TON ÖDE · 15.000 IFZI AL',boostVerify:'ÖNCEKİ TON ÖDEMESİNİ DOĞRULA',boostDone:'✓ ÖDEME ONAYLANDI · 15.000 IFZI EKLENDİ',withdrawTasks:'Çekim için zorunlu görevler',complete:'tamamlandı',missing:'Eksik',allComplete:'Hepsi tamamlandı'}
+ taskComplete:'TASK COMPLETED · 1,000 IFZI',taskWait:'CLAIM IN {n}s',taskClaim:'CLAIM 1,000 IFZI',taskOpenFirst:'OPEN THE OFFICIAL PAGE FIRST',
+ taskComplete:'تسک تکمیل شد · ۱٬۰۰۰ IFZI',taskWait:'دریافت پس از {n} ثانیه',taskClaim:'دریافت ۱٬۰۰۰ IFZI',taskOpenFirst:'ابتدا صفحه رسمی را باز کن',
+ taskComplete:'اكتملت المهمة · 1,000 IFZI',taskWait:'استلام بعد {n} ثانية',taskClaim:'استلم 1,000 IFZI',taskOpenFirst:'افتح الصفحة الرسمية أولاً',
+ taskComplete:'ЗАДАНИЕ ВЫПОЛНЕНО · 1 000 IFZI',taskWait:'ПОЛУЧИТЬ ЧЕРЕЗ {n} СЕК.',taskClaim:'ПОЛУЧИТЬ 1 000 IFZI',taskOpenFirst:'СНАЧАЛА ОТКРОЙ ОФИЦИАЛЬНУЮ СТРАНИЦУ',
+ taskComplete:'TAREA COMPLETADA · 1.000 IFZI',taskWait:'RECLAMAR EN {n}s',taskClaim:'RECIBIR 1.000 IFZI',taskOpenFirst:'ABRE PRIMERO LA PÁGINA OFICIAL',
+ taskComplete:'TÂCHE TERMINÉE · 1 000 IFZI',taskWait:'RÉCLAMER DANS {n}s',taskClaim:'RECEVOIR 1 000 IFZI',taskOpenFirst:'OUVRE D’ABORD LA PAGE OFFICIELLE',
+ taskComplete:'AUFGABE ABGESCHLOSSEN · 1.000 IFZI',taskWait:'IN {n}s ABHOLEN',taskClaim:'1.000 IFZI ABHOLEN',taskOpenFirst:'ZUERST DIE OFFIZIELLE SEITE ÖFFNEN',
+ taskComplete:'任务已完成 · 1,000 IFZI',taskWait:'{n} 秒后领取',taskClaim:'领取 1,000 IFZI',taskOpenFirst:'请先打开官方页面',
+ tr:{boostPay:'0,05 TON ÖDE · 15.000 IFZI AL',boostVerify:'ÖNCEKİ TON ÖDEMESİNİ DOĞRULA',boostDone:'✓ ÖDEME ONAYLANDI · 15.000 IFZI EKLENDİ',withdrawTasks:'Çekim için zorunlu görevler',complete:'tamamlandı',missing:'Eksik',allComplete:'Hepsi tamamlandı'
+ taskComplete:'GÖREV TAMAMLANDI · 1.000 IFZI',taskWait:'{n}s SONRA AL',taskClaim:'1.000 IFZI AL',taskOpenFirst:'ÖNCE RESMÎ SAYFAYI AÇ',}
 };
 function ifziRuntimeText(key){
  const lang=document.documentElement.lang||'en';
