@@ -1180,6 +1180,7 @@ body.ifzi-screen-tasks .top,body.ifzi-screen-more .top{display:none!important}
 .ifzi-wheel-panel #wheelLastWinner{margin-top:5px!important}
 @media(max-width:380px){.ifzi-wheel-countdown-chip{padding:6px 10px;gap:6px}.ifzi-wheel-countdown-chip #wheelCountdown{font-size:11px!important}}
 </style>
+<style id="ifzi-boost-verify-button">#boostVerifyRecent{border:1px solid #6ccfc655;background:linear-gradient(110deg,#122a2a,#111b29);color:#c8eee5;font-size:11px;font-weight:800;letter-spacing:.04em}#boostVerifyRecent:disabled{opacity:.55}</style>
 </head><body><div id="ifziBootScreen" role="status" aria-live="polite">
  <div class="boot-watermark" aria-hidden="true"></div>
  <div class="boot-nft-field" aria-hidden="true">
@@ -1427,7 +1428,7 @@ body.ifzi-screen-tasks .top,body.ifzi-screen-more .top{display:none!important}
 <div class="task-item mandatory-boost-task required-withdrawal-task" id="mandatoryBoostTask">
  <div class="row"><b>05 / REQUIRED FOR WITHDRAWAL · 0.05 TON</b><b>+15,000 IFZI</b></div>
  <p class="muted" id="boostTaskHelp">دقیقاً ۰٫۰۵ TON را از کیف پول متصل‌شده به آدرس رسمی IFZI بفرست. با برگشت به ربات، تراکنش به‌صورت خودکار از روی BOC ذخیره‌شده یا تاریخچه TON بررسی می‌شود؛ پس از تأیید شبکه، ۱۵٬۰۰۰ IFZI فقط یک‌بار به موجودی داخلی اضافه خواهد شد. این شرط فقط برای برداشت است و استخراج را متوقف نمی‌کند.</p>
- <button class="btn primary" id="boostPay" type="button" style="width:100%">PAY 0.05 TON · GET 15,000 IFZI</button><div id="boostMsg" aria-live="polite"></div>
+ <button class="btn primary" id="boostPay" type="button" style="width:100%">PAY 0.05 TON · GET 15,000 IFZI</button><button class="btn" id="boostVerifyRecent" type="button" style="width:100%;margin-top:7px">ALREADY PAID? VERIFY ON TON</button><div id="boostMsg" aria-live="polite"></div>
 </div>
 <div class="social-links"><a href="https://t.me/fahwaofficial" target="_blank" rel="noopener">TELEGRAM</a><a href="https://youtube.com/channel/UCqLJehqjOYOh9NVv5Ducj_Q" target="_blank" rel="noopener">YOUTUBE</a><a href="https://x.com/intent/follow?screen_name=fahwaofficial" target="_blank" rel="noopener">X / TWITTER</a><a href="https://instagram.com/fahwaofficial" target="_blank" rel="noopener">INSTAGRAM</a><a href="https://tiktok.com/@fahwaofficial" target="_blank" rel="noopener">TIKTOK</a></div>
 <div class="row"><span>Daily Check-in</span><b>50 IFZI + 2,500 IFZI every 7 consecutive days</b></div><button class="btn green" id="dailyCheck" style="width:100%">CLAIM DAILY CHECK-IN</button><div id="dailyTaskTimer" class="daily-task-timer" aria-live="polite"></div><div id="taskMsg"></div>
@@ -2185,6 +2186,7 @@ async function loadWithdrawalEligibility(){
    if(d.tasks?.ton_payment){boostButton.disabled=true;boostButton.textContent=ifziRuntimeText('boostDone')}
    else if(!boostBusy){boostButton.disabled=false;boostButton.textContent=(pendingBoostBoc||localStorage.getItem('ifzi_boost_pending_since'))?ifziRuntimeText('boostVerify'):ifziRuntimeText('boostPay')}
   }
+  const verifyPrevious=$('boostVerifyRecent');if(verifyPrevious){verifyPrevious.disabled=!!d.tasks?.ton_payment;verifyPrevious.textContent=ifziRuntimeText('boostVerifyAction')}
   const can=!!d.can_withdraw;
   $('withdrawBtn').disabled=!can;
   $('withdrawAmount').max=String(d.daily_cap||50000);
@@ -2296,21 +2298,32 @@ async function retryPendingBoostOnReturn(){
   void loadWithdrawalEligibility();
  }
 }
+$('boostVerifyRecent').onclick=async()=>{
+ if(boostBusy)return;
+ if(!token||!wallet){msg('boostMsg','err','Connect your TON wallet first.');return}
+ boostBusy=true;$('boostVerifyRecent').disabled=true;
+ try{
+  $('boostVerifyRecent').textContent=ifziRuntimeText('boostVerify');
+  const result=await api('/api/boost/verify-recent','POST',{});
+  if(result.status==='verified'||result.status==='already_claimed'){await handleVerifiedBoost(result);return}
+  if(result.status==='not_found')msg('boostMsg','ok','No confirmed 0.05 TON payment was found yet. If you already paid, wait for TON indexing and press VERIFY again. Do not send a second payment.');
+  else msg('boostMsg','ok','Payment check completed. You can retry verification shortly.');
+ }catch(e){msg('boostMsg','err',e.message)}
+ finally{$('boostVerifyRecent').disabled=false;$('boostVerifyRecent').textContent=ifziRuntimeText('boostVerifyAction');boostBusy=false;void loadWithdrawalEligibility()}
+};
 $('boostPay').onclick=async()=>{
  if(boostBusy)return;
  boostBusy=true;$('boostPay').disabled=true;$('boostPay').textContent=ifziRuntimeText('boostVerify');
  try{
   if(!token||!wallet)throw new Error('Connect your TON Mainnet wallet first.');
   // Recover a payment that reached TON even if the wallet callback was interrupted.
-  const recovered=await api('/api/boost/verify-recent','POST',{});
-  if(recovered.status==='verified'||recovered.status==='already_claimed'){await handleVerifiedBoost(recovered);return}
+  const previousSince=Number(localStorage.getItem('ifzi_boost_pending_since')||0);
+  if(pendingBoostBoc||previousSince){await retryPendingBoostOnReturn();return}
   const client=await ensureTonConnectUI();
   if(!client.wallet?.account?.address)throw new Error('Reconnect your TON wallet, then try again.');
   const config=await api('/api/boost/config');
   if(config.claimed&&!pendingBoostBoc)throw new Error('This one-time boost has already been claimed by this wallet.');
   let boc=pendingBoostBoc;
-  const pendingSince=Number(localStorage.getItem('ifzi_boost_pending_since')||0);
-  if(!boc&&pendingSince&&Date.now()-pendingSince<86400000){msg('boostMsg','ok','A previous payment is still being checked automatically. Please do not send another 0.05 TON.');return}
   if(!boc){
    try{localStorage.setItem('ifzi_boost_pending_since',String(Date.now()))}catch(e){}
    const sent=await client.sendTransaction({validUntil:Math.floor(Date.now()/1000)+300,network:'-239',messages:[{address:config.receiver,amount:config.amountNano}]});
