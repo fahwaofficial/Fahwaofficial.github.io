@@ -1960,7 +1960,29 @@ async function loadChainBalance(address){
 }
 const ifziWalletBalanceRefresh=setInterval(()=>{if(token&&wallet)void loadChainBalance(wallet)},60000);
 
-async function loadPoolStatus(){try{const d=await api('/api/pool/status');$('poolRemaining').textContent=fmt(d.remaining)+' IFZI';$('poolDistributed').textContent=fmt(d.distributed)+' IFZI';$('poolReserved').textContent=fmt(d.reserved)+' IFZI';const p=Math.max(0,Math.min(100,Number(d.distributed_percent||0)));$('poolProgress').style.width=p+'%';$('poolPercent').textContent=p.toFixed(2)+'% distributed'}catch(e){$('poolRemaining').textContent='API unavailable';$('poolPercent').textContent='Live data unavailable'}}
+async function loadPoolStatus(){
+ try{
+  const d=await api('/api/pool/status');
+  // The API already returns locale-formatted amount strings (e.g. "1,234.5").
+  // Passing those strings through Number()/fmt() turns them into NaN.
+  const amount=value=>{
+   const text=String(value??'').trim();
+   return /^(?:\\d+|\\d{1,3}(?:,\\d{3})+)(?:\\.\\d+)?$/.test(text)?text:'—';
+  };
+  $('poolRemaining').textContent=amount(d.remaining)+' IFZI';
+  $('poolDistributed').textContent=amount(d.distributed)+' IFZI';
+  $('poolReserved').textContent=amount(d.reserved)+' IFZI';
+  const rawPercent=Number(d.distributed_percent??0);
+  const p=Number.isFinite(rawPercent)?Math.max(0,Math.min(100,rawPercent)):0;
+  $('poolProgress').style.width=p+'%';
+  $('poolPercent').textContent=p.toFixed(2)+'% distributed';
+ }catch(e){
+  $('poolRemaining').textContent='Live data unavailable';
+  $('poolDistributed').textContent='— IFZI';
+  $('poolReserved').textContent='— IFZI';
+  $('poolPercent').textContent='Live data unavailable';
+ }
+}
 
 async function loadStreak(){
  if(!token)return;
