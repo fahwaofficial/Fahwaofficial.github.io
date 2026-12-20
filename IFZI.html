@@ -1340,7 +1340,94 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
 .mine-orb span{color:#b7dcff!important}
 @media(prefers-reduced-motion:reduce){.btn,.panel,.stat{transition:none!important}}
 </style>
-</head><body><div id="ifziBootScreen" role="status" aria-live="polite">
+<style id="ifzi-unified-ui-polish-v2">
+:root{
+ --bg:#080e18!important;--panel:#101c2b!important;--panel2:#0b1522!important;
+ --line:rgba(51,144,236,.26)!important;--muted:#9aabc0!important;--white:#edf5ff!important;
+ --cyan:#3390ec!important;--violet:#3390ec!important;--green:#3390ec!important;
+ --ifzi-telegram-blue:#3390ec;--ifzi-surface:linear-gradient(145deg,rgba(18,34,52,.96),rgba(8,16,27,.98));
+}
+html{background:#080e18!important}
+body{background:radial-gradient(ellipse at 50% -18%,#173451 0%,#0a1421 42%,#070c14 82%)!important;color:var(--white)!important}
+.panel,.stat,.wallet-heading,.vault-balance-card,.wallet-reward-card,.wallet-main-balance,
+.wallet-withdraw-card,.wallet-info-card,.wallet-history-panel,.wallet-swap-terminal,
+.pixelhell-season,.pixelhell-hero-card,.pixelhell-card-info,.tokenomics-card,
+.ifzi-home-leaderboard,.ifzi-wheel-panel,.referral-card,.task-item,.streak-stat,
+.streak-card,.mission-card,.ad-buy-card,.campaign-card,.wallet-asset,.wallet-mini-chart,
+.pool-panel,.pool-card,.ifzi-info-card,.ifzi-section-card{
+ background:var(--ifzi-surface)!important;
+ border:1px solid rgba(51,144,236,.24)!important;
+ border-radius:20px!important;
+ box-shadow:0 14px 38px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.035)!important;
+}
+.panel:before,.stat:before,.ifzi-wheel-panel:before{opacity:.18!important}
+h1,h2,h3,h4,.section-title,.eyebrow,.ifzi-wheel-kicker,.ifzi-home-kicker{color:#eaf4ff!important}
+.muted,.pixelhell-note,.task-help,.mine-action-hint{color:#9aabc0!important}
+.btn.primary,.btn.primary:enabled,.ifzi-wheel-spin:enabled,.mission-btn:enabled,
+.ad-pay-btn:enabled,.app-nav button.active{
+ background:linear-gradient(120deg,#3390ec,#2785d4)!important;
+ border:1px solid rgba(120,190,255,.48)!important;color:#fff!important;
+ box-shadow:0 7px 22px rgba(51,144,236,.22),inset 0 1px rgba(255,255,255,.18)!important;
+}
+button:not(.app-nav button):not(.btn.primary):not(.ifzi-wheel-spin):not(.mission-btn):not(.ad-pay-btn):not(:disabled){
+ border-color:rgba(51,144,236,.38)!important;
+}
+.btn:not(.primary),.task-link,.task-actions button,.wallet-quick-actions button,
+.screen-toolbar button,.app-nav button:not(.active){
+ background:linear-gradient(145deg,rgba(20,36,55,.98),rgba(10,19,31,.98))!important;
+ border:1px solid rgba(51,144,236,.28)!important;color:#d9eaff!important;
+}
+button:disabled,.btn:disabled,.ifzi-wheel-spin:disabled{
+ background:linear-gradient(145deg,#283544,#1b2633)!important;
+ border-color:#46566a!important;color:#9aa8b8!important;opacity:.82!important;
+}
+.app-nav{background:linear-gradient(145deg,rgba(17,29,44,.98),rgba(7,13,22,.99))!important;border-color:rgba(51,144,236,.3)!important;box-shadow:0 -8px 34px rgba(0,0,0,.28)!important}
+.app-nav button.active{border-radius:16px!important}
+.task-item,.task-item.optional-task{background:var(--ifzi-surface)!important}
+.task-item .task-actions,.task-item .task-title-link{border-color:rgba(51,144,236,.2)!important}
+.ifzi-wheel-panel{background:radial-gradient(ellipse at 50% 0%,rgba(51,144,236,.14),transparent 58%),var(--ifzi-surface)!important}
+.ifzi-wheel-viewport{background:linear-gradient(145deg,#0a1726,#10243a)!important;border-color:rgba(51,144,236,.5)!important}
+.ifzi-wheel-prize{background:linear-gradient(145deg,#1c4265,#10263d)!important;border-color:rgba(95,174,245,.5)!important;color:#eff7ff!important}
+.ifzi-wheel-pointer{filter:drop-shadow(0 0 8px rgba(51,144,236,.6))}
+.ifzi-wheel-countdown-chip{background:rgba(10,25,42,.92)!important;border-color:rgba(51,144,236,.4)!important}
+.ifzi-wheel-countdown-label,.ifzi-wheel-countdown-icon{color:#9ecfff!important}
+.ifzi-wheel-bonus-info{font-size:12px!important;color:#9aabc0!important}
+#wheelLastWinner:empty{display:none!important}
+.ifzi-info-drawer,.ifzi-help-drawer,.support-drawer,.referral-drawer,.ifzi-quick-more,
+.pixelhell-leaderboard,.task-inline-help{
+ background:linear-gradient(145deg,rgba(16,31,48,.94),rgba(8,17,29,.97))!important;
+ border:1px solid rgba(51,144,236,.25)!important;border-radius:15px!important;
+ margin-top:10px!important;overflow:hidden!important;
+}
+.ifzi-info-drawer>summary,.ifzi-help-drawer>summary,.support-drawer>summary,
+.referral-drawer>summary,.ifzi-quick-more>summary,.pixelhell-leaderboard>summary{
+ list-style:none!important;cursor:pointer!important;padding:13px 15px!important;
+ color:#cde5ff!important;font-size:12px!important;font-weight:700!important;
+ letter-spacing:.035em!important;display:flex!important;align-items:center!important;justify-content:space-between!important;
+}
+.ifzi-info-drawer>summary::-webkit-details-marker,.ifzi-help-drawer>summary::-webkit-details-marker,
+.support-drawer>summary::-webkit-details-marker,.referral-drawer>summary::-webkit-details-marker,
+.ifzi-quick-more>summary::-webkit-details-marker,.pixelhell-leaderboard>summary::-webkit-details-marker{display:none!important}
+.ifzi-info-drawer>summary:after,.ifzi-help-drawer>summary:after,.support-drawer>summary:after,
+.referral-drawer>summary:after,.ifzi-quick-more>summary:after,.pixelhell-leaderboard>summary:after{content:"⌄";color:#62adf3;font-size:18px;margin-left:10px}
+.ifzi-info-drawer[open]>summary:after,.ifzi-help-drawer[open]>summary:after,
+.support-drawer[open]>summary:after,.referral-drawer[open]>summary:after,
+.ifzi-quick-more[open]>summary:after,.pixelhell-leaderboard[open]>summary:after{content:"⌃"}
+.ifzi-info-drawer>p,.ifzi-info-drawer>div,.ifzi-help-drawer .ifzi-help-content,
+.referral-drawer>div,.pixelhell-leaderboard>div{padding:0 15px 14px!important}
+.ifzi-info-drawer p{font-size:12px!important;line-height:1.75!important;margin:4px 0 8px!important}
+.ifzi-wheel-message:empty,#mineMsg:empty,#withdrawMsg:empty{display:none!important}
+input,select,textarea{background:#0b1725!important;border-color:rgba(51,144,236,.32)!important;color:#edf5ff!important}
+input::placeholder,textarea::placeholder{color:#8297ad!important}
+a{color:#8bc5ff}
+hr,.divider{border-color:rgba(51,144,236,.18)!important}
+@media(max-width:600px){
+ .panel,.stat,.wallet-shell,.pixelhell-season,.ifzi-wheel-panel{border-radius:17px!important}
+ .ifzi-info-drawer>summary,.ifzi-help-drawer>summary,.support-drawer>summary,.referral-drawer>summary{padding:12px!important}
+ .ifzi-wheel-prize{min-width:94px!important}
+}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style></head><body><div id="ifziBootScreen" role="status" aria-live="polite">
  <div class="boot-watermark" aria-hidden="true"></div>
  <div class="boot-nft-field" aria-hidden="true">
   <div class="boot-nft-card nft-one"><span>GENESIS</span><img src="https://fahwaofficial.github.io/images/logo-ifc.jpg" alt=""><b>IFZI / 001</b></div>
@@ -1374,7 +1461,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
  <div class="muted" id="wheelLastWinner" style="margin-top:5px;font-size:9px"></div>
  <div id="wheelMsg" class="ifzi-wheel-message" aria-live="polite"></div>
 </div>
-<div class="muted" id="mineStatus">Connect your TON wallet. Address-only mode starts mining without a signature or payment. Withdrawals remain manually reviewed.</div><div class="mine-action-hint" id="mineActionHint" role="status">بعد از ورود، استخراج به‌صورت خودکار نمایش داده می‌شود. اگر پاداش ۲۴ ساعته آماده باشد، دکمه بزرگ IFZI وسط صفحه را بزن تا دریافت شود.</div><div id="mineMsg"></div><p class="muted">This is a server-accounted 24-hour reward cycle, not proof-of-work mining or guaranteed earnings. A wallet with zero IFZI starts at Level 1; verified on-chain IFZI and the available rewards balance inside this site both increase the level. A connected TON Mainnet address starts automatically; tap the IFZI logo when a cycle is ready to claim. At Level 11, the base rate is 60,000 IFZI/day at 2,000,000 IFZI. Every additional 100,000 IFZI held above 2,000,000 adds +1% to the daily rate, capped at +100%. The bonus is calculated from verified on-chain IFZI or the internal rewards balance when the cycle starts.</p>
+<div class="muted" id="mineStatus">Connect your TON wallet. Address-only mode starts mining without a signature or payment. Withdrawals remain manually reviewed.</div><div class="mine-action-hint" id="mineActionHint" role="status">بعد از ورود، استخراج به‌صورت خودکار نمایش داده می‌شود. اگر پاداش ۲۴ ساعته آماده باشد، دکمه بزرگ IFZI وسط صفحه را بزن تا دریافت شود.</div><div id="mineMsg"></div><details class="ifzi-info-drawer"><summary>MINING DETAILS · HOW REWARDS WORK</summary><p class="muted">This is a server-accounted 24-hour reward cycle, not proof-of-work mining or guaranteed earnings. A wallet with zero IFZI starts at Level 1; verified on-chain IFZI and the available rewards balance inside this site both increase the level. A connected TON Mainnet address starts automatically; tap the IFZI logo when a cycle is ready to claim.</p><p class="muted">At Level 11, the base rate is 60,000 IFZI/day at 2,000,000 IFZI. Every additional 100,000 IFZI held above 2,000,000 adds +1% to the daily rate, capped at +100%. The bonus is calculated from verified on-chain IFZI or the internal rewards balance when the cycle starts.</p></details>
 
 <div class="ifzi-home-leaderboard" id="leaderboardQuickPanel">
  <div class="ifzi-home-leaderboard-head"><div><span class="ifzi-home-kicker">LIVE COMMUNITY</span><h3>LEADERBOARD</h3></div><span class="ifzi-home-live"><i></i>LIVE · 60S</span></div>
@@ -1419,7 +1506,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
 
 <section class="hero screen-hidden" data-screen="mine"><div class="eyebrow">TON ECOSYSTEM · COMMUNITY MINING</div><h1>Mine the next<br>digital frontier.</h1><p>Earn IFZI through transparent 24-hour mining cycles. Connect your TON wallet and track your rewards.</p><button class="btn primary" id="connectWalletBtn" type="button">CONNECT TON WALLET</button></section>
 <div class="stats screen-hidden" data-screen="mine"><div class="stat"><b>84,000,000</b><span>Total supply · IFZI</span></div><div class="stat"><b>8,400,000</b><span>Mining allocation · IFZI</span></div><div class="stat"><b>24 H</b><span>Mining cycle</span></div></div>
-<section class="panel screen-hidden" id="poolPanel" data-screen="mine"><h2>Mining pool transparency</h2><div class="poolmeta"><span>Total allocation: <b>8,400,000 IFZI</b></span><span>Remaining: <b id="poolRemaining">—</b></span></div><div class="poolbar"><i id="poolProgress"></i></div><div class="poolmeta"><span>Distributed: <b id="poolDistributed">—</b></span><span>Reserved: <b id="poolReserved">—</b></span><span id="poolPercent">—</span></div><p class="muted">The remaining amount is calculated from server-recorded claims and approved pool emissions. It updates automatically; no manual estimate is used.</p></section>
+<section class="panel screen-hidden" id="poolPanel" data-screen="mine"><h2>Mining pool transparency</h2><div class="poolmeta"><span>Total allocation: <b>8,400,000 IFZI</b></span><span>Remaining: <b id="poolRemaining">—</b></span></div><div class="poolbar"><i id="poolProgress"></i></div><div class="poolmeta"><span>Distributed: <b id="poolDistributed">—</b></span><span>Reserved: <b id="poolReserved">—</b></span><span id="poolPercent">—</span></div><details class="ifzi-info-drawer"><summary>POOL TRANSPARENCY · DETAILS</summary><p class="muted">The remaining amount is calculated from server-recorded claims and approved pool emissions. It updates automatically; no manual estimate is used.</p></details></section>
 
 <section class="panel screen-hidden wallet-shell" id="walletPanel" data-screen="wallet">
  <div class="screen-toolbar"><span>IFZI · WALLET</span><button type="button" data-back-to-mining>← BACK TO MINING</button></div>
@@ -1478,11 +1565,11 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
   <details class="pixelhell-leaderboard"><summary>SEASON LEADERBOARD · TOP 33 PER LEAGUE</summary>
    <div class="pixelhell-league-list"><div><h3>🥉 BRONZE</h3><ol id="pixelhellBronze"><li>Leaderboard loading…</li></ol></div><div><h3>🥈 SILVER</h3><ol id="pixelhellSilver"><li>Leaderboard loading…</li></ol></div><div><h3>👑 GOLD</h3><ol id="pixelhellGold"><li>Leaderboard loading…</li></ol></div></div>
   </details>
-  <p class="pixelhell-note">Your level is driven by IFZI holdings (75%), verified delivered purchases (20%), approved tasks (2.5%) and active referrals (2.5%). Holdings and purchases are checked against server-side records; unverified transfers are not counted as purchases. Current balance snapshots refresh when a player opens this profile. Your card is an in-app profile, not an on-chain NFT until minted. NFT eligibility is limited to the top 33 in each league plus the reserved Founder card.</p>
+  <details class="ifzi-info-drawer"><summary>SEASON SCORING · DETAILS</summary><p class="pixelhell-note">Your level is driven by IFZI holdings (75%), verified delivered purchases (20%), approved tasks (2.5%) and active referrals (2.5%). Holdings and purchases are checked against server-side records; unverified transfers are not counted as purchases. Current balance snapshots refresh when a player opens this profile. Your card is an in-app profile, not an on-chain NFT until minted. NFT eligibility is limited to the top 33 in each league plus the reserved Founder card.</p></details>
  </section>
- <section class="panel wallet-withdraw-card" id="withdrawPanel"><h2>WITHDRAW IFZI</h2><label class="muted" for="withdrawAmount">Amount to withdraw (IFZI)</label><input class="input" id="withdrawAmount" type="number" min="50000" step="0.000000001" placeholder="Minimum 50,000 IFZI"><button class="btn primary" id="withdrawBtn" style="width:100%" disabled>COMPLETE 3 REQUIRED TASKS</button><div id="withdrawEligibility" class="withdraw-eligibility" aria-live="polite">برای فعال‌شدن برداشت، دو کانال تلگرام و پرداخت ۰٫۰۵ TON را کامل کن.</div><p class="muted" style="margin:12px 0 0">Minimum withdrawal: 50,000 IFZI. GOLD (Levels 9–11): once every 24 hours, 50,000–100,000 IFZI. SILVER (Levels 5–8): once every 48 hours, 50,000–75,000 IFZI. BRONZE (Levels 1–4): once every 72 hours, up to 50,000 IFZI. All three mandatory tasks must be verified before requesting a manually reviewed payout. Your available balance is reserved while a request is pending.</p><div id="withdrawMsg"></div></section>
+ <section class="panel wallet-withdraw-card" id="withdrawPanel"><h2>WITHDRAW IFZI</h2><label class="muted" for="withdrawAmount">Amount to withdraw (IFZI)</label><input class="input" id="withdrawAmount" type="number" min="50000" step="0.000000001" placeholder="Minimum 50,000 IFZI"><button class="btn primary" id="withdrawBtn" style="width:100%" disabled>COMPLETE 3 REQUIRED TASKS</button><div id="withdrawEligibility" class="withdraw-eligibility" aria-live="polite">برای فعال‌شدن برداشت، دو کانال تلگرام و پرداخت ۰٫۰۵ TON را کامل کن.</div><details class="ifzi-info-drawer"><summary>WITHDRAWAL LIMITS · DETAILS</summary><p class="muted">Minimum withdrawal: 50,000 IFZI. GOLD (Levels 9–11): once every 24 hours, 50,000–100,000 IFZI. SILVER (Levels 5–8): once every 48 hours, 50,000–75,000 IFZI. BRONZE (Levels 1–4): once every 72 hours, up to 50,000 IFZI. All three mandatory tasks must be verified before requesting a manually reviewed payout. Your available balance is reserved while a request is pending.</p></details><div id="withdrawMsg"></div></section>
  <div class="wallet-quick-actions"><button class="btn" type="button" id="walletReceiveAction">↓ RECEIVE</button><button class="btn" type="button" id="walletSwapAction">⇄ SWAP TON / IFZI</button><button class="btn" type="button" id="walletDepositInfo" disabled>＋ DEPOSIT TO REWARDS · UNAVAILABLE</button></div>
- <p class="muted wallet-deposit-note">Receive deposits directly to your connected self-custody address. Deposits to the in-app IFZI rewards balance are not enabled; do not send tokens expecting an automatic credit to mining rewards.</p>
+ <details class="ifzi-info-drawer wallet-deposit-note"><summary>DEPOSIT SAFETY · READ BEFORE SENDING</summary><p class="muted">Receive deposits directly to your connected self-custody address. Deposits to the in-app IFZI rewards balance are not enabled; do not send tokens expecting an automatic credit to mining rewards.</p></details>
  <div class="wallet-mini-charts"><div class="wallet-mini-chart"><div class="mini-chart-head"><span>TON / USD</span><b id="tonChartPrice">—</b></div><svg id="tonMiniChart" viewBox="0 0 320 88" role="img" aria-label="TON price over the last 24 hours"><polyline points="0,70 40,55 80,62 120,35 160,47 200,26 240,38 280,18 320,24" fill="none" stroke="#83e8d2" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><small>24-hour trend · CoinGecko</small></div><div class="wallet-mini-chart"><div class="mini-chart-head"><span>IFZI / USD</span><b id="ifziChartPrice">—</b></div><svg id="ifziMiniChart" viewBox="0 0 320 88" role="img" aria-label="IFZI price over the last 24 hours"><polyline points="0,70 40,55 80,62 120,35 160,47 200,26 240,38 280,18 320,24" fill="none" stroke="#9bb8ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><small>24-hour pool trend · GeckoTerminal</small><div class="wallet-chart-holding"><span>YOUR WALLET · TOTAL IFZI VALUE</span><b id="ifziChartWalletValue">— USD</b></div></div></div>
  <div class="wallet-asset-grid">
   <div class="wallet-asset"><div class="wallet-asset-top"><span class="wallet-coin-icon gram-icon">T</span><span class="wallet-asset-name">TON <small>Native TON coin</small></span><span class="wallet-live-dot"></span></div><strong id="nativeTonBalance">— TON</strong><small class="wallet-price" id="gramLivePrice">Price loading…</small></div>
