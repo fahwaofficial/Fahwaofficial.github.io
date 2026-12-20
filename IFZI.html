@@ -2475,7 +2475,7 @@ $('referralDrawer')?.addEventListener('toggle',()=>{if($('referralDrawer').open)
 $('copyRef').onclick=async()=>{
  const input=$('refLink'),tg=window.Telegram?.WebApp;
  const telegramId=String(currentTelegramId||tg?.initDataUnsafe?.user?.id||'');
- if(!/^\\d{1,20}$/.test(telegramId)){msg('taskMsg','err','برای ساخت لینک اختصاصی، ربات را از داخل تلگرام باز کن.');return}
+ if(!/^\d{1,20}$/.test(telegramId)){msg('taskMsg','err','برای ساخت لینک اختصاصی، ربات را از داخل تلگرام باز کن.');return}
  const link='https://t.me/ifzi_bot?startapp=ref_'+telegramId;
  input.value=link;
  try{await navigator.clipboard.writeText(link);msg('taskMsg','ok','لینک اختصاصی دعوت کپی شد.')}
