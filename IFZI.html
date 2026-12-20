@@ -1967,7 +1967,7 @@ async function loadPoolStatus(){
   // Passing those strings through Number()/fmt() turns them into NaN.
   const amount=value=>{
    const text=String(value??'').trim();
-   return /^(?:\\d+|\\d{1,3}(?:,\\d{3})+)(?:\\.\\d+)?$/.test(text)?text:'—';
+   return text&&Number.isFinite(Number(text.split(',').join('')))?text:'—';
   };
   $('poolRemaining').textContent=amount(d.remaining)+' IFZI';
   $('poolDistributed').textContent=amount(d.distributed)+' IFZI';
