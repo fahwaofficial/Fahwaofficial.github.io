@@ -1211,7 +1211,41 @@ body.ifzi-screen-tasks .top,body.ifzi-screen-more .top{display:none!important}
 .pixelhell-art.tier-bronze{filter:drop-shadow(0 0 12px #d89b6d30)}
 .brand img{filter:drop-shadow(0 0 18px #8be8d14a)}
 @media(max-width:520px){.ifzi-info-content{right:auto;left:0}.mission-image{max-height:160px}}
-</style><style>.campaign-highlight{border-color:#8be8d1!important;box-shadow:0 0 0 2px #8be8d144,0 0 38px #8be8d12a!important;animation:ifziCampaignPulse 1.8s ease-in-out 2}@keyframes ifziCampaignPulse{50%{transform:translateY(-3px);filter:brightness(1.18)}}</style></head><body><div id="ifziBootScreen" role="status" aria-live="polite">
+</style><style>.campaign-highlight{border-color:#8be8d1!important;box-shadow:0 0 0 2px #8be8d144,0 0 38px #8be8d12a!important;animation:ifziCampaignPulse 1.8s ease-in-out 2}@keyframes ifziCampaignPulse{50%{transform:translateY(-3px);filter:brightness(1.18)}}
+/* IFZI accessible help drawers + emerald task system */
+.ifzi-help-drawer{display:block;margin:10px 0;border:1px solid #65d6a64d;border-radius:13px;background:linear-gradient(145deg,#10251fdd,#0a1512f5);color:#c8f3df;overflow:hidden}
+.ifzi-help-drawer>summary{display:flex;align-items:center;gap:9px;min-height:42px;padding:9px 12px;cursor:pointer;list-style:none;color:#b9f4d5;font:800 11px/1.5 Manrope,sans-serif;letter-spacing:.045em}
+.ifzi-help-drawer>summary::-webkit-details-marker{display:none}
+.ifzi-help-drawer>summary::after{content:'＋';margin-left:auto;color:#79e6b3;font-size:16px;transition:transform .2s ease}
+.ifzi-help-drawer[open]>summary::after{content:'−'}
+.ifzi-help-icon{display:inline-grid;place-items:center;flex:0 0 21px;width:21px;height:21px;border:1px solid #79e6b399;border-radius:50%;background:#79e6b31a;color:#a8f4ce;font:900 12px/1 Manrope,sans-serif}
+.ifzi-help-content{padding:2px 14px 12px;border-top:1px solid #65d6a633;color:#c0d8cd;font-size:11px;line-height:1.8}
+.ifzi-help-content ol{margin:8px 0 4px;padding-left:19px}
+.ifzi-help-content li{padding:2px 0}
+.ifzi-help-content p{margin:7px 0 0;color:#9ebbad}
+#tasks .task-help{margin:10px 0 14px;padding:0;border:0;background:transparent}
+#tasks .task-item{border:1px solid #4ed69a66!important;border-left:3px solid #55dca4!important;border-radius:16px;background:linear-gradient(145deg,#102a20,#0b1713 72%,#080f0d)!important;box-shadow:inset 0 1px #baffd11a,0 12px 30px #0006!important}
+#tasks .task-item::after{border-color:#65dca588!important;background:#102b20!important;color:#a8f5c9!important}
+#tasks .task-item.required-withdrawal-task::after{border-color:#8ae9bb!important;background:#153b2a!important;color:#c6ffdc!important}
+#tasks .task-item.task-completed{border-color:#7cf0b3!important;border-left-color:#9bffca!important;background:linear-gradient(145deg,#123b2b,#0b2118 72%,#07140e)!important}
+#tasks .task-item .row b{color:#d8f8e6}
+#tasks .task-item .row{border-bottom-color:#9be9c21c}
+#tasks .task-item .task-title-link{color:#effff5}
+#tasks .task-item .task-link{border-color:#5cd69a66;background:#10251c;color:#bff7d8}
+#tasks .task-item .btn.green{background:linear-gradient(120deg,#a8f5c9,#58d99b 58%,#42c6a0)!important;color:#062116!important;border:1px solid #b9ffda66!important;box-shadow:0 5px 16px #36cf8b20}
+#tasks .task-item .btn.primary{background:linear-gradient(120deg,#b6f8d3,#63dba4)!important;color:#062116!important}
+#tasks .task-inline-help{margin:9px 0}
+#tasks .task-inline-help>summary{min-height:34px;padding:6px 9px;font-size:10px}
+#tasks .task-inline-help .ifzi-help-content{font-size:10px}
+#tasks .mandatory-task-progress{border-color:#55d99b77}
+#tasks .mandatory-task-progress-track{background:#071711;border-color:#65dca466}
+#tasks .mandatory-task-progress-track i{background:linear-gradient(90deg,#37c98b,#9cf5c5)!important;box-shadow:0 0 14px #55dfa277}
+.ifzi-guide{padding:0!important;border:1px solid #65d6a64d!important;border-radius:14px;background:#0b1712!important}
+.ifzi-guide>summary{padding:10px 12px}
+.ifzi-guide .ifzi-help-content{padding:8px 12px 12px}
+.mission-howto{margin:8px 0}
+
+</style></head><body><div id="ifziBootScreen" role="status" aria-live="polite">
  <div class="boot-watermark" aria-hidden="true"></div>
  <div class="boot-nft-field" aria-hidden="true">
   <div class="boot-nft-card nft-one"><span>GENESIS</span><img src="https://fahwaofficial.github.io/images/logo-ifc.jpg" alt=""><b>IFZI / 001</b></div>
@@ -1241,7 +1275,7 @@ body.ifzi-screen-tasks .top,body.ifzi-screen-more .top{display:none!important}
 
  <button class="ifzi-wheel-spin" id="wheelSpinBtn" type="button" disabled>SPIN NOW</button>
  <div class="ifzi-wheel-countdown-chip" aria-live="polite"><span class="ifzi-wheel-countdown-icon">◷</span><span class="ifzi-wheel-countdown-label">NEXT SPIN</span><strong class="muted" id="wheelCountdown">--:--:--</strong></div>
- <div class="ifzi-wheel-bonus-info" id="wheelBonusInfo">🎁 Each successful referral adds +1 bonus spin.</div>
+ <div class="ifzi-wheel-bonus-info" id="wheelBonusInfo">🎁 Each successful referral adds +3 bonus spins.</div>
  <div class="muted" id="wheelLastWinner" style="margin-top:5px;font-size:9px"></div>
  <div id="wheelMsg" class="ifzi-wheel-message" aria-live="polite"></div>
 </div>
@@ -1370,13 +1404,15 @@ body.ifzi-screen-tasks .top,body.ifzi-screen-more .top{display:none!important}
 
 <details class="support-drawer screen-hidden" data-screen="mine"><summary>✦ IFZI SUPPORT · پشتیبانی مستقیم</summary><p>برای راهنمایی، گزارش مشکل یا پیگیری پرداخت، مستقیم با پشتیبانی رسمی پروژه در تلگرام در ارتباط باشید.</p><a href="https://t.me/fahwaam" target="_blank" rel="noopener">OPEN SUPPORT · @fahwaam ↗</a></details>
 
-<section class="ifzi-guide screen-hidden" data-screen="mine" aria-label="Quick start guide">
+<details class="ifzi-guide ifzi-help-drawer screen-hidden" data-screen="mine" aria-label="Quick start guide">
+ <summary><span class="ifzi-help-icon">?</span> QUICK START · YOUR FIRST MINING CYCLE</summary><div class="ifzi-help-content">
  <div class="ifzi-guide-head">✦ QUICK START · YOUR FIRST MINING CYCLE</div>
  <div class="ifzi-guide-step"><b>1 · Connect wallet</b><span>Open IFZI inside Telegram, connect a TON Mainnet wallet and approve the connection request.</span></div>
  <div class="ifzi-guide-step"><b>2 · Start mining</b><span>After the wallet is connected, the app creates your 24-hour mining cycle automatically.</span></div>
  <div class="ifzi-guide-step"><b>3 · Claim & repeat</b><span>When the timer finishes, return to IFZI and tap the mining control to claim. Start the next cycle when prompted.</span></div>
- <div class="ifzi-guide-note">Withdrawals unlock after only 3 mandatory tasks: join @fahwaofficial, join @IFZI_Token, and complete the confirmed 0.05 TON payment. YouTube and X are optional and admin-reviewed. The payment task credits 15,000 IFZI once. Withdrawal requests are reviewed manually. Referral rewards follow the existing mining-cycle rules.</div>
-</section>
+ <div class="ifzi-guide-note">Withdrawals unlock after the 2 official Telegram channels and confirmed 0.05 TON payment. YouTube and X are optional and admin-reviewed.</div>
+ </div>
+</details>
 
 
 <section class="panel screen-hidden" id="levelLadder" data-screen="mine"><h2>Mining levels · IFZI balance tiers</h2><p class="muted">Your level is recalculated from your verified IFZI balance in the connected wallet and available IFZI rewards balance whenever a new 24-hour cycle starts. Each level has a fixed daily reward; higher balance tiers unlock substantially higher rates.</p><div class="rows"><div class="row" data-level="1"><span>Level 1 · 0 IFZI</span><b>250 IFZI / day</b></div><div class="row" data-level="2"><span>Level 2 · 10,000 IFZI</span><b>1,000 IFZI / day</b></div><div class="row" data-level="3"><span>Level 3 · 25,000 IFZI</span><b>5,000 IFZI / day</b></div><div class="row" data-level="4"><span>Level 4 · 50,000 IFZI</span><b>6,500 IFZI / day</b></div><div class="row" data-level="5"><span>Level 5 · 100,000 IFZI</span><b>8,000 IFZI / day</b></div><div class="row" data-level="6"><span>Level 6 · 200,000 IFZI</span><b>10,000 IFZI / day</b></div><div class="row" data-level="7"><span>Level 7 · 350,000 IFZI</span><b>15,000 IFZI / day</b></div><div class="row" data-level="8"><span>Level 8 · 500,000 IFZI</span><b>22,000 IFZI / day</b></div><div class="row" data-level="9"><span>Level 9 · 750,000 IFZI</span><b>30,000 IFZI / day</b></div><div class="row" data-level="10"><span>Level 10 · 1,000,000 IFZI</span><b>50,000 IFZI / day</b></div><div class="row" data-level="11"><span>Level 11 · 2,000,000 IFZI</span><b>60,000 IFZI / day</b></div></div><p class="muted">The Level 11 base rate is 60,000 IFZI/day at 2,000,000 IFZI. Each additional 100,000 IFZI above that balance adds +1% (maximum +100%), so holdings above Level 11 continue to increase the daily rate. The server verifies balances at cycle start; the displayed rate is a server-accounted reward, not guaranteed income.</p></section>
@@ -1450,7 +1486,7 @@ body.ifzi-screen-tasks .top,body.ifzi-screen-more .top{display:none!important}
 <section class="panel screen-hidden" id="tasks" data-screen="tasks"><div class="screen-toolbar"><span>IFZI · COMMUNITY</span><button type="button" data-back-to-mining>← BACK TO MINING</button></div><h2>01 / Community tasks</h2><section class="panel" id="streakPanel"><h2>01 / DAILY CHECK-IN · 7-DAY STREAK</h2><div class="streak-meta"><div class="streak-stat"><b id="streakCount">0 / 7</b><span>CONSECUTIVE DAYS</span></div><div class="streak-stat"><b id="streakNext">7 days</b><span>UNTIL WEEKLY REWARD</span></div><div class="streak-stat"><b id="badgeCount">3,500</b><span>WEEKLY BONUS · IFZI</span></div></div><div class="streak-grid" id="streakCalendar" aria-live="polite"></div><button class="btn green" id="dailyCheck" type="button" style="width:100%;margin:8px 0">CHECK IN TODAY</button><div id="taskMsg"></div></section>
 <div class="live-ads-top"><div class="live-ads-heading"><span>✦ LIVE COMMUNITY ADS</span><b id="adCount">—</b></div><div id="adListings" class="ad-list"><p class="muted">تبلیغات فعال در اینجا نمایش داده می‌شوند.</p></div></div>
 
-<p class="task-help mandatory-task-notice" id="mandatoryTaskNotice">🔒 Only these 3 tasks unlock withdrawals: both official Telegram channels and the confirmed 0.05 TON payment. YouTube and X are optional.</p>
+<details class="ifzi-help-drawer task-help mandatory-task-notice" id="mandatoryTaskNotice"><summary><span class="ifzi-help-icon">?</span> HOW TO UNLOCK WITHDRAWALS</summary><div class="ifzi-help-content"><ol><li>Join <b>@fahwaofficial</b>.</li><li>Join <b>@IFZI_Token</b>.</li><li>Complete and verify the <b>0.05 TON</b> payment task.</li></ol><p>YouTube and X are optional. Their rewards require manual admin approval.</p></div></details>
 <div class="mandatory-task-progress" id="mandatoryTaskProgress" aria-live="polite">
  <div class="mandatory-task-progress-head"><div><span class="mandatory-task-kicker">WITHDRAWAL ACCESS</span><strong>Mandatory task progress</strong></div><b id="mandatoryTaskCount">0 / 3</b></div>
  <div class="mandatory-task-progress-track"><i id="mandatoryTaskProgressFill"></i></div>
@@ -1458,11 +1494,11 @@ body.ifzi-screen-tasks .top,body.ifzi-screen-more .top{display:none!important}
 </div>
 <div class="task-item required-withdrawal-task" id="requiredTelegramFahwa"><div class="row"><a id="taskTitleTelegram" class="task-title-link" href="https://t.me/fahwaofficial" target="_blank" rel="noopener">01 · Official Telegram channel ↗</a><b>REQUIRED · 1,000 IFZI</b></div><div class="task-actions"><a class="task-link" id="openVerifyTelegramTask" href="https://t.me/fahwaofficial" target="_blank" rel="noopener">JOIN / VERIFY ↗</a><button class="btn green" id="verifyTelegramTask" type="button">CLAIM 1,000 IFZI</button></div></div>
 <div class="task-item required-withdrawal-task" id="requiredTelegramIfzi"><div class="row"><a id="taskTitleIfzi" class="task-title-link" href="https://t.me/IFZI_Token" target="_blank" rel="noopener">02 · IFZI Token channel ↗</a><b>REQUIRED · 1,000 IFZI</b></div><div class="task-actions"><a class="task-link" id="openVerifyIfziTelegramTask" href="https://t.me/IFZI_Token" target="_blank" rel="noopener">JOIN / VERIFY ↗</a><button class="btn green" id="verifyIfziTelegramTask" type="button">CLAIM 1,000 IFZI</button></div></div>
-<div class="task-item optional-task" id="requiredYoutube"><div class="row"><a id="taskTitleYoutube" class="task-title-link" href="https://youtube.com/channel/UCqLJehqjOYOh9NVv5Ducj_Q" target="_blank" rel="noopener">YouTube ↗</a><b>OPTIONAL · 1,000 IFZI</b></div><p class="muted">Subscribe to the official IFZI channel, then enter your own YouTube channel ID (starts with UC) or @handle. Your request will show as under review; we normally approve it within 24 hours after checking.</p><a class="task-link" id="openYoutubeTask" href="https://youtube.com/channel/UCqLJehqjOYOh9NVv5Ducj_Q" target="_blank" rel="noopener" style="width:100%">OPEN OFFICIAL YOUTUBE ↗</a><input id="youtubeAccountInput" type="text" maxlength="80" placeholder="Your YouTube channel ID (UC...) or @handle" style="width:100%;margin:7px 0;padding:12px;border-radius:10px;background:#111519;color:#fff;border:1px solid #ffffff30"><button class="btn green" id="submitYoutubeTask" type="button" style="width:100%">SUBMIT FOR REVIEW · 1,000 IFZI</button><div id="youtubeTaskStatus" class="muted" aria-live="polite"></div></div>
-<div class="task-item optional-task" id="requiredX"><div class="row"><a id="taskTitleX" class="task-title-link" href="https://x.com/fahwaofficial" target="_blank" rel="noopener">X / Twitter ↗</a><b>OPTIONAL · 1,000 IFZI</b></div><a class="task-link" id="openXTask" href="https://x.com/fahwaofficial" target="_blank" rel="noopener" style="width:100%">OPEN OFFICIAL X ↗</a><p class="muted">Follow @fahwaofficial. X is optional. Enter your X username or profile URL and wait for manual administrator approval.</p><input id="xAccountInput" type="text" maxlength="100" placeholder="Your X username or profile URL" style="width:100%;margin:7px 0;padding:12px;border-radius:10px;background:#111519;color:#fff;border:1px solid #ffffff30"><button class="btn" id="verifyXTask" type="button" style="width:100%">SUBMIT FOR ADMIN REVIEW · 1,000 IFZI</button><div id="xTaskStatus" class="muted" aria-live="polite"></div></div>
+<div class="task-item optional-task" id="requiredYoutube"><div class="row"><a id="taskTitleYoutube" class="task-title-link" href="https://youtube.com/channel/UCqLJehqjOYOh9NVv5Ducj_Q" target="_blank" rel="noopener">YouTube ↗</a><b>OPTIONAL · 1,000 IFZI</b></div><details class="ifzi-help-drawer task-inline-help"><summary><span class="ifzi-help-icon">?</span> HOW TO COMPLETE</summary><div class="ifzi-help-content"><ol><li>Subscribe to the official IFZI YouTube channel.</li><li>Enter your own channel ID (UC...) or @handle.</li><li>Submit and wait for manual approval.</li></ol></div></details><a class="task-link" id="openYoutubeTask" href="https://youtube.com/channel/UCqLJehqjOYOh9NVv5Ducj_Q" target="_blank" rel="noopener" style="width:100%">OPEN OFFICIAL YOUTUBE ↗</a><input id="youtubeAccountInput" type="text" maxlength="80" placeholder="Your YouTube channel ID (UC...) or @handle" style="width:100%;margin:7px 0;padding:12px;border-radius:10px;background:#111519;color:#fff;border:1px solid #ffffff30"><button class="btn green" id="submitYoutubeTask" type="button" style="width:100%">SUBMIT FOR REVIEW · 1,000 IFZI</button><div id="youtubeTaskStatus" class="muted" aria-live="polite"></div></div>
+<div class="task-item optional-task" id="requiredX"><div class="row"><a id="taskTitleX" class="task-title-link" href="https://x.com/fahwaofficial" target="_blank" rel="noopener">X / Twitter ↗</a><b>OPTIONAL · 1,000 IFZI</b></div><a class="task-link" id="openXTask" href="https://x.com/fahwaofficial" target="_blank" rel="noopener" style="width:100%">OPEN OFFICIAL X ↗</a><details class="ifzi-help-drawer task-inline-help"><summary><span class="ifzi-help-icon">?</span> HOW TO COMPLETE</summary><div class="ifzi-help-content"><ol><li>Follow <b>@fahwaofficial</b> on X.</li><li>Enter your X username or profile URL.</li><li>Submit and wait for manual approval.</li></ol></div></details><input id="xAccountInput" type="text" maxlength="100" placeholder="Your X username or profile URL" style="width:100%;margin:7px 0;padding:12px;border-radius:10px;background:#111519;color:#fff;border:1px solid #ffffff30"><button class="btn" id="verifyXTask" type="button" style="width:100%">SUBMIT FOR ADMIN REVIEW · 1,000 IFZI</button><div id="xTaskStatus" class="muted" aria-live="polite"></div></div>
 <div class="task-item mandatory-boost-task required-withdrawal-task" id="mandatoryBoostTask">
  <div class="row"><b>03 · 0.05 TON PAYMENT</b><b>REQUIRED · +15,000 IFZI</b></div>
- <p class="muted" id="boostTaskHelp">دقیقاً ۰٫۰۵ TON را از همان کیف پول متصل‌شده به آدرس رسمی IFZI بفرست. با برگشت به ربات، تاریخچه تراکنش‌های همان کیف پول مستقیماً روی TON Mainnet بررسی می‌شود؛ پس از تأیید پرداخت، ۱۵٬۰۰۰ IFZI فقط یک‌بار و خودکار به موجودی داخلی اضافه خواهد شد. دوباره پرداخت نکن؛ این شرط فقط برای برداشت است و استخراج را متوقف نمی‌کند.</p>
+ <details class="ifzi-help-drawer task-inline-help" id="boostTaskHelp"><summary><span class="ifzi-help-icon">?</span> PAYMENT STEPS</summary><div class="ifzi-help-content"><ol><li>Send exactly <b>0.05 TON</b> from your connected wallet to the official IFZI address shown by the payment button.</li><li>Return here and tap <b>ALREADY PAID? VERIFY ON TON</b>.</li><li>After on-chain confirmation, <b>15,000 IFZI</b> is credited once.</li></ol><p>Do not pay twice. This task is required for withdrawals only; mining continues normally.</p></div></details>
  <button class="btn primary" id="boostPay" type="button" style="width:100%">PAY 0.05 TON · GET 15,000 IFZI</button><button class="btn" id="boostVerifyRecent" type="button" style="width:100%;margin-top:7px">ALREADY PAID? VERIFY ON TON</button><div id="boostMsg" aria-live="polite"></div>
 </div>
 <div class="social-links"><a href="https://t.me/fahwaofficial" target="_blank" rel="noopener">TELEGRAM</a><a href="https://youtube.com/channel/UCqLJehqjOYOh9NVv5Ducj_Q" target="_blank" rel="noopener">YOUTUBE</a><a href="https://x.com/intent/follow?screen_name=fahwaofficial" target="_blank" rel="noopener">X / TWITTER</a><a href="https://instagram.com/fahwaofficial" target="_blank" rel="noopener">INSTAGRAM</a><a href="https://tiktok.com/@fahwaofficial" target="_blank" rel="noopener">TIKTOK</a></div>
@@ -1470,7 +1506,7 @@ body.ifzi-screen-tasks .top,body.ifzi-screen-more .top{display:none!important}
 <div class="referral-card">
  <div class="eyebrow">INVITE & EARN</div>
  <h3>Personal Telegram invite</h3>
- <p class="muted">Share your personal link. A valid new invite can earn the inviter a one-time 1,000 IFZI signup bonus (subject to pool availability), plus an additional 10% of every mining claim permanently. The invited miner keeps 100% of their own rewards.</p>
+ <details class="ifzi-help-drawer task-inline-help"><summary><span class="ifzi-help-icon">?</span> INVITE REWARDS</summary><div class="ifzi-help-content"><ol><li>Share your personal Telegram link.</li><li>Each valid new invite adds <b>3 wheel spins</b>.</li><li>You may also receive the existing 1,000 IFZI signup bonus, subject to pool availability, and the existing 10% mining referral share.</li></ol><p>The invited miner keeps 100% of their own mining rewards.</p></div></details>
  <div class="row"><span>Your Telegram numeric ID</span><b id="refCode" style="word-break:break-all">Open IFZI inside Telegram</b></div>
  <div class="row"><span>Official referral bot</span><b>@ifzi_bot</b></div>
  <div class="referral-metrics">
@@ -1488,7 +1524,7 @@ body.ifzi-screen-tasks .top,body.ifzi-screen-more .top{display:none!important}
 </div>
 
 <div id="missionMarket" aria-label="IFZI sponsored mission marketplace">
- <div id="missionHowTo" class="mission-howto">How it works: open a sponsored mission, complete the exact action described by the advertiser, return to IFZI, submit a proof link or written note, then wait for manual review. The reward is credited only after approval and comes from the advertiser-funded campaign budget, never from the mining pool.</div>
+ <details id="missionHowTo" class="ifzi-help-drawer mission-howto"><summary><span class="ifzi-help-icon">?</span> HOW SPONSORED MISSIONS WORK</summary><div class="ifzi-help-content"><ol><li>Open a mission and read the advertiser's instructions.</li><li>Complete the requested action.</li><li>Return to IFZI and submit a proof link or note.</li><li>Wait for manual review; approved rewards are paid from the campaign budget.</li></ol></div></details>
 <div class="mission-hero"><div class="mission-kicker">✦ IFZI · SPONSORED MISSIONS</div><h3>Earn IFZI. Grow the community.</h3><p>کمپین بساز، با IFZI پاداش بده و جامعه را رشد بده.</p><span class="mission-pill">◈ Advertiser-funded rewards · No mining-pool deductions</span></div>
  <div class="mission-section-title"><span>LIVE MISSIONS / مأموریت‌های فعال</span><small id="missionLiveCount">Loading…</small></div><div class="mission-grid" id="missionCampaignList"><div class="mission-empty">در حال بارگذاری مأموریت‌ها…</div></div>
  <details class="mission-form" id="missionAdvertiserForm"><summary>＋ CREATE A SPONSORED MISSION / ساخت کمپین تبلیغاتی</summary><div class="mission-form-body">
@@ -2885,7 +2921,16 @@ function formatIfziCountdown(seconds){
 async function loadWheelState(){
  if(!token)return;
  try{
-  const d=await api('/api/wheel/state');wheelState=d;wheelClockOffset=Number(d.server_now||Math.floor(Date.now()/1000))-Math.floor(Date.now()/1000);
+  const d=await api('/api/wheel/state');
+  wheelClockOffset=Number(d.server_now||Math.floor(Date.now()/1000))-Math.floor(Date.now()/1000);
+  const serverNow=Number(d.server_now||Math.floor(Date.now()/1000));
+  const lastSpinAt=Number(d.last_spin_at||0);
+  const nextFromLastSpin=lastSpinAt>0?lastSpinAt+10800:0;
+  d.next_spin_at=nextFromLastSpin||Number(d.next_spin_at||0);
+  d.cooldown_seconds=Math.max(0,d.next_spin_at-serverNow);
+  d.bonus_spins_available=Number(d.bonus_spins_available||0);
+  d.can_spin=d.cooldown_seconds===0||d.bonus_spins_available>0;
+  wheelState=d;
   $('wheelJackpotStatus').textContent=d.monthly_jackpot_status==='OPEN'?ifziFeatureText('wheelJackpotOpen'):d.monthly_jackpot_status==='OPENS_ON_FIRST_SPIN'?ifziFeatureText('wheelJackpotPending'):ifziFeatureText('wheelJackpotUnavailable');
   $('wheelEntries').textContent=String(d.monthly_entries||0)+(d.my_month_entry?' · '+ifziFeatureText('wheelEntries'):'');
   $('wheelBudget').textContent=(d.monthly_spin_budget_remaining||'0')+' IFZI';
@@ -2894,7 +2939,7 @@ async function loadWheelState(){
    :ifziFeatureText('wheelNoWinner');
   const btn=$('wheelSpinBtn');btn.disabled=wheelBusy||!d.can_spin;
   const bonusCount=Number(d.bonus_spins_available||0),bonusReady=Number(d.cooldown_seconds||0)>0&&bonusCount>0;
-  const bonusInfo=$('wheelBonusInfo');if(bonusInfo)bonusInfo.textContent='🎁 Referral bonus spins available: '+bonusCount+' · each successful invite adds +1 spin.';
+  const bonusInfo=$('wheelBonusInfo');if(bonusInfo)bonusInfo.textContent='🎁 Referral bonus spins available: '+bonusCount+' · each successful invite adds +3 spins.';
   btn.textContent=bonusReady?('🎁 BONUS SPIN ×'+bonusCount):d.can_spin?ifziFeatureText('wheelSpin'):ifziFeatureText('wheelCooldown')+' · '+formatIfziCountdown(d.cooldown_seconds);
   $('wheelCountdown').textContent=bonusReady?('🎁 '+bonusCount+' bonus spin(s) available'):d.can_spin?ifziFeatureText('wheelEntries'):ifziFeatureText('wheelCooldown')+' · '+formatIfziCountdown(d.cooldown_seconds);
   if(wheelTicker)clearInterval(wheelTicker);
