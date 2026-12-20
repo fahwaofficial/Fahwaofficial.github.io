@@ -1264,7 +1264,22 @@ body.ifzi-screen-tasks .top,body.ifzi-screen-more .top{display:none!important}
 #tasks .mandatory-task-progress-track i{background:linear-gradient(90deg,#36cbd8,#397fe0)!important;box-shadow:0 0 14px #49a9ef77!important}
 #tasks .task-item.task-completed{border-color:#49a9ef!important}
 .referral-share-actions .btn.primary{background:linear-gradient(110deg,#36cbd8,#397fe0)!important;color:#06121d!important}
-</style></head><body><div id="ifziBootScreen" role="status" aria-live="polite">
+</style>
+<style id="ifzi-wheel-horizontal-stability">
+.ifzi-wheel-panel{width:100%;max-width:560px;margin:12px auto;padding:12px!important;overflow:hidden}
+.ifzi-wheel-viewport{position:relative!important;width:100%!important;height:76px!important;min-height:76px!important;padding:9px 0!important;overflow:hidden!important;border-radius:13px!important;border:1px solid #6f9ab966!important;background:linear-gradient(180deg,#071426,#10243a)!important}
+.ifzi-wheel-track{position:relative!important;display:flex!important;flex-flow:row nowrap!important;align-items:center!important;gap:8px!important;width:max-content!important;height:56px!important;min-width:0!important;min-height:0!important;padding:0 12px!important;overflow:visible!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:none!important;will-change:transform!important;transform:translate3d(0,0,0)}
+.ifzi-wheel-prize{position:relative!important;inset:auto!important;left:auto!important;top:auto!important;display:flex!important;flex:0 0 70px!important;align-items:center!important;justify-content:center!important;flex-direction:column!important;width:70px!important;min-width:70px!important;height:52px!important;min-height:52px!important;padding:4px!important;border:1px solid #7caccb88!important;border-radius:10px!important;background:linear-gradient(145deg,#315578,#142b47)!important;box-shadow:inset 0 1px #ffffff35,0 4px 10px #0005!important;transform:none!important;transition:none!important;overflow:hidden!important}
+.ifzi-wheel-prize strong{font:900 15px "Space Grotesk",Manrope,sans-serif!important;color:#e7ffff!important}
+.ifzi-wheel-prize small{font-size:7px!important;color:#c1d9ed!important}
+.ifzi-wheel-prize.jackpot{border-color:#f5d58c!important;background:linear-gradient(145deg,#9a7134,#4d351b)!important}
+.ifzi-wheel-pointer{position:absolute!important;z-index:5!important;top:0!important;bottom:0!important;left:50%!important;width:2px!important;height:auto!important;border:0!important;border-radius:2px!important;background:linear-gradient(180deg,#fff1bf,#e7b95e,#fff1bf)!important;box-shadow:0 0 10px #f4d184aa!important;pointer-events:none!important}
+.ifzi-wheel-pointer:before{display:none!important}
+.ifzi-wheel-countdown-chip{margin-top:7px!important}
+.ifzi-wheel-panel #wheelCountdown{font-size:12px!important}
+@media(max-width:420px){.ifzi-wheel-panel{padding:9px!important}.ifzi-wheel-viewport{height:68px!important;min-height:68px!important}.ifzi-wheel-track{height:50px!important}.ifzi-wheel-prize{flex-basis:64px!important;width:64px!important;min-width:64px!important;height:46px!important;min-height:46px!important}.ifzi-wheel-prize strong{font-size:13px!important}}
+</style>
+</head><body><div id="ifziBootScreen" role="status" aria-live="polite">
  <div class="boot-watermark" aria-hidden="true"></div>
  <div class="boot-nft-field" aria-hidden="true">
   <div class="boot-nft-card nft-one"><span>GENESIS</span><img src="https://fahwaofficial.github.io/images/logo-ifc.jpg" alt=""><b>IFZI / 001</b></div>
@@ -1293,7 +1308,7 @@ body.ifzi-screen-tasks .top,body.ifzi-screen-more .top{display:none!important}
 
 
  <button class="ifzi-wheel-spin" id="wheelSpinBtn" type="button" disabled>SPIN NOW</button>
- <div class="ifzi-wheel-countdown-chip" aria-live="polite"><span class="ifzi-wheel-countdown-icon">◷</span><span class="ifzi-wheel-countdown-label">NEXT SPIN</span><strong class="muted" id="wheelCountdown">--:--:--</strong></div>
+ <div class="ifzi-wheel-countdown-chip" aria-live="polite"><span class="ifzi-wheel-countdown-icon">◷</span><span class="ifzi-wheel-countdown-label">NEXT SPIN</span><strong class="muted" id="wheelCountdown">ورود به حساب...</strong></div>
  <div class="ifzi-wheel-bonus-info" id="wheelBonusInfo">🎁 Each successful referral adds +3 bonus spins.</div>
  <div class="muted" id="wheelLastWinner" style="margin-top:5px;font-size:9px"></div>
  <div id="wheelMsg" class="ifzi-wheel-message" aria-live="polite"></div>
@@ -2397,24 +2412,40 @@ async function loadReferrals(){
 }
 $('referralDrawer')?.addEventListener('toggle',()=>{if($('referralDrawer').open)void loadReferrals()});
 $('copyRef').onclick=async()=>{try{await navigator.clipboard.writeText($('refLink').value);msg('taskMsg','ok','Referral link copied.')}catch(e){const input=$('refLink');input.focus();input.select();try{document.execCommand('copy');msg('taskMsg','ok','Referral link copied.')}catch(_){msg('taskMsg','err','Copy failed.')}}};
-async function sharePersonalInvite(){
- let telegramId=String(currentTelegramId||window.Telegram?.WebApp?.initDataUnsafe?.user?.id||'');
- if(!/^\d{1,20}$/.test(telegramId)){
-  try{const profile=await api('/api/user');telegramId=String(profile.telegram_id||'');if(/^\d{1,20}$/.test(telegramId))currentTelegramId=telegramId}catch(e){}
- }
- if(!/^\d{1,20}$/.test(telegramId)){msg('taskMsg','err','برای ساخت لینک اختصاصی، ربات را از داخل تلگرام باز کن و دوباره بزن.');return}
- const link='https://t.me/ifzi_bot?start=ref_'+telegramId;
- const shareText='به IFZI بپیوند و استخراج را شروع کن. کد دعوت من: '+telegramId+' · '+link;
- const shareUrl='https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent(shareText);
- const input=$('refLink');if(input)input.value=link;
+function sharePersonalInvite(){
  const tg=window.Telegram?.WebApp;
- try{if(tg?.openTelegramLink){tg.openTelegramLink(shareUrl);msg('taskMsg','ok','لینک دعوت اختصاصی آماده شد؛ مخاطب را در تلگرام انتخاب کن.');return}}catch(e){}
- try{if(tg?.openLink){tg.openLink(shareUrl);msg('taskMsg','ok','لینک دعوت اختصاصی آماده شد.');return}}catch(e){}
- try{if(navigator.share){await navigator.share({title:'Join IFZI',text:shareText,url:link});return}}catch(e){if(e?.name==='AbortError')return}
- try{await navigator.clipboard.writeText(link);msg('taskMsg','ok','لینک اختصاصی کپی شد؛ برای دوستانت بفرست.');return}catch(e){}
+ let telegramId=String(currentTelegramId||tg?.initDataUnsafe?.user?.id||'');
+ const input=$('refLink');
+ if(!/^\\d{1,20}$/.test(telegramId)){
+  // Do not await a profile request before opening a share target: browsers revoke
+  // transient user activation after an await and silently block window.open().
+  const existing=String(input?.value||'').match(/[?&]start=ref_(\\d{1,20})/);
+  if(existing)telegramId=existing[1];
+ }
+ if(!/^\\d{1,20}$/.test(telegramId)){
+  msg('taskMsg','err','برای ساخت لینک اختصاصی، ربات را از داخل تلگرام باز کن و دوباره بزن.');
+  return;
+ }
+ currentTelegramId=telegramId;
+ const link='https://t.me/ifzi_bot?start=ref_'+telegramId;
+ const shareText='به IFZI بپیوند و استخراج را شروع کن. کد دعوت من: '+telegramId;
+ const shareUrl='https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent(shareText);
+ if(input)input.value=link;
+ // Call Telegram's native share target synchronously inside the click gesture.
+ try{if(typeof tg?.openTelegramLink==='function'){tg.openTelegramLink(shareUrl);msg('taskMsg','ok','صفحه انتخاب مخاطب تلگرام باز شد.');return}}catch(e){}
+ // Native OS share must also be invoked before any asynchronous work.
+ try{if(typeof navigator.share==='function'){const pending=navigator.share({title:'Join IFZI',text:shareText,url:link});pending.then(()=>msg('taskMsg','ok','لینک دعوت آماده ارسال شد.')).catch(e=>{if(e?.name!=='AbortError')fallbackInviteCopy(link,input)});return}}catch(e){}
+ // A real tab is opened synchronously so popup blockers cannot discard it.
+ try{const popup=window.open(shareUrl,'_blank','noopener,noreferrer');if(popup){msg('taskMsg','ok','صفحه اشتراک‌گذاری تلگرام باز شد.');return}}catch(e){}
+ fallbackInviteCopy(link,input);
+}
+function fallbackInviteCopy(link,input){
+ try{const copy=navigator.clipboard?.writeText(link);if(copy&&typeof copy.then==='function'){copy.then(()=>msg('taskMsg','ok','لینک اختصاصی کپی شد؛ برای دوستانت بفرست.')).catch(()=>selectInviteLink(input));return}}catch(e){}
+ selectInviteLink(input);
+}
+function selectInviteLink(input){
  try{if(input){input.focus();input.select();if(document.execCommand('copy')){msg('taskMsg','ok','لینک اختصاصی کپی شد؛ برای دوستانت بفرست.');return}}}catch(e){}
- try{window.open(shareUrl,'_blank','noopener,noreferrer');msg('taskMsg','ok','صفحه اشتراک‌گذاری تلگرام باز شد.');return}catch(e){}
- msg('taskMsg','err','لینک دعوت در کادر آماده است؛ آن را کپی و ارسال کن.');
+ msg('taskMsg','err','لینک دعوت آماده است؛ آن را از کادر کپی کن.');
 }
 $('shareRef')?.addEventListener('click',event=>{event.preventDefault();void sharePersonalInvite()});
 const walletWithdrawJump=$('walletWithdrawJump');if(walletWithdrawJump)walletWithdrawJump.onclick=()=>{$('withdrawPanel')?.scrollIntoView({behavior:'smooth',block:'start'});};
@@ -2932,35 +2963,39 @@ function ifziWheelCardLabel(amount){
 function initIfziWheelVisual(){
  const track=$('wheelTrack');if(!track||track.dataset.ready==='1')return;
  track.innerHTML='';
- const count=IFZI_WHEEL_DISPLAY.length,step=360/count;
- const colors=['#48cbb8','#4b8dbb','#7169bd','#b16fae','#c58b54','#5c9d9a','#5679b7','#c59b50'];
- track.style.background='conic-gradient('+IFZI_WHEEL_DISPLAY.map((_,i)=>colors[i]+' '+(i*step)+'deg '+((i+1)*step)+'deg').join(',')+')';
- IFZI_WHEEL_DISPLAY.forEach((amount,i)=>{
+ track.style.background='none';
+ // A repeated horizontal prize strip gives the animation enough runway while
+ // keeping every prize card rectangular and readable on narrow screens.
+ const sequence=[];
+ for(let round=0;round<9;round++)sequence.push(...IFZI_WHEEL_DISPLAY);
+ sequence.forEach((amount,index)=>{
   const card=document.createElement('div');
   card.className='ifzi-wheel-prize'+(amount===100000?' jackpot':'');
-  card.style.setProperty('--wheel-angle',(i*step+step/2)+'deg');
+  card.dataset.amount=String(amount);
   const strong=document.createElement('strong');strong.textContent=ifziWheelCardLabel(amount);
   const small=document.createElement('small');small.textContent=amount===100000?'MONTHLY':'IFZI';
   card.append(strong,small);track.append(card);
  });
  track.dataset.ready='1';
+ track.dataset.rounds='9';
 }
 function animateIfziWheel(amount){
  initIfziWheelVisual();
  const track=$('wheelTrack'),viewport=$('wheelViewport');
- const idx=IFZI_WHEEL_DISPLAY.indexOf(Number(amount));if(idx<0||!track||!viewport)return;
- const step=360/IFZI_WHEEL_DISPLAY.length;
- const targetAngle=idx*step+step/2;
- const currentRotation=Number(track.dataset.rotation||0);
- const normalized=((currentRotation%360)+360)%360;
- const desired=((360-targetAngle)%360+360)%360;
- const extra=(desired-normalized+360)%360;
- const finalRotation=currentRotation+360*6+extra;
- track.style.transition='none';track.style.transform='rotate('+currentRotation+'deg)';void track.offsetWidth;
+ const target=Number(amount);if(!track||!viewport||!IFZI_WHEEL_DISPLAY.includes(target))return;
+ const cards=Array.from(track.children);
+ const targetIndex=IFZI_WHEEL_DISPLAY.indexOf(target);
+ const chosen=cards[IFZI_WHEEL_DISPLAY.length*7+targetIndex];
+ if(!chosen)return;
+ const viewportWidth=viewport.clientWidth;
+ const targetCenter=chosen.offsetLeft+chosen.offsetWidth/2;
+ const finalX=Math.max(0,targetCenter-viewportWidth/2);
+ track.style.transition='none';
+ track.style.transform='translate3d(0,0,0)';
+ void track.offsetWidth;
  requestAnimationFrame(()=>{
   track.style.transition='transform 4.7s cubic-bezier(.12,.78,.08,1)';
-  track.style.transform='rotate('+finalRotation+'deg)';
-  track.dataset.rotation=String(finalRotation);
+  track.style.transform='translate3d('+(-finalX)+'px,0,0)';
  });
 }
 function dailyRateLabel(data){const bonus=Number(data?.holding_bonus_percent||0);return String(data?.daily_rate||'—')+' IFZI'+(bonus>0?' · +'+bonus+'% HOLDING BONUS':'')}
@@ -3000,7 +3035,7 @@ async function loadWheelState(){
    if($('wheelCountdown'))$('wheelCountdown').textContent=bonusReady?('🎁 '+bonusCount+' bonus spin(s) available'):formatIfziCountdown(left);
   },1000);
  }catch(e){
-  $('wheelJackpotStatus').textContent='—';$('wheelMsg').textContent=e.message||ifziFeatureText('wheelSpinError');
+  $('wheelJackpotStatus').textContent='—';if($('wheelCountdown'))$('wheelCountdown').textContent='خطا در دریافت تایمر';$('wheelMsg').textContent=e.message||ifziFeatureText('wheelSpinError');
  }
 }
 function formatIfziAgo(ts){
