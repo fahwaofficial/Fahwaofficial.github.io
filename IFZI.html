@@ -1245,6 +1245,12 @@ body.ifzi-screen-tasks .top,body.ifzi-screen-more .top{display:none!important}
 .ifzi-guide .ifzi-help-content{padding:8px 12px 12px}
 .mission-howto{margin:8px 0}
 
+
+.ifzi-info-toggle{display:block;width:100%;margin:8px 0;position:relative}
+.ifzi-info-toggle>summary{width:100%;height:auto;min-height:40px;justify-content:flex-start;padding:8px 12px;border:1px solid #65d6a64d;border-radius:12px;background:linear-gradient(145deg,#10251fdd,#0a1512f5);color:#b9f4d5;font:800 11px/1.5 Manrope,sans-serif;box-shadow:none}
+.ifzi-info-toggle[open]>summary{border-radius:12px 12px 0 0}
+.ifzi-info-toggle .ifzi-help-content{border:1px solid #65d6a64d;border-top:0;border-radius:0 0 12px 12px;background:#0a1512f5;padding:10px 13px}
+
 </style></head><body><div id="ifziBootScreen" role="status" aria-live="polite">
  <div class="boot-watermark" aria-hidden="true"></div>
  <div class="boot-nft-field" aria-hidden="true">
@@ -3261,9 +3267,9 @@ setInterval(()=>{if(token)void loadNotifications()},20000);
   '#disconnectWalletBtn':'disconnect','#copyRef':'copyRef','#withdrawBtn':'withdraw',
   '#verifyTelegramTask':'submitTelegram','#verifyYoutubeTask':'submitYoutube','#verifyXTask':'submitX',
   '#dailyCheck':'daily','#weeklyClaim':'weekly','#boostPay':'boost','#loadIfziSwap':'loadSwap','#loadWithdrawalHistory':'loadHistory',
-  '#tasks > .task-help':'taskHelp','#tasks > p.muted':'taskFree','#taskWarning':'taskWarning','#missionHowTo':'missionHowTo','#taskTitleTelegram':'taskTg','#taskTitleIfzi':'taskIfzi','#taskTitleReza':'taskReza','#taskTitleYoutube':'taskYt','#taskTitleX':'taskX','#profileTelegramIdLabel':'profileId','#profileLevelLabel':'profileLevel','#openVerifyTelegramTask':'join','#openVerifyIfziTelegramTask':'join','#openRezaTelegramTask':'join','#openYoutubeTask':'openYt','#openXTask':'openX','.tokenomics-card .eyebrow':'tokenomics',
+  '#tasks > p.muted':'taskFree','#taskWarning':'taskWarning','#taskTitleTelegram':'taskTg','#taskTitleIfzi':'taskIfzi','#taskTitleReza':'taskReza','#taskTitleYoutube':'taskYt','#taskTitleX':'taskX','#profileTelegramIdLabel':'profileId','#profileLevelLabel':'profileLevel','#openVerifyTelegramTask':'join','#openVerifyIfziTelegramTask':'join','#openRezaTelegramTask':'join','#openYoutubeTask':'openYt','#openXTask':'openX','.tokenomics-card .eyebrow':'tokenomics',
   '.vault-balance-card > span':'available','.cycle-progress-top > span':'cycle',
-  '.mandatory-task-notice':'taskNotice','#boostPay':'boost','#mandatoryBoostTask > .row b:first-child':'boostTitle'
+  '#boostPay':'boost','#mandatoryBoostTask > .row b:first-child':'boostTitle'
  };
  const navLinks={
   '.top .nav a[href="#mine"]':'mine','.top .nav a[href="#tasks"]':'tasks',
@@ -3321,7 +3327,20 @@ setInterval(()=>{if(token)void loadNotifications()},20000);
 function installIfziInfoToggles(root=document){
  if(!root?.querySelectorAll)return;
  const nodes=[...root.querySelectorAll('#mandatoryTaskNotice,#streakBadges,#missionHowTo,.task-help,.mission-help,.ifzi-guide')];
- for(const el of nodes){if(el.dataset.ifziInfoReady==='1'||el.closest('.ifzi-info-content'))continue;const details=document.createElement('details');details.className='ifzi-info-toggle';const summary=document.createElement('summary');summary.textContent='!';const content=document.createElement('div');content.className='ifzi-info-content';el.dataset.ifziInfoReady='1';const parent=el.parentNode;if(!parent)continue;parent.insertBefore(details,el);details.append(summary,content);content.append(el)}
+ for(const el of nodes){
+  if(el.dataset.ifziInfoReady==='1'||el.tagName==='DETAILS'||el.closest('details.ifzi-info-toggle'))continue;
+  if(el.id!=='streakBadges'&&!String(el.textContent||'').trim())continue;
+  const details=document.createElement('details');
+  details.className='ifzi-info-toggle ifzi-help-drawer';
+  const summary=document.createElement('summary');
+  const label=el.id==='streakBadges'?'DAILY STREAK GUIDE':el.classList.contains('mission-help')?'CAMPAIGN INFO':'HELP & INSTRUCTIONS';
+  summary.textContent='? '+label;
+  const content=document.createElement('div');
+  content.className='ifzi-help-content';
+  el.dataset.ifziInfoReady='1';
+  const parent=el.parentNode;if(!parent)continue;
+  parent.insertBefore(details,el);details.append(summary,content);content.append(el);
+ }
 }
 document.addEventListener('DOMContentLoaded',()=>installIfziInfoToggles());
 </script></body></html>
