@@ -597,7 +597,7 @@ app.get('/api/wheel/state',async c=>{
 });
 app.post('/api/wheel/spin',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
-  if(user.wallet_status!=='approved')return jsonError(c,'Wallet account is not active.',403);
+  // The wheel is available to every authenticated IFZI account; wallet approval is only required for withdrawals.
   const now=nowSec(),monthKey=ifziUtcMonthKey(now),prize=pickIfziWheelPrize(),spinId=crypto.randomUUID();
   // Rebuild legacy cooldowns from the authoritative spin ledger before checking
   // eligibility. This repairs rows whose last_spin_at was NULL/0 and avoids
@@ -1088,27 +1088,21 @@ app.post('/api/tasks/telegram/status',async c=>{
   try{telegramId=await validateTelegramInitData(String(body.telegramInitData||''),botToken)}
   catch(e){return jsonError(c,e instanceof Error?e.message:'Telegram identity verification failed',401)}
   const profile=await c.env.DB.prepare('SELECT telegram_id FROM users WHERE id=?').bind(user.id).first() as any;
-  if(profile?.telegram_id&&String(profile.telegram_id)!==telegramId)return jsonError(c,'This Telegram ID does not match the currently connected IFZI account. No task reward was credited.',409);
+  if(profile?.telegram_id&&String(profile.telegram_id)!==telegramId)return jsonError(c,'This Telegram ID does not match the currently connected IFZI account.',409);
   const owner=await c.env.DB.prepare('SELECT id FROM users WHERE telegram_id=? LIMIT 1').bind(telegramId).first() as any;
   if(owner&&owner.id!==user.id)return jsonError(c,'This Telegram ID is linked to a different TON wallet account. Switch to that exact wallet/account pair; task status was not shared.',409);
-  const officialProof='https://t.me/fahwaofficial?telegram_id='+encodeURIComponent(telegramId);
-  const ifziProof='https://t.me/IFZI_Token?channel=ifzi&telegram_id='+encodeURIComponent(telegramId);
-  const rezaProof='https://t.me/reza_hlp1?channel=reza_hlp1&telegram_id='+encodeURIComponent(telegramId);
-  // Scope task completion to the exact authenticated Telegram+wallet account.
-  const rows=await c.env.DB.prepare("SELECT proof_url,status FROM task_submissions WHERE user_id=? AND task_key='telegram' AND status IN ('pending','approved') AND proof_url IN (?,?,?)").bind(user.id,officialProof,ifziProof,rezaProof).all();
-  const completed={telegram:false,telegram_ifzi_token:false,telegram_reza_hlp1:false};
-  for(const row of rows.results||[]){
-    if(row.proof_url===officialProof)completed.telegram=row.status==='approved';
-    if(row.proof_url===ifziProof)completed.telegram_ifzi_token=row.status==='approved';
-    if(row.proof_url===rezaProof)completed.telegram_reza_hlp1=row.status==='approved';
-  }
-  // Also recognize the earlier query-parameter ordering used by a previous
-  // deployment, so an already-earned IFZI channel reward stays locked.
-  const legacyIfziRows=await c.env.DB.prepare("SELECT proof_url,status FROM task_submissions WHERE user_id=? AND task_key='telegram' AND status IN ('pending','approved') AND proof_url LIKE 'https://t.me/IFZI_Token%'").bind(user.id).all();
-  for(const row of legacyIfziRows.results||[]){
+  // Both required Telegram channels use task_key='telegram'. Do not collapse them by task_key:
+  // completion must be restored independently for each exact channel and Telegram identity.
+  const rows=await c.env.DB.prepare("SELECT task_key,status,proof_url FROM task_submissions WHERE user_id=? AND task_key='telegram' AND status IN ('pending','approved') ORDER BY created_at DESC").bind(user.id).all();
+  const completed={telegram:false,telegram_ifzi_token:false};
+  for(const row of (rows.results||[]) as any[]){
+    if(row.status!=='approved')continue;
     try{
-      const proof=new URL(String(row.proof_url));
-      if(proof.searchParams.get('telegram_id')===telegramId&&proof.searchParams.get('channel')==='ifzi'&&row.status==='approved')completed.telegram_ifzi_token=true;
+      const proof=new URL(String(row.proof_url||''));
+      if(proof.searchParams.get('telegram_id')!==telegramId)continue;
+      const path=proof.pathname.replace(/\/+$/,'').toLowerCase();
+      if(path==='/fahwaofficial')completed.telegram=true;
+      if(path==='/ifzi_token'&&proof.searchParams.get('channel')==='ifzi')completed.telegram_ifzi_token=true;
     }catch{}
   }
   // Restore YouTube/X one-time task state from the server on every visit.
