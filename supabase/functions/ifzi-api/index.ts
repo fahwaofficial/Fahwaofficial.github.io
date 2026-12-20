@@ -572,8 +572,8 @@ app.get('/api/wheel/state',async c=>{
       ORDER BY wm.jackpot_awarded_at DESC LIMIT 1
     `).first() as Promise<any>
   ]);
-  const storedNext=Number(cooldown?.next_spin_at||0),lastSpinAt=Number(cooldown?.last_spin_at||0),bonusCount=Number(bonusRow?.count||0);
-  // Cap legacy cooldowns at three hours from the last successful spin.
+  const lastSpinAt=Number(cooldown?.last_spin_at||lastSpin?.spin_at||0),bonusCount=Number(bonusRow?.count||0);
+  // A normal or referral spin always starts a fresh three-hour cooldown.
   const next=lastSpinAt>0?lastSpinAt+10800:0;
   const reserved=BigInt(month?.jackpot_reserved_raw||'0')>0n;
   const budget=BigInt(month?.spin_budget_raw||'400000000000000');
