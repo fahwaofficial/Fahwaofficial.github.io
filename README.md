@@ -4,6 +4,7 @@ Official website and open-source project workspace for Fahwa Official and the IF
 
 ## IFZI — Start here
 
+- **Join through the project administrator's referral:** https://t.me/ifzi_bot?startapp=ref_297930454
 - **Launch the Telegram bot:** https://t.me/ifzi_bot
 - **Open the IFZI Mini App:** https://fahwaofficial.github.io/IFZI.html
 - **Official Telegram channel:** https://t.me/fahwaofficial
