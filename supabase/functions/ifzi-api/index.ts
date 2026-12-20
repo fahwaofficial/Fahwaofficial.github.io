@@ -557,22 +557,23 @@ app.get('/api/notifications',async c=>{
 app.get('/api/wheel/state',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
   const now=nowSec(),monthKey=ifziUtcMonthKey(now);
-  const [month,cooldown,entry,entryCount,lastSpin,bonusRow,lastWinner]=await Promise.all([
+  const [month,entry,entryCount,lastSpin,bonusRow,lastWinner]=await Promise.all([
     c.env.DB.prepare('SELECT spin_budget_raw,spin_distributed_raw,jackpot_reserved_raw,jackpot_awarded_user_id,jackpot_awarded_at FROM wheel_months WHERE month_key=?').bind(monthKey).first() as Promise<any>,
-    c.env.DB.prepare('SELECT next_spin_at,last_spin_at FROM wheel_cooldowns WHERE user_id=?').bind(user.id).first() as Promise<any>,
     c.env.DB.prepare('SELECT user_id FROM wheel_entries WHERE month_key=? AND user_id=?').bind(monthKey,user.id).first() as Promise<any>,
     c.env.DB.prepare('SELECT COUNT(*) AS count FROM wheel_entries WHERE month_key=?').bind(monthKey).first() as Promise<any>,
     c.env.DB.prepare('SELECT reward_tokens,spin_at FROM wheel_spins WHERE user_id=? ORDER BY spin_at DESC LIMIT 1').bind(user.id).first() as Promise<any>,
     c.env.DB.prepare('SELECT COUNT(*) AS count FROM wheel_bonus_spins WHERE user_id=? AND consumed_at IS NULL').bind(user.id).first() as Promise<any>,
     c.env.DB.prepare(`
       SELECT wm.month_key,wm.jackpot_awarded_at,u.telegram_id,u.telegram_username
-      FROM wheel_months wm
-      LEFT JOIN users u ON u.id=wm.jackpot_awarded_user_id
+      FROM public.wheel_months wm
+      LEFT JOIN public.users u ON u.id=wm.jackpot_awarded_user_id
       WHERE wm.jackpot_awarded_user_id IS NOT NULL
       ORDER BY wm.jackpot_awarded_at DESC LIMIT 1
     `).first() as Promise<any>
   ]);
-  const lastSpinAt=Number(cooldown?.last_spin_at||lastSpin?.spin_at||0),bonusCount=Number(bonusRow?.count||0);
+  // The spin ledger is the source of truth. Never let a stale cooldown row
+  // override the latest successful spin and make the UI show a false timer.
+  const lastSpinAt=Number(lastSpin?.spin_at||0),bonusCount=Number(bonusRow?.count||0);
   // A normal or referral spin always starts a fresh three-hour cooldown.
   const next=lastSpinAt>0?lastSpinAt+10800:0;
   const reserved=BigInt(month?.jackpot_reserved_raw||'0')>0n;
