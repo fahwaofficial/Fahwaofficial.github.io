@@ -1933,11 +1933,11 @@ async function loadPixelHellSeason(){
   $('pixelhellReferralBar').style.width=(sb.referrals_percent||0)+'%';
   $('pixelhellBalance').textContent=Number(d.balance_tokens||0).toLocaleString('en-US')+' IFZI';
   $('pixelhellPurchases').textContent=Number(d.purchases_tokens||0).toLocaleString('en-US')+' IFZI';
-  $('pixelhellTaskCount').textContent=d.activity.tasks;
+  $('pixelhellTaskCount').textContent=d.activity.lifetime_tasks??d.activity.tasks;
   $('pixelhellReferralCount').textContent=d.activity.referrals;
   $('pixelhellClaims').textContent=d.activity.claims;
   $('pixelhellCheckins').textContent=d.activity.checkins;
-  $('pixelhellTasks').textContent=d.activity.tasks;
+  $('pixelhellTasks').textContent=d.activity.lifetime_tasks??d.activity.tasks;
   $('pixelhellReferrals').textContent=d.activity.referrals;
   const art=$('pixelhellArt');art.classList.remove('tier-bronze','tier-silver','tier-gold');
   const tier=d.tier==='FOUNDER'?'gold':d.tier.toLowerCase();art.classList.add('tier-'+tier);
