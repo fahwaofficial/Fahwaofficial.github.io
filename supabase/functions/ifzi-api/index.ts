@@ -598,8 +598,21 @@ app.post('/api/wheel/spin',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
   if(user.wallet_status!=='approved')return jsonError(c,'Wallet account is not active.',403);
   const now=nowSec(),monthKey=ifziUtcMonthKey(now),prize=pickIfziWheelPrize(),spinId=crypto.randomUUID();
-  // Repair any legacy 24-hour cooldown row before the transactional spin function checks it.
-  await c.env.DB.prepare("UPDATE wheel_cooldowns SET next_spin_at=last_spin_at+10800 WHERE user_id=? AND last_spin_at>0 AND next_spin_at IS DISTINCT FROM last_spin_at+10800").bind(user.id).run();
+  // Rebuild legacy cooldowns from the authoritative spin ledger before checking
+  // eligibility. This repairs rows whose last_spin_at was NULL/0 and avoids
+  // preserving an old 24-hour next_spin_at value.
+  await c.env.DB.prepare(`
+    INSERT INTO wheel_cooldowns(user_id,last_spin_at,next_spin_at)
+    SELECT ?,COALESCE(MAX(spin_at),0),
+           CASE WHEN MAX(spin_at) IS NULL THEN 0 ELSE MAX(spin_at)+10800 END
+    FROM wheel_spins WHERE user_id=?
+    ON CONFLICT(user_id) DO UPDATE SET
+      last_spin_at=excluded.last_spin_at,
+      next_spin_at=excluded.next_spin_at
+    WHERE wheel_cooldowns.last_spin_at IS NULL
+       OR wheel_cooldowns.last_spin_at=0
+       OR wheel_cooldowns.next_spin_at IS DISTINCT FROM excluded.next_spin_at
+  `).bind(user.id,user.id).run();
   try{
     const row=await c.env.DB.prepare('SELECT private.ifzi_spin_wheel_with_bonus(?,?,?,?,?) AS result')
       .bind(user.id,prize.tokens,spinId,now,monthKey).first() as any;
