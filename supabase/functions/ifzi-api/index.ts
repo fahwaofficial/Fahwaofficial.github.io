@@ -623,12 +623,13 @@ async function getSeasonMetrics(c:any, userId:string){
       (SELECT COUNT(*) FROM claims WHERE user_id=? AND created_at>=s.starts_at) AS claims_count,
       (SELECT COUNT(*) FROM daily_checkins WHERE user_id=? AND created_at>=s.starts_at) AS checkins_count,
       ((SELECT COUNT(*) FROM task_submissions WHERE user_id=? AND status='approved' AND reviewed_at>=s.starts_at)+(SELECT COUNT(*) FROM mission_submissions WHERE user_id=? AND status='approved' AND reviewed_at>=s.starts_at)) AS tasks_count,
+      ((SELECT COUNT(*) FROM task_submissions WHERE user_id=? AND status='approved')+(SELECT COUNT(*) FROM mission_submissions WHERE user_id=? AND status='approved')) AS lifetime_tasks,
       (SELECT COUNT(*) FROM users r WHERE r.referred_by=? AND r.created_at>=s.starts_at AND EXISTS
         (SELECT 1 FROM claims cl WHERE cl.user_id=r.id AND cl.created_at>=s.starts_at)) AS active_referrals
     FROM ifzi_season_config s WHERE s.id=1
-  `).bind(userId,userId,userId,userId,userId).first() as any;
-  const claims=Number(row?.claims_count||0),checkins=Number(row?.checkins_count||0),tasks=Number(row?.tasks_count||0),referrals=Number(row?.active_referrals||0);
-  return {claims,checkins,tasks,referrals};
+  `).bind(userId,userId,userId,userId,userId,userId,userId).first() as any;
+  const claims=Number(row?.claims_count||0),checkins=Number(row?.checkins_count||0),tasks=Number(row?.tasks_count||0),lifetimeTasks=Number(row?.lifetime_tasks||0),referrals=Number(row?.active_referrals||0);
+  return {claims,checkins,tasks,lifetime_tasks:lifetimeTasks,referrals};
 }
 function seasonTier(level:number){return level>=9?'GOLD':level>=5?'SILVER':'BRONZE';}
 function seasonScore(balanceRaw:bigint,purchasesRaw:bigint,tasks:number,referrals:number){
