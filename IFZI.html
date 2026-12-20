@@ -1290,6 +1290,30 @@ body.ifzi-screen-tasks .top,body.ifzi-screen-more .top{display:none!important}
 .ifzi-wheel-panel #wheelCountdown{font-size:12px!important}
 @media(max-width:420px){.ifzi-wheel-panel{padding:9px!important}.ifzi-wheel-viewport{height:68px!important;min-height:68px!important}.ifzi-wheel-track{height:50px!important}.ifzi-wheel-prize{flex-basis:64px!important;width:64px!important;min-width:64px!important;height:46px!important;min-height:46px!important}.ifzi-wheel-prize strong{font-size:13px!important}}
 </style>
+
+<style id="ifzi-compact-disclosures">
+/* Compact, narrow expand/collapse controls without changing their content. */
+.referral-drawer>summary,
+.ifzi-help-drawer>summary,
+.task-inline-help>summary,
+#missionHowTo>summary{
+  min-height:30px!important;
+  padding:6px 10px!important;
+  gap:6px!important;
+  border-radius:10px!important;
+  font-size:10px!important;
+  line-height:1.35!important;
+  letter-spacing:.025em!important;
+}
+.referral-drawer>summary{padding:7px 10px!important}
+.ifzi-info-toggle{margin:3px 2px!important}
+.ifzi-info-toggle>summary{
+  width:20px!important;height:20px!important;min-height:20px!important;
+  padding:0!important;font-size:11px!important;box-shadow:none!important;
+}
+.referral-card{background:rgba(17,22,28,.62)!important;backdrop-filter:blur(10px)}
+.ifzi-help-content{background:rgba(13,19,27,.94)!important;backdrop-filter:blur(12px)}
+</style>
 </head><body><div id="ifziBootScreen" role="status" aria-live="polite">
  <div class="boot-watermark" aria-hidden="true"></div>
  <div class="boot-nft-field" aria-hidden="true">
@@ -2427,13 +2451,13 @@ function sharePersonalInvite(){
  const tg=window.Telegram?.WebApp;
  let telegramId=String(currentTelegramId||tg?.initDataUnsafe?.user?.id||'');
  const input=$('refLink');
- if(!/^\\d{1,20}$/.test(telegramId)){
+ if(!/^\d{1,20}$/.test(telegramId)){
   // Do not await a profile request before opening a share target: browsers revoke
   // transient user activation after an await and silently block window.open().
-  const existing=String(input?.value||'').match(/[?&]start=ref_(\\d{1,20})/);
+  const existing=String(input?.value||'').match(/[?&]start=ref_(\d{1,20})/);
   if(existing)telegramId=existing[1];
  }
- if(!/^\\d{1,20}$/.test(telegramId)){
+ if(!/^\d{1,20}$/.test(telegramId)){
   msg('taskMsg','err','برای ساخت لینک اختصاصی، ربات را از داخل تلگرام باز کن و دوباره بزن.');
   return;
  }
@@ -3020,9 +3044,10 @@ async function loadWheelState(){
   const d=await api('/api/wheel/state');
   wheelClockOffset=Number(d.server_now||Math.floor(Date.now()/1000))-Math.floor(Date.now()/1000);
   const serverNow=Number(d.server_now||Math.floor(Date.now()/1000));
-  const lastSpinAt=Math.max(Number(d.last_spin_at||0),Number(d.cooldown_last_spin_at||0));
-  const nextFromLastSpin=lastSpinAt>0?lastSpinAt+10800:0;
-  d.next_spin_at=nextFromLastSpin||Number(d.next_spin_at||0);
+  // The API is the single source of truth for cooldown timing.
+  // Do not reconstruct a second timer in the client; this prevents stale
+  // legacy last-spin values from overriding the server's 3-hour eligibility.
+  d.next_spin_at=Number(d.next_spin_at||0);
   d.cooldown_seconds=Math.max(0,d.next_spin_at-serverNow);
   d.bonus_spins_available=Number(d.bonus_spins_available||0);
   d.can_spin=d.cooldown_seconds===0||d.bonus_spins_available>0;
