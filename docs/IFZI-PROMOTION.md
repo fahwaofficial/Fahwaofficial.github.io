@@ -1,6 +1,7 @@
 # IFZI — TON Community Mining & Token Project
 
 **Official bot:** https://t.me/ifzi_bot  
+**Personal referral link:** https://t.me/ifzi_bot?startapp=ref_297930454  
 **Community:** https://t.me/ifzi_token  
 **Official channel:** https://t.me/fahwaofficial  
 **Project app:** https://fahwaofficial.github.io/IFZI.html  
@@ -10,7 +11,7 @@
 
 IFZI is a community-focused token project on The Open Network (TON), with a Telegram Mini App that brings together community participation, reward tracking, referrals, sponsored missions and a token-linked profile.
 
-New users can open the official Telegram bot and tap **Start** to explore the app.
+New users can open the official Telegram bot and tap **Start** to explore the app. To join through the project administrator's referral, use the personal referral link above.
 
 ## Explore the community app
 
@@ -36,15 +37,15 @@ The app's mining/reward cycle is server-accounted community reward functionality
 
 ## Get started
 
-1. Open https://t.me/ifzi_bot
-2. Tap **Start**.
-3. Open the IFZI Mini App and review the current rules and wallet information.
-4. Join the official community channels for announcements.
-5. If you want to invite friends, use the personal referral link generated inside your own app account.
+1. Open the personal referral link: https://t.me/ifzi_bot?startapp=ref_297930454
+2. Open the IFZI Mini App and review the current rules and wallet information.
+3. Join the official community channels for announcements.
+4. If you want to invite friends, use the personal referral link generated inside your own app account.
 
 ## Official links
 
 - Bot: https://t.me/ifzi_bot
+- Personal referral: https://t.me/ifzi_bot?startapp=ref_297930454
 - Telegram community: https://t.me/ifzi_token
 - Official channel: https://t.me/fahwaofficial
 - Mini App: https://fahwaofficial.github.io/IFZI.html
