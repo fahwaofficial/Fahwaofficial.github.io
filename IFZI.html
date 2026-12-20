@@ -1945,7 +1945,7 @@ async function refresh(){
  void loadWithdrawalEligibility();
  await loadStreak();
  void loadPixelHellSeason();
- void loadWheelState();
+ await loadWheelState();
  void loadLeaderboard();
  const s=await api('/api/mining/status');
  if(s.status==='active'||s.status==='ready'){
