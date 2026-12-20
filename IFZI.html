@@ -2397,20 +2397,26 @@ async function loadReferrals(){
 }
 $('referralDrawer')?.addEventListener('toggle',()=>{if($('referralDrawer').open)void loadReferrals()});
 $('copyRef').onclick=async()=>{try{await navigator.clipboard.writeText($('refLink').value);msg('taskMsg','ok','Referral link copied.')}catch(e){const input=$('refLink');input.focus();input.select();try{document.execCommand('copy');msg('taskMsg','ok','Referral link copied.')}catch(_){msg('taskMsg','err','Copy failed.')}}};
-$('shareRef').onclick=async()=>{
- const telegramId=String(currentTelegramId||window.Telegram?.WebApp?.initDataUnsafe?.user?.id||'');
- if(!/^\d{1,20}$/.test(telegramId)){msg('taskMsg','err','ربات را از داخل تلگرام باز کن تا لینک دعوت اختصاصی ساخته شود.');return}
- const link='https://t.me/ifzi_bot?start=ref_'+telegramId;$('refLink').value=link;
- const shareText=ifziRuntimeText('shareText').replace('{code}',telegramId).replace('{link}',link);
- const shareUrl='https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent(shareText),tg=window.Telegram?.WebApp;
- try{if(tg?.openTelegramLink){tg.openTelegramLink(shareUrl);return}}catch(e){}
- try{if(tg?.openLink){tg.openLink(shareUrl);return}}catch(e){}
+async function sharePersonalInvite(){
+ let telegramId=String(currentTelegramId||window.Telegram?.WebApp?.initDataUnsafe?.user?.id||'');
+ if(!/^\d{1,20}$/.test(telegramId)){
+  try{const profile=await api('/api/user');telegramId=String(profile.telegram_id||'');if(/^\d{1,20}$/.test(telegramId))currentTelegramId=telegramId}catch(e){}
+ }
+ if(!/^\d{1,20}$/.test(telegramId)){msg('taskMsg','err','برای ساخت لینک اختصاصی، ربات را از داخل تلگرام باز کن و دوباره بزن.');return}
+ const link='https://t.me/ifzi_bot?start=ref_'+telegramId;
+ const shareText='به IFZI بپیوند و استخراج را شروع کن. کد دعوت من: '+telegramId+' · '+link;
+ const shareUrl='https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent(shareText);
+ const input=$('refLink');if(input)input.value=link;
+ const tg=window.Telegram?.WebApp;
+ try{if(tg?.openTelegramLink){tg.openTelegramLink(shareUrl);msg('taskMsg','ok','لینک دعوت اختصاصی آماده شد؛ مخاطب را در تلگرام انتخاب کن.');return}}catch(e){}
+ try{if(tg?.openLink){tg.openLink(shareUrl);msg('taskMsg','ok','لینک دعوت اختصاصی آماده شد.');return}}catch(e){}
  try{if(navigator.share){await navigator.share({title:'Join IFZI',text:shareText,url:link});return}}catch(e){if(e?.name==='AbortError')return}
- try{await navigator.clipboard.writeText(link);msg('taskMsg','ok','لینک دعوت کپی شد؛ آن را برای دوستانت بفرست.');return}catch(e){}
- const input=$('refLink');input.focus();input.select();
- try{if(document.execCommand('copy')){msg('taskMsg','ok','لینک دعوت کپی شد؛ آن را برای دوستانت بفرست.');return}}catch(e){}
- msg('taskMsg','err','کپی خودکار در دسترس نیست؛ لینک داخل کادر را دستی کپی کن.');
-};
+ try{await navigator.clipboard.writeText(link);msg('taskMsg','ok','لینک اختصاصی کپی شد؛ برای دوستانت بفرست.');return}catch(e){}
+ try{if(input){input.focus();input.select();if(document.execCommand('copy')){msg('taskMsg','ok','لینک اختصاصی کپی شد؛ برای دوستانت بفرست.');return}}}catch(e){}
+ try{window.open(shareUrl,'_blank','noopener,noreferrer');msg('taskMsg','ok','صفحه اشتراک‌گذاری تلگرام باز شد.');return}catch(e){}
+ msg('taskMsg','err','لینک دعوت در کادر آماده است؛ آن را کپی و ارسال کن.');
+}
+$('shareRef')?.addEventListener('click',event=>{event.preventDefault();void sharePersonalInvite()});
 const walletWithdrawJump=$('walletWithdrawJump');if(walletWithdrawJump)walletWithdrawJump.onclick=()=>{$('withdrawPanel')?.scrollIntoView({behavior:'smooth',block:'start'});};
 
 let boostBusy=false,pendingBoostBoc=localStorage.getItem('ifzi_pending_boost_boc')||null;
@@ -2985,13 +2991,13 @@ async function loadWheelState(){
   const bonusCount=Number(d.bonus_spins_available||0),bonusReady=Number(d.cooldown_seconds||0)>0&&bonusCount>0;
   const bonusInfo=$('wheelBonusInfo');if(bonusInfo)bonusInfo.textContent='🎁 Referral bonus spins available: '+bonusCount+' · each successful invite adds +3 spins.';
   btn.textContent=bonusReady?('🎁 BONUS SPIN ×'+bonusCount):d.can_spin?ifziFeatureText('wheelSpin'):ifziFeatureText('wheelCooldown')+' · '+formatIfziCountdown(d.cooldown_seconds);
-  $('wheelCountdown').textContent=bonusReady?('🎁 '+bonusCount+' bonus spin(s) available'):d.can_spin?ifziFeatureText('wheelEntries'):ifziFeatureText('wheelCooldown')+' · '+formatIfziCountdown(d.cooldown_seconds);
+  $('wheelCountdown').textContent=bonusReady?('🎁 '+bonusCount+' bonus spin(s) available'):formatIfziCountdown(d.cooldown_seconds);
   if(wheelTicker)clearInterval(wheelTicker);
   wheelTicker=setInterval(()=>{
    if(!wheelState)return;
    const left=Math.max(0,Number(wheelState.next_spin_at||0)-(Math.floor(Date.now()/1000)+wheelClockOffset)),bonusCount=Number(wheelState.bonus_spins_available||0),bonusReady=left>0&&bonusCount>0;
    if($('wheelSpinBtn')){$('wheelSpinBtn').disabled=wheelBusy||(left>0&&!bonusReady);$('wheelSpinBtn').textContent=bonusReady?('🎁 BONUS SPIN ×'+bonusCount):left>0?ifziFeatureText('wheelCooldown')+' · '+formatIfziCountdown(left):ifziFeatureText('wheelSpin')}
-   if($('wheelCountdown'))$('wheelCountdown').textContent=bonusReady?('🎁 '+bonusCount+' bonus spin(s) available'):left>0?ifziFeatureText('wheelCooldown')+' · '+formatIfziCountdown(left):ifziFeatureText('wheelEntries');
+   if($('wheelCountdown'))$('wheelCountdown').textContent=bonusReady?('🎁 '+bonusCount+' bonus spin(s) available'):formatIfziCountdown(left);
   },1000);
  }catch(e){
   $('wheelJackpotStatus').textContent='—';$('wheelMsg').textContent=e.message||ifziFeatureText('wheelSpinError');
@@ -3095,7 +3101,7 @@ async function spinIfziWheel(){
   msg('wheelMsg','err',e.message||ifziFeatureText('wheelSpinError'));await loadWheelState();
  }finally{
   wheelBusy=false;
-  if(wheelState){btn.disabled=!wheelState.can_spin;btn.textContent=wheelState.can_spin?ifziFeatureText('wheelSpin'):ifziFeatureText('wheelCooldown')+' · '+formatIfziCountdown(wheelState.cooldown_seconds)}
+  if(wheelState){btn.disabled=!wheelState.can_spin;btn.textContent=wheelState.can_spin?'SPIN NOW':'SPIN IN '+formatIfziCountdown(wheelState.cooldown_seconds)}
  }
 }
 initIfziWheelVisual();
