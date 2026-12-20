@@ -1251,6 +1251,19 @@ body.ifzi-screen-tasks .top,body.ifzi-screen-more .top{display:none!important}
 .ifzi-info-toggle[open]>summary{border-radius:12px 12px 0 0}
 .ifzi-info-toggle .ifzi-help-content{border:1px solid #65d6a64d;border-top:0;border-radius:0 0 12px 12px;background:#0a1512f5;padding:10px 13px}
 
+:root{--green:#49a9ef}
+.green,#tasks .task-item .btn.green,#tasks .task-item .btn.primary{background:linear-gradient(110deg,#36cbd8,#397fe0)!important;color:#06121d!important;border-color:#49a9ef!important}
+#tasks .task-item,#tasks .task-item.task-completed{border:1px solid #347fc866!important;border-left:3px solid #49a9ef!important;background:linear-gradient(145deg,#121d31ed,#0c1322f2)!important;box-shadow:0 16px 50px #0003!important}
+#tasks .task-item::after,#tasks .task-item.required-withdrawal-task::after{border-color:#49a9ef88!important;background:#14243b!important;color:#a8dcff!important}
+#tasks .task-item .task-link{border-color:#49a9ef66!important;background:#14243b!important;color:#b9e2ff!important}
+#tasks .task-item .row b{color:#edf4ff!important}
+.ifzi-help-drawer,.ifzi-info-toggle{border-color:#397fc966!important;background:linear-gradient(145deg,#121d31ed,#0c1322f2)!important;color:#d9eaff!important}
+.ifzi-help-drawer>summary,.ifzi-info-toggle>summary{color:#b9e2ff!important;border-color:#397fc966!important;background:#14243b!important}
+.ifzi-help-icon{border-color:#49a9ef99!important;background:#49a9ef1a!important;color:#9bd5ff!important}
+.ifzi-help-content,.ifzi-info-toggle .ifzi-help-content{border-color:#397fc966!important;background:#0c1322f2!important;color:#c5d8ee!important}
+#tasks .mandatory-task-progress-track i{background:linear-gradient(90deg,#36cbd8,#397fe0)!important;box-shadow:0 0 14px #49a9ef77!important}
+#tasks .task-item.task-completed{border-color:#49a9ef!important}
+.referral-share-actions .btn.primary{background:linear-gradient(110deg,#36cbd8,#397fe0)!important;color:#06121d!important}
 </style></head><body><div id="ifziBootScreen" role="status" aria-live="polite">
  <div class="boot-watermark" aria-hidden="true"></div>
  <div class="boot-nft-field" aria-hidden="true">
@@ -1530,7 +1543,7 @@ body.ifzi-screen-tasks .top,body.ifzi-screen-more .top{display:none!important}
 </div>
 
 <div id="missionMarket" aria-label="IFZI sponsored mission marketplace">
- <details id="missionHowTo" class="ifzi-help-drawer mission-howto"><summary><span class="ifzi-help-icon">?</span> HOW SPONSORED MISSIONS WORK</summary><div class="ifzi-help-content"><ol><li>Open a mission and read the advertiser's instructions.</li><li>Complete the requested action.</li><li>Return to IFZI and submit a proof link or note.</li><li>Wait for manual review; approved rewards are paid from the campaign budget.</li></ol></div></details>
+ <details id="missionHowTo" class="ifzi-help-drawer mission-howto"><summary><span class="ifzi-help-icon">?</span> CAMPAIGN GUIDE · HOW IT WORKS</summary><div class="ifzi-help-content"><ol><li><b>Creating is free:</b> no creation fee and no TON payment.</li><li>Set the reward per person and participant limit. Minimum: 1,000 IFZI × 100 people = 100,000 IFZI.</li><li>The full budget is reserved from your available IFZI bot balance when you create the campaign. It is not taken from the mining pool and is not an on-chain wallet transfer.</li><li>Participants complete the task and submit proof. You review submissions; only approved participants receive the promised IFZI reward from the reserved budget.</li><li>Your campaign page shows status, participant approvals, completed slots and remaining reserved budget.</li></ol><p><b>Example:</b> 1,000 IFZI × 100 participants = 100,000 IFZI reserved. If 25 are approved, 25,000 IFZI is paid and the remaining budget stays reserved for the other 75 slots.</p></div></details>
 <div class="mission-hero"><div class="mission-kicker">✦ IFZI · SPONSORED MISSIONS</div><h3>Earn IFZI. Grow the community.</h3><p>کمپین بساز، با IFZI پاداش بده و جامعه را رشد بده.</p><span class="mission-pill">◈ Advertiser-funded rewards · No mining-pool deductions</span></div>
  <div class="mission-section-title"><span>LIVE MISSIONS / مأموریت‌های فعال</span><small id="missionLiveCount">Loading…</small></div><div class="mission-grid" id="missionCampaignList"><div class="mission-empty">در حال بارگذاری مأموریت‌ها…</div></div>
  <details class="mission-form" id="missionAdvertiserForm"><summary>＋ CREATE A SPONSORED MISSION / ساخت کمپین تبلیغاتی</summary><div class="mission-form-body">
@@ -2386,15 +2399,18 @@ $('referralDrawer')?.addEventListener('toggle',()=>{if($('referralDrawer').open)
 $('copyRef').onclick=async()=>{try{await navigator.clipboard.writeText($('refLink').value);msg('taskMsg','ok','Referral link copied.')}catch(e){const input=$('refLink');input.focus();input.select();try{document.execCommand('copy');msg('taskMsg','ok','Referral link copied.')}catch(_){msg('taskMsg','err','Copy failed.')}}};
 $('shareRef').onclick=async()=>{
  const telegramId=String(currentTelegramId||window.Telegram?.WebApp?.initDataUnsafe?.user?.id||'');
- if(!/^\\d{1,20}$/.test(telegramId)){msg('taskMsg','err','برنامه را از داخل ربات باز کن.');return}
+ if(!/^\d{1,20}$/.test(telegramId)){msg('taskMsg','err','ربات را از داخل تلگرام باز کن تا لینک دعوت اختصاصی ساخته شود.');return}
  const link='https://t.me/ifzi_bot?start=ref_'+telegramId;$('refLink').value=link;
  const shareText=ifziRuntimeText('shareText').replace('{code}',telegramId).replace('{link}',link);
  const shareUrl='https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent(shareText),tg=window.Telegram?.WebApp;
  try{if(tg?.openTelegramLink){tg.openTelegramLink(shareUrl);return}}catch(e){}
+ try{if(tg?.openLink){tg.openLink(shareUrl);return}}catch(e){}
  try{if(navigator.share){await navigator.share({title:'Join IFZI',text:shareText,url:link});return}}catch(e){if(e?.name==='AbortError')return}
- try{await navigator.clipboard.writeText(link);msg('taskMsg','ok','لینک دعوت کپی شد. ارسالش کن.');return}catch(e){}
- try{window.open(shareUrl,'_blank','noopener,noreferrer')}catch(e){msg('taskMsg','err','لینک دعوت را کپی کن.')}
-}
+ try{await navigator.clipboard.writeText(link);msg('taskMsg','ok','لینک دعوت کپی شد؛ آن را برای دوستانت بفرست.');return}catch(e){}
+ const input=$('refLink');input.focus();input.select();
+ try{if(document.execCommand('copy')){msg('taskMsg','ok','لینک دعوت کپی شد؛ آن را برای دوستانت بفرست.');return}}catch(e){}
+ msg('taskMsg','err','کپی خودکار در دسترس نیست؛ لینک داخل کادر را دستی کپی کن.');
+};
 const walletWithdrawJump=$('walletWithdrawJump');if(walletWithdrawJump)walletWithdrawJump.onclick=()=>{$('withdrawPanel')?.scrollIntoView({behavior:'smooth',block:'start'});};
 
 let boostBusy=false,pendingBoostBoc=localStorage.getItem('ifzi_pending_boost_boc')||null;
@@ -2647,7 +2663,7 @@ async function loadMissionMarketplace(){
    if(!mine.campaigns?.length)myCampaigns.append(missionNode('div','mission-empty','هنوز کمپینی نساخته‌ای.'));
    for(const x of mine.campaigns){
     const card=missionNode('article','mission-card'),head=missionNode('div','mission-meta');head.append(missionNode('b','','BUDGET '+x.budget+' IFZI'),missionNode('span','mission-status '+x.status,x.status));
-    card.append(head,missionNode('h4','',x.title),missionNode('p','','Reward '+x.reward+' IFZI · '+x.completed_count+'/'+x.max_completions+' completed'));
+    card.append(head,missionNode('h4','',x.title),missionNode('p','','Reward '+x.reward+' IFZI · '+x.completed_count+'/'+x.max_completions+' approved'),missionNode('p','mission-help','Participants: '+x.participant_count+' · Pending: '+x.pending_count+' · Approved: '+x.approved_count+' · Rejected: '+x.rejected_count));
     const myShare=missionNode('button','mission-btn mission-share','SHARE CAMPAIGN ↗');myShare.type='button';myShare.onclick=()=>shareIfziCampaign(x.id,x.title);card.append(myShare);
     if(['awaiting_placement','awaiting_funding','funding_review'].includes(x.status)){
      card.append(missionNode('p','mission-help','پیش‌نویس قدیمی؛ برای انتشار با روش جدید IFZI یک کمپین تازه بساز.'));
@@ -2952,7 +2968,7 @@ async function loadWheelState(){
   const d=await api('/api/wheel/state');
   wheelClockOffset=Number(d.server_now||Math.floor(Date.now()/1000))-Math.floor(Date.now()/1000);
   const serverNow=Number(d.server_now||Math.floor(Date.now()/1000));
-  const lastSpinAt=Number(d.last_spin_at||0);
+  const lastSpinAt=Math.max(Number(d.last_spin_at||0),Number(d.cooldown_last_spin_at||0));
   const nextFromLastSpin=lastSpinAt>0?lastSpinAt+10800:0;
   d.next_spin_at=nextFromLastSpin||Number(d.next_spin_at||0);
   d.cooldown_seconds=Math.max(0,d.next_spin_at-serverNow);
