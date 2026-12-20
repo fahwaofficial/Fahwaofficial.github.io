@@ -597,7 +597,7 @@ app.get('/api/wheel/state',async c=>{
 });
 app.post('/api/wheel/spin',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
-  if(user.wallet_status!=='approved')return jsonError(c,'Wallet account is not active.',403);
+  // The wheel is available to every authenticated IFZI account; wallet approval is only required for withdrawals.
   const now=nowSec(),monthKey=ifziUtcMonthKey(now),prize=pickIfziWheelPrize(),spinId=crypto.randomUUID();
   // Rebuild legacy cooldowns from the authoritative spin ledger before checking
   // eligibility. This repairs rows whose last_spin_at was NULL/0 and avoids
@@ -1100,7 +1100,7 @@ app.post('/api/tasks/telegram/status',async c=>{
     try{
       const proof=new URL(String(row.proof_url||''));
       if(proof.searchParams.get('telegram_id')!==telegramId)continue;
-      const path=proof.pathname.replace(/\\/+$/,'').toLowerCase();
+      const path=proof.pathname.replace(/\/+$/,'').toLowerCase();
       if(path==='/fahwaofficial')completed.telegram=true;
       if(path==='/ifzi_token'&&proof.searchParams.get('channel')==='ifzi')completed.telegram_ifzi_token=true;
     }catch{}
