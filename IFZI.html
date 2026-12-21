@@ -2600,7 +2600,7 @@ function sharePersonalInvite(){
  if(!/^\d{1,20}$/.test(telegramId)){
   // Do not await a profile request before opening a share target: browsers revoke
   // transient user activation after an await and silently block window.open().
-  const existing=String(input?.value||'').match(/[?&]start=ref_(\d{1,20})/);
+  const existing=String(input?.value||'').match(/[?&](?:start|startapp|tgWebAppStartParam)=ref_(\d{1,20})/);
   if(existing)telegramId=existing[1];
  }
  if(!/^\d{1,20}$/.test(telegramId)){
@@ -2629,6 +2629,8 @@ function selectInviteLink(input){
  msg('taskMsg','err','لینک دعوت آماده است؛ آن را از کادر کپی کن.');
 }
 $('shareRef')?.addEventListener('click',event=>{event.preventDefault();void sharePersonalInvite()});
+$('copyRef')?.addEventListener('click',event=>{event.preventDefault();const input=$('refLink');let link=String(input?.value||'').trim();const tg=window.Telegram?.WebApp;const id=String(currentTelegramId||tg?.initDataUnsafe?.user?.id||'');if(/^\\d{1,20}$/.test(id))link='https://t.me/ifzi_bot?startapp=ref_'+id;if(!link||link==='https://t.me/ifzi_bot'){msg('taskMsg','err','برای ساخت لینک دعوت، ربات را داخل تلگرام باز کن.');return}if(input)input.value=link;fallbackInviteCopy(link,input)});
+
 const walletWithdrawJump=$('walletWithdrawJump');if(walletWithdrawJump)walletWithdrawJump.onclick=()=>{$('withdrawPanel')?.scrollIntoView({behavior:'smooth',block:'start'});};
 
 let boostBusy=false,pendingBoostBoc=localStorage.getItem('ifzi_pending_boost_boc')||null;
@@ -2852,7 +2854,8 @@ async function payMissionPlacement(campaignId,button){
 
 function missionNode(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=String(text);return n}
 function missionStatus(s){return String(s||'').replaceAll('_',' ').toUpperCase()}
-async function shareIfziCampaign(id,title='IFZI Campaign'){const link='https://fahwaofficial.github.io/IFZI.html?campaign='+encodeURIComponent(id),textValue=title+' · Join this IFZI campaign and earn IFZI rewards.',shareUrl='https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent(textValue),tg=window.Telegram?.WebApp;try{if(tg?.openTelegramLink){tg.openTelegramLink(shareUrl);return}}catch(e){}try{if(navigator.share){await navigator.share({title,text:textValue,url:link});return}}catch(e){if(e?.name==='AbortError')return}try{await navigator.clipboard.writeText(link);msg('missionCreateMsg','ok','لینک کمپین کپی شد.');return}catch(e){}try{window.open(shareUrl,'_blank','noopener,noreferrer')}catch(e){msg('missionCreateMsg','err','کپی لینک ممکن نشد.')}}
+function campaignDeepLink(id){return 'https://t.me/ifzi_bot?startapp=campaign_'+encodeURIComponent(String(id||''))}
+function shareIfziCampaign(id,title='IFZI Campaign'){const code=String(id||'').trim();if(!code){msg('missionCreateMsg','err','کد کمپین در دسترس نیست.');return}const link=campaignDeepLink(code),textValue=title+' · Join this IFZI campaign and earn IFZI rewards.',shareUrl='https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent(textValue),tg=window.Telegram?.WebApp;const input=$('refLink');try{if(typeof tg?.openTelegramLink==='function'){tg.openTelegramLink(shareUrl);return}}catch(e){}try{const popup=window.open(shareUrl,'_blank','noopener,noreferrer');if(popup)return}catch(e){}try{if(navigator.share){navigator.share({title,text:textValue,url:link}).catch(e=>{if(e?.name!=='AbortError')fallbackInviteCopy(link,input)});return}}catch(e){}fallbackInviteCopy(link,input)}
 
 $('missionType')?.addEventListener('change',()=>{const isTelegram=$('missionType').value==='telegram';$('missionTelegramChat').hidden=!isTelegram;$('missionTelegramChat').required=isTelegram;$('missionTarget').placeholder=isTelegram?'لینک عمومی مقصد مثل https://t.me/channel':'لینک مقصد (HTTPS)';});
 $('missionType')?.dispatchEvent(new Event('change'));
@@ -2884,7 +2887,9 @@ async function showCampaignParticipants(campaignId,host){
 
 async function loadMissionMarketplace(){
  const list=$('missionCampaignList');if(!list)return;
- const requestedCampaign=new URLSearchParams(window.location.search).get('campaign');
+ const launchParams=new URLSearchParams(window.location.search);
+ const campaignStart=String(window.Telegram?.WebApp?.initDataUnsafe?.start_param||launchParams.get('tgWebAppStartParam')||launchParams.get('startapp')||'');
+ const requestedCampaign=launchParams.get('campaign')||(campaignStart.startsWith('campaign_')?campaignStart.slice(9):null);
  if(requestedCampaign){const taskTab=document.querySelector('[data-screen-nav="tasks"]');if(taskTab&&!taskTab.classList.contains('active'))taskTab.click();}
  try{
   const d=await api('/api/marketplace/campaigns'),items=Array.isArray(d.items)?d.items:[];
