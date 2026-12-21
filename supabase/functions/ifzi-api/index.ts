@@ -1334,6 +1334,67 @@ app.get('/api/marketplace/campaigns',async c=>{
  const rows=await c.env.DB.prepare("SELECT id,title,description,task_type,target_url,image_url,reward_raw,total_budget_raw,remaining_raw,max_completions,completed_count,created_at,expires_at FROM mission_campaigns WHERE status='active' AND expires_at>? AND CAST(remaining_raw AS BIGINT)>0 ORDER BY created_at DESC LIMIT 100").bind(now).all();
  return c.json({items:(rows.results||[]).map((x:any)=>({...x,reward:fmt(x.reward_raw),remaining:fmt(x.remaining_raw),budget:fmt(x.total_budget_raw),slots_left:Math.max(0,Number(x.max_completions)-Number(x.completed_count))}))});
 });
+
+/* Advertiser-owned review queue. Only the campaign owner can approve/reject their own submissions. */
+app.get('/api/marketplace/mine/:id/submissions',async c=>{
+ const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
+ const campaign=await c.env.DB.prepare('SELECT id FROM mission_campaigns WHERE id=? AND advertiser_user_id=?').bind(c.req.param('id'),user.id).first();
+ if(!campaign)return jsonError(c,'Campaign not found.',404);
+ const rows=await c.env.DB.prepare("SELECT s.id,s.campaign_id,s.user_id,s.proof_url,s.proof_note,s.reward_raw,s.status,s.review_note,s.created_at,s.reviewed_at,u.telegram_id,u.telegram_username FROM mission_submissions s JOIN users u ON u.id=s.user_id WHERE s.campaign_id=? ORDER BY s.created_at DESC LIMIT 500").bind(c.req.param('id')).all();
+ return c.json({items:(rows.results||[]).map((x:any)=>({...x,reward:fmt(x.reward_raw)}))});
+});
+app.post('/api/marketplace/mine/:id/submissions/:submissionId/:action',async c=>{
+ const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
+ const campaignId=c.req.param('id'),submissionId=c.req.param('submissionId'),action=c.req.param('action'),now=nowSec(),body=await c.req.json().catch(()=>({}));
+ const campaign=await c.env.DB.prepare('SELECT id FROM mission_campaigns WHERE id=? AND advertiser_user_id=?').bind(campaignId,user.id).first();
+ if(!campaign)return jsonError(c,'Only the campaign owner can review its submissions.',403);
+ if(action==='reject'){
+  const note=String(body.note||'Rejected by campaign owner').slice(0,500);
+  const result=await c.env.DB.prepare("UPDATE mission_submissions SET status='rejected',review_note=?,reviewed_at=? WHERE id=? AND campaign_id=? AND status='pending'").bind(note,now,submissionId,campaignId).run();
+  if(result.meta.changes!==1)return jsonError(c,'Submission already reviewed or not found.',409);
+  return c.json({ok:true,status:'rejected'});
+ }
+ if(action!=='approve')return jsonError(c,'Unknown review action.');
+ const note=String(body.note||'Approved by campaign owner').slice(0,500);
+ const q=[
+ "WITH candidate AS (SELECT s.id,s.campaign_id,s.user_id,s.reward_raw FROM mission_submissions s JOIN mission_campaigns c ON c.id=s.campaign_id WHERE s.id=? AND s.campaign_id=? AND c.advertiser_user_id=? AND s.status='pending' AND c.status='active' AND c.expires_at>? AND CAST(c.remaining_raw AS BIGINT)>=CAST(s.reward_raw AS BIGINT) FOR UPDATE OF s,c)",
+ ", campaign_update AS (UPDATE mission_campaigns c SET remaining_raw=(CAST(c.remaining_raw AS BIGINT)-CAST(candidate.reward_raw AS BIGINT))::text,completed_count=c.completed_count+1,status=CASE WHEN CAST(c.remaining_raw AS BIGINT)-CAST(candidate.reward_raw AS BIGINT)<=0 OR c.completed_count+1>=c.max_completions THEN 'completed' ELSE 'active' END,updated_at=? FROM candidate WHERE c.id=candidate.campaign_id RETURNING c.id)",
+ ", submission_update AS (UPDATE mission_submissions s SET status='approved',review_note=?,reviewed_at=? FROM candidate,campaign_update WHERE s.id=candidate.id AND s.status='pending' RETURNING s.id,s.campaign_id,s.user_id,s.reward_raw)",
+ ", ledger AS (INSERT INTO mission_budget_ledger(id,campaign_id,advertiser_user_id,user_id,event_type,amount_raw,reference_id,created_at) SELECT ?,su.campaign_id,mc.advertiser_user_id,su.user_id,'payout',su.reward_raw,su.id,? FROM submission_update su JOIN mission_campaigns mc ON mc.id=su.campaign_id RETURNING user_id,amount_raw)",
+ "INSERT INTO reward_balances(user_id,available_raw,total_earned_raw,total_referral_raw) SELECT user_id,amount_raw,amount_raw,'0' FROM ledger ON CONFLICT(user_id) DO UPDATE SET available_raw=(CAST(reward_balances.available_raw AS BIGINT)+CAST(EXCLUDED.available_raw AS BIGINT))::text,total_earned_raw=(CAST(reward_balances.total_earned_raw AS BIGINT)+CAST(EXCLUDED.total_earned_raw AS BIGINT))::text RETURNING user_id"
+ ].join(" ");
+ const result=await c.env.DB.prepare(q).bind(submissionId,campaignId,user.id,now,now,note,now,crypto.randomUUID(),now).run();
+ if(result.meta.changes!==1)return jsonError(c,'Reward was not issued; the proof may already be reviewed or the campaign budget is exhausted.',409);
+ return c.json({ok:true,status:'approved',message:'IFZI reward credited from this campaign budget.'});
+});
+/* Telegram membership is checked by the IFZI bot, which must be an admin of the campaign target. */
+app.post('/api/marketplace/campaigns/:id/verify-telegram',async c=>{
+ const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
+ const botToken=normalizeTelegramBotToken(c.env.TELEGRAM_BOT_TOKEN||'');if(!botToken)return jsonError(c,'Telegram auto-verification is unavailable.',503);
+ const campaign=await c.env.DB.prepare("SELECT id,advertiser_user_id,task_type,verification_mode,telegram_chat_id,reward_raw,remaining_raw,status,expires_at FROM mission_campaigns WHERE id=?").bind(c.req.param('id')).first() as any;
+ if(!campaign||campaign.task_type!=='telegram'||campaign.verification_mode!=='telegram_auto')return jsonError(c,'This campaign does not support automatic Telegram verification.',400);
+ if(campaign.advertiser_user_id===user.id)return jsonError(c,'Campaign owners cannot earn from their own campaign.',403);
+ if(!user.telegram_id)return jsonError(c,'Verified Telegram identity is required.',401);
+ if(campaign.status!=='active'||Number(campaign.expires_at||0)<=nowSec()||BigInt(campaign.remaining_raw||'0')<BigInt(campaign.reward_raw||'0'))return jsonError(c,'Campaign is no longer available.',409);
+ const chat=encodeURIComponent(String(campaign.telegram_chat_id||''));
+ const response=await fetch('https://api.telegram.org/bot'+botToken+'/getChatMember?chat_id='+chat+'&user_id='+encodeURIComponent(String(user.telegram_id)),{signal:AbortSignal.timeout(9000)});
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok||data?.ok!==true)return jsonError(c,'Telegram could not verify membership. The campaign bot may have lost admin access.',503);
+ const member=data.result||{},joined=['creator','administrator','member'].includes(String(member.status))||(member.status==='restricted'&&member.is_member===true);
+ if(!joined)return jsonError(c,'Join the Telegram channel/group first, then verify again.',403);
+ const now=nowSec(),submissionId=crypto.randomUUID();
+ const q=[
+ "WITH campaign_lock AS (SELECT id,reward_raw,remaining_raw FROM mission_campaigns WHERE id=? AND status='active' AND expires_at>? AND CAST(remaining_raw AS BIGINT)>=CAST(reward_raw AS BIGINT) FOR UPDATE)",
+ ", inserted AS (INSERT INTO mission_submissions(id,campaign_id,user_id,proof_url,proof_note,reward_raw,status,review_note,created_at,reviewed_at) SELECT ?,id,?,'telegram://verified','Membership verified by IFZI bot',reward_raw,'approved','Automatic Telegram membership verification',?,? FROM campaign_lock ON CONFLICT(campaign_id,user_id) DO NOTHING RETURNING campaign_id,user_id,reward_raw)",
+ ", campaign_update AS (UPDATE mission_campaigns c SET remaining_raw=(CAST(c.remaining_raw AS BIGINT)-CAST(i.reward_raw AS BIGINT))::text,completed_count=c.completed_count+1,status=CASE WHEN CAST(c.remaining_raw AS BIGINT)-CAST(i.reward_raw AS BIGINT)<=0 OR c.completed_count+1>=c.max_completions THEN 'completed' ELSE 'active' END,updated_at=? FROM inserted i WHERE c.id=i.campaign_id RETURNING c.id)",
+ ", ledger AS (INSERT INTO mission_budget_ledger(id,campaign_id,advertiser_user_id,user_id,event_type,amount_raw,reference_id,created_at) SELECT ?,i.campaign_id,mc.advertiser_user_id,i.user_id,'payout',i.reward_raw,'telegram:'||i.campaign_id||':'||i.user_id,? FROM inserted i JOIN mission_campaigns mc ON mc.id=i.campaign_id RETURNING user_id,amount_raw)",
+ "INSERT INTO reward_balances(user_id,available_raw,total_earned_raw,total_referral_raw) SELECT user_id,amount_raw,amount_raw,'0' FROM ledger ON CONFLICT(user_id) DO UPDATE SET available_raw=(CAST(reward_balances.available_raw AS BIGINT)+CAST(EXCLUDED.available_raw AS BIGINT))::text,total_earned_raw=(CAST(reward_balances.total_earned_raw AS BIGINT)+CAST(EXCLUDED.total_earned_raw AS BIGINT))::text RETURNING user_id"
+ ].join(" ");
+ const paid=await c.env.DB.prepare(q).bind(campaign.id,now,submissionId,user.id,now,now,now,crypto.randomUUID(),now).run();
+ if(paid.meta.changes!==1)return jsonError(c,'This campaign was already claimed by this account or its budget has changed.',409);
+ return c.json({ok:true,status:'approved',reward:fmt(campaign.reward_raw),message:'Membership verified. IFZI reward credited.'});
+});
+
 app.get('/api/marketplace/mine',async c=>{
  const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
  const campaigns=await c.env.DB.prepare("SELECT c.id,c.title,c.description,c.task_type,c.target_url,c.image_url,c.reward_raw,c.total_budget_raw,c.funded_raw,c.remaining_raw,c.max_completions,c.completed_count,c.status,c.funding_tx_hash,c.placement_order_id,c.placement_paid_at,c.created_at,c.expires_at,(SELECT COUNT(*) FROM mission_submissions s WHERE s.campaign_id=c.id) AS participant_count,(SELECT COUNT(*) FROM mission_submissions s WHERE s.campaign_id=c.id AND s.status='pending') AS pending_count,(SELECT COUNT(*) FROM mission_submissions s WHERE s.campaign_id=c.id AND s.status='approved') AS approved_count,(SELECT COUNT(*) FROM mission_submissions s WHERE s.campaign_id=c.id AND s.status='rejected') AS rejected_count FROM mission_campaigns c WHERE c.advertiser_user_id=? ORDER BY c.created_at DESC LIMIT 100").bind(user.id).all();
@@ -1369,6 +1430,20 @@ app.post('/api/marketplace/campaigns',async c=>{
  if(user.wallet_status!=='approved')return jsonError(c,'Wallet approval is required.',403);
  const body=await c.req.json().catch(()=>({}));
  const title=String(body.title||'').trim(),description=String(body.description||'').trim(),taskType=String(body.taskType||'');
+ const verificationMode=taskType==='telegram'?'telegram_auto':'owner_review';
+ const telegramChatId=taskType==='telegram'?String(body.telegramChatId||'').trim()||null:null;
+ if(taskType==='telegram'&&!telegramChatId)return jsonError(c,'Enter the public Telegram @username for the channel or group. Private invite links cannot be verified automatically.');
+ if(taskType==='telegram'&&!/^@[A-Za-z0-9_]{5,32}$/.test(telegramChatId||''))return jsonError(c,'For automatic Telegram verification, enter a public @channel_or_group username.');
+ if(taskType==='telegram'){
+  const botToken=normalizeTelegramBotToken(c.env.TELEGRAM_BOT_TOKEN||'');if(!botToken)return jsonError(c,'Telegram auto-verification is not configured.',503);
+  const me=await fetch('https://api.telegram.org/bot'+botToken+'/getMe');const meData=await me.json().catch(()=>({}));if(!me.ok||meData?.ok!==true)return jsonError(c,'IFZI bot token could not be verified.',503);
+  const botMemberResponse=await fetch('https://api.telegram.org/bot'+botToken+'/getChatMember?chat_id='+encodeURIComponent(telegramChatId)+'&user_id='+encodeURIComponent(String(meData.result.id)));
+  const botMember=await botMemberResponse.json().catch(()=>({}));
+  if(!botMemberResponse.ok||botMember?.ok!==true||!['administrator','creator'].includes(String(botMember.result?.status)))return jsonError(c,'Make @ifzi_bot an administrator of this channel/group with permission to view members, then try again.',403);
+  const ownerMemberResponse=await fetch('https://api.telegram.org/bot'+botToken+'/getChatMember?chat_id='+encodeURIComponent(telegramChatId)+'&user_id='+encodeURIComponent(String(user.telegram_id||'')));
+  const ownerMember=await ownerMemberResponse.json().catch(()=>({}));
+  if(!ownerMemberResponse.ok||ownerMember?.ok!==true||!['administrator','creator'].includes(String(ownerMember.result?.status)))return jsonError(c,'The campaign owner must also be an administrator of the target channel/group.',403);
+ }
  if(title.length<5||title.length>80)return jsonError(c,'Campaign title must be 5–80 characters.');
  if(description.length<10||description.length>500)return jsonError(c,'Campaign description must be 10–500 characters.');
  if(!['telegram','youtube','x','website','other'].includes(taskType))return jsonError(c,'Choose a supported mission type.');
@@ -1389,8 +1464,8 @@ app.post('/api/marketplace/campaigns',async c=>{
    WHERE user_id=? AND CAST(available_raw AS BIGINT)>=CAST(? AS BIGINT)
    RETURNING user_id
   ), campaign AS (
-   INSERT INTO mission_campaigns(id,advertiser_user_id,advertiser_wallet_raw,title,description,task_type,target_url,image_url,reward_raw,total_budget_raw,funded_raw,remaining_raw,max_completions,completed_count,status,created_at,updated_at,expires_at)
-   SELECT ?,?,?,?,?,?,?,?,?,?,?,?, ?,0,'active',?,?,? FROM debit
+   INSERT INTO mission_campaigns(id,advertiser_user_id,advertiser_wallet_raw,title,description,task_type,target_url,image_url,reward_raw,total_budget_raw,funded_raw,remaining_raw,max_completions,completed_count,status,created_at,updated_at,expires_at,verification_mode,telegram_chat_id,invite_code)
+   SELECT ?,?,?,?,?,?,?,?,?,?,?,?, ?,0,'active',?,?,?,?,?,? FROM debit
    RETURNING id
   ), ledger AS (
    INSERT INTO mission_budget_ledger(id,campaign_id,advertiser_user_id,event_type,amount_raw,reference_id,created_at)
@@ -1398,9 +1473,10 @@ app.post('/api/marketplace/campaigns',async c=>{
    RETURNING campaign_id
   )
   SELECT id FROM campaign
- `).bind(budget.toString(),user.id,budget.toString(),id,user.id,user.wallet_raw,title,description,taskType,targetUrl,imageUrl,reward.toString(),budget.toString(),budget.toString(),budget.toString(),slots,now,now,expires,crypto.randomUUID(),user.id,budget.toString(),now).first() as any;
+ `).bind(budget.toString(),user.id,budget.toString(),id,user.id,user.wallet_raw,title,description,taskType,targetUrl,imageUrl,reward.toString(),budget.toString(),budget.toString(),budget.toString(),slots,now,now,expires,verificationMode,telegramChatId,crypto.randomUUID().replace(/-/g,'').slice(0,10).toUpperCase(),crypto.randomUUID(),user.id,budget.toString(),now).first() as any;
  if(!created?.id)return jsonError(c,'Insufficient available IFZI balance. Your balance was not changed.',409);
- return c.json({ok:true,id:created.id,title,reward:fmt(reward),slots,budget:fmt(budget),budget_raw:budget.toString(),status:'active',expires_at:expires,image_url:imageUrl,share_url:'https://fahwaofficial.github.io/IFZI.html?campaign='+encodeURIComponent(id)});
+ const inviteCode=String(await c.env.DB.prepare('SELECT invite_code FROM mission_campaigns WHERE id=?').bind(created.id).first<any>()?.then((x:any)=>x?.invite_code)||'');
+ return c.json({ok:true,id:created.id,title,reward:fmt(reward),slots,budget:fmt(budget),budget_raw:budget.toString(),status:'active',verification_mode:verificationMode,invite_code:inviteCode,expires_at:expires,image_url:imageUrl,share_url:'https://fahwaofficial.github.io/IFZI.html?campaign='+encodeURIComponent(inviteCode||id)});
 });
 
 app.post('/api/marketplace/campaigns/:id/placement-order',async c=>jsonError(c,'TON placement fees are no longer used. Create a new IFZI-funded campaign.',410));
