@@ -1546,7 +1546,7 @@ app.post('/api/admin/marketplace/campaigns/:id/reject',async c=>{
 });
 app.get('/api/admin/marketplace/submissions',async c=>{
  if(!await requireAdmin(c))return jsonError(c,'Admin unauthorized',401);
- const rows=await c.env.DB.prepare("SELECT s.id,s.campaign_id,s.user_id,s.proof_url,s.proof_note,s.reward_raw,s.created_at,c.title AS campaign_title,u.telegram_id,u.wallet_raw FROM mission_submissions s JOIN mission_campaigns c ON c.id=s.campaign_id JOIN users u ON u.id=s.user_id WHERE s.status='pending' ORDER BY s.created_at ASC LIMIT 500").all();
+ const rows=await c.env.DB.prepare("SELECT s.id,s.campaign_id,s.user_id,s.proof_url,s.proof_note,s.reward_raw,s.created_at,c.title AS campaign_title,c.verification_mode,u.telegram_id,u.wallet_raw FROM mission_submissions s JOIN mission_campaigns c ON c.id=s.campaign_id JOIN users u ON u.id=s.user_id WHERE s.status='pending' ORDER BY s.created_at ASC LIMIT 500").all();
  return c.json({items:(rows.results||[]).map((x:any)=>({...x,reward:fmt(x.reward_raw)}))});
 });
 app.post('/api/admin/marketplace/submissions/:id/:action',async c=>{
@@ -1560,6 +1560,8 @@ app.post('/api/admin/marketplace/submissions/:id/:action',async c=>{
   return c.json({ok:true,status:'rejected'});
  }
  if(action!=='approve')return jsonError(c,'Unknown review action.');
+ const campaignMode=await c.env.DB.prepare('SELECT c.verification_mode FROM mission_submissions s JOIN mission_campaigns c ON c.id=s.campaign_id WHERE s.id=?').bind(id).first() as any;
+ if(campaignMode?.verification_mode==='owner_review')return jsonError(c,'This campaign requires approval by its advertiser. Admin can monitor the submission but cannot release this reward.',403);
  const note=String(body.note||'Approved by IFZI administrator').slice(0,500);
  const q=[
  "WITH candidate AS (SELECT s.id,s.campaign_id,s.user_id,s.reward_raw FROM mission_submissions s JOIN mission_campaigns c ON c.id=s.campaign_id WHERE s.id=? AND s.status='pending' AND c.status='active' AND c.expires_at>? AND CAST(c.remaining_raw AS BIGINT)>=CAST(s.reward_raw AS BIGINT) FOR UPDATE OF s,c)",
