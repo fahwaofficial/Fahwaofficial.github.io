@@ -1453,10 +1453,10 @@ app.post('/api/marketplace/campaigns',async c=>{
  if(taskType==='telegram'){
   const botToken=normalizeTelegramBotToken(c.env.TELEGRAM_BOT_TOKEN||'');if(!botToken)return jsonError(c,'Telegram auto-verification is not configured.',503);
   const me=await fetch('https://api.telegram.org/bot'+botToken+'/getMe');const meData=await me.json().catch(()=>({}));if(!me.ok||meData?.ok!==true)return jsonError(c,'IFZI bot token could not be verified.',503);
-  const botMemberResponse=await fetch('https://api.telegram.org/bot'+botToken+'/getChatMember?chat_id='+encodeURIComponent(telegramChatId)+'&user_id='+encodeURIComponent(String(meData.result.id)));
+  const botMemberResponse=await fetch('https://api.telegram.org/bot'+botToken+'/getChatMember?chat_id='+encodeURIComponent(String(telegramChatId||''))+'&user_id='+encodeURIComponent(String(meData.result.id)));
   const botMember=await botMemberResponse.json().catch(()=>({}));
   if(!botMemberResponse.ok||botMember?.ok!==true||!['administrator','creator'].includes(String(botMember.result?.status)))return jsonError(c,'Make @ifzi_bot an administrator of this channel/group with permission to view members, then try again.',403);
-  const ownerMemberResponse=await fetch('https://api.telegram.org/bot'+botToken+'/getChatMember?chat_id='+encodeURIComponent(telegramChatId)+'&user_id='+encodeURIComponent(String(user.telegram_id||'')));
+  const ownerMemberResponse=await fetch('https://api.telegram.org/bot'+botToken+'/getChatMember?chat_id='+encodeURIComponent(String(telegramChatId||''))+'&user_id='+encodeURIComponent(String(user.telegram_id||'')));
   const ownerMember=await ownerMemberResponse.json().catch(()=>({}));
   if(!ownerMemberResponse.ok||ownerMember?.ok!==true||!['administrator','creator'].includes(String(ownerMember.result?.status)))return jsonError(c,'The campaign owner must also be an administrator of the target channel/group.',403);
  }
