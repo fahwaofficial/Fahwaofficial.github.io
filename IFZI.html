@@ -2629,7 +2629,7 @@ function selectInviteLink(input){
  msg('taskMsg','err','لینک دعوت آماده است؛ آن را از کادر کپی کن.');
 }
 $('shareRef')?.addEventListener('click',event=>{event.preventDefault();void sharePersonalInvite()});
-$('copyRef')?.addEventListener('click',event=>{event.preventDefault();const input=$('refLink');let link=String(input?.value||'').trim();const tg=window.Telegram?.WebApp;const id=String(currentTelegramId||tg?.initDataUnsafe?.user?.id||'');if(/^\\d{1,20}$/.test(id))link='https://t.me/ifzi_bot?startapp=ref_'+id;if(!link||link==='https://t.me/ifzi_bot'){msg('taskMsg','err','برای ساخت لینک دعوت، ربات را داخل تلگرام باز کن.');return}if(input)input.value=link;fallbackInviteCopy(link,input)});
+$('copyRef')?.addEventListener('click',event=>{event.preventDefault();const input=$('refLink');let link=String(input?.value||'').trim();const tg=window.Telegram?.WebApp;const id=String(currentTelegramId||tg?.initDataUnsafe?.user?.id||'');if(/^\d{1,20}$/.test(id))link='https://t.me/ifzi_bot?startapp=ref_'+id;if(!link||link==='https://t.me/ifzi_bot'){msg('taskMsg','err','برای ساخت لینک دعوت، ربات را داخل تلگرام باز کن.');return}if(input)input.value=link;fallbackInviteCopy(link,input)});
 
 const walletWithdrawJump=$('walletWithdrawJump');if(walletWithdrawJump)walletWithdrawJump.onclick=()=>{$('withdrawPanel')?.scrollIntoView({behavior:'smooth',block:'start'});};
 
