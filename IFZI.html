@@ -2899,7 +2899,7 @@ async function loadMissionMarketplace(){
    const link=missionNode('a','','OPEN TASK ↗');link.href=x.target_url;link.target='_blank';link.rel='noopener noreferrer';
    const share=missionNode('button','mission-btn mission-share','SHARE CAMPAIGN ↗');share.type='button';share.onclick=()=>shareIfziCampaign(x.invite_code||x.id,x.title);
    let proof=null,note=null,submit=null;
-   if(x.verification_mode==='telegram_auto'||x.task_type==='telegram'){
+   if(x.verification_mode==='telegram_auto'){
     submit=missionNode('button','mission-btn','عضویت کردم · بررسی خودکار و دریافت پاداش');
     submit.onclick=async()=>{try{if(!token)throw new Error('ابتدا کیف پول را متصل کن.');submit.disabled=true;const result=await api('/api/marketplace/campaigns/'+encodeURIComponent(x.id)+'/verify-telegram','POST',{});msg('missionCreateMsg','ok',result.message||'عضویت تأیید و پاداش پرداخت شد.');await loadMissionMarketplace()}catch(e){msg('missionCreateMsg','err',e.message)}finally{submit.disabled=false}};
    }else{
