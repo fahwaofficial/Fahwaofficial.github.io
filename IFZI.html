@@ -2897,11 +2897,19 @@ async function loadMissionMarketplace(){
    const meta=missionNode('div','mission-meta');meta.append(missionNode('span','','Slots left: '+x.slots_left),missionNode('span','','Budget: '+x.remaining+' IFZI'));
    const link=missionNode('a','','OPEN TASK ↗');link.href=x.target_url;link.target='_blank';link.rel='noopener noreferrer';
    const share=missionNode('button','mission-btn mission-share','SHARE CAMPAIGN ↗');share.type='button';share.onclick=()=>shareIfziCampaign(x.id,x.title);
-   const proof=missionNode('input','mission-input');proof.type='url';proof.placeholder='Proof URL (optional if you add a note)';
-   const note=missionNode('textarea','mission-input');note.rows=2;note.maxLength=500;note.placeholder='Describe what you completed / توضیح انجام مأموریت';
-   const submit=missionNode('button','mission-btn','SUBMIT PROOF / ارسال برای بررسی');
-   submit.onclick=async()=>{try{if(!token)throw new Error('ابتدا کیف پول را متصل کن.');submit.disabled=true;const result=await api('/api/marketplace/campaigns/'+encodeURIComponent(x.id)+'/submit','POST',{proofUrl:proof.value.trim(),proofNote:note.value.trim()});msg('missionCreateMsg','ok',result.message||'Proof submitted for review.');proof.value='';note.value='';await loadMissionMarketplace()}catch(e){msg('missionCreateMsg','err',e.message)}finally{submit.disabled=false}};
-   card.append(type,title,desc,reward,meta,link,share,proof,note,submit);list.append(card);
+   let proof=null,note=null,submit=null;
+   if(x.verification_mode==='telegram_auto'||x.task_type==='telegram'){
+    submit=missionNode('button','mission-btn','عضویت کردم · بررسی خودکار و دریافت پاداش');
+    submit.onclick=async()=>{try{if(!token)throw new Error('ابتدا کیف پول را متصل کن.');submit.disabled=true;const result=await api('/api/marketplace/campaigns/'+encodeURIComponent(x.id)+'/verify-telegram','POST',{});msg('missionCreateMsg','ok',result.message||'عضویت تأیید و پاداش پرداخت شد.');await loadMissionMarketplace()}catch(e){msg('missionCreateMsg','err',e.message)}finally{submit.disabled=false}};
+   }else{
+    proof=missionNode('input','mission-input');proof.type='url';proof.placeholder='Proof URL (optional if you add a note)';
+    note=missionNode('textarea','mission-input');note.rows=2;note.maxLength=500;note.placeholder='Describe what you completed / توضیح انجام مأموریت';
+    submit=missionNode('button','mission-btn','SUBMIT FOR OWNER REVIEW / ارسال برای بررسی');
+    submit.onclick=async()=>{try{if(!token)throw new Error('ابتدا کیف پول را متصل کن.');submit.disabled=true;const result=await api('/api/marketplace/campaigns/'+encodeURIComponent(x.id)+'/submit','POST',{proofUrl:proof.value.trim(),proofNote:note.value.trim()});msg('missionCreateMsg','ok',result.message||'درخواست برای صاحب کمپین ارسال شد.');proof.value='';note.value='';await loadMissionMarketplace()}catch(e){msg('missionCreateMsg','err',e.message)}finally{submit.disabled=false}};
+   }
+   card.append(type,title,desc,reward,meta,link,share);
+   if(proof)card.append(proof,note);
+   card.append(submit);list.append(card);
    if(requestedCampaign===x.id){card.classList.add('campaign-highlight');setTimeout(()=>card.scrollIntoView({behavior:'smooth',block:'center'}),250)}
   }
   if(token){
@@ -2910,7 +2918,10 @@ async function loadMissionMarketplace(){
    for(const x of mine.campaigns){
     const card=missionNode('article','mission-card'),head=missionNode('div','mission-meta');head.append(missionNode('b','','BUDGET '+x.budget+' IFZI'),missionNode('span','mission-status '+x.status,x.status));
     card.append(head,missionNode('h4','',x.title),missionNode('p','','Reward '+x.reward+' IFZI · '+x.completed_count+'/'+x.max_completions+' approved'),missionNode('p','mission-help','Participants: '+x.participant_count+' · Pending: '+x.pending_count+' · Approved: '+x.approved_count+' · Rejected: '+x.rejected_count));
-    const myShare=missionNode('button','mission-btn mission-share','SHARE CAMPAIGN ↗');myShare.type='button';myShare.onclick=()=>shareIfziCampaign(x.id,x.title);card.append(myShare);
+    const myShare=missionNode('button','mission-btn mission-share','SHARE CAMPAIGN ↗');myShare.type='button';myShare.onclick=()=>shareIfziCampaign(x.invite_code||x.id,x.title);card.append(myShare);
+    card.append(missionNode('p','mission-help','کد اختصاصی: '+(x.invite_code||x.id)+' · نوع بررسی: '+(x.verification_mode==='telegram_auto'?'خودکار تلگرام':'تأیید صاحب کمپین')));
+    const participantToggle=missionNode('button','mission-btn','مشاهده شرکت‌کنندگان و درخواست‌ها');participantToggle.type='button';
+    const participantList=missionNode('div','mission-participant-list');participantToggle.onclick=()=>showCampaignParticipants(x.id,participantList);card.append(participantToggle,participantList);
     if(['awaiting_placement','awaiting_funding','funding_review'].includes(x.status)){
      card.append(missionNode('p','mission-help','پیش‌نویس قدیمی؛ برای انتشار با روش جدید IFZI یک کمپین تازه بساز.'));
     }else{
