@@ -1502,9 +1502,10 @@ app.post('/api/marketplace/campaigns/:id/submit',async c=>{
  const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
  if(user.wallet_status!=='approved')return jsonError(c,'Wallet approval is required before earning mission rewards.',403);
  const id=c.req.param('id'),body=await c.req.json().catch(()=>({}));
- const campaign=await c.env.DB.prepare("SELECT id,advertiser_user_id,advertiser_wallet_raw,reward_raw,status,remaining_raw,expires_at FROM mission_campaigns WHERE id=?").bind(id).first() as any;
+ const campaign=await c.env.DB.prepare("SELECT id,advertiser_user_id,advertiser_wallet_raw,reward_raw,status,remaining_raw,expires_at,verification_mode FROM mission_campaigns WHERE id=?").bind(id).first() as any;
  if(!campaign||campaign.status!=='active'||Number(campaign.expires_at||0)<=nowSec()||BigInt(campaign.remaining_raw||'0')<BigInt(campaign.reward_raw||'0'))return jsonError(c,'This mission is no longer available.',409);
  if(campaign.advertiser_user_id===user.id||String(campaign.advertiser_wallet_raw||'').toLowerCase()===String(user.wallet_raw||'').toLowerCase())return jsonError(c,'You cannot complete a campaign from the same account or wallet.',403);
+ if(campaign.verification_mode==='telegram_auto')return jsonError(c,'Telegram membership campaigns must use the automatic membership verification button.',400);
  const proofNote=String(body.proofNote||'').trim().slice(0,500);let proofUrl:string|null=null;
  if(body.proofUrl){try{const u=new URL(String(body.proofUrl));if(u.protocol!=='https:'||!u.hostname)throw 0;proofUrl=u.toString()}catch{return jsonError(c,'Proof link must be a valid HTTPS URL.');}}
  if(!proofUrl&&!proofNote)return jsonError(c,'Add a proof link or a short explanation for review.');
