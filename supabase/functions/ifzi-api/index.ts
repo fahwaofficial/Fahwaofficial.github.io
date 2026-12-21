@@ -1336,6 +1336,22 @@ app.get('/api/marketplace/campaigns',async c=>{
 });
 
 /* Advertiser-owned review queue. Only the campaign owner can approve/reject their own submissions. */
+
+/* Campaign owner can stop a campaign and reclaim its unused, still-reserved IFZI exactly once. */
+app.post('/api/marketplace/mine/:id/refund',async c=>{
+ const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
+ const id=c.req.param('id'),now=nowSec();
+ const q=[
+ "WITH candidate AS (SELECT id,advertiser_user_id,remaining_raw FROM mission_campaigns WHERE id=? AND advertiser_user_id=? AND status IN ('active','expired','completed') AND CAST(remaining_raw AS BIGINT)>0 FOR UPDATE)",
+ ", campaign_update AS (UPDATE mission_campaigns c SET status=CASE WHEN c.status='completed' THEN 'completed' ELSE 'cancelled' END,remaining_raw='0',updated_at=? FROM candidate x WHERE c.id=x.id RETURNING c.id,c.advertiser_user_id,CAST(x.remaining_raw AS BIGINT)::text AS refund_raw)",
+ ", ledger AS (INSERT INTO mission_budget_ledger(id,campaign_id,advertiser_user_id,event_type,amount_raw,reference_id,created_at) SELECT ?,id,advertiser_user_id,'refund',refund_raw,'refund:'||id,? FROM campaign_update WHERE CAST(refund_raw AS BIGINT)>0 RETURNING advertiser_user_id,amount_raw)",
+ "INSERT INTO reward_balances(user_id,available_raw,total_earned_raw,total_referral_raw) SELECT advertiser_user_id,amount_raw,'0','0' FROM ledger ON CONFLICT(user_id) DO UPDATE SET available_raw=(CAST(reward_balances.available_raw AS BIGINT)+CAST(EXCLUDED.available_raw AS BIGINT))::text RETURNING user_id"
+ ].join(" ");
+ const result=await c.env.DB.prepare(q).bind(id,user.id,now,crypto.randomUUID(),now).run();
+ if(result.meta.changes!==1)return jsonError(c,'No refundable campaign balance was found; it may already have been returned.',409);
+ return c.json({ok:true,message:'Unused campaign IFZI returned to your available balance.'});
+});
+
 app.get('/api/marketplace/mine/:id/submissions',async c=>{
  const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
  const campaign=await c.env.DB.prepare('SELECT id FROM mission_campaigns WHERE id=? AND advertiser_user_id=?').bind(c.req.param('id'),user.id).first();
