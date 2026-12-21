@@ -1335,7 +1335,7 @@ app.get('/api/marketplace/campaigns',async c=>{
  return c.json({items:(rows.results||[]).map((x:any)=>({...x,reward:fmt(x.reward_raw),remaining:fmt(x.remaining_raw),budget:fmt(x.total_budget_raw),slots_left:Math.max(0,Number(x.max_completions)-Number(x.completed_count))}))});
 });
 
-/* Advertiser-owned review queue. Only the campaign owner can approve/reject their own submissions. */
+/* Advertiser-owned review queue. Only the campaign owner can approve/reject manual submissions; admin review is read-only for payouts. */
 
 /* Campaign owner can stop a campaign and reclaim its unused, still-reserved IFZI exactly once. */
 app.post('/api/marketplace/mine/:id/refund',async c=>{
