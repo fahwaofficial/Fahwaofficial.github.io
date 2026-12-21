@@ -1469,7 +1469,7 @@ app.post('/api/marketplace/campaigns',async c=>{
  let reward:bigint;try{reward=parseAmount(String(body.rewardPerUser||''))}catch{return jsonError(c,'Enter a valid IFZI reward per participant.');}
  const slots=Number(body.maxCompletions);
  if(reward<1000n*UNIT||reward>1_000_000n*UNIT)return jsonError(c,'Reward per user must be between 1,000 and 1,000,000 IFZI.');
- if(!Number.isSafeInteger(slots)||slots<100||slots>2147483647)return jsonError(c,'Minimum campaign size is 100 participants.');
+ if(!Number.isSafeInteger(slots)||slots<100||slots>10000)return jsonError(c,'Campaign size must be between 100 and 10,000 participants.');
  const budget=reward*BigInt(slots);
  if(budget>100_000_000n*UNIT)return jsonError(c,'Campaign budget cannot exceed 100,000,000 IFZI.');
  const id=crypto.randomUUID(),inviteCode=crypto.randomUUID().replace(/-/g,'').slice(0,10).toUpperCase(),now=nowSec(),expires=now+30*DAY;
