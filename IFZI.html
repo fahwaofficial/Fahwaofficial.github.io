@@ -2855,6 +2855,7 @@ function missionStatus(s){return String(s||'').replaceAll('_',' ').toUpperCase()
 async function shareIfziCampaign(id,title='IFZI Campaign'){const link='https://fahwaofficial.github.io/IFZI.html?campaign='+encodeURIComponent(id),textValue=title+' · Join this IFZI campaign and earn IFZI rewards.',shareUrl='https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent(textValue),tg=window.Telegram?.WebApp;try{if(tg?.openTelegramLink){tg.openTelegramLink(shareUrl);return}}catch(e){}try{if(navigator.share){await navigator.share({title,text:textValue,url:link});return}}catch(e){if(e?.name==='AbortError')return}try{await navigator.clipboard.writeText(link);msg('missionCreateMsg','ok','لینک کمپین کپی شد.');return}catch(e){}try{window.open(shareUrl,'_blank','noopener,noreferrer')}catch(e){msg('missionCreateMsg','err','کپی لینک ممکن نشد.')}}
 
 $('missionType')?.addEventListener('change',()=>{const isTelegram=$('missionType').value==='telegram';$('missionTelegramChat').hidden=!isTelegram;$('missionTelegramChat').required=isTelegram;$('missionTarget').placeholder=isTelegram?'لینک عمومی مقصد مثل https://t.me/channel':'لینک مقصد (HTTPS)';});
+$('missionType')?.dispatchEvent(new Event('change'));
 $('topDisconnectWalletBtn')?.classList.toggle('visible',!!wallet);
 async function reviewCampaignSubmission(campaignId,submissionId,action){
  const note=action==='reject'?(prompt('دلیل رد درخواست را بنویسید:','مدرک کافی نیست')??null):'Approved by campaign owner';
