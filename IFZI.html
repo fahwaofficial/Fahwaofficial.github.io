@@ -37,6 +37,13 @@ h1,h2,.brand,.bigtime{font-family:"Space Grotesk",Manrope,sans-serif}
 .poolbar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,#63e8df,#8a8cff);box-shadow:0 0 18px #63e8df66;transition:width .35s}
 .poolmeta{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
 #disconnectWalletBtn{display:none;margin-top:10px;width:100%}
+.header-wallet-actions{display:flex;align-items:center;gap:7px;flex:0 0 auto;margin-top:10px}
+.header-wallet{margin:0!important;min-height:44px}
+.header-wallet.wallet-connected-state{background:linear-gradient(145deg,#1b2928,#111a19)!important;border-color:#5c877b!important;color:#c8e8db!important;box-shadow:inset 0 1px #ffffff12!important}
+.header-wallet-disconnect{display:none!important;min-height:44px;padding:8px 10px!important;font-size:9px!important;background:#24282c!important;color:#e4e8e7!important}
+.header-wallet-disconnect.visible{display:inline-flex!important}
+@media(max-width:760px){.top{padding-top:max(16px,env(safe-area-inset-top))!important;margin-top:6px!important}.header-wallet-actions{gap:5px}.header-wallet{min-width:104px!important;max-width:118px!important}.header-wallet-disconnect{padding:7px!important;min-width:64px!important}}
+@media(max-width:380px){.header-wallet{min-width:94px!important}.header-wallet-disconnect{font-size:8px!important;min-width:58px!important}}
 /* Obsidian black glass theme */
 :root{--bg:#030405;--panel:#090b0e;--panel2:#060708;--line:#25292e;--muted:#9aa0a8;--white:#f4f5f6;--cyan:#d9e0e5;--violet:#8b949e;--green:#79e0b0;--red:#ff7b89}
 body{background:radial-gradient(ellipse at 50% -24%,#171a1e 0%,#08090b 38%,#030405 78%);color:#f4f5f6}
@@ -1445,7 +1452,7 @@ hr,.divider{border-color:rgba(51,144,236,.18)!important}
  <div class="boot-core"><span class="boot-logo-frame" aria-hidden="true"><img class="boot-logo" src="https://fahwaofficial.github.io/images/logo-ifc.jpg" alt="IFZI token"></span><div class="boot-name">IFZI PROTOCOL</div><div class="boot-sub">SECURE COMMUNITY MINING</div><div class="boot-track"><div class="boot-fill" id="ifziBootFill"></div></div><div class="boot-percent" id="ifziBootPercent">0%</div></div>
  </div><script>(function(){var s=document.getElementById("ifziBootScreen"),fill=document.getElementById("ifziBootFill"),pct=document.getElementById("ifziBootPercent"),frame=s&&s.querySelector(".boot-logo-frame");if(!s||!fill||!pct)return;var start=Date.now(),ready=document.readyState==="complete",done=false,burstStarted=false;window.addEventListener("load",function(){ready=true},{once:true});function tick(){if(done||burstStarted)return;var elapsed=Date.now()-start,progress=Math.min(100,Math.round(elapsed/3900*100));fill.style.width=progress+"%";pct.textContent=progress+"%";if((ready&&progress>=100)||elapsed>=6500){burstStarted=true;fill.style.width="100%";pct.textContent="100%";if(frame)frame.classList.add("burst");s.classList.add("boot-burst");setTimeout(function(){done=true;s.classList.add("hide")},620);return}requestAnimationFrame(tick)}requestAnimationFrame(tick)})();</script>
 <div class="wrap">
-<header class="top"><div class="brand"><img src="https://fahwaofficial.github.io/images/logo-ifc.jpg" alt="IFZI"><span>IFZI PROTOCOL</span><select id="languageSelect" class="language-switch" aria-label="Choose language"><option value="en">EN</option><option value="fa">فارسی</option><option value="ar">العربية</option><option value="ru">РУС</option><option value="es">ES</option><option value="fr">FR</option><option value="de">DE</option><option value="zh">中文</option><option value="tr">TR</option></select></div><nav class="nav" aria-label="Main navigation"><a class="btn" href="#mine">MINING</a><a class="btn" href="#tasks">TASKS</a><a class="btn" href="#withdrawalHistoryPanel">WALLET</a><a class="btn" href="#buy">MORE</a></nav><button class="btn primary header-wallet" id="connectWalletBtn" type="button" aria-label="Connect TON wallet">CONNECT WALLET</button></header>
+<header class="top"><div class="brand"><img src="https://fahwaofficial.github.io/images/logo-ifc.jpg" alt="IFZI"><span>IFZI PROTOCOL</span><select id="languageSelect" class="language-switch" aria-label="Choose language"><option value="en">EN</option><option value="fa">فارسی</option><option value="ar">العربية</option><option value="ru">РУС</option><option value="es">ES</option><option value="fr">FR</option><option value="de">DE</option><option value="zh">中文</option><option value="tr">TR</option></select></div><nav class="nav" aria-label="Main navigation"><a class="btn" href="#mine">MINING</a><a class="btn" href="#tasks">TASKS</a><a class="btn" href="#withdrawalHistoryPanel">WALLET</a><a class="btn" href="#buy">MORE</a></nav><div class="header-wallet-actions"><button class="btn primary header-wallet" id="connectWalletBtn" type="button" aria-label="Connect TON wallet">CONNECT WALLET</button><button class="btn header-wallet-disconnect" id="topDisconnectWalletBtn" type="button" aria-label="Disconnect wallet">DISCONNECT</button></div></header>
 <section class="panel mining" id="mine" data-screen="mine"><h2>01 / Mining terminal</h2><div class="eyebrow">IFZI MINER · 24 HOUR CYCLE</div><button class="mine-orb" id="mineActionBtn" type="button" aria-label="Connect wallet, start mining or claim reward"><span class="mine-ring-wrap"><svg class="mine-ring" viewBox="0 0 180 180" aria-hidden="true"><circle class="mine-ring-track" cx="90" cy="90" r="84"></circle><circle class="mine-ring-progress" id="mineProgressRing" cx="90" cy="90" r="84"></circle></svg><img src="https://fahwaofficial.github.io/images/logo-ifc.jpg" alt="IFZI token logo"></span><span id="mineActionLabel">CONNECT WALLET TO START</span></button><div class="row"><span>Mining level</span><b id="mineLevel" class="level-chip level-1">—</b></div><div class="row"><span>Daily rate</span><b id="dailyRate">—</b></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 18px"><button class="btn primary" id="startBtn" disabled>START MINING</button><button class="btn green" id="claimBtn" disabled>CLAIM REWARD</button></div><div class="bigtime" id="timer">--:--:--</div><div class="cycle-progress"><div class="cycle-progress-top"><span>24H CYCLE PROGRESS</span><b id="cycleProgressLabel">0% elapsed</b></div><div class="cycle-progress-track"><i class="cycle-progress-fill" id="cycleProgressFill"></i></div></div>
 <div class="ifzi-wheel-gap"></div>
 <div class="ifzi-wheel-panel" id="ifziWheelPanel">
@@ -1729,7 +1736,7 @@ hr,.divider{border-color:rgba(51,144,236,.18)!important}
  <details class="mission-form" id="missionAdvertiserForm"><summary>＋ CREATE A SPONSORED MISSION / ساخت کمپین تبلیغاتی</summary><div class="mission-form-body">
  <p class="mission-help">بودجه کمپین از موجودی IFZI خودت رزرو می‌شود.</p>
  <input class="mission-input" id="missionTitle" maxlength="80" placeholder="Campaign title / عنوان مأموریت"><textarea class="mission-input" id="missionDescription" maxlength="500" rows="3" placeholder="Explain what users must do / توضیح دقیق کار"></textarea>
- <div class="mission-form-grid"><select class="mission-input" id="missionType"><option value="telegram">Telegram channel / group</option><option value="youtube">YouTube</option><option value="x">X / Twitter</option><option value="website">Website visit</option><option value="other">Other / سایر</option></select><input class="mission-input" id="missionTarget" type="url" placeholder="لینک مقصد (HTTPS)"><input class="mission-input" id="missionImage" type="file" accept="image/jpeg,image/png,image/webp"><img id="missionImagePreview" class="mission-image hide" alt="Campaign image preview"><input class="mission-input" id="missionReward" type="number" min="1000" step="1" placeholder="پاداش هر نفر · حداقل ۱۰۰۰ IFZI"><input class="mission-input" id="missionSlots" type="number" min="100" step="1" placeholder="تعداد شرکت‌کننده · حداقل ۱۰۰ نفر"></div>
+ <div class="mission-form-grid"><select class="mission-input" id="missionType"><option value="telegram">Telegram channel / group</option><option value="youtube">YouTube</option><option value="x">X / Twitter</option><option value="website">Website visit</option><option value="other">Other / سایر</option></select><input class="mission-input" id="missionTarget" type="url" placeholder="لینک مقصد (HTTPS)"><input class="mission-input" id="missionTelegramChat" type="text" placeholder="برای تلگرام: @channel_or_group (ربات باید ادمین شود)" hidden><input class="mission-input" id="missionImage" type="file" accept="image/jpeg,image/png,image/webp"><img id="missionImagePreview" class="mission-image hide" alt="Campaign image preview"><input class="mission-input" id="missionReward" type="number" min="1000" step="1" placeholder="پاداش هر نفر · حداقل ۱۰۰۰ IFZI"><input class="mission-input" id="missionSlots" type="number" min="100" step="1" placeholder="تعداد شرکت‌کننده · حداقل ۱۰۰ نفر"></div>
  <div class="mission-help" id="missionBudgetPreview">حداقل ۱۰۰ نفر · حداقل ۱۰۰۰ IFZI برای هر نفر</div><button class="mission-btn" id="missionCreateBtn" type="button">CREATE CAMPAIGN · محاسبه و ساخت</button><div id="missionCreateMsg" aria-live="polite"></div>
  </div></details>
  <div class="mission-section-title"><span>MY CAMPAIGNS / کمپین‌های من</span><small>Funding & status</small></div><div id="missionMyCampaigns" class="mission-grid"><div class="mission-empty">برای دیدن کمپین‌های خود کیف پول را متصل کنید.</div></div>
@@ -1889,7 +1896,7 @@ async function onWallet(w){
   const active=ui?.wallet;
   if(active?.account?.address){if(wallet?.account?.address!==active.account.address)void onWallet(active);return}
   const wasConnected=!!wallet;wallet=null;token=null;if(wasConnected)clearSession();
-  $('disconnectWalletBtn').style.display='none';$('connectWalletBtn').textContent='CONNECT TON WALLET';
+  $('disconnectWalletBtn').style.display='none';$('topDisconnectWalletBtn')?.classList.remove('visible');$('connectWalletBtn').classList.remove('wallet-connected-state');$('connectWalletBtn').textContent='CONNECT TON WALLET';
   if(tick)clearInterval(tick);
   $('wallet').textContent='Not connected';$('network').textContent='—';$('approval').textContent='—';
   $('startBtn').disabled=$('claimBtn').disabled=$('withdrawBtn').disabled=true;
@@ -1897,12 +1904,12 @@ async function onWallet(w){
   syncMineAction();return;
  }
  wallet=w;const a=w.account;
- $('connectWalletBtn').textContent='WALLET CONNECTED · SETTING UP';
+ $('connectWalletBtn').textContent='WALLET CONNECTED';$('connectWalletBtn').classList.add('wallet-connected-state');$('topDisconnectWalletBtn')?.classList.add('visible');
  // Do not erase another Telegram account's saved session when switching accounts
  // on the same phone. The signed Telegram ID + connected wallet pair is checked server-side.
  if(currentTelegramId&&localStorage.getItem('ifzi_session_wallet_'+currentTelegramId)!==a.address)token=null
  $('wallet').textContent=short(a.address);$('network').textContent=a.chain==='-239'?'TON Mainnet':'Unsupported network';
- $('disconnectWalletBtn').style.display='block';
+ $('disconnectWalletBtn').style.display='block';$('topDisconnectWalletBtn')?.classList.add('visible');
  if(a.chain!=='-239'){
   token=null;clearSession();$('approval').textContent='Unsupported network';$('connectWalletBtn').textContent='UNSUPPORTED NETWORK';
   $('startBtn').disabled=$('claimBtn').disabled=$('withdrawBtn').disabled=true;
@@ -2274,6 +2281,7 @@ $('connectWalletBtn').onclick=async()=>{
 };
 
 $('disconnectWalletBtn').onclick=async()=>{try{await ui.disconnect();clearSession()}catch(e){msg('walletMsg','err','Disconnect failed: '+e.message)}};
+$('topDisconnectWalletBtn')?.addEventListener('click',()=>$('disconnectWalletBtn').click());
 $('walletConnectAction').onclick=()=>{$('connectWalletBtn').click()};
 $('walletCopyAddress').onclick=async()=>{try{if(!wallet?.account?.address)throw new Error('Connect your TON wallet first');await navigator.clipboard.writeText(wallet.account.address);msg('walletMsg','ok','Connected wallet receive address copied. Send TON or IFZI from another wallet to this address.')}catch(e){msg('walletMsg','err',e.message)}};
 $('walletReceiveAction').onclick=()=>$('walletCopyAddress').click();
@@ -2845,6 +2853,34 @@ async function payMissionPlacement(campaignId,button){
 function missionNode(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=String(text);return n}
 function missionStatus(s){return String(s||'').replaceAll('_',' ').toUpperCase()}
 async function shareIfziCampaign(id,title='IFZI Campaign'){const link='https://fahwaofficial.github.io/IFZI.html?campaign='+encodeURIComponent(id),textValue=title+' · Join this IFZI campaign and earn IFZI rewards.',shareUrl='https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent(textValue),tg=window.Telegram?.WebApp;try{if(tg?.openTelegramLink){tg.openTelegramLink(shareUrl);return}}catch(e){}try{if(navigator.share){await navigator.share({title,text:textValue,url:link});return}}catch(e){if(e?.name==='AbortError')return}try{await navigator.clipboard.writeText(link);msg('missionCreateMsg','ok','لینک کمپین کپی شد.');return}catch(e){}try{window.open(shareUrl,'_blank','noopener,noreferrer')}catch(e){msg('missionCreateMsg','err','کپی لینک ممکن نشد.')}}
+
+$('missionType')?.addEventListener('change',()=>{const isTelegram=$('missionType').value==='telegram';$('missionTelegramChat').hidden=!isTelegram;$('missionTelegramChat').required=isTelegram;$('missionTarget').placeholder=isTelegram?'لینک عمومی مقصد مثل https://t.me/channel':'لینک مقصد (HTTPS)';});
+$('topDisconnectWalletBtn')?.classList.toggle('visible',!!wallet);
+async function reviewCampaignSubmission(campaignId,submissionId,action){
+ const note=action==='reject'?(prompt('دلیل رد درخواست را بنویسید:','مدرک کافی نیست')??null):'Approved by campaign owner';
+ if(note===null)return;
+ if(action==='approve'&&!confirm('پاداش این کاربر از بودجه رزروشده کمپین پرداخت شود؟'))return;
+ await api('/api/marketplace/mine/'+encodeURIComponent(campaignId)+'/submissions/'+encodeURIComponent(submissionId)+'/'+action,'POST',{note});
+ await loadMissionMarketplace();
+}
+async function showCampaignParticipants(campaignId,host){
+ host.innerHTML='<div class="mission-empty">در حال دریافت فهرست شرکت‌کنندگان…</div>';
+ try{
+  const data=await api('/api/marketplace/mine/'+encodeURIComponent(campaignId)+'/submissions');host.innerHTML='';
+  if(!data.items?.length){host.textContent='هنوز کسی شرکت نکرده است.';return}
+  for(const item of data.items){
+   const row=missionNode('div','mission-card'),title=missionNode('b','','@'+(item.telegram_username||item.telegram_id||item.user_id));
+   row.append(title,missionNode('span','mission-status '+item.status,missionStatus(item.status)),missionNode('p','','پاداش: '+item.reward+' IFZI'),missionNode('p','',item.proof_note||'عضویت تلگرام'));
+   if(item.proof_url&&item.proof_url!=='telegram://verified'){const link=missionNode('a','','مشاهده مدرک ↗');link.href=item.proof_url;link.target='_blank';link.rel='noopener noreferrer';row.append(link)}
+   if(item.status==='pending'&&item.proof_url!=='telegram://verified'){
+    const actions=missionNode('div','mission-meta'),approve=missionNode('button','mission-btn','تأیید و پرداخت'),reject=missionNode('button','mission-btn mission-share','رد درخواست');
+    approve.onclick=()=>reviewCampaignSubmission(campaignId,item.id,'approve');reject.onclick=()=>reviewCampaignSubmission(campaignId,item.id,'reject');actions.append(approve,reject);row.append(actions);
+   }
+   host.append(row);
+  }
+ }catch(e){host.textContent='خطا در دریافت شرکت‌کنندگان: '+e.message}
+}
+
 async function loadMissionMarketplace(){
  const list=$('missionCampaignList');if(!list)return;
  const requestedCampaign=new URLSearchParams(window.location.search).get('campaign');
@@ -2892,7 +2928,7 @@ async function loadMissionMarketplace(){
 function updateMissionBudgetPreview(){const reward=Number($('missionReward')?.value||0),slots=Number($('missionSlots')?.value||0),total=reward*slots,out=$('missionBudgetPreview');if(out)out.textContent=reward>=1000&&slots>=100?'بودجه کل: '+(Number.isFinite(total)?total.toLocaleString():'—')+' IFZI':'حداقل ۱۰۰ نفر و ۱۰۰۰ IFZI برای هر نفر.'}
 $('missionReward')?.addEventListener('input',updateMissionBudgetPreview);$('missionSlots')?.addEventListener('input',updateMissionBudgetPreview);
 $('missionImage')?.addEventListener('change',()=>{const file=$('missionImage').files?.[0],preview=$('missionImagePreview');if(!preview)return;if(!file){preview.classList.add('hide');preview.removeAttribute('src');return}if(file.size>2097152){msg('missionCreateMsg','err','تصویر باید حداکثر ۲ مگابایت باشد.');$('missionImage').value='';preview.classList.add('hide');return}preview.src=URL.createObjectURL(file);preview.classList.remove('hide')});
-$('missionCreateBtn')?.addEventListener('click',async()=>{const b=$('missionCreateBtn');try{if(!token)throw new Error('برای ساخت کمپین ابتدا کیف پول TON را متصل کن.');b.disabled=true;b.textContent='CREATING CAMPAIGN…';let imageUrl='';const imageFile=$('missionImage').files?.[0];if(imageFile){if(imageFile.size>2097152)throw new Error('تصویر باید حداکثر ۲ مگابایت باشد.');const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(new Error('خواندن تصویر ناموفق بود.'));reader.readAsDataURL(imageFile)});const upload=await api('/api/marketplace/images','POST',{mimeType:imageFile.type,dataBase64:String(dataUrl).split(',')[1]||''});imageUrl=upload.imageUrl;}const d=await api('/api/marketplace/campaigns','POST',{title:$('missionTitle').value,description:$('missionDescription').value,taskType:$('missionType').value,targetUrl:$('missionTarget').value,imageUrl,rewardPerUser:$('missionReward').value,maxCompletions:$('missionSlots').value});msg('missionCreateMsg','ok','کمپین فعال شد · '+d.budget+' IFZI از موجودی رزرو شد.');$('missionAdvertiserForm').open=false;$('missionTitle').value='';$('missionDescription').value='';$('missionTarget').value='';$('missionImage').value='';$('missionImagePreview').classList.add('hide');$('missionImagePreview').removeAttribute('src');$('missionReward').value='';$('missionSlots').value='';updateMissionBudgetPreview();await loadMissionMarketplace()}catch(e){msg('missionCreateMsg','err',e.message)}finally{b.disabled=false;b.textContent='CREATE CAMPAIGN · محاسبه و ساخت'}});
+$('missionCreateBtn')?.addEventListener('click',async()=>{const b=$('missionCreateBtn');try{if(!token)throw new Error('برای ساخت کمپین ابتدا کیف پول TON را متصل کن.');b.disabled=true;b.textContent='CREATING CAMPAIGN…';let imageUrl='';const imageFile=$('missionImage').files?.[0];if(imageFile){if(imageFile.size>2097152)throw new Error('تصویر باید حداکثر ۲ مگابایت باشد.');const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(new Error('خواندن تصویر ناموفق بود.'));reader.readAsDataURL(imageFile)});const upload=await api('/api/marketplace/images','POST',{mimeType:imageFile.type,dataBase64:String(dataUrl).split(',')[1]||''});imageUrl=upload.imageUrl;}const d=await api('/api/marketplace/campaigns','POST',{title:$('missionTitle').value,description:$('missionDescription').value,taskType:$('missionType').value,targetUrl:$('missionTarget').value,telegramChatId:$('missionTelegramChat').value.trim(),imageUrl,rewardPerUser:$('missionReward').value,maxCompletions:$('missionSlots').value});msg('missionCreateMsg','ok','کمپین ساخته شد · کد اختصاصی '+(d.invite_code||'')+' · '+d.budget+' IFZI رزرو شد.');$('missionAdvertiserForm').open=false;$('missionTitle').value='';$('missionDescription').value='';$('missionTarget').value='';$('missionTelegramChat').value='';$('missionImage').value='';$('missionImagePreview').classList.add('hide');$('missionImagePreview').removeAttribute('src');$('missionReward').value='';$('missionSlots').value='';updateMissionBudgetPreview();await loadMissionMarketplace()}catch(e){msg('missionCreateMsg','err',e.message)}finally{b.disabled=false;b.textContent='CREATE CAMPAIGN · محاسبه و ساخت'}});
 
 async function loadWithdrawalHistory(){
  const host=$('withdrawalHistory');if(!host)return;
