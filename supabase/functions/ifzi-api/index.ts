@@ -1472,7 +1472,7 @@ app.post('/api/marketplace/campaigns',async c=>{
  if(!Number.isSafeInteger(slots)||slots<100||slots>2147483647)return jsonError(c,'Minimum campaign size is 100 participants.');
  const budget=reward*BigInt(slots);
  if(budget>100_000_000n*UNIT)return jsonError(c,'Campaign budget cannot exceed 100,000,000 IFZI.');
- const id=crypto.randomUUID(),now=nowSec(),expires=now+30*DAY;
+ const id=crypto.randomUUID(),inviteCode=crypto.randomUUID().replace(/-/g,'').slice(0,10).toUpperCase(),now=nowSec(),expires=now+30*DAY;
  const created=await c.env.DB.prepare(`
   WITH debit AS (
    UPDATE reward_balances
@@ -1489,9 +1489,8 @@ app.post('/api/marketplace/campaigns',async c=>{
    RETURNING campaign_id
   )
   SELECT id FROM campaign
- `).bind(budget.toString(),user.id,budget.toString(),id,user.id,user.wallet_raw,title,description,taskType,targetUrl,imageUrl,reward.toString(),budget.toString(),budget.toString(),budget.toString(),slots,now,now,expires,verificationMode,telegramChatId,crypto.randomUUID().replace(/-/g,'').slice(0,10).toUpperCase(),crypto.randomUUID(),user.id,budget.toString(),now).first() as any;
+ `).bind(budget.toString(),user.id,budget.toString(),id,user.id,user.wallet_raw,title,description,taskType,targetUrl,imageUrl,reward.toString(),budget.toString(),budget.toString(),budget.toString(),slots,now,now,expires,verificationMode,telegramChatId,inviteCode,crypto.randomUUID(),user.id,budget.toString(),now).first() as any;
  if(!created?.id)return jsonError(c,'Insufficient available IFZI balance. Your balance was not changed.',409);
- const inviteCode=String(await c.env.DB.prepare('SELECT invite_code FROM mission_campaigns WHERE id=?').bind(created.id).first<any>()?.then((x:any)=>x?.invite_code)||'');
  return c.json({ok:true,id:created.id,title,reward:fmt(reward),slots,budget:fmt(budget),budget_raw:budget.toString(),status:'active',verification_mode:verificationMode,invite_code:inviteCode,expires_at:expires,image_url:imageUrl,share_url:'https://fahwaofficial.github.io/IFZI.html?campaign='+encodeURIComponent(inviteCode||id)});
 });
 
