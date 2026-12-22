@@ -243,9 +243,75 @@ body:before{
  .wallet-actions #disconnectWalletBtn{padding:7px 9px;font-size:9px}
  .invite-actions{grid-template-columns:1fr 1fr}
 }
-</style><script src="https://telegram.org/js/telegram-web-app.js?65"></script></head><body><div id="ifziBootScreen" role="status" aria-live="polite"><img class="boot-logo" src="https://fahwaofficial.github.io/images/logo-ifc.jpg" alt="IFZI token"><div class="boot-name">IFZI PROTOCOL</div><div class="boot-sub">SECURE COMMUNITY MINING</div><div class="boot-track"><div class="boot-fill" id="ifziBootFill"></div></div><div class="boot-percent" id="ifziBootPercent">0%</div></div><div class="wrap">
+
+/* IFZI unified translucent ecosystem skin — final cascade override */
+:root{--ifzi-glass:rgba(13,20,29,.46);--ifzi-glass-strong:rgba(12,19,28,.62);--ifzi-edge:rgba(210,232,245,.17);--ifzi-cyan:#65e8e1;--ifzi-lilac:#a49aff}
+body:before{display:block!important;content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse at 50% 12%,rgba(72,155,190,.12),transparent 42%),radial-gradient(ellipse at 15% 82%,rgba(101,232,225,.055),transparent 35%),radial-gradient(ellipse at 90% 60%,rgba(164,154,255,.06),transparent 36%)!important;opacity:1!important;filter:none!important}
+.ecosystem-watermarks{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;contain:paint}
+.ecosystem-mark{position:absolute;width:clamp(78px,17vw,172px);height:clamp(78px,17vw,172px);display:grid;place-items:center;opacity:.105;filter:saturate(1.12) drop-shadow(0 0 24px rgba(90,200,230,.18));animation:ecosystemDrift 13s ease-in-out infinite alternate}
+.ecosystem-mark svg,.ecosystem-mark img{width:100%;height:100%;object-fit:contain}
+.ecosystem-mark img{border-radius:28%;mix-blend-mode:screen}
+.mark-ifzi{left:4%;top:12%;width:clamp(86px,15vw,150px);height:clamp(86px,15vw,150px);animation-delay:-2s}
+.mark-gram{right:5%;top:36%;animation-delay:-7s}
+.mark-ton{left:8%;bottom:16%;animation-delay:-4s}
+.mark-fish{right:10%;bottom:8%;animation-delay:-10s}
+@keyframes ecosystemDrift{0%{transform:translate3d(0,0,0) rotate(-5deg)}100%{transform:translate3d(9px,-15px,0) rotate(5deg)}}
+.wrap{position:relative;z-index:1}
+.panel,.stat,.app-nav,.phase,.streak-stat,.streak-day,.referral-card,.ad,.private-callout,.hero,.mining{
+ background:linear-gradient(145deg,rgba(26,38,51,.49),rgba(7,13,21,.43))!important;
+ border:1px solid var(--ifzi-edge)!important;
+ backdrop-filter:blur(24px) saturate(145%)!important;
+ -webkit-backdrop-filter:blur(24px) saturate(145%)!important;
+ box-shadow:0 18px 58px rgba(0,0,0,.30),inset 0 1px rgba(255,255,255,.10)!important;
+}
+.app-nav{background:linear-gradient(145deg,rgba(26,41,54,.68),rgba(7,12,19,.72))!important}
+.panel h2,.eyebrow{color:#c1e9ed}
+.btn,.app-nav button,.task-link,.social-links a,.input,select,textarea{
+ backdrop-filter:blur(18px) saturate(145%)!important;-webkit-backdrop-filter:blur(18px) saturate(145%)!important
+}
+.btn,.app-nav button,.task-link,.social-links a{
+ background:linear-gradient(145deg,rgba(205,226,240,.12),rgba(18,27,38,.44))!important;
+ border:1px solid rgba(220,240,250,.16)!important;
+ box-shadow:inset 0 1px rgba(255,255,255,.15),0 8px 22px rgba(0,0,0,.20)!important
+}
+.primary{background:linear-gradient(120deg,rgba(101,232,225,.88),rgba(164,154,255,.88))!important;color:#07141d!important;border:1px solid rgba(255,255,255,.34)!important}
+.green{background:linear-gradient(120deg,rgba(115,228,183,.88),rgba(101,232,225,.78))!important;color:#071b19!important}
+.input,select,textarea{background:rgba(5,13,22,.38)!important;border-color:rgba(220,240,250,.18)!important;color:#f5fbff!important}
+.app-nav button.active{background:linear-gradient(125deg,rgba(101,232,225,.20),rgba(164,154,255,.18))!important;border-color:rgba(101,232,225,.32)!important}
+.wallet-actions{width:100%;max-width:560px;display:flex;align-items:center;justify-content:center;gap:8px;margin:0 auto 20px}
+.wallet-actions #connectWalletBtn{flex:1;min-width:0;max-width:420px;min-height:44px;width:auto!important;margin:0!important;border-radius:15px!important;letter-spacing:.04em}
+.wallet-actions .wallet-disconnect{display:none;flex:0 0 34px!important;width:34px!important;height:34px!important;min-height:34px!important;padding:0!important;margin:0!important;border:1px solid rgba(220,240,250,.18)!important;border-radius:50%!important;background:rgba(220,235,245,.055)!important;color:rgba(230,242,250,.68)!important;font:400 23px/1 Manrope,sans-serif!important;box-shadow:none!important;backdrop-filter:blur(14px)!important;-webkit-backdrop-filter:blur(14px)!important;align-items:center;justify-content:center;opacity:.82}
+.wallet-actions .wallet-disconnect:hover{opacity:1;color:#ff9da8!important;border-color:rgba(255,140,155,.45)!important;background:rgba(255,100,120,.08)!important;transform:none!important}
+.mine-live-grid{width:100%;display:grid;grid-template-columns:1.15fr .85fr;gap:10px;margin:14px 0 10px}
+.mine-live-card{min-width:0;padding:15px 14px;border:1px solid rgba(225,240,250,.15);border-radius:17px;background:linear-gradient(145deg,rgba(210,230,245,.09),rgba(5,13,22,.26));backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);box-shadow:inset 0 1px rgba(255,255,255,.10),0 10px 24px rgba(0,0,0,.16)}
+.mine-live-card span,.mine-level-chip span{display:block;font:800 9px Manrope,sans-serif;letter-spacing:.15em;color:rgba(209,228,240,.64);margin-bottom:8px}
+.mine-live-card strong{display:block;overflow:hidden;text-overflow:ellipsis;font:800 clamp(20px,5vw,29px) "Space Grotesk",Manrope,sans-serif;letter-spacing:-.04em;color:#f2fcff;font-variant-numeric:tabular-nums;text-shadow:0 0 22px rgba(101,232,225,.20)}
+.mine-live-featured strong{color:#8df2e8;text-shadow:0 0 24px rgba(101,232,225,.26)}
+.mine-live-card small{display:block;margin-top:5px;color:rgba(211,228,240,.56);font-size:10px}
+.mine-progress-track{width:100%;height:5px;overflow:hidden;border-radius:99px;background:rgba(220,240,250,.08);border:1px solid rgba(220,240,250,.08);margin:2px 0 14px}
+.mine-progress-track i{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#65e8e1,#a49aff);box-shadow:0 0 14px rgba(101,232,225,.5);transition:width .5s ease}
+.mine-level-row{display:grid;grid-template-columns:1fr 1fr;gap:9px;width:100%;margin:0 0 10px}
+.mine-level-chip{min-width:0;padding:11px 13px;border:1px solid rgba(225,240,250,.12);border-radius:14px;background:rgba(8,17,27,.25);text-align:left}
+.mine-level-chip b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:800 15px "Space Grotesk",Manrope,sans-serif;color:#f0f8fc}
+.mine-timer-label{margin:8px 0 -4px;font:800 9px Manrope,sans-serif;letter-spacing:.2em;color:rgba(211,228,240,.52)}
+.mine-status-pill{width:100%;padding:11px 13px;border:1px solid rgba(220,240,250,.12);border-radius:13px;background:rgba(8,17,27,.25);color:rgba(225,239,247,.76);font-size:11px;line-height:1.5;text-align:center}
+.mine-orb{width:min(300px,100%);min-height:255px;margin:8px auto 10px;border:1px solid rgba(101,232,225,.30)!important;border-radius:30px!important;background:radial-gradient(circle at 50% 42%,rgba(101,232,225,.14),rgba(164,154,255,.055) 44%,rgba(6,14,24,.34) 76%)!important;backdrop-filter:blur(24px) saturate(150%)!important;-webkit-backdrop-filter:blur(24px) saturate(150%)!important;box-shadow:0 0 0 1px rgba(255,255,255,.035),0 20px 55px rgba(0,0,0,.28),0 0 44px rgba(101,232,225,.10),inset 0 1px rgba(255,255,255,.18)!important}
+.mine-orb .mine-ring-wrap img{border:2px solid rgba(205,250,250,.72)!important;box-shadow:0 0 0 7px rgba(101,232,225,.075),0 0 32px rgba(101,232,225,.36),0 12px 35px rgba(0,0,0,.38)!important;animation:ifziMinerPulse 3.8s ease-in-out infinite;filter:saturate(1.12) contrast(1.04)}
+.mine-ring-progress{stroke:#65e8e1!important;filter:drop-shadow(0 0 7px rgba(101,232,225,.75))!important}
+.mine-ring-track{stroke:rgba(225,242,250,.18)!important}
+.mine-orb:disabled{opacity:1!important}
+.mine-orb:disabled #mineActionLabel{color:rgba(215,237,245,.58)!important}
+@keyframes ifziMinerPulse{0%,100%{transform:scale(1) translateY(-1px);box-shadow:0 0 0 7px rgba(101,232,225,.07),0 0 25px rgba(101,232,225,.24),0 12px 35px rgba(0,0,0,.38)}50%{transform:scale(1.035) translateY(-1px);box-shadow:0 0 0 11px rgba(101,232,225,.035),0 0 42px rgba(164,154,255,.34),0 12px 35px rgba(0,0,0,.38)}}
+@media(max-width:420px){.mine-live-grid{gap:7px}.mine-live-card{padding:12px 10px}.mine-live-card strong{font-size:21px}.mine-level-chip{padding:10px 9px}.wallet-actions{gap:6px}.wallet-actions .wallet-disconnect{flex-basis:32px!important;width:32px!important;height:32px!important;min-height:32px!important}}
+@media(prefers-reduced-motion:reduce){.ecosystem-mark,.mine-orb .mine-ring-wrap img{animation:none!important}}
+</style><script src="https://telegram.org/js/telegram-web-app.js?65"></script></head><body><div id="ifziBootScreen" role="status" aria-live="polite"><img class="boot-logo" src="https://fahwaofficial.github.io/images/logo-ifc.jpg" alt="IFZI token"><div class="boot-name">IFZI PROTOCOL</div><div class="boot-sub">SECURE COMMUNITY MINING</div><div class="boot-track"><div class="boot-fill" id="ifziBootFill"></div></div><div class="boot-percent" id="ifziBootPercent">0%</div></div><div class="ecosystem-watermarks" aria-hidden="true">
+ <div class="ecosystem-mark mark-ifzi"><img src="https://fahwaofficial.github.io/images/logo-ifc.jpg" alt=""></div>
+ <div class="ecosystem-mark mark-gram"><svg viewBox="0 0 100 100"><path d="M50 3 97 50 50 97 3 50Z" fill="#30A1F5"/><path d="m50 24 6.8 18.2L76 49l-19.2 6.8L50 75l-6.8-19.2L24 49l19.2-6.8Z" fill="#fff"/><path d="m50 24 0 51 6.8-19.2L76 49l-19.2-6.8Z" fill="#d8efff" opacity=".8"/></svg></div>
+ <div class="ecosystem-mark mark-ton"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" fill="#159CEB"/><path d="M23 35.5c-2.8-4.8.7-10.8 6.2-10.8h41.6c5.5 0 9 6 6.2 10.8L54.9 73.8c-2.3 4-7.5 4-9.8 0Z" fill="#fff"/><path d="M50 25v53" stroke="#159CEB" stroke-width="8" stroke-linecap="round"/></svg></div>
+ <div class="ecosystem-mark mark-fish"><svg viewBox="0 0 100 100"><path d="M14 51c12-17 31-25 51-18l17-14 1 24 9 8-9 8-1 24-17-14c-20 7-39-1-51-18Z" fill="#55D7D1"/><circle cx="31" cy="45" r="3.5" fill="#09141D"/><path d="M48 34c-6 10-6 24 0 34M61 31c-5 12-5 26 0 38" stroke="#0A3340" stroke-width="3" fill="none" opacity=".8"/></svg></div>
+</div><div class="wrap">
 <header class="top"><div class="brand"><img src="https://fahwaofficial.github.io/images/logo-ifc.jpg" alt="IFZI"><span>IFZI PROTOCOL</span></div><nav class="nav"><a class="btn" href="#mine">MINING</a><a class="btn" href="#tasks">TASKS</a><a class="btn" href="#withdrawalHistoryPanel">WITHDRAWALS</a><a class="btn" href="#buy">BUY IFZI</a><a class="btn" href="#swap">SWAP IFZI</a><a class="btn" href="https://app.ston.fi/pools/EQBjAe1hG6qi7AqSEXR7B6tueAvY5uONHDAIa8fJuX_B64f8" target="_blank" rel="noopener">LIQUIDITY POOL ↗</a></nav></header>
-<section class="panel mining" id="mine" data-screen="mine"><h2>01 / Mining terminal</h2><div class="wallet-actions"><button class="btn primary" id="connectWalletBtn" type="button">CONNECT TON WALLET</button><button class="btn" id="disconnectWalletBtn" type="button" aria-label="Disconnect current TON wallet and choose another">DISCONNECT</button></div><div class="eyebrow">IFZI MINER · 24 HOUR CYCLE</div><button class="mine-orb" id="mineActionBtn" type="button" aria-label="Connect wallet, start mining or claim reward"><span class="mine-ring-wrap"><svg class="mine-ring" viewBox="0 0 180 180" aria-hidden="true"><circle class="mine-ring-track" cx="90" cy="90" r="84"></circle><circle class="mine-ring-progress" id="mineProgressRing" cx="90" cy="90" r="84"></circle></svg><img src="https://fahwaofficial.github.io/images/logo-ifc.jpg" alt="IFZI token logo"></span><span id="mineActionLabel">CONNECT WALLET TO START</span></button><div class="row"><span>Mining level</span><b id="mineLevel">—</b></div><div class="row"><span>Daily rate</span><b id="dailyRate">—</b></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 18px"><button class="btn primary" id="startBtn" disabled>START MINING</button><button class="btn green" id="claimBtn" disabled>CLAIM REWARD</button></div><div class="bigtime" id="timer">--:--:--</div><div class="muted" id="mineStatus">Connect your TON wallet. Address-only mode starts mining without a signature or payment. Withdrawals remain manually reviewed.</div><div id="mineMsg"></div><p class="muted">This is a server-accounted 24-hour reward cycle, not proof-of-work mining or guaranteed earnings. A wallet with zero IFZI starts at Level 1; verified on-chain IFZI and the available rewards balance inside this site both increase the level. A connected TON Mainnet address starts automatically; tap the IFZI logo when a cycle is ready to claim. Holding at least 10,000 IFZI when a cycle starts adds 50% to the daily rate at levels 1–5 and 25% at levels 6–11.</p></section>
+<section class="panel mining" id="mine" data-screen="mine"><h2>01 / Mining terminal</h2><div class="wallet-actions"><button class="btn primary" id="connectWalletBtn" type="button">CONNECT TON WALLET</button><button class="wallet-disconnect" id="disconnectWalletBtn" type="button" title="Disconnect wallet" aria-label="Disconnect current TON wallet">×</button></div><div class="eyebrow">IFZI MINER · 24 HOUR CYCLE</div><button class="mine-orb" id="mineActionBtn" type="button" aria-label="Connect wallet, start mining or claim reward"><span class="mine-ring-wrap"><svg class="mine-ring" viewBox="0 0 180 180" aria-hidden="true"><circle class="mine-ring-track" cx="90" cy="90" r="84"></circle><circle class="mine-ring-progress" id="mineProgressRing" cx="90" cy="90" r="84"></circle></svg><img src="https://fahwaofficial.github.io/images/logo-ifc.jpg" alt="IFZI token logo"></span><span id="mineActionLabel">CONNECT WALLET TO START</span></button><div class="mine-live-grid"><div class="mine-live-card mine-live-featured"><span>THIS CYCLE</span><strong id="cycleEarned">0</strong><small>IFZI · pending claim</small></div><div class="mine-live-card"><span>TOTAL MINED</span><strong id="mineLifetime">—</strong><small>IFZI · lifetime</small></div></div><div class="mine-progress-track"><i id="mineCycleProgress"></i></div><div class="mine-level-row"><div class="mine-level-chip"><span>MINING LEVEL</span><b id="mineLevel">—</b></div><div class="mine-level-chip"><span>DAILY RATE</span><b id="dailyRate">—</b></div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 18px"><button class="btn primary" id="startBtn" disabled>START MINING</button><button class="btn green" id="claimBtn" disabled>CLAIM REWARD</button></div><div class="mine-timer-label">NEXT CLAIM IN</div><div class="bigtime" id="timer">--:--:--</div><div class="mine-status-pill" id="mineStatus">Connect your TON wallet to start mining</div><div id="mineMsg"></div><p class="muted">This is a server-accounted 24-hour reward cycle, not proof-of-work mining or guaranteed earnings. A wallet with zero IFZI starts at Level 1; verified on-chain IFZI and the available rewards balance inside this site both increase the level. A connected TON Mainnet address starts automatically; tap the IFZI logo when a cycle is ready to claim. Holding at least 10,000 IFZI when a cycle starts adds 50% to the daily rate at levels 1–5 and 25% at levels 6–11.</p></section>
 <section class="hero" data-screen="mine"><div class="eyebrow">TON ECOSYSTEM · COMMUNITY MINING</div><h1>Mine the next<br>digital frontier.</h1><p>Earn IFZI through transparent 24-hour mining cycles. Connect your TON wallet and track your rewards.</p></section>
 <div class="stats" data-screen="mine"><div class="stat"><b>84,000,000</b><span>Total supply · IFZI</span></div><div class="stat"><b>8,400,000</b><span>Mining allocation · IFZI</span></div><div class="stat"><b>24 H</b><span>Mining cycle</span></div></div>
 <section class="panel" id="poolPanel" data-screen="mine"><h2>Mining pool transparency</h2><div class="poolmeta"><span>Total allocation: <b>8,400,000 IFZI</b></span><span>Remaining: <b id="poolRemaining">Loading…</b></span></div><div class="poolbar"><i id="poolProgress"></i></div><div class="poolmeta"><span>Distributed: <b id="poolDistributed">—</b></span><span>Reserved: <b id="poolReserved">—</b></span><span id="poolPercent">—</span></div><p class="muted">The remaining amount is calculated from server-recorded claims and approved pool emissions. It updates automatically; no manual estimate is used.</p></section>
@@ -363,7 +429,7 @@ async function onWallet(w){
   syncMineAction();return;
  }
  wallet=w;const a=w.account;
- $('connectWalletBtn').textContent='WALLET CONNECTED · SETTING UP';
+ $('connectWalletBtn').textContent='CONNECTED · '+short(a.address);
  // Do not erase another Telegram account's saved session when switching accounts
  // on the same phone. The verified Telegram ID + connected wallet pair is checked server-side.
  if(currentTelegramId&&localStorage.getItem('ifzi_session_wallet_'+currentTelegramId)!==a.address)token=null
@@ -438,12 +504,19 @@ function syncMineAction(){
  b.disabled=true;label.textContent='MINING ACTIVE · CLAIM AFTER 24H';
 }
 
+function updateCycleEarnings(remainingMs){
+ const elapsed=Math.max(0,Math.min(86400000,86400000-Math.max(0,remainingMs)));
+ const rate=Number(String($('dailyRate').textContent||'0').replace(/[^0-9.]/g,''))||0;
+ const earned=rate*elapsed/86400000;
+ $('cycleEarned').textContent=fmt(earned);
+ $('mineCycleProgress').style.width=(elapsed/86400000*100).toFixed(3)+'%';
+}
 function countdown(){
  if(tick)clearInterval(tick);
  const draw=()=>{
   const ms=Math.max(0,cycleEnd-Date.now());
   const h=String(Math.floor(ms/3600000)).padStart(2,'0'),m=String(Math.floor(ms%3600000/60000)).padStart(2,'0'),s=String(Math.floor(ms%60000/1000)).padStart(2,'0');
-  $('timer').textContent=h+':'+m+':'+s;const ring=$('mineProgressRing');if(ring){const progress=Math.max(0,Math.min(1,1-ms/86400000));ring.style.strokeDashoffset=String(527.79*(1-progress));}
+  $('timer').textContent=h+':'+m+':'+s;updateCycleEarnings(ms);const ring=$('mineProgressRing');if(ring){const progress=Math.max(0,Math.min(1,1-ms/86400000));ring.style.strokeDashoffset=String(527.79*(1-progress));}
   if(ms===0){clearInterval(tick);$('mineStatus').textContent='Cycle complete · tap the IFZI logo to claim';$('claimBtn').disabled=false;syncMineAction()}
   else syncMineAction();
  };
@@ -455,7 +528,7 @@ async function refresh(){
  const u=await api('/api/user');
  if(u.telegram_id){$('refCode').textContent=String(u.telegram_id);$('refLink').value='https://t.me/ifzi_bot?startapp=ref_'+encodeURIComponent(String(u.telegram_id));}else{$('refCode').textContent='Open IFZI inside Telegram';$('refLink').value='https://t.me/ifzi_bot';}
  $('available').textContent=(u.available_rewards||'0')+' IFZI';
- $('lifetime').textContent=(u.lifetime_mined||'0')+' IFZI';
+ $('lifetime').textContent=(u.lifetime_mined||'0')+' IFZI';$('mineLifetime').textContent=fmt(Number(u.lifetime_mined||0));
  const withdrawReady=BigInt(u.available_raw||'0')>=10000000000000n;
  $('withdrawBtn').disabled=!withdrawReady;
  $('withdrawBtn').textContent=withdrawReady?'REQUEST WITHDRAWAL':'MINIMUM 10,000 IFZI';
@@ -466,7 +539,7 @@ async function refresh(){
   countdown();$('mineStatus').textContent=s.status==='ready'?'Cycle complete · tap logo to claim':'Mining active';
   $('startBtn').disabled=true;$('claimBtn').disabled=s.status!=='ready';syncMineAction();
  }else{
-  $('timer').textContent='24:00:00';$('mineStatus').textContent='Miner idle · tap logo to start';
+  $('timer').textContent='24:00:00';$('cycleEarned').textContent='0';$('mineCycleProgress').style.width='0%';$('mineStatus').textContent='Miner idle · tap logo to start';
   $('startBtn').disabled=!token;$('claimBtn').disabled=true;syncMineAction();
  }
 }
