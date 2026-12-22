@@ -1482,6 +1482,33 @@ body:after{content:"TON";position:fixed;z-index:-1;right:5vw;top:42%;pointer-eve
 #ifziSkinWatermarks .ifzi-skin-shadow:nth-child(2){top:39%;right:-3%;transform:rotate(12deg) scale(1.08)}
 #ifziSkinWatermarks .ifzi-skin-shadow:nth-child(3){bottom:1%;left:27%;transform:rotate(-7deg) scale(.76)}
 @media(max-width:600px){#ifziSkinWatermarks .ifzi-skin-shadow{width:clamp(118px,34vw,190px)!important;opacity:.038!important}#ifziSkinWatermarks .ifzi-skin-shadow:nth-child(1){top:18%;left:-8%}#ifziSkinWatermarks .ifzi-skin-shadow:nth-child(2){top:48%;right:-8%}#ifziSkinWatermarks .ifzi-skin-shadow:nth-child(3){bottom:7%;left:18%}}
+
+/* IFZI glass-mining refinement — additive layer on the current main UI */
+body{position:relative}
+.ecosystem-watermarks{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;contain:paint}
+.ecosystem-watermarks .ecosystem-mark{position:absolute;width:clamp(92px,17vw,176px);height:clamp(92px,17vw,176px);opacity:.135;filter:saturate(1.15) drop-shadow(0 0 22px rgba(90,200,230,.16));animation:ifziWatermarkDrift 15s ease-in-out infinite alternate}
+.ecosystem-watermarks .ecosystem-mark svg{width:100%;height:100%;display:block}
+.ecosystem-watermarks .mark-ifzi{left:3%;top:14%;width:clamp(82px,14vw,142px);height:clamp(82px,14vw,142px);border-radius:28%;overflow:hidden}
+.ecosystem-watermarks .mark-ifzi img{width:100%;height:100%;object-fit:cover;mix-blend-mode:screen}
+.ecosystem-watermarks .mark-gram{right:4%;top:37%;animation-delay:-5s}
+.ecosystem-watermarks .mark-ton{left:7%;bottom:16%;animation-delay:-9s}
+.ecosystem-watermarks .mark-fish{right:9%;bottom:8%;animation-delay:-12s}
+@keyframes ifziWatermarkDrift{from{transform:translate3d(0,0,0) rotate(-5deg)}to{transform:translate3d(8px,-13px,0) rotate(5deg)}}
+.wrap{position:relative;z-index:1}
+.header-wallet-disconnect,.header-wallet-disconnect.visible{display:none!important;min-width:22px!important;width:22px!important;height:27px!important;min-height:27px!important;padding:0!important;margin-left:-3px!important;border:0!important;border-radius:0!important;background:transparent!important;color:rgba(225,235,243,.58)!important;font:400 22px/1 Manrope,sans-serif!important;box-shadow:none!important;opacity:.85}
+.header-wallet-disconnect.visible{display:inline-flex!important;align-items:center!important;justify-content:center!important}
+.header-wallet-disconnect:hover{color:#ff9da8!important;background:transparent!important}
+.header-wallet.wallet-connected-state{min-width:118px!important;max-width:190px!important}
+.mine-live-grid{width:100%;display:grid;grid-template-columns:1.15fr .85fr;gap:10px;margin:15px 0 9px}
+.mine-live-card{min-width:0;padding:14px 13px;border:1px solid rgba(235,241,247,.14);border-radius:17px;background:linear-gradient(145deg,rgba(210,230,245,.075),rgba(5,13,22,.24));backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);box-shadow:inset 0 1px rgba(255,255,255,.09),0 10px 24px rgba(0,0,0,.16)}
+.mine-live-card span{display:block;font:800 9px Manrope,sans-serif;letter-spacing:.14em;color:rgba(215,228,238,.64);margin-bottom:7px}
+.mine-live-card strong{display:block;overflow:hidden;text-overflow:ellipsis;font:800 clamp(20px,5vw,28px) "Space Grotesk",Manrope,sans-serif;letter-spacing:-.04em;color:#f2fcff;font-variant-numeric:tabular-nums}
+.mine-live-featured strong{color:#8df2e8;text-shadow:0 0 22px rgba(101,232,225,.22)}
+.mine-live-card small{display:block;margin-top:4px;color:rgba(211,228,240,.55);font-size:10px}
+.mine-live-progress{width:100%;height:5px;overflow:hidden;border-radius:99px;background:rgba(220,240,250,.08);border:1px solid rgba(220,240,250,.08);margin:2px 0 14px}
+.mine-live-progress i{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#65e8e1,#a49aff);box-shadow:0 0 14px rgba(101,232,225,.5);transition:width .5s ease}
+@media(max-width:420px){.mine-live-grid{gap:7px}.mine-live-card{padding:11px 9px}.mine-live-card strong{font-size:21px}}
+@media(prefers-reduced-motion:reduce){.ecosystem-watermarks .ecosystem-mark{animation:none!important}}
 </style></head><body><div id="ifziBootScreen" role="status" aria-live="polite">
  <div class="boot-watermark" aria-hidden="true"></div>
  <div class="boot-nft-field" aria-hidden="true">
@@ -3710,4 +3737,55 @@ function installIfziInfoToggles(root=document){
 document.addEventListener('DOMContentLoaded',()=>installIfziInfoToggles());
 </script><script id="ifzi-skin-watermark-installer">
 (()=>{const install=()=>{if(document.getElementById('ifziSkinWatermarks'))return;const source=document.querySelector('#pixelhellArt svg');if(!source||!document.body)return;const host=document.createElement('div');host.id='ifziSkinWatermarks';host.setAttribute('aria-hidden','true');for(const tier of ['bronze','silver','gold']){const art=document.createElement('div');art.className='pixelhell-art tier-'+tier+' ifzi-skin-shadow';const svg=source.cloneNode(true);svg.removeAttribute('role');svg.removeAttribute('aria-label');art.append(svg);host.append(art)}document.body.append(host)};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install()})();
-</script></body></html>
+</script>
+<script id="ifzi-live-glass-mining">
+(()=> {
+ const install=()=>{
+  const body=document.body, mine=document.getElementById('mine');
+  if(!body||!mine||document.getElementById('mineLiveStats'))return;
+  if(!document.getElementById('ifziEcosystemWatermarks')){
+   const bg=document.createElement('div');bg.id='ifziEcosystemWatermarks';bg.className='ecosystem-watermarks';bg.setAttribute('aria-hidden','true');
+   bg.innerHTML='<div class="ecosystem-mark mark-ifzi"><img src="https://fahwaofficial.github.io/images/logo-ifc.jpg" alt=""></div>'+
+    '<div class="ecosystem-mark mark-gram"><svg viewBox="0 0 100 100"><path d="M50 3 97 50 50 97 3 50Z" fill="#30A1F5"/><path d="m50 24 6.8 18.2L76 49l-19.2 6.8L50 75l-6.8-19.2L24 49l19.2-6.8Z" fill="#fff"/></svg></div>'+
+    '<div class="ecosystem-mark mark-ton"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" fill="#159CEB"/><path d="M23 35.5c-2.8-4.8.7-10.8 6.2-10.8h41.6c5.5 0 9 6 6.2 10.8L54.9 73.8c-2.3 4-7.5 4-9.8 0Z" fill="#fff"/><path d="M50 25v53" stroke="#159CEB" stroke-width="8" stroke-linecap="round"/></svg></div>'+
+    '<div class="ecosystem-mark mark-fish"><svg viewBox="0 0 100 100"><path d="M14 51c12-17 31-25 51-18l17-14 1 24 9 8-9 8-1 24-17-14c-20 7-39-1-51-18Z" fill="#55D7D1"/><circle cx="31" cy="45" r="3.5" fill="#09141D"/></svg></div>';
+   body.insertBefore(bg,body.firstChild);
+  }
+  const action=document.getElementById('mineActionBtn');
+  if(action&&!document.getElementById('mineLiveStats')){
+   const box=document.createElement('div');box.id='mineLiveStats';box.className='mine-live-grid';
+   box.innerHTML='<div class="mine-live-card mine-live-featured"><span>THIS CYCLE</span><strong id="mineCycleEarned">0</strong><small>IFZI · estimated pending</small></div><div class="mine-live-card"><span>TOTAL MINED</span><strong id="mineLifetimeTotal">—</strong><small>IFZI · lifetime mining</small></div>';
+   const progress=document.createElement('div');progress.id='mineLiveProgress';progress.className='mine-live-progress';progress.innerHTML='<i id="mineLiveProgressFill"></i>';
+   action.insertAdjacentElement('afterend',box);box.insertAdjacentElement('afterend',progress);
+  }
+  const disconnect=document.getElementById('topDisconnectWalletBtn');
+  if(disconnect){disconnect.textContent='×';disconnect.title='Disconnect wallet';disconnect.setAttribute('aria-label','Disconnect current TON wallet')}
+  const connect=document.getElementById('connectWalletBtn');
+  if(connect){
+   const normalize=()=>{const t=(connect.textContent||'').trim();if(/WALLET CONNECTED/i.test(t)){connect.textContent='CONNECTED';connect.title='TON wallet connected'}};
+   new MutationObserver(normalize).observe(connect,{childList:true,characterData:true,subtree:true});normalize();
+  }
+  const fmt=n=>Number.isFinite(n)?new Intl.NumberFormat('en-US',{maximumFractionDigits:4}).format(n):'0';
+  const draw=()=>{
+   const timer=document.getElementById('timer'),rateNode=document.getElementById('dailyRate');
+   const earnedNode=document.getElementById('mineCycleEarned'),totalNode=document.getElementById('mineLifetimeTotal'),fill=document.getElementById('mineLiveProgressFill');
+   if(!timer||!earnedNode||!totalNode||!fill)return;
+   const match=(timer.textContent||'').trim().match(/^(\d{1,2}):(\d{2}):(\d{2})$/);
+   const remaining=match?Math.min(86400,Number(match[1])*3600+Number(match[2])*60+Number(match[3])):86400;
+   const rateText=(rateNode?.textContent||'').replace(/,/g,'');
+   const rateMatch=rateText.match(/[0-9]+(?:\.[0-9]+)?/);
+   const rate=rateMatch?Number(rateMatch[0]):0;
+   const elapsed=Math.max(0,Math.min(86400,86400-remaining));
+   earnedNode.textContent=fmt(rate*elapsed/86400);
+   fill.style.width=(elapsed/86400*100).toFixed(2)+'%';
+   const lifetime=(document.getElementById('lifetime')?.textContent||'—').trim();
+   totalNode.textContent=lifetime.replace(/\s*IFZI\s*$/i,'')||'—';
+  };
+  draw();setInterval(draw,1000);
+  const lifetime=document.getElementById('lifetime');
+  if(lifetime)new MutationObserver(draw).observe(lifetime,{childList:true,characterData:true,subtree:true});
+ };
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
+})();
+</script>
+</body></html>
