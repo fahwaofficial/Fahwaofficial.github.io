@@ -1529,7 +1529,7 @@ body{position:relative}
    <h3 data-feature-i18n="wheelTitle">IFZI REWARD WHEEL</h3>
    <p data-feature-i18n="wheelSubtitle">One spin every 3 hours · rewards are credited directly to your IFZI balance.</p>
   </div>
-  <div class="ifzi-jackpot-chip"><b>100K</b><span data-feature-i18n="wheelMonthlyShort">MONTHLY JACKPOT</span></div>
+  
  </div>
  <div class="ifzi-wheel-viewport" id="wheelViewport" aria-label="Horizontal IFZI reward wheel">
   <div class="ifzi-wheel-pointer"></div>
@@ -3255,7 +3255,7 @@ function applyIfziFeatureLanguage(lang){
 }
 window.IFZI_FEATURE_APPLY=applyIfziFeatureLanguage;
 function ifziWheelCardLabel(amount){
- if(amount===100000)return 'MONTHLY';
+ if(amount===100000)return 'SPECIAL';
  if(amount>=1000)return (amount/1000)+'K';
  return String(amount);
 }
@@ -3272,7 +3272,7 @@ function initIfziWheelVisual(){
   card.className='ifzi-wheel-prize'+(amount===100000?' jackpot':'');
   card.dataset.amount=String(amount);
   const strong=document.createElement('strong');strong.textContent=ifziWheelCardLabel(amount);
-  const small=document.createElement('small');small.textContent=amount===100000?'MONTHLY':'IFZI';
+  const small=document.createElement('small');small.textContent='IFZI';
   card.append(strong,small);track.append(card);
  });
  track.dataset.ready='1';
@@ -3788,4 +3788,306 @@ document.addEventListener('DOMContentLoaded',()=>installIfziInfoToggles());
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
 })();
 </script>
+
+<style id="ifzi-unified-glass-20261223">
+/* IFZI unified translucent glass system */
+:root{--ifzi-glass:rgba(17,24,33,.52);--ifzi-glass-strong:rgba(20,28,39,.68);--ifzi-glass-line:rgba(220,232,244,.18);--ifzi-telegram:#229ed9;--ifzi-help:rgba(164,174,185,.15)}
+html,body{min-height:100%;background-color:#060a10}
+body{background:
+ radial-gradient(ellipse at 12% 8%,rgba(44,91,117,.25),transparent 36%),
+ radial-gradient(ellipse at 88% 30%,rgba(71,75,111,.19),transparent 34%),
+ linear-gradient(180deg,#0b1119 0%,#06090e 58%,#040608 100%)}
+.ecosystem-watermarks{z-index:0!important;opacity:1!important}
+.ecosystem-watermarks .ecosystem-mark{opacity:.22!important;filter:saturate(.9) grayscale(.12) drop-shadow(0 0 25px rgba(145,190,218,.22))!important}
+.ecosystem-watermarks .mark-ifzi img{mix-blend-mode:screen;opacity:.72}
+.wrap{position:relative;z-index:1}
+.panel,.stat,#tasks .task-item,.referral-card,.mission-form,.mission-hero,.mission-empty,
+.ifzi-leaderboard,.ifzi-wheel-panel,.ifzi-my-rank-card,.streak-stat,.streak-day,
+.private-callout,.ad-list-item,.ifzi-info-drawer,.ifzi-quick-more{
+ background:linear-gradient(145deg,rgba(29,40,53,.58),rgba(8,13,20,.50))!important;
+ border:1px solid var(--ifzi-glass-line)!important;
+ box-shadow:0 18px 48px rgba(0,0,0,.32),inset 0 1px rgba(255,255,255,.09)!important;
+ backdrop-filter:blur(20px) saturate(125%)!important;
+ -webkit-backdrop-filter:blur(20px) saturate(125%)!important;
+}
+.panel:before{opacity:.55}
+#tasks>.panel,#tasks #streakPanel{background:linear-gradient(145deg,rgba(31,43,57,.48),rgba(8,13,20,.42))!important}
+#tasks .task-item{
+ position:relative;border-radius:18px!important;padding:15px!important;
+ border-left:1px solid var(--ifzi-glass-line)!important;
+ transition:background .18s ease,border-color .18s ease,filter .18s ease;
+}
+#tasks .task-item::after{
+ border:1px solid rgba(95,185,225,.42)!important;
+ background:rgba(34,158,217,.14)!important;color:#9bdcff!important;
+ backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)
+}
+#tasks .task-item.required-withdrawal-task::after{border-color:rgba(34,158,217,.5)!important;background:rgba(34,158,217,.17)!important;color:#b4e7ff!important}
+#tasks .task-item .task-title-link{color:#eaf3fb!important}
+#tasks .task-item .task-actions .btn,
+#tasks .task-item>button,
+#tasks .task-item button:not(:disabled){
+ background:linear-gradient(135deg,#229ed9,#168ac4)!important;
+ color:#fff!important;border:1px solid rgba(124,211,255,.5)!important;
+ box-shadow:0 7px 20px rgba(20,139,197,.20),inset 0 1px rgba(255,255,255,.2)!important
+}
+#tasks .task-item .task-link{
+ background:rgba(34,158,217,.13)!important;border:1px solid rgba(75,177,226,.4)!important;
+ color:#9edfff!important
+}
+#tasks .task-item button:disabled{cursor:not-allowed}
+#tasks .task-item.task-completed{
+ background:linear-gradient(145deg,rgba(94,103,112,.25),rgba(27,32,38,.36))!important;
+ border-color:rgba(175,185,195,.24)!important;box-shadow:inset 0 1px rgba(255,255,255,.07)!important;
+ filter:saturate(.35);opacity:.82!important
+}
+#tasks .task-item.task-completed::after{
+ content:'✓ COMPLETED'!important;border-color:rgba(180,190,200,.25)!important;
+ background:rgba(145,155,165,.16)!important;color:#c3cbd3!important
+}
+#tasks .task-item.task-completed .row b,
+#tasks .task-item.task-completed .task-title-link,
+#tasks .task-item.task-completed .muted{color:#aeb8c2!important}
+#tasks .task-item.task-completed .btn,
+#tasks .task-item.task-completed .task-link,
+#tasks .task-item .btn.task-completed,
+#tasks .task-item button[data-completed="true"]{
+ background:linear-gradient(145deg,rgba(103,112,122,.35),rgba(57,64,72,.38))!important;
+ color:#b8c0c8!important;border:1px solid rgba(190,200,210,.2)!important;
+ box-shadow:none!important;filter:grayscale(1)
+}
+#tasks .task-item.task-completed a[aria-disabled="true"]{pointer-events:none;cursor:default}
+#tasks .task-item.task-pending{border-color:rgba(190,165,112,.25)!important}
+#tasks .task-actions{gap:9px}
+#tasks input,#tasks textarea,#tasks select{
+ background:rgba(5,9,14,.46)!important;border:1px solid rgba(205,220,235,.2)!important;
+ color:#f1f5f9!important;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)
+}
+/* Every help control uses the same small translucent grey question mark */
+.ifzi-glass-help,.ifzi-help-drawer,.ifzi-info-drawer,.ifzi-quick-more{
+ border:1px solid rgba(184,195,207,.23)!important;
+ border-radius:14px!important;
+ background:linear-gradient(135deg,rgba(150,160,171,.16),rgba(76,86,98,.12))!important;
+ color:#d5dde5!important;overflow:hidden
+}
+.ifzi-glass-help>summary,.ifzi-help-drawer>summary,.ifzi-info-drawer>summary,.ifzi-quick-more>summary{
+ display:flex!important;align-items:center!important;gap:9px!important;min-height:42px!important;
+ padding:9px 12px!important;list-style:none!important;cursor:pointer!important;
+ color:#d5dde5!important;font:800 10px/1.5 Manrope,sans-serif!important;letter-spacing:.055em!important
+}
+.ifzi-glass-help>summary::-webkit-details-marker,.ifzi-help-drawer>summary::-webkit-details-marker,
+.ifzi-info-drawer>summary::-webkit-details-marker,.ifzi-quick-more>summary::-webkit-details-marker{display:none}
+.ifzi-glass-help>summary::after,.ifzi-help-drawer>summary::after,.ifzi-info-drawer>summary::after{
+ content:'＋';margin-left:auto;color:#aeb9c4;font-size:15px
+}
+.ifzi-glass-help[open]>summary::after,.ifzi-help-drawer[open]>summary::after,.ifzi-info-drawer[open]>summary::after{content:'−'}
+.ifzi-help-icon,.ifzi-glass-help-icon{
+ display:inline-grid!important;place-items:center!important;flex:0 0 23px!important;width:23px!important;height:23px!important;
+ border:1px solid rgba(205,215,225,.35)!important;border-radius:50%!important;
+ background:rgba(155,166,178,.22)!important;color:#e1e7ed!important;
+ font:900 12px/1 Manrope,sans-serif!important;box-shadow:inset 0 1px rgba(255,255,255,.12)
+}
+.ifzi-help-content,.ifzi-info-drawer>p{
+ padding:10px 14px 13px!important;border-top:1px solid rgba(190,202,214,.14)!important;
+ background:rgba(6,10,15,.20)!important;color:#c4ced8!important;font-size:11px!important;line-height:1.85!important
+}
+.ifzi-help-content p{color:#c4ced8!important}
+.ifzi-help-content ol,.ifzi-help-content ul{padding-inline-start:20px!important}
+.ifzi-help-content li{padding:3px 0}
+.ifzi-info-drawer{border-radius:14px!important;padding:0!important}
+.ifzi-info-drawer summary{color:#d5dde5!important}
+.ifzi-wheel-panel{
+ background:radial-gradient(ellipse at 50% 0%,rgba(70,113,145,.24),transparent 60%),
+ linear-gradient(145deg,rgba(25,39,55,.62),rgba(7,12,19,.58))!important;
+ border-color:rgba(172,199,220,.25)!important
+}
+.ifzi-wheel-head{align-items:center}
+.ifzi-wheel-head>div:first-child{max-width:100%}
+.ifzi-wheel-head h3{letter-spacing:.04em}
+.ifzi-wheel-viewport{
+ background:radial-gradient(circle at 50% 50%,rgba(106,156,185,.20),rgba(7,14,22,.58) 68%)!important;
+ border-color:rgba(176,207,226,.35)!important;
+ box-shadow:0 0 0 6px rgba(175,210,231,.045),0 12px 30px rgba(0,0,0,.38),inset 0 0 25px rgba(0,0,0,.55)!important
+}
+.ifzi-wheel-viewport:after{
+ width:60px!important;height:60px!important;
+ background:
+  radial-gradient(circle,rgba(190,211,225,.12) 0 34%,rgba(8,15,23,.82) 70%) ,
+  url("https://fahwaofficial.github.io/images/logo-ifc.jpg") center/58% no-repeat!important;
+ opacity:.24!important;filter:grayscale(1) contrast(.9)!important;
+ border:1px solid rgba(207,222,234,.3)!important;
+ box-shadow:0 0 0 6px rgba(185,205,220,.06),0 0 30px rgba(130,174,203,.18),inset 0 2px 8px #000b!important
+}
+.ifzi-jackpot-chip{display:none!important}
+.ifzi-wheel-prize.jackpot{border-color:rgba(205,213,220,.48)!important;background:linear-gradient(145deg,rgba(104,113,123,.58),rgba(35,42,50,.72))!important;box-shadow:inset 0 1px #fff3,0 0 18px rgba(170,185,200,.12)!important}
+.ifzi-wheel-prize.jackpot strong{color:#eef2f6!important}
+.ecosystem-watermarks .ecosystem-mark{animation-duration:22s}
+@media(max-width:760px){
+ .panel,.stat,#tasks .task-item,.referral-card,.mission-form,.mission-hero,.ifzi-leaderboard,.ifzi-wheel-panel,.ifzi-my-rank-card,.streak-stat,.streak-day,.private-callout,.ad-list-item,.ifzi-info-drawer,.ifzi-quick-more{
+  backdrop-filter:blur(14px) saturate(120%)!important;-webkit-backdrop-filter:blur(14px) saturate(120%)!important
+ }
+ #tasks .task-item{padding:13px!important}
+ .ifzi-wheel-head{display:block}
+}
+@media(prefers-reduced-motion:reduce){.ecosystem-watermarks .ecosystem-mark{animation:none!important}}
+</style>
+<script id="ifzi-unified-help-task-state-20261223">
+(()=> {
+ const langs={
+  en:{help:'HELP & GUIDE',task:'HOW TO COMPLETE',withdraw:'WITHDRAWAL GUIDE',payment:'PAYMENT STEPS',invite:'INVITE REWARDS',campaign:'CAMPAIGN GUIDE',mining:'MINING GUIDE',streak:'STREAK GUIDE',wheel:'WHEEL GUIDE',
+   bodies:{
+    task:'Open the official platform, complete the requested action, then return to IFZI. Telegram membership is checked automatically. YouTube and X are optional and require admin approval after you submit your account ID.',
+    withdraw:'To unlock withdrawals, join @fahwaofficial and @IFZI_Token, then complete the confirmed 0.05 TON payment task. YouTube and X are optional and do not block withdrawals.',
+    payment:'Send exactly 0.05 TON using the payment button from your connected wallet. Return and verify the transaction. After network confirmation, 15,000 IFZI is credited once. Never pay twice.',
+    invite:'Share your personal Telegram invite link. Valid referrals add bonus wheel spins and the existing referral mining share. Rewards and invite status are tracked by your Telegram account.',
+    campaign:'Create a sponsored mission, set its reward and participant limit, and reserve its budget from your IFZI in-app balance. Telegram membership can be checked automatically; other proof submissions require admin review.',
+    mining:'IFZI uses server-accounted 24-hour reward cycles. This is not proof-of-work mining. Connect your TON wallet, let the cycle complete, and claim the available reward.',
+    streak:'Check in once each day. Complete seven consecutive days to receive the weekly streak reward. Missing a day resets the consecutive-day run.',
+    wheel:'One standard spin is available every three hours. Valid referrals can add bonus spins. Rewards are credited to your IFZI in-app balance.'
+   }},
+  fa:{help:'راهنما',task:'راهنمای انجام تسک',withdraw:'شرایط برداشت',payment:'مراحل پرداخت',invite:'پاداش دعوت',campaign:'راهنمای کمپین',mining:'راهنمای استخراج',streak:'راهنمای استمرار',wheel:'راهنمای گردونه',
+   bodies:{
+    task:'صفحه رسمی را باز کن و کار خواسته‌شده را انجام بده، سپس به IFZI برگرد. عضویت تلگرام خودکار بررسی می‌شود. یوتیوب و X اختیاری هستند و پس از ارسال شناسه حساب، توسط مدیر بررسی می‌شوند.',
+    withdraw:'برای فعال شدن برداشت، عضو @fahwaofficial و @IFZI_Token شو و تسک پرداخت تأییدشده ۰٫۰۵ TON را تکمیل کن. یوتیوب و X اختیاری‌اند و مانع برداشت نیستند.',
+    payment:'دقیقاً ۰٫۰۵ TON را با دکمه پرداخت و از کیف پول متصل‌شده ارسال کن. برگرد و تراکنش را بررسی کن. پس از تأیید شبکه، ۱۵٬۰۰۰ IFZI فقط یک‌بار واریز می‌شود. دوباره پرداخت نکن.',
+    invite:'لینک دعوت اختصاصی تلگرام را به اشتراک بگذار. دعوت‌های معتبر، چرخش هدیه گردونه و سهم استخراج دعوت را طبق قوانین فعلی فعال می‌کنند. وضعیت دعوت با شناسه تلگرام ثبت می‌شود.',
+    campaign:'یک مأموریت تبلیغاتی بساز، پاداش و ظرفیت را تعیین کن و بودجه را از موجودی داخلی IFZI رزرو کن. عضویت تلگرام خودکار بررسی می‌شود؛ سایر مدارک به تأیید مدیر نیاز دارند.',
+    mining:'پاداش IFZI در چرخه‌های ۲۴ ساعته و با محاسبه سرور ثبت می‌شود؛ این فرایند استخراج اثبات کار نیست. کیف پول TON را وصل کن، چرخه را کامل کن و پاداش را دریافت کن.',
+    streak:'هر روز یک‌بار حضور روزانه را ثبت کن. با تکمیل هفت روز متوالی، پاداش هفتگی استمرار را می‌گیری. با از دست دادن یک روز، شمارش روزهای متوالی از ابتدا شروع می‌شود.',
+    wheel:'هر سه ساعت یک چرخش عادی فعال می‌شود. دعوت‌های معتبر می‌توانند چرخش هدیه اضافه کنند. پاداش مستقیماً به موجودی داخلی IFZI واریز می‌شود.'
+   }},
+  ar:{help:'المساعدة والإرشادات',task:'طريقة إكمال المهمة',withdraw:'شروط السحب',payment:'خطوات الدفع',invite:'مكافآت الدعوة',campaign:'دليل الحملة',mining:'دليل التعدين',streak:'دليل الاستمرارية',wheel:'دليل العجلة',
+   bodies:{
+    task:'افتح المنصة الرسمية ونفّذ المطلوب ثم عُد إلى IFZI. يتم التحقق من عضوية تيليجرام تلقائياً. يوتيوب وX اختياريان ويتطلبان مراجعة المدير بعد إرسال معرّف الحساب.',
+    withdraw:'لفتح السحب، انضم إلى @fahwaofficial و@IFZI_Token وأكمل مهمة دفع 0.05 TON المؤكدة. يوتيوب وX اختياريان ولا يمنعان السحب.',
+    payment:'أرسل 0.05 TON بالضبط عبر زر الدفع من محفظتك المتصلة. عُد وتحقق من المعاملة. بعد تأكيد الشبكة تُضاف 15,000 IFZI مرة واحدة. لا تدفع مرتين.',
+    invite:'شارك رابط دعوتك الشخصي على تيليجرام. الدعوات الصحيحة تمنح دورات إضافية ومكافأة الإحالة وفق القواعد الحالية.',
+    campaign:'أنشئ مهمة ممولة وحدد المكافأة وعدد المشاركين واحجز الميزانية من رصيد IFZI داخل التطبيق. يتم فحص عضوية تيليجرام تلقائياً وتحتاج الأدلة الأخرى إلى موافقة المدير.',
+    mining:'تُحتسب مكافآت IFZI عبر دورات مدتها 24 ساعة على الخادم؛ وهذا ليس تعدين إثبات العمل. اربط محفظة TON وأكمل الدورة ثم استلم المكافأة.',
+    streak:'سجّل حضورك مرة يومياً. أكمل سبعة أيام متتالية للحصول على مكافأة الأسبوع. تفويت يوم يعيد سلسلة الأيام إلى الصفر.',
+    wheel:'تتوفر دورة عادية كل ثلاث ساعات. قد تضيف الدعوات الصحيحة دورات إضافية. تُضاف المكافآت إلى رصيد IFZI داخل التطبيق.'
+   }},
+  ru:{help:'ПОМОЩЬ И ИНСТРУКЦИИ',task:'КАК ВЫПОЛНИТЬ',withdraw:'УСЛОВИЯ ВЫВОДА',payment:'ШАГИ ОПЛАТЫ',invite:'НАГРАДЫ ЗА ПРИГЛАШЕНИЯ',campaign:'ГИД ПО КАМПАНИЯМ',mining:'ГИД ПО МАЙНИНГУ',streak:'СЕРИЯ ВХОДОВ',wheel:'ГИД ПО КОЛЕСУ',
+   bodies:{
+    task:'Откройте официальную платформу, выполните действие и вернитесь в IFZI. Подписка на Telegram проверяется автоматически. YouTube и X необязательны и требуют проверки администратором после отправки ID аккаунта.',
+    withdraw:'Для вывода подпишитесь на @fahwaofficial и @IFZI_Token и подтвердите платёж 0,05 TON. YouTube и X необязательны и не блокируют вывод.',
+    payment:'Отправьте ровно 0,05 TON кнопкой оплаты с подключённого кошелька. Вернитесь и проверьте транзакцию. После подтверждения сети начисляется 15 000 IFZI один раз. Не платите повторно.',
+    invite:'Поделитесь личной ссылкой Telegram. Действительные приглашения дают бонусные вращения и реферальную долю согласно текущим правилам.',
+    campaign:'Создайте рекламную миссию, задайте награду и лимит участников и зарезервируйте бюджет из внутреннего баланса IFZI. Другие доказательства проверяет администратор.',
+    mining:'Награды IFZI рассчитываются сервером в 24-часовых циклах. Это не майнинг Proof-of-Work. Подключите TON-кошелёк, завершите цикл и заберите награду.',
+    streak:'Отмечайтесь один раз в день. Семь дней подряд дают недельную награду. Пропуск дня сбрасывает серию.',
+    wheel:'Один обычный запуск доступен каждые три часа. Приглашения могут добавить бонусные вращения. Награда поступает на внутренний баланс IFZI.'
+   }},
+  es:{help:'AYUDA Y GUÍA',task:'CÓMO COMPLETAR',withdraw:'REQUISITOS DE RETIRO',payment:'PASOS DE PAGO',invite:'RECOMPENSAS POR INVITAR',campaign:'GUÍA DE CAMPAÑAS',mining:'GUÍA DE MINERÍA',streak:'GUÍA DE RACHA',wheel:'GUÍA DE RULETA',
+   bodies:{
+    task:'Abre la plataforma oficial, completa la acción y vuelve a IFZI. La membresía de Telegram se verifica automáticamente. YouTube y X son opcionales y requieren aprobación del administrador tras enviar tu ID.',
+    withdraw:'Para habilitar retiros, únete a @fahwaofficial y @IFZI_Token y confirma el pago de 0,05 TON. YouTube y X son opcionales y no bloquean los retiros.',
+    payment:'Envía exactamente 0,05 TON con el botón de pago desde tu billetera conectada. Vuelve y verifica la transacción. Tras la confirmación de la red se acreditan 15.000 IFZI una sola vez. No pagues dos veces.',
+    invite:'Comparte tu enlace personal de Telegram. Las invitaciones válidas pueden añadir giros extra y la participación de referidos según las reglas actuales.',
+    campaign:'Crea una misión patrocinada, define la recompensa y el límite y reserva el presupuesto desde tu saldo IFZI en la app. Las demás pruebas requieren revisión del administrador.',
+    mining:'Las recompensas IFZI se calculan en ciclos de 24 horas en el servidor; no es minería Proof-of-Work. Conecta tu billetera TON, completa el ciclo y reclama la recompensa.',
+    streak:'Registra tu asistencia una vez al día. Siete días consecutivos otorgan la recompensa semanal. Si faltas un día, la racha se reinicia.',
+    wheel:'Hay un giro normal cada tres horas. Las invitaciones válidas pueden añadir giros extra. Las recompensas se acreditan en tu saldo IFZI.'
+   }},
+  fr:{help:'AIDE ET GUIDE',task:'COMMENT TERMINER',withdraw:'CONDITIONS DE RETRAIT',payment:'ÉTAPES DE PAIEMENT',invite:'RÉCOMPENSES D’INVITATION',campaign:'GUIDE DES CAMPAGNES',mining:'GUIDE DU MINAGE',streak:'GUIDE DE SÉRIE',wheel:'GUIDE DE LA ROUE',
+   bodies:{
+    task:'Ouvre la plateforme officielle, effectue l’action demandée puis reviens sur IFZI. L’adhésion Telegram est vérifiée automatiquement. YouTube et X sont facultatifs et nécessitent une validation admin après l’envoi de ton identifiant.',
+    withdraw:'Pour débloquer les retraits, rejoins @fahwaofficial et @IFZI_Token puis confirme le paiement de 0,05 TON. YouTube et X sont facultatifs et ne bloquent pas les retraits.',
+    payment:'Envoie exactement 0,05 TON avec le bouton de paiement depuis ton portefeuille connecté. Reviens vérifier la transaction. Après confirmation réseau, 15 000 IFZI sont crédités une seule fois. Ne paie pas deux fois.',
+    invite:'Partage ton lien Telegram personnel. Les invitations valides peuvent ajouter des tours bonus et la part de parrainage selon les règles actuelles.',
+    campaign:'Crée une mission sponsorisée, définis la récompense et la limite puis réserve le budget depuis ton solde IFZI dans l’application. Les autres preuves nécessitent une validation admin.',
+    mining:'Les récompenses IFZI sont calculées par le serveur sur des cycles de 24 heures ; ce n’est pas du Proof-of-Work. Connecte ton portefeuille TON, termine le cycle et réclame la récompense.',
+    streak:'Valide ta présence une fois par jour. Sept jours consécutifs donnent la récompense hebdomadaire. Un jour manqué réinitialise la série.',
+    wheel:'Un tour standard est disponible toutes les trois heures. Les invitations valides peuvent ajouter des tours bonus. Les récompenses sont créditées sur ton solde IFZI.'
+   }},
+  de:{help:'HILFE & ANLEITUNG',task:'AUFGABE ABSCHLIESSEN',withdraw:'AUSZAHLUNGSBEDINGUNGEN',payment:'ZAHLUNGSSCHRITTE',invite:'EINLADUNGSBELOHNUNGEN',campaign:'KAMPAGNENLEITFADEN',mining:'MINING-LEITFADEN',streak:'SERIEN-LEITFADEN',wheel:'RAD-LEITFADEN',
+   bodies:{
+    task:'Öffne die offizielle Plattform, erledige die Aufgabe und kehre zu IFZI zurück. Telegram-Mitgliedschaften werden automatisch geprüft. YouTube und X sind optional und benötigen nach Übermittlung deiner Konto-ID eine Admin-Freigabe.',
+    withdraw:'Für Auszahlungen musst du @fahwaofficial und @IFZI_Token beitreten und die bestätigte Zahlung von 0,05 TON abschließen. YouTube und X sind optional und blockieren Auszahlungen nicht.',
+    payment:'Sende genau 0,05 TON über die Zahlungsschaltfläche aus deiner verbundenen Wallet. Kehre zurück und prüfe die Transaktion. Nach Netzwerkbestätigung werden 15.000 IFZI einmalig gutgeschrieben. Nicht erneut zahlen.',
+    invite:'Teile deinen persönlichen Telegram-Einladungslink. Gültige Einladungen können Bonus-Drehungen und den bestehenden Empfehlungsanteil hinzufügen.',
+    campaign:'Erstelle eine gesponserte Mission, lege Belohnung und Teilnehmerlimit fest und reserviere das Budget aus deinem IFZI-App-Guthaben. Andere Nachweise benötigen eine Admin-Prüfung.',
+    mining:'IFZI-Belohnungen werden serverseitig in 24-Stunden-Zyklen berechnet; es ist kein Proof-of-Work-Mining. Verbinde deine TON-Wallet, beende den Zyklus und fordere die Belohnung an.',
+    streak:'Checke einmal täglich ein. Sieben aufeinanderfolgende Tage bringen die Wochenbelohnung. Ein verpasster Tag setzt die Serie zurück.',
+    wheel:'Ein normaler Dreh ist alle drei Stunden verfügbar. Gültige Einladungen können Bonus-Drehungen hinzufügen. Belohnungen werden deinem IFZI-Guthaben gutgeschrieben.'
+   }},
+  zh:{help:'帮助与指南',task:'如何完成任务',withdraw:'提现条件',payment:'付款步骤',invite:'邀请奖励',campaign:'活动指南',mining:'挖矿指南',streak:'连续签到指南',wheel:'转盘指南',
+   bodies:{
+    task:'打开官方平台并完成要求的操作，然后返回 IFZI。Telegram 成员资格会自动验证。YouTube 和 X 为可选任务，提交账户 ID 后由管理员审核。',
+    withdraw:'要启用提现，请加入 @fahwaofficial 和 @IFZI_Token，并完成已确认的 0.05 TON 付款任务。YouTube 和 X 为可选任务，不会阻止提现。',
+    payment:'使用已连接钱包通过付款按钮准确发送 0.05 TON。返回并验证交易。网络确认后一次性发放 15,000 IFZI。请勿重复付款。',
+    invite:'分享你的 Telegram 专属邀请链接。有效邀请可根据现行规则增加转盘奖励次数和推荐奖励。',
+    campaign:'创建赞助任务，设置奖励和参与人数上限，并从 IFZI 应用余额预留预算。其他证明需要管理员审核。',
+    mining:'IFZI 奖励由服务器按 24 小时周期计算；这不是工作量证明挖矿。连接 TON 钱包，完成周期后领取奖励。',
+    streak:'每天签到一次。连续七天可获得每周奖励。漏签一天会重置连续签到记录。',
+    wheel:'每三小时可进行一次普通旋转。有效邀请可能增加奖励旋转次数。奖励会计入 IFZI 应用余额。'
+   }},
+  tr:{help:'YARDIM VE REHBER',task:'GÖREV NASIL TAMAMLANIR',withdraw:'ÇEKİM KOŞULLARI',payment:'ÖDEME ADIMLARI',invite:'DAVET ÖDÜLLERİ',campaign:'KAMPANYA REHBERİ',mining:'MADENCİLİK REHBERİ',streak:'SERİ REHBERİ',wheel:'ÇARK REHBERİ',
+   bodies:{
+    task:'Resmî platformu aç, istenen işlemi tamamla ve IFZI’ye dön. Telegram üyeliği otomatik kontrol edilir. YouTube ve X isteğe bağlıdır; hesap kimliğini gönderdikten sonra yönetici onayı gerekir.',
+    withdraw:'Çekimleri açmak için @fahwaofficial ve @IFZI_Token kanallarına katıl ve onaylanmış 0,05 TON ödeme görevini tamamla. YouTube ve X isteğe bağlıdır ve çekimi engellemez.',
+    payment:'Bağlı cüzdanından ödeme düğmesiyle tam 0,05 TON gönder. Geri dön ve işlemi doğrula. Ağ onayından sonra 15.000 IFZI yalnızca bir kez eklenir. İkinci kez ödeme yapma.',
+    invite:'Kişisel Telegram davet bağlantını paylaş. Geçerli davetler mevcut kurallara göre bonus çark dönüşleri ve referans payı sağlayabilir.',
+    campaign:'Sponsorlu görev oluştur, ödülü ve katılımcı sınırını belirle, bütçeyi IFZI uygulama bakiyenden ayır. Diğer kanıtlar yönetici incelemesi gerektirir.',
+    mining:'IFZI ödülleri sunucuda 24 saatlik döngülerle hesaplanır; bu Proof-of-Work madenciliği değildir. TON cüzdanını bağla, döngüyü tamamla ve ödülü al.',
+    streak:'Her gün bir kez giriş yap. Aralıksız yedi gün haftalık ödülü kazandırır. Bir günü kaçırmak seriyi sıfırlar.',
+    wheel:'Her üç saatte bir standart dönüş yapılabilir. Geçerli davetler bonus dönüş ekleyebilir. Ödüller IFZI uygulama bakiyene eklenir.'
+   }}
+ };
+ const allKinds=['task','withdraw','payment','invite','campaign','mining','streak','wheel'];
+ function kindOf(el){
+  const id=(el.id||'').toLowerCase(),text=(el.querySelector('summary')?.textContent||'').toLowerCase();
+  if(id.includes('boost')||/payment|paymen|zahlung|paiement|الدفع|付款|ödem/.test(text))return 'payment';
+  if(id.includes('mandatorytasknotice')||/withdraw|swithdraw|السحب|retirada|retrait|auszahlung|提现/.test(text))return 'withdraw';
+  if(id.includes('missionhowto')||/campaign|mission|kampagne|campagne|حملة|活动/.test(text))return 'campaign';
+  if(el.closest('.referral-card')||/invite|referral|parrain|einlad|دعوة|邀请|davet/.test(text))return 'invite';
+  if(el.closest('#streakPanel')||/streak|daily|serie|série|serie|连续|استمرار/.test(text))return 'streak';
+  if(el.closest('#mine')||/mining|reward|rewards work|التعدين|挖矿|madencilik/.test(text))return 'mining';
+  if(el.closest('#ifziWheelPanel')||/wheel|roulette|rad |ruleta|roue|колес|عجلة|转盘|çark/.test(text))return 'wheel';
+  if(el.closest('#requiredYoutube,#requiredX')||/complete|how to|steps|verify|subscribe|follow|انجام|چطور/.test(text))return 'task';
+  return 'help';
+ }
+ function applyHelpLanguage(lang){
+  const d=langs[lang]||langs.en;
+  document.querySelectorAll('details.ifzi-help-drawer,details.ifzi-info-drawer,details.ifzi-glass-help').forEach(el=>{
+   const summary=el.querySelector(':scope > summary');if(!summary)return;
+   const kind=kindOf(el);el.classList.add('ifzi-glass-help');
+   summary.innerHTML='<span class="ifzi-glass-help-icon" aria-hidden="true">?</span><span>'+((d[kind]||d.help))+'</span>';
+   summary.setAttribute('aria-label',d[kind]||d.help);
+   const body=el.querySelector(':scope > .ifzi-help-content');
+   if(body&&d.bodies&&d.bodies[kind])body.innerHTML='<p>'+d.bodies[kind]+'</p>';
+   el.dataset.ifziHelpKind=kind;
+  });
+ }
+ function refreshTaskVisuals(){
+  const root=document.getElementById('tasks');if(!root)return;
+  root.querySelectorAll('.task-item').forEach(row=>{
+   const buttons=[...row.querySelectorAll('button')];
+   const completed=buttons.some(b=>b.dataset.completed==='true'||/^(APPROVED|TASK COMPLETED|✓|تسک تکمیل شد|تکمیل شد)/i.test((b.textContent||'').trim()));
+   if(completed){
+    row.classList.add('task-completed');row.classList.remove('task-pending');
+    row.querySelectorAll('button').forEach(b=>{b.disabled=true;b.setAttribute('aria-disabled','true')});
+    row.querySelectorAll('a.task-link,a.task-title-link').forEach(a=>{a.setAttribute('aria-disabled','true');a.tabIndex=-1;a.dataset.ifziLocked='1'});
+   }else if(buttons.some(b=>b.disabled&&/review|بررسی|approval|admin/i.test(b.textContent||''))){
+    row.classList.add('task-pending');
+   }
+  });
+ }
+ function boot(){
+  applyHelpLanguage(document.documentElement.lang||'en');refreshTaskVisuals();
+  const taskRoot=document.getElementById('tasks');
+  if(taskRoot)new MutationObserver(()=>refreshTaskVisuals()).observe(taskRoot,{subtree:true,childList:true,attributes:true,attributeFilter:['disabled','data-completed','class']});
+  new MutationObserver(records=>{
+   if(records.some(r=>[...r.addedNodes].some(n=>n.nodeType===1&&(n.matches?.('details.ifzi-help-drawer,details.ifzi-info-drawer')||n.querySelector?.('details.ifzi-help-drawer,details.ifzi-info-drawer'))))){
+    applyHelpLanguage(document.documentElement.lang||'en');
+   }
+  }).observe(document.body,{subtree:true,childList:true});
+  const old=window.IFZI_SET_LANGUAGE;
+  window.IFZI_SET_LANGUAGE=function(lang){if(old)old(lang);applyHelpLanguage(lang);refreshTaskVisuals()};
+  document.getElementById('languageSelect')?.addEventListener('change',e=>applyHelpLanguage(e.target.value));
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+})();
+</script>
+
 </body></html>
