@@ -225,13 +225,18 @@ body:before{
  -webkit-backdrop-filter:blur(20px) saturate(135%);
  box-shadow:0 18px 58px rgba(0,0,0,.36),inset 0 1px rgba(255,255,255,.13);
 }
-.app-nav{background:linear-gradient(145deg,rgba(40,48,58,.62),rgba(8,11,15,.68))!important}
-.app-nav button.active{background:rgba(210,220,230,.16)!important}
+:root{--cyan:#65e8e1;--violet:#9b8cff;--green:#73e4b7;--line:#26394d}
+.panel h2,.eyebrow{color:#a9d8df}
+.app-nav{background:linear-gradient(145deg,rgba(28,45,56,.64),rgba(8,12,20,.68))!important}
+.app-nav button.active{background:linear-gradient(120deg,rgba(101,232,225,.17),rgba(155,140,255,.15))!important;border-color:rgba(101,232,225,.28)!important}
+.panel,.stat,.app-nav,.phase,.streak-stat,.streak-day,.referral-card,.ad,.private-callout{box-shadow:0 18px 58px rgba(0,0,0,.36),0 0 28px rgba(101,232,225,.035),inset 0 1px rgba(255,255,255,.13)}
 .wallet-actions{display:flex;align-items:center;justify-content:center;gap:8px;width:min(100%,520px);margin:0 auto 18px}
 .wallet-actions #connectWalletBtn{flex:1;width:auto!important;max-width:340px;margin:0!important}
 .wallet-actions #disconnectWalletBtn{display:none;width:auto!important;flex:0 0 auto;margin:0!important;min-height:38px;padding:8px 12px;border-radius:999px;font-size:10px;letter-spacing:.04em;background:rgba(255,255,255,.07);border-color:rgba(230,238,245,.24)}
 .invite-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
 .invite-actions .btn{width:100%;margin:0}
+.invite-actions #shareRef{background:linear-gradient(115deg,rgba(101,232,225,.20),rgba(155,140,255,.22));border-color:rgba(101,232,225,.34);box-shadow:0 8px 26px rgba(101,232,225,.08)}
+.wallet-actions #disconnectWalletBtn{border-color:rgba(101,232,225,.25)}
 #boostVerify{min-height:48px}
 @media(max-width:420px){
  .wallet-actions{gap:6px}
