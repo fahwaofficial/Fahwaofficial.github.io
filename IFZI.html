@@ -248,7 +248,7 @@ body:before{
 :root{--ifzi-glass:rgba(13,20,29,.46);--ifzi-glass-strong:rgba(12,19,28,.62);--ifzi-edge:rgba(210,232,245,.17);--ifzi-cyan:#65e8e1;--ifzi-lilac:#a49aff}
 body:before{display:block!important;content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse at 50% 12%,rgba(72,155,190,.12),transparent 42%),radial-gradient(ellipse at 15% 82%,rgba(101,232,225,.055),transparent 35%),radial-gradient(ellipse at 90% 60%,rgba(164,154,255,.06),transparent 36%)!important;opacity:1!important;filter:none!important}
 .ecosystem-watermarks{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;contain:paint}
-.ecosystem-mark{position:absolute;width:clamp(78px,17vw,172px);height:clamp(78px,17vw,172px);display:grid;place-items:center;opacity:.105;filter:saturate(1.12) drop-shadow(0 0 24px rgba(90,200,230,.18));animation:ecosystemDrift 13s ease-in-out infinite alternate}
+ .ecosystem-mark{position:absolute;width:clamp(78px,17vw,172px);height:clamp(78px,17vw,172px);display:grid;place-items:center;opacity:.14;filter:saturate(1.12) drop-shadow(0 0 24px rgba(90,200,230,.18));animation:ecosystemDrift 13s ease-in-out infinite alternate}
 .ecosystem-mark svg,.ecosystem-mark img{width:100%;height:100%;object-fit:contain}
 .ecosystem-mark img{border-radius:28%;mix-blend-mode:screen}
 .mark-ifzi{left:4%;top:12%;width:clamp(86px,15vw,150px);height:clamp(86px,15vw,150px);animation-delay:-2s}
@@ -280,8 +280,9 @@ body:before{display:block!important;content:"";position:fixed;inset:0;z-index:0;
 .app-nav button.active{background:linear-gradient(125deg,rgba(101,232,225,.20),rgba(164,154,255,.18))!important;border-color:rgba(101,232,225,.32)!important}
 .wallet-actions{width:100%;max-width:560px;display:flex;align-items:center;justify-content:center;gap:8px;margin:0 auto 20px}
 .wallet-actions #connectWalletBtn{flex:1;min-width:0;max-width:420px;min-height:44px;width:auto!important;margin:0!important;border-radius:15px!important;letter-spacing:.04em}
-.wallet-actions .wallet-disconnect{display:none;flex:0 0 34px!important;width:34px!important;height:34px!important;min-height:34px!important;padding:0!important;margin:0!important;border:1px solid rgba(220,240,250,.18)!important;border-radius:50%!important;background:rgba(220,235,245,.055)!important;color:rgba(230,242,250,.68)!important;font:400 23px/1 Manrope,sans-serif!important;box-shadow:none!important;backdrop-filter:blur(14px)!important;-webkit-backdrop-filter:blur(14px)!important;align-items:center;justify-content:center;opacity:.82}
-.wallet-actions .wallet-disconnect:hover{opacity:1;color:#ff9da8!important;border-color:rgba(255,140,155,.45)!important;background:rgba(255,100,120,.08)!important;transform:none!important}
+.wallet-actions .wallet-disconnect{display:none;flex:0 0 22px!important;width:22px!important;height:26px!important;min-height:26px!important;padding:0!important;margin:0 0 0 -3px!important;border:0!important;border-radius:0!important;background:transparent!important;color:rgba(230,242,250,.58)!important;font:400 22px/1 Manrope,sans-serif!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;align-items:center;justify-content:center;opacity:.8;cursor:pointer}
+.wallet-actions .wallet-disconnect:hover{opacity:1;color:#ff9da8!important;background:transparent!important;transform:none!important}
+.wallet-actions #connectWalletBtn.wallet-connected{background:linear-gradient(145deg,rgba(101,232,225,.13),rgba(164,154,255,.09))!important;border:1px solid rgba(101,232,225,.24)!important;color:#d9f9f4!important;box-shadow:inset 0 1px rgba(255,255,255,.12)!important;cursor:default}
 .mine-live-grid{width:100%;display:grid;grid-template-columns:1.15fr .85fr;gap:10px;margin:14px 0 10px}
 .mine-live-card{min-width:0;padding:15px 14px;border:1px solid rgba(225,240,250,.15);border-radius:17px;background:linear-gradient(145deg,rgba(210,230,245,.09),rgba(5,13,22,.26));backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);box-shadow:inset 0 1px rgba(255,255,255,.10),0 10px 24px rgba(0,0,0,.16)}
 .mine-live-card span,.mine-level-chip span{display:block;font:800 9px Manrope,sans-serif;letter-spacing:.15em;color:rgba(209,228,240,.64);margin-bottom:8px}
@@ -302,7 +303,7 @@ body:before{display:block!important;content:"";position:fixed;inset:0;z-index:0;
 .mine-orb:disabled{opacity:1!important}
 .mine-orb:disabled #mineActionLabel{color:rgba(215,237,245,.58)!important}
 @keyframes ifziMinerPulse{0%,100%{transform:scale(1) translateY(-1px);box-shadow:0 0 0 7px rgba(101,232,225,.07),0 0 25px rgba(101,232,225,.24),0 12px 35px rgba(0,0,0,.38)}50%{transform:scale(1.035) translateY(-1px);box-shadow:0 0 0 11px rgba(101,232,225,.035),0 0 42px rgba(164,154,255,.34),0 12px 35px rgba(0,0,0,.38)}}
-@media(max-width:420px){.mine-live-grid{gap:7px}.mine-live-card{padding:12px 10px}.mine-live-card strong{font-size:21px}.mine-level-chip{padding:10px 9px}.wallet-actions{gap:6px}.wallet-actions .wallet-disconnect{flex-basis:32px!important;width:32px!important;height:32px!important;min-height:32px!important}}
+@media(max-width:420px){.mine-live-grid{gap:7px}.mine-live-card{padding:12px 10px}.mine-live-card strong{font-size:21px}.mine-level-chip{padding:10px 9px}.wallet-actions{gap:6px}.wallet-actions .wallet-disconnect{flex-basis:22px!important;width:22px!important;height:24px!important;min-height:24px!important}}
 @media(prefers-reduced-motion:reduce){.ecosystem-mark,.mine-orb .mine-ring-wrap img{animation:none!important}}
 </style><script src="https://telegram.org/js/telegram-web-app.js?65"></script></head><body><div id="ifziBootScreen" role="status" aria-live="polite"><img class="boot-logo" src="https://fahwaofficial.github.io/images/logo-ifc.jpg" alt="IFZI token"><div class="boot-name">IFZI PROTOCOL</div><div class="boot-sub">SECURE COMMUNITY MINING</div><div class="boot-track"><div class="boot-fill" id="ifziBootFill"></div></div><div class="boot-percent" id="ifziBootPercent">0%</div></div><div class="ecosystem-watermarks" aria-hidden="true">
  <div class="ecosystem-mark mark-ifzi"><img src="https://fahwaofficial.github.io/images/logo-ifc.jpg" alt=""></div>
@@ -420,7 +421,7 @@ async function onWallet(w){
  if(!w){
   const active=ui?.wallet;
   if(active?.account?.address){if(wallet?.account?.address!==active.account.address)void onWallet(active);return}
-  const wasConnected=!!wallet;wallet=null;token=null;if(wasConnected)clearSession();
+  const wasConnected=!!wallet;wallet=null;token=null;$('connectWalletBtn').classList.remove('wallet-connected');if(wasConnected)clearSession();
   $('disconnectWalletBtn').style.display='none';$('connectWalletBtn').textContent='CONNECT TON WALLET';
   if(tick)clearInterval(tick);
   $('wallet').textContent='Not connected';$('network').textContent='—';$('approval').textContent='—';
@@ -429,7 +430,7 @@ async function onWallet(w){
   syncMineAction();return;
  }
  wallet=w;const a=w.account;
- $('connectWalletBtn').textContent='CONNECTED · '+short(a.address);
+ $('connectWalletBtn').textContent='CONNECTED · '+short(a.address);$('connectWalletBtn').classList.add('wallet-connected');
  // Do not erase another Telegram account's saved session when switching accounts
  // on the same phone. The verified Telegram ID + connected wallet pair is checked server-side.
  if(currentTelegramId&&localStorage.getItem('ifzi_session_wallet_'+currentTelegramId)!==a.address)token=null
