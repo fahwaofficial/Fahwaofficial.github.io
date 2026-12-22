@@ -1458,7 +1458,7 @@ body:after{content:"TON";position:fixed;z-index:-1;right:5vw;top:42%;pointer-eve
 .header-wallet{min-height:39px!important;margin-top:4px!important}
 .header-wallet.wallet-connected-state,.header-wallet.wallet-connected-state:disabled,.header-wallet:disabled{background:linear-gradient(145deg,#22262b,#14171a)!important;border:1px solid rgba(230,236,242,.15)!important;color:#9ca5ae!important;box-shadow:inset 0 1px rgba(255,255,255,.05)!important;opacity:1!important;cursor:default!important;filter:saturate(.15)!important}
 .header-wallet-disconnect,.header-wallet-disconnect.visible{min-height:29px!important;height:29px!important;min-width:0!important;width:auto!important;padding:4px 9px!important;border-radius:9px!important;font-size:9px!important;line-height:1!important;letter-spacing:.02em!important;background:rgba(255,255,255,.055)!important;border:1px solid rgba(235,241,247,.16)!important;color:#c1c8cf!important;box-shadow:none!important}
-.wallet-actions #disconnectWalletBtn{display:inline-flex!important;flex:0 0 auto!important;width:auto!important;min-height:31px!important;height:31px!important;margin:0!important;padding:5px 10px!important;border-radius:9px!important;font-size:9px!important;line-height:1!important}
+.wallet-actions #disconnectWalletBtn{flex:0 0 auto!important;width:auto!important;min-height:31px!important;height:31px!important;margin:0!important;padding:5px 10px!important;border-radius:9px!important;font-size:9px!important;line-height:1!important}
 .btn.primary,.primary,.green,.ifzi-wheel-spin,.mission-btn,.app-nav button.active,.referral-share-actions #shareRef{background:linear-gradient(145deg,#d8dde2,#929ba4)!important;border:1px solid rgba(255,255,255,.22)!important;color:#090b0d!important;box-shadow:0 8px 22px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.28)!important}
 .btn:not(.primary),.task-link,.social-links a,.app-nav button:not(.active){background:rgba(255,255,255,.045)!important;border:1px solid rgba(235,241,247,.13)!important;color:#d8dee4!important}
 .btn:hover,.task-link:hover,.social-links a:hover{border-color:rgba(235,241,247,.30)!important}
@@ -2925,6 +2925,7 @@ async function loadMissionMarketplace(){
  try{
   const d=await api('/api/marketplace/campaigns');let items=Array.isArray(d.items)?d.items:[];let mineData=null;
   if(token){try{mineData=await api('/api/marketplace/mine');const ownIds=new Set((mineData.campaigns||[]).map(x=>String(x.id)));items=items.filter(x=>!ownIds.has(String(x.id)));}catch(e){console.warn('IFZI advertiser campaigns could not be loaded:',e?.message||String(e));}}
+  if(token&&!mineData){$('missionLiveCount').textContent='—';list.innerHTML='';list.append(missionNode('div','mission-empty','Could not verify campaign ownership. Refresh the marketplace before joining a mission.'));return;}
   $('missionLiveCount').textContent=items.length+' LIVE';list.innerHTML='';
   if(!items.length)list.append(missionNode('div','mission-empty','هنوز مأموریت تبلیغاتی فعالی وجود ندارد. اولین کمپین را ایجاد کن یا بعداً دوباره سر بزن.'));
   for(const x of items){
