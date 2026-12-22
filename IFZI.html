@@ -4049,7 +4049,7 @@ body{background:
  }
  function applyHelpLanguage(lang){
   const d=langs[lang]||langs.en;
-  document.querySelectorAll('details.ifzi-help-drawer,details.ifzi-info-drawer,details.ifzi-quick-more,details.ifzi-glass-help').forEach(el=>{
+  document.querySelectorAll('details.ifzi-help-drawer,details.ifzi-info-drawer,details.ifzi-glass-help').forEach(el=>{
    const summary=el.querySelector(':scope > summary');if(!summary)return;
    const kind=kindOf(el);el.classList.add('ifzi-glass-help');
    summary.innerHTML='<span class="ifzi-glass-help-icon" aria-hidden="true">?</span><span>'+((d[kind]||d.help))+'</span>';
