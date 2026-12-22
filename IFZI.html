@@ -434,7 +434,7 @@ async function onWallet(w){
  // on the same phone. The verified Telegram ID + connected wallet pair is checked server-side.
  if(currentTelegramId&&localStorage.getItem('ifzi_session_wallet_'+currentTelegramId)!==a.address)token=null
  $('wallet').textContent=short(a.address);$('network').textContent=a.chain==='-239'?'TON Mainnet':'Unsupported network';
- $('disconnectWalletBtn').style.display='block';
+ $('disconnectWalletBtn').style.display='flex';
  if(a.chain!=='-239'){
   token=null;clearSession();$('approval').textContent='Unsupported network';$('connectWalletBtn').textContent='UNSUPPORTED NETWORK';
   $('startBtn').disabled=$('claimBtn').disabled=$('withdrawBtn').disabled=true;
