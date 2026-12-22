@@ -529,7 +529,7 @@ async function refresh(){
  const u=await api('/api/user');
  if(u.telegram_id){$('refCode').textContent=String(u.telegram_id);$('refLink').value='https://t.me/ifzi_bot?startapp=ref_'+encodeURIComponent(String(u.telegram_id));}else{$('refCode').textContent='Open IFZI inside Telegram';$('refLink').value='https://t.me/ifzi_bot';}
  $('available').textContent=(u.available_rewards||'0')+' IFZI';
- $('lifetime').textContent=(u.lifetime_mined||'0')+' IFZI';$('mineLifetime').textContent=fmt(Number(u.lifetime_mined||0));
+ $('lifetime').textContent=(u.lifetime_mined||'0')+' IFZI';$('mineLifetime').textContent=String(u.mining_rewards||'0');
  const withdrawReady=BigInt(u.available_raw||'0')>=10000000000000n;
  $('withdrawBtn').disabled=!withdrawReady;
  $('withdrawBtn').textContent=withdrawReady?'REQUEST WITHDRAWAL':'MINIMUM 10,000 IFZI';
