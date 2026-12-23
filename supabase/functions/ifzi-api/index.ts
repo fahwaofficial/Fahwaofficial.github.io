@@ -447,12 +447,10 @@ app.post('/api/wallet/connect',async c=>{
       const signupLedger=await c.env.DB.prepare("SELECT id FROM pool_ledger WHERE event_type='referral_signup' AND reference_id=? LIMIT 1").bind(ref).first() as any;
       const signupCredited=!!signupLedger;
       const inviterProfile=await c.env.DB.prepare('SELECT telegram_id FROM users WHERE id=?').bind(newlyReferredBy).first() as any;
-      const notificationText=signupCredited
-        ?'A new user joined IFZI using your invite link. Your 1,000 IFZI signup bonus has been credited.'
-        :'A new user joined IFZI using your invite link. Your referral has been recorded.';
-      const eventKey='referral_signup:'+user.id;
-      const notice=await c.env.DB.prepare("INSERT INTO user_notifications(id,user_id,event_key,kind,title,body,amount_tokens,created_at) VALUES(?,?,?,'referral_success','Successful invite',?,?,?) ON CONFLICT(event_key) DO NOTHING").bind(crypto.randomUUID(),newlyReferredBy,eventKey,notificationText,signupCredited?'1000':null,now).run();
-      if(Number(notice?.meta?.changes||0)===1&&inviterProfile?.telegram_id){
+      // The users.referred_by database trigger already creates the single
+      // in-app activity notification and bonus wheel spin. Send one separate
+      // Telegram chat message here; do not insert a duplicate app notification.
+      if(inviterProfile?.telegram_id){
         const botMessage='🎉 Successful invite!\nA new user joined IFZI using your referral link.'+(signupCredited?'\n+1,000 IFZI signup bonus credited.':'');
         try{
           const telegramNotice=await fetch('https://api.telegram.org/bot'+botToken+'/sendMessage',{
