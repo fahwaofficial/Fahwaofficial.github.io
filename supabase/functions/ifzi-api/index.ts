@@ -150,6 +150,7 @@ app.get('/health/ready',async c=>{
     await c.env.DB.prepare('SELECT user_id,next_spin_at,last_spin_at FROM wheel_cooldowns LIMIT 0').all();
     await c.env.DB.prepare('SELECT id,user_id,referred_user_id,credited_at,consumed_at,used_spin_id FROM wheel_bonus_spins LIMIT 0').all();
     await c.env.DB.prepare('SELECT id,user_id,event_key,kind,title,body,amount_tokens,created_at,shown_at FROM user_notifications LIMIT 0').all();
+    await c.env.DB.prepare('SELECT telegram_id,event_key,chat_id,created_at FROM telegram_bot_events LIMIT 0').all();
     await c.env.DB.prepare('SELECT id,user_id,tx_hash,sender_raw,destination_raw,amount_nano,network,status,verified_at,created_at,payout_tx_hash FROM ton_boost_payments LIMIT 0').all();
     await c.env.DB.prepare('SELECT id,user_id,wallet_raw,target,target_type,amount_nano,status,tx_hash,created_at,paid_at,expires_at FROM ad_campaigns LIMIT 0').all();
     await c.env.DB.prepare('SELECT id,advertiser_user_id,advertiser_wallet_raw,title,description,task_type,target_url,reward_raw,total_budget_raw,funded_raw,remaining_raw,max_completions,completed_count,status,funding_tx_hash,created_at,expires_at FROM mission_campaigns LIMIT 0').all();
