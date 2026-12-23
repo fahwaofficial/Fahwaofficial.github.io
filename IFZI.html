@@ -2129,7 +2129,7 @@ async function refresh(){
  const telegramId=String(u.telegram_id||miniAppId||'');
  currentTelegramId=telegramId;
  if(/^\d{1,20}$/.test(telegramId)){
-  const invite='https://t.me/ifzi_bot?startapp=ref_'+telegramId;
+  const invite=String(u.referral_link||('https://t.me/ifzi_bot?start=ref_'+telegramId));
   $('refCode').textContent='ID: '+telegramId+'  |  '+invite;
   $('refLink').value=invite;
   $('refLink').placeholder='Your personal Telegram bot invitation link';
@@ -2654,7 +2654,7 @@ $('copyRef').onclick=async()=>{
  const input=$('refLink'),tg=window.Telegram?.WebApp;
  const telegramId=String(currentTelegramId||tg?.initDataUnsafe?.user?.id||'');
  if(!/^\d{1,20}$/.test(telegramId)){msg('taskMsg','err','برای ساخت لینک اختصاصی، ربات را از داخل تلگرام باز کن.');return}
- const link='https://t.me/ifzi_bot?startapp=ref_'+telegramId;
+ const link='https://t.me/ifzi_bot?start=ref_'+telegramId;
  input.value=link;
  try{await navigator.clipboard.writeText(link);msg('taskMsg','ok','لینک اختصاصی دعوت کپی شد.')}
  catch(e){input.focus();input.select();try{if(document.execCommand('copy'))msg('taskMsg','ok','لینک اختصاصی دعوت کپی شد.');else msg('taskMsg','err','لینک دعوت آماده است؛ آن را از کادر کپی کن.')}catch(_){msg('taskMsg','err','لینک دعوت آماده است؛ آن را از کادر کپی کن.')}}
@@ -2674,7 +2674,7 @@ function sharePersonalInvite(){
   return;
  }
  currentTelegramId=telegramId;
- const link='https://t.me/ifzi_bot?startapp=ref_'+telegramId;
+ const link='https://t.me/ifzi_bot?start=ref_'+telegramId;
  const shareText='🚀 IFZI | Community Mining\nاستخراج توکن IFZI در مینی‌اپ تلگرام\n🎁 با لینک اختصاصی من وارد شو و شروع کن:\nکد دعوت: '+telegramId;
  const shareUrl='https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent(shareText);
  if(input)input.value=link;
@@ -2695,7 +2695,7 @@ function selectInviteLink(input){
  msg('taskMsg','err','لینک دعوت آماده است؛ آن را از کادر کپی کن.');
 }
 $('shareRef')?.addEventListener('click',event=>{event.preventDefault();void sharePersonalInvite()});
-$('copyRef')?.addEventListener('click',event=>{event.preventDefault();const input=$('refLink');let link=String(input?.value||'').trim();const tg=window.Telegram?.WebApp;const id=String(currentTelegramId||tg?.initDataUnsafe?.user?.id||'');if(/^\d{1,20}$/.test(id))link='https://t.me/ifzi_bot?startapp=ref_'+id;if(!link||link==='https://t.me/ifzi_bot'){msg('taskMsg','err','برای ساخت لینک دعوت، ربات را داخل تلگرام باز کن.');return}if(input)input.value=link;fallbackInviteCopy(link,input)});
+$('copyRef')?.addEventListener('click',event=>{event.preventDefault();const input=$('refLink');let link=String(input?.value||'').trim();const tg=window.Telegram?.WebApp;const id=String(currentTelegramId||tg?.initDataUnsafe?.user?.id||'');if(/^\d{1,20}$/.test(id))link='https://t.me/ifzi_bot?start=ref_'+id;if(!link||link==='https://t.me/ifzi_bot'){msg('taskMsg','err','برای ساخت لینک دعوت، ربات را داخل تلگرام باز کن.');return}if(input)input.value=link;fallbackInviteCopy(link,input)});
 
 const walletWithdrawJump=$('walletWithdrawJump');if(walletWithdrawJump)walletWithdrawJump.onclick=()=>{$('withdrawPanel')?.scrollIntoView({behavior:'smooth',block:'start'});};
 
@@ -2743,7 +2743,7 @@ async function retryPendingBoostOnReturn(){
   if(button){button.disabled=false;button.textContent=(pendingBoostBoc||localStorage.getItem('ifzi_boost_pending_since'))?ifziRuntimeText('boostVerify'):ifziRuntimeText('boostPay')}
   void loadWithdrawalEligibility();
   let stillPending=!!pendingBoostBoc;try{stillPending=stillPending||!!localStorage.getItem('ifzi_boost_pending_since')}catch{}
-  if(stillPending&&(!pendingSince||Date.now()-pendingSince<86400000))window.setTimeout(()=>{if(!document.hidden)void retryPendingBoostOnReturn()},8000);
+  if(stillPending&&(!pendingSince||Date.now()-pendingSince<86400000))window.setTimeout(()=>{if(!document.hidden)void retryPendingBoostOnReturn()},30000);
  }
 }
 $('boostVerifyRecent').onclick=async()=>{
@@ -2774,7 +2774,7 @@ $('boostPay').onclick=async()=>{
   let boc=pendingBoostBoc;
   if(!boc){
    try{localStorage.setItem('ifzi_boost_pending_since',String(Date.now()))}catch(e){}
-   const sent=await client.sendTransaction({validUntil:Math.floor(Date.now()/1000)+300,network:'-239',messages:[{address:config.receiver,amount:config.amountNano}]});
+   const sent=await client.sendTransaction({validUntil:Math.floor(Date.now()/1000)+300,network:'-239',from:client.wallet.account.address,messages:[{address:config.receiver,amount:config.amountNano}]});
    if(!sent?.boc){
     msg('boostMsg','ok','Wallet returned without a BOC. IFZI will automatically check the connected wallet’s recent TON payments when you return.');
     return;
@@ -2920,7 +2920,7 @@ async function payMissionPlacement(campaignId,button){
 
 function missionNode(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=String(text);return n}
 function missionStatus(s){return String(s||'').replaceAll('_',' ').toUpperCase()}
-function campaignDeepLink(id){return 'https://t.me/ifzi_bot?startapp=campaign_'+encodeURIComponent(String(id||''))}
+function campaignDeepLink(id){return 'https://t.me/ifzi_bot?start=campaign_'+encodeURIComponent(String(id||''))}
 function shareIfziCampaign(id,title='IFZI Campaign'){const code=String(id||'').trim();if(!code){msg('missionCreateMsg','err','کد کمپین در دسترس نیست.');return}const link=campaignDeepLink(code),textValue=title+' · Join this IFZI campaign and earn IFZI rewards.',shareUrl='https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent(textValue),tg=window.Telegram?.WebApp;const input=$('refLink');try{if(typeof tg?.openTelegramLink==='function'){tg.openTelegramLink(shareUrl);return}}catch(e){}try{const popup=window.open(shareUrl,'_blank','noopener,noreferrer');if(popup)return}catch(e){}try{if(navigator.share){navigator.share({title,text:textValue,url:link}).catch(e=>{if(e?.name!=='AbortError')fallbackInviteCopy(link,input)});return}}catch(e){}fallbackInviteCopy(link,input)}
 
 $('missionType')?.addEventListener('change',()=>{const isTelegram=$('missionType').value==='telegram';$('missionTelegramChat').hidden=!isTelegram;$('missionTelegramChat').required=isTelegram;$('missionTelegramAdminTools').hidden=!isTelegram;$('missionTarget').placeholder=isTelegram?'https://t.me/public_channel_or_group':'لینک مقصد (HTTPS)';});
@@ -4242,7 +4242,7 @@ button svg,.btn svg,.task-link svg,.social-links a svg,.app-nav button svg,
  function personalShare(copyOnly){
   var id=telegramUserId();
   if(!id){status('taskMsg','err','Open IFZI from the Telegram bot first, then try again.');return}
-  var link='https://t.me/ifzi_bot?startapp=ref_'+id;
+  var link='https://t.me/ifzi_bot?start=ref_'+id;
   var input=document.getElementById('refLink');
   if(input)input.value=link;
   var text='Join IFZI Community Mining. Start mining IFZI, complete community tasks and earn rewards with my personal invite link: '+link;
