@@ -1339,7 +1339,7 @@ app.post('/api/telegram/webhook',async c=>{
   const appLink=invitedBy
     ?'https://t.me/ifzi_bot?startapp=ref_'+encodeURIComponent(invitedBy)
     :'https://t.me/ifzi_bot?startapp';
-  const personalLink='https://t.me/ifzi_bot?start=ref_'+encodeURIComponent(telegramId);
+  const personalLink='https://t.me/ifzi_bot?startapp=ref_'+encodeURIComponent(telegramId);
   // Keep the existing English bot copy. Do not select Persian copy from
   // Telegram language_code; the configured bot welcome is English-only.
   const reply=invitedBy
