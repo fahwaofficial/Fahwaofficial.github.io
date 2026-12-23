@@ -1362,8 +1362,9 @@ app.get('/api/marketplace/mine/:id/submissions',async c=>{
 app.post('/api/marketplace/mine/:id/submissions/:submissionId/:action',async c=>{
  const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
  const campaignId=c.req.param('id'),submissionId=c.req.param('submissionId'),action=c.req.param('action'),now=nowSec(),body=await c.req.json().catch(()=>({}));
- const campaign=await c.env.DB.prepare('SELECT id FROM mission_campaigns WHERE id=? AND advertiser_user_id=?').bind(campaignId,user.id).first();
+ const campaign=await c.env.DB.prepare('SELECT id,verification_mode FROM mission_campaigns WHERE id=? AND advertiser_user_id=?').bind(campaignId,user.id).first() as any;
  if(!campaign)return jsonError(c,'Only the campaign owner can review its submissions.',403);
+ if(campaign.verification_mode==='admin_review')return jsonError(c,'This campaign is reviewed by IFZI administrators within the 24-hour review window.',403);
  if(action==='reject'){
   const note=String(body.note||'Rejected by campaign owner').slice(0,500);
   const result=await c.env.DB.prepare("UPDATE mission_submissions SET status='rejected',review_note=?,reviewed_at=? WHERE id=? AND campaign_id=? AND status='pending'").bind(note,now,submissionId,campaignId).run();
@@ -1445,8 +1446,9 @@ app.post('/api/marketplace/campaigns',async c=>{
  const user=await getUser(c);if(!user)return jsonError(c,'Connect your TON wallet first.',401);
  if(user.wallet_status!=='approved')return jsonError(c,'Wallet approval is required.',403);
  const body=await c.req.json().catch(()=>({}));
- const title=String(body.title||'').trim(),description=String(body.description||'').trim(),taskType=String(body.taskType||'');
- const verificationMode=taskType==='telegram'?'telegram_auto':'owner_review';
+ const title=String(body.title||'').trim(),taskType=String(body.taskType||'');
+ const description=taskType==='telegram'?'Join the public Telegram channel or group linked below, then verify membership in IFZI.':'Complete the destination task and submit proof for IFZI administrator review.';
+ const verificationMode=taskType==='telegram'?'telegram_auto':'admin_review';
  const telegramChatId=taskType==='telegram'?String(body.telegramChatId||'').trim()||null:null;
  if(taskType==='telegram'&&!telegramChatId)return jsonError(c,'Enter the public Telegram @username for the channel or group. Private invite links cannot be verified automatically.');
  if(taskType==='telegram'&&!/^@[A-Za-z0-9_]{5,32}$/.test(telegramChatId||''))return jsonError(c,'For automatic Telegram verification, enter a public @channel_or_group username.');
@@ -1461,7 +1463,6 @@ app.post('/api/marketplace/campaigns',async c=>{
   if(!ownerMemberResponse.ok||ownerMember?.ok!==true||!['administrator','creator'].includes(String(ownerMember.result?.status)))return jsonError(c,'The campaign owner must also be an administrator of the target channel/group.',403);
  }
  if(title.length<5||title.length>80)return jsonError(c,'Campaign title must be 5–80 characters.');
- if(description.length<10||description.length>500)return jsonError(c,'Campaign description must be 10–500 characters.');
  if(!['telegram','youtube','x','website','other'].includes(taskType))return jsonError(c,'Choose a supported mission type.');
  let targetUrl:string;try{const u=new URL(String(body.targetUrl||''));if(u.protocol!=='https:'||!u.hostname||u.username||u.password||u.hostname==='localhost'||u.hostname.endsWith('.local')||u.pathname==='/')throw 0;targetUrl=u.toString()}catch{return jsonError(c,'Enter a valid public HTTPS destination link.');}
  let imageUrl:string|null=null;
@@ -1514,7 +1515,7 @@ app.post('/api/marketplace/campaigns/:id/submit',async c=>{
  const submissionId=crypto.randomUUID();
  await c.env.DB.prepare("INSERT INTO mission_submissions(id,campaign_id,user_id,proof_url,proof_note,reward_raw,status,created_at) VALUES(?,?,?,?,?,?,'pending',?)").bind(submissionId,id,user.id,proofUrl,proofNote,campaign.reward_raw,now).run();
  await sendPresaleEmail(c.env,'IFZI sponsored mission proof needs review · '+submissionId,'<h2>New sponsored mission proof</h2><p><b>Submission:</b> '+submissionId+'</p><p><b>Campaign:</b> '+id+'</p><p><b>User account:</b> '+user.id+'</p><p><a href="https://fahwaofficial.github.io/Admin.html">Open IFZI Admin</a> to review the proof.</p>');
- return c.json({ok:true,id:submissionId,status:'pending',message:'Proof submitted. IFZI is credited only after administrator approval.'});
+ return c.json({ok:true,id:submissionId,status:'pending',message:'Proof submitted. IFZI admins review non-Telegram submissions in a 24-hour review cycle; the reward is credited only after approval.'});
 });
 app.get('/api/admin/marketplace/campaigns',async c=>{
  if(!await requireAdmin(c))return jsonError(c,'Admin unauthorized',401);
