@@ -438,7 +438,7 @@ app.post('/api/wallet/connect',async c=>{
     // One-time 1,000 IFZI invite bonus funded from the pool.
     if(newlyReferredBy&&user){
       const bonus=1_000n*UNIT,ref='signup:'+user.id,now=nowSec();
-      const signupResults=await c.env.DB.batch([
+      await c.env.DB.batch([
         c.env.DB.prepare("UPDATE pool_state SET distributed_raw=CAST(distributed_raw AS INTEGER)+? WHERE id=1 AND CAST(total_raw AS INTEGER)-CAST(distributed_raw AS INTEGER)-CAST(reserved_raw AS INTEGER)>=? AND NOT EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='referral_signup' AND reference_id=?)").bind(bonus.toString(),bonus.toString(),ref),
         c.env.DB.prepare("INSERT INTO pool_ledger(id,event_type,user_id,amount_raw,reference_id,created_at) SELECT ?,'referral_signup',?,?,?,? WHERE changes()=1").bind(crypto.randomUUID(),newlyReferredBy,bonus.toString(),ref,now),
         c.env.DB.prepare("UPDATE reward_balances SET available_raw=CAST(available_raw AS INTEGER)+?,total_earned_raw=CAST(total_earned_raw AS INTEGER)+?,total_referral_raw=CAST(total_referral_raw AS INTEGER)+? WHERE user_id=? AND changes()=1 AND EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='referral_signup' AND reference_id=?)").bind(bonus.toString(),bonus.toString(),bonus.toString(),newlyReferredBy,ref)
@@ -1330,9 +1330,11 @@ app.post('/api/telegram/webhook',async c=>{
   const invitedBy=/^ref_([0-9]{5,20})$/.exec(incomingPayload)?.[1]||null;
   // The /start welcome is sent once per Telegram account. Repeated /start
   // presses never resend or translate the configured English welcome.
+  let welcomeClaimed=false;
   if(commandName==='start'){
     const claimed=await c.env.DB.prepare("INSERT INTO telegram_bot_events(telegram_id,event_key,chat_id,created_at) VALUES(?,'start_welcome',?,?) ON CONFLICT(telegram_id,event_key) DO NOTHING").bind(telegramId,chatId,nowSec()).run();
     if(Number(claimed?.meta?.changes||0)!==1)return c.json({ok:true,already_sent:true});
+    welcomeClaimed=true;
   }
   const appLink=invitedBy
     ?'https://t.me/ifzi_bot?startapp=ref_'+encodeURIComponent(invitedBy)
@@ -1346,7 +1348,10 @@ app.post('/api/telegram/webhook',async c=>{
   const payload={chat_id:chatId,text:reply,parse_mode:'HTML',disable_web_page_preview:true,reply_markup:{inline_keyboard:[[{text:'Open IFZI',url:appLink}]]}};
   const response=await fetch('https://api.telegram.org/bot'+botToken+'/sendMessage',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(8000)});
   const result=await response.json().catch(()=>({}));
-  if(!response.ok||result?.ok!==true)console.error('IFZI bot sendMessage failed',result?.description||response.status);
+  if(!response.ok||result?.ok!==true){
+    console.error('IFZI bot sendMessage failed',result?.description||response.status);
+    if(welcomeClaimed)await c.env.DB.prepare("DELETE FROM telegram_bot_events WHERE telegram_id=? AND event_key='start_welcome'").bind(telegramId).run();
+  }
   return c.json({ok:true});
 });
 
