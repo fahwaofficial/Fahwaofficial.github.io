@@ -438,11 +438,31 @@ app.post('/api/wallet/connect',async c=>{
     // One-time 1,000 IFZI invite bonus funded from the pool.
     if(newlyReferredBy&&user){
       const bonus=1_000n*UNIT,ref='signup:'+user.id,now=nowSec();
-      await c.env.DB.batch([
+      const signupResults=await c.env.DB.batch([
         c.env.DB.prepare("UPDATE pool_state SET distributed_raw=CAST(distributed_raw AS INTEGER)+? WHERE id=1 AND CAST(total_raw AS INTEGER)-CAST(distributed_raw AS INTEGER)-CAST(reserved_raw AS INTEGER)>=? AND NOT EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='referral_signup' AND reference_id=?)").bind(bonus.toString(),bonus.toString(),ref),
         c.env.DB.prepare("INSERT INTO pool_ledger(id,event_type,user_id,amount_raw,reference_id,created_at) SELECT ?,'referral_signup',?,?,?,? WHERE changes()=1").bind(crypto.randomUUID(),newlyReferredBy,bonus.toString(),ref,now),
         c.env.DB.prepare("UPDATE reward_balances SET available_raw=CAST(available_raw AS INTEGER)+?,total_earned_raw=CAST(total_earned_raw AS INTEGER)+?,total_referral_raw=CAST(total_referral_raw AS INTEGER)+? WHERE user_id=? AND changes()=1 AND EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='referral_signup' AND reference_id=?)").bind(bonus.toString(),bonus.toString(),bonus.toString(),newlyReferredBy,ref)
       ]);
+      const signupLedger=await c.env.DB.prepare("SELECT id FROM pool_ledger WHERE event_type='referral_signup' AND reference_id=? LIMIT 1").bind(ref).first() as any;
+      const signupCredited=!!signupLedger;
+      const inviterProfile=await c.env.DB.prepare('SELECT telegram_id FROM users WHERE id=?').bind(newlyReferredBy).first() as any;
+      const notificationText=signupCredited
+        ?'A new user joined IFZI using your invite link. Your 1,000 IFZI signup bonus has been credited.'
+        :'A new user joined IFZI using your invite link. Your referral has been recorded.';
+      const eventKey='referral_signup:'+user.id;
+      const notice=await c.env.DB.prepare("INSERT INTO user_notifications(id,user_id,event_key,kind,title,body,amount_tokens,created_at) VALUES(?,?,?,'referral_success','Successful invite',?,?,?) ON CONFLICT(event_key) DO NOTHING").bind(crypto.randomUUID(),newlyReferredBy,eventKey,notificationText,signupCredited?'1000':null,now).run();
+      if(Number(notice?.meta?.changes||0)===1&&inviterProfile?.telegram_id){
+        const botMessage='🎉 Successful invite!\nA new user joined IFZI using your referral link.'+(signupCredited?'\n+1,000 IFZI signup bonus credited.':'');
+        try{
+          const telegramNotice=await fetch('https://api.telegram.org/bot'+botToken+'/sendMessage',{
+            method:'POST',headers:{'content-type':'application/json'},
+            body:JSON.stringify({chat_id:String(inviterProfile.telegram_id),text:botMessage,disable_web_page_preview:true}),
+            signal:AbortSignal.timeout(6000)
+          });
+          const telegramResult=await telegramNotice.json().catch(()=>({}));
+          if(!telegramNotice.ok||telegramResult?.ok!==true)console.warn('IFZI referral notification could not be delivered:',telegramResult?.description||telegramNotice.status);
+        }catch(error){console.warn('IFZI referral notification delivery failed:',error instanceof Error?error.message:String(error))}
+      }
     }
   }
   if(!user)return jsonError(c,'Could not create or load the Telegram IFZI account',500);
@@ -1292,36 +1312,41 @@ app.post('/api/tasks/social/claim',async c=>{
   return c.json({ok:true,already:false,completed:true,reward:fmt(amount)});
 });
 app.post('/api/telegram/webhook',async c=>{
-  const botToken=c.env.TELEGRAM_BOT_TOKEN;if(!botToken)return c.text('Bot not configured',503);
+  const botToken=normalizeTelegramBotToken(c.env.TELEGRAM_BOT_TOKEN||'');if(!botToken)return c.text('Bot not configured',503);
   const expected=await telegramWebhookSecret(botToken),provided=c.req.header('X-Telegram-Bot-Api-Secret-Token')||'';
   if(provided!==expected)return c.text('Unauthorized',401);
   const update=await c.req.json().catch(()=>({}));
   const message=update?.message,from=message?.from,chat=message?.chat;
-  const text=String(message?.text||'').trim();
-  if(!from?.id||!chat?.id||!/^\/(start|invite|id)(?:@ifzi_bot)?(?:\s|$)/i.test(text))return c.json({ok:true});
-  const telegramId=String(from.id);
+  const commandText=String(message?.text||'').trim();
+  if(!from?.id||!chat?.id||!/^\/(start|invite|id)(?:@ifzi_bot)?(?:\s|$)/i.test(commandText))return c.json({ok:true});
+  const telegramId=String(from.id),chatId=String(chat.id);
   const telegramUsername=String(from.username||'').replace(/^@/,'').slice(0,32)||null;
   const telegramFirstName=String(from.first_name||'').slice(0,64)||null;
   const telegramLastName=String(from.last_name||'').slice(0,64)||null;
   await c.env.DB.prepare('UPDATE users SET telegram_username=?,telegram_first_name=?,telegram_last_name=?,updated_at=? WHERE telegram_id=?').bind(telegramUsername,telegramFirstName,telegramLastName,nowSec(),telegramId).run();
-  const command=text.match(/^\/(start|invite|id)(?:@ifzi_bot)?(?:\s+([A-Za-z0-9_-]+))?/i);
+  const command=commandText.match(/^\/(start|invite|id)(?:@ifzi_bot)?(?:\s+([A-Za-z0-9_-]+))?/i);
+  const commandName=String(command?.[1]||'start').toLowerCase();
   const incomingPayload=command?.[2]||'';
   const invitedBy=/^ref_([0-9]{5,20})$/.exec(incomingPayload)?.[1]||null;
+  // The /start welcome is sent once per Telegram account. Repeated /start
+  // presses never resend or translate the configured English welcome.
+  if(commandName==='start'){
+    const claimed=await c.env.DB.prepare("INSERT INTO telegram_bot_events(telegram_id,event_key,chat_id,created_at) VALUES(?,'start_welcome',?,?) ON CONFLICT(telegram_id,event_key) DO NOTHING").bind(telegramId,chatId,nowSec()).run();
+    if(Number(claimed?.meta?.changes||0)!==1)return c.json({ok:true,already_sent:true});
+  }
   const appLink=invitedBy
     ?'https://t.me/ifzi_bot?startapp=ref_'+encodeURIComponent(invitedBy)
     :'https://t.me/ifzi_bot?startapp';
   const personalLink='https://t.me/ifzi_bot?start=ref_'+encodeURIComponent(telegramId);
-  const isPersian=String(from.language_code||'').toLowerCase().startsWith('fa');
+  // Keep the existing English bot copy. Do not select Persian copy from
+  // Telegram language_code; the configured bot welcome is English-only.
   const reply=invitedBy
-    ?(isPersian
-      ?'دعوت شما دریافت شد. برای باز کردن IFZI و ثبت دعوت، دکمه زیر را بزنید.\nکد دعوت‌کننده: <code>'+invitedBy+'</code>'
-      :'Your invitation was received. Tap below to open IFZI and complete referral registration.\nInviter code: <code>'+invitedBy+'</code>')
-    :(isPersian
-      ?'کد دعوت عددی IFZI شما:\n<code>'+telegramId+'</code>\n\nلینک اختصاصی دعوت شما:\n'+personalLink
-      :'Your numeric IFZI referral code:\n<code>'+telegramId+'</code>\n\nYour personal invitation link:\n'+personalLink);
-  const payload={chat_id:chat.id,text:reply,parse_mode:'HTML',disable_web_page_preview:true,reply_markup:{inline_keyboard:[[{text:isPersian?'باز کردن IFZI':'Open IFZI',url:appLink}]]}};
+    ?'Your invitation was received. Tap below to open IFZI and complete referral registration.\nInviter code: <code>'+invitedBy+'</code>'
+    :'Your numeric IFZI referral code:\n<code>'+telegramId+'</code>\n\nYour personal invitation link:\n'+personalLink;
+  const payload={chat_id:chatId,text:reply,parse_mode:'HTML',disable_web_page_preview:true,reply_markup:{inline_keyboard:[[{text:'Open IFZI',url:appLink}]]}};
   const response=await fetch('https://api.telegram.org/bot'+botToken+'/sendMessage',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(8000)});
-  if(!response.ok)console.error('IFZI bot sendMessage failed',await response.text().catch(()=>''));
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok||result?.ok!==true)console.error('IFZI bot sendMessage failed',result?.description||response.status);
   return c.json({ok:true});
 });
 
