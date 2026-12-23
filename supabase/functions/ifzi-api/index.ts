@@ -1515,7 +1515,7 @@ app.post('/api/marketplace/campaigns/:id/submit',async c=>{
  const submissionId=crypto.randomUUID();
  await c.env.DB.prepare("INSERT INTO mission_submissions(id,campaign_id,user_id,proof_url,proof_note,reward_raw,status,created_at) VALUES(?,?,?,?,?,?,'pending',?)").bind(submissionId,id,user.id,proofUrl,proofNote,campaign.reward_raw,now).run();
  await sendPresaleEmail(c.env,'IFZI sponsored mission proof needs review · '+submissionId,'<h2>New sponsored mission proof</h2><p><b>Submission:</b> '+submissionId+'</p><p><b>Campaign:</b> '+id+'</p><p><b>User account:</b> '+user.id+'</p><p><a href="https://fahwaofficial.github.io/Admin.html">Open IFZI Admin</a> to review the proof.</p>');
- return c.json({ok:true,id:submissionId,status:'pending',message:'Proof submitted. IFZI is credited only after administrator approval.'});
+ return c.json({ok:true,id:submissionId,status:'pending',message:'Proof submitted. IFZI admins review non-Telegram submissions in a 24-hour review cycle; the reward is credited only after approval.'});
 });
 app.get('/api/admin/marketplace/campaigns',async c=>{
  if(!await requireAdmin(c))return jsonError(c,'Admin unauthorized',401);
