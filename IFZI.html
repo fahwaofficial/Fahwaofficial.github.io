@@ -4190,71 +4190,63 @@ button svg,.btn svg,.task-link svg,.social-links a svg,.app-nav button svg,
 (function(){
  'use strict';
  function telegramUserId(){
-  var tg=window.Telegram&&window.Telegram.WebApp;
-  var id=(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user&&tg.initDataUnsafe.user.id)||'';
-  if(!/^\d{1,20}$/.test(String(id))&&tg&&tg.initData){try{var raw=new URLSearchParams(tg.initData).get('user');var parsed=raw?JSON.parse(raw):null;if(parsed&&parsed.id)id=parsed.id}catch(e){}}
-  if(!/^\d{1,20}$/.test(String(id))&&typeof currentTelegramId!=='undefined')id=currentTelegramId;
+  var tg=window.Telegram&&window.Telegram.WebApp,id='';
+  try{if(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user)id=tg.initDataUnsafe.user.id||''}catch(e){}
+  if(!/^\d{1,20}$/.test(String(id))&&tg&&tg.initData){
+   try{var raw=new URLSearchParams(tg.initData).get('user'),user=raw?JSON.parse(raw):null;if(user&&user.id)id=user.id}catch(e){}
+  }
+  if(!/^\d{1,20}$/.test(String(id))&&typeof window.currentTelegramId!=='undefined')id=window.currentTelegramId;
   if(!/^\d{1,20}$/.test(String(id))){
-   var field=document.getElementById('refLink');
-   var match=String(field&&field.value||'').match(/[?&](?:start|startapp|tgWebAppStartParam)=ref_(\d{1,20})/);
+   var field=document.getElementById('refLink'),match=String(field&&field.value||'').match(/[?&](?:start|startapp|tgWebAppStartParam)=ref_(\d{1,20})/);
    if(match)id=match[1];
   }
   return /^\d{1,20}$/.test(String(id))?String(id):'';
  }
  function status(id,type,message){
   if(typeof window.msg==='function'){window.msg(id,type,message);return}
-  var node=document.getElementById(id);
-  if(node)node.textContent=message;
+  var node=document.getElementById(id);if(node)node.textContent=message;
  }
- function fallbackCopy(link,statusId,input){
-  var field=input;
-  if(!field){
-   var host=document.getElementById(statusId);
-   if(host){field=document.createElement('input');field.type='text';field.readOnly=true;field.className='input';field.setAttribute('aria-label','Share link');field.value=link;host.appendChild(field)}
-  }else field.value=link;
+ function copyLink(link,input,statusId){
+  if(input)input.value=link;
   try{
    if(navigator.clipboard&&navigator.clipboard.writeText){
-    navigator.clipboard.writeText(link).then(function(){status(statusId,'ok','Link copied. Paste it into Telegram or any chat.')}).catch(function(){selectFallback(field,statusId,link)});
+    navigator.clipboard.writeText(link).then(function(){status(statusId,'ok','Personal invite link copied. Paste it into Telegram.');}).catch(function(){selectLink(link,input,statusId);});
     return;
    }
   }catch(e){}
-  selectFallback(field,statusId,link);
+  selectLink(link,input,statusId);
  }
- function selectFallback(field,statusId,link){
-  try{if(field){field.value=link;field.focus();field.select();if(document.execCommand('copy')){status(statusId,'ok','Link copied. Paste it into Telegram or any chat.');return}}}catch(e){}
-  status(statusId,'ok','Your share link is ready. Copy it from the field below.');
+ function selectLink(link,input,statusId){
+  try{if(input){input.value=link;input.focus();input.select();if(document.execCommand('copy')){status(statusId,'ok','Personal invite link copied.');return}}}catch(e){}
+  status(statusId,'ok','Your invite link is ready. Copy it from the link field.');
  }
- function shareLink(link,title,text,statusId,input){
-  var shareUrl='https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent(text);
+ function shareLink(link,title,shareText,statusId,input){
+  var shareUrl='https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent(shareText);
   var tg=window.Telegram&&window.Telegram.WebApp;
-  try{
-   if(tg&&typeof tg.openTelegramLink==='function'){
-    tg.openTelegramLink(shareUrl);
-    status(statusId,'ok','Telegram share window requested. If it does not appear, use COPY LINK below.');
+  if(tg&&typeof tg.openTelegramLink==='function'){
+   try{tg.openTelegramLink(shareUrl);status(statusId,'ok','Telegram share request sent. Choose a chat to share your link.');return}catch(e){}
+  }
+  if(tg&&typeof tg.openLink==='function'){
+   try{tg.openLink(shareUrl);status(statusId,'ok','Telegram share link opened.');return}catch(e){}
+  }
+  if(typeof navigator.share==='function'){
+   try{
+    var pending=navigator.share({title:title,text:shareText,url:link});
+    pending.then(function(){status(statusId,'ok','Share panel opened.');}).catch(function(e){if(!e||e.name!=='AbortError')copyLink(link,input,statusId);});
     return;
-   }
-  }catch(e){}
-  try{
-   if(typeof navigator.share==='function'){
-    var pending=navigator.share({title:title,text:text,url:link});
-    pending.then(function(){status(statusId,'ok','Share panel opened. Choose where to send your link.')}).catch(function(e){if(!e||e.name!=='AbortError')fallbackCopy(link,statusId,input)});
-    return;
-   }
-  }catch(e){}
-  try{
-   window.location.assign(shareUrl);
-   return
-  }catch(e){}
-  fallbackCopy(link,statusId,input);
+   }catch(e){}
+  }
+  try{window.location.assign(shareUrl);return}catch(e){}
+  copyLink(link,input,statusId);
  }
  function personalShare(copyOnly){
   var id=telegramUserId();
-  if(!id){status('taskMsg','err','Open IFZI from the Telegram bot first so your personal invite link can be created.');return}
+  if(!id){status('taskMsg','err','Open IFZI from the Telegram bot first, then try again.');return}
   var link='https://t.me/ifzi_bot?startapp=ref_'+id;
   var input=document.getElementById('refLink');
   if(input)input.value=link;
-  var text='Join IFZI Community Mining on Telegram. Start mining IFZI, complete community tasks and earn rewards. My personal invite link: '+link;
-  if(copyOnly)fallbackCopy(link,'taskMsg',input);
+  var text='Join IFZI Community Mining. Start mining IFZI, complete community tasks and earn rewards with my personal invite link: '+link;
+  if(copyOnly)copyLink(link,input,'taskMsg');
   else shareLink(link,'Join IFZI Community Mining',text,'taskMsg',input);
  }
  window.shareIfziCampaign=function(id,title){
@@ -4265,59 +4257,74 @@ button svg,.btn svg,.task-link svg,.social-links a svg,.app-nav button svg,
   var text='Join the IFZI campaign: '+name+'. Open the campaign in the IFZI Telegram Mini App: '+link;
   shareLink(link,name,text,'missionCreateMsg',null);
  };
- document.addEventListener('click',function(event){
-  var adminLink=event.target&&event.target.closest?event.target.closest('#addIfziChannelAdmin,#addIfziGroupAdmin'):null;
-  if(adminLink){var tg=window.Telegram&&window.Telegram.WebApp;if(tg&&typeof tg.openTelegramLink==='function'){event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();tg.openTelegramLink(adminLink.href)}return}
-  var target=event.target&&event.target.closest?event.target.closest('#shareRef,#copyRef'):null;
-  if(!target)return;
-  event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
-  personalShare(target.id==='copyRef');
- },true);
- // Repair the ecosystem background using the official TON FISH site image and
- // established chain marks. The existing GRAM diamond/star is the official mark.
+ function bindCleanButton(id,handler){
+  var old=document.getElementById(id);if(!old)return;
+  var fresh=old.cloneNode(true);
+  if(old.parentNode)old.parentNode.replaceChild(fresh,old);
+  fresh.addEventListener('click',function(event){event.preventDefault();event.stopPropagation();handler();});
+ }
+ function bindReferralButtons(){
+  bindCleanButton('shareRef',function(){personalShare(false)});
+  bindCleanButton('copyRef',function(){personalShare(true)});
+ }
+ function bindTelegramAdminLinks(){
+  document.addEventListener('click',function(event){
+   var link=event.target&&event.target.closest?event.target.closest('#addIfziChannelAdmin,#addIfziGroupAdmin'):null;
+   if(!link)return;
+   var tg=window.Telegram&&window.Telegram.WebApp;
+   if(tg&&typeof tg.openTelegramLink==='function'){
+    event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
+    try{tg.openTelegramLink(link.href)}catch(e){window.location.assign(link.href)}
+   }
+  },true);
+ }
  function installWatermarks(){
   var host=document.getElementById('ifziEcosystemWatermarks');
   if(!host){host=document.createElement('div');host.id='ifziEcosystemWatermarks';host.className='ecosystem-watermarks';host.setAttribute('aria-hidden','true');document.body.insertBefore(host,document.body.firstChild)}
   var fish=host.querySelector('.mark-fish');
   if(fish)fish.innerHTML='<img src="https://www.tonfish.io/img/original-svg/amwj2-qjohb.gif" alt="">';
-  var marks=[
-   ['btc','https://cdn.simpleicons.org/bitcoin/F7931A'],
-   ['eth','https://cdn.simpleicons.org/ethereum/8C8C8C'],
-   ['sol','https://cdn.simpleicons.org/solana/9945FF'],
-   ['bnb','https://cdn.simpleicons.org/binance/F0B90B']
-  ];
+  var marks=[['btc','https://cdn.simpleicons.org/bitcoin/F7931A'],['eth','https://cdn.simpleicons.org/ethereum/8C8C8C'],['sol','https://cdn.simpleicons.org/solana/9945FF'],['bnb','https://cdn.simpleicons.org/binance/F0B90B']];
   marks.forEach(function(item){
-   var cls='mark-chain mark-'+item[0];
-   if(host.querySelector('.'+cls.split(' ').join('.')))return;
-   var node=document.createElement('div');node.className=cls;
-   var img=document.createElement('img');img.src=item[1];img.alt='';
-   node.appendChild(img);host.appendChild(node);
+   var cls='.mark-chain.mark-'+item[0];if(host.querySelector(cls))return;
+   var node=document.createElement('div');node.className='mark-chain mark-'+item[0];
+   var img=document.createElement('img');img.src=item[1];img.alt='';node.appendChild(img);host.appendChild(node);
   });
  }
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',installWatermarks,{once:true});else installWatermarks();
+ bindTelegramAdminLinks();
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){bindReferralButtons();installWatermarks()},{once:true});
+ else{bindReferralButtons();installWatermarks()}
 })();
 </script>
-<style id="ifzi-global-glass-unification-20261223">
-:root{--ifzi-telegram:#229ED9;--ifzi-glass-bg:rgba(24,33,44,.48);--ifzi-glass-border:rgba(205,220,235,.16)}
-/* One consistent translucent glass surface across every Mini App screen. */
-.panel,.stat,[class*="-card"],[class*="-panel"],[class*="-drawer"],[class*="-modal"],[class*="-section"],[class*="-list"],[class*="-item"],[class*="-summary"],[class*="-form"],.task-item,.task-row,.mission-card,.mission-empty,.mission-meta,.mission-participant-list,.referral-list,.referral-summary,.ifzi-transaction-card,.ifzi-transaction-hash,.ad-buy-card,.phase,.streak-day,.streak-stat,.app-nav{
- background:linear-gradient(145deg,rgba(34,45,58,.54),rgba(10,16,24,.46))!important;
+<style id="ifzi-global-glass-complete-20261223">
+:root{--ifzi-telegram:#229ED9;--ifzi-glass-border:rgba(218,232,245,.14)}
+/* All screens stay transparent so the fixed ecosystem artwork remains visible while scrolling. */
+.wrap>section,.wrap section,#mine,#leaderboardPanel,#poolPanel,#walletPanel,#pixelhellSeason,#withdrawPanel,#withdrawalHistoryPanel,#swap,#levelLadder,#buy,#ifzi-public-transparency,#tasks,#streakPanel,#paidAdsPanel{background:transparent!important;background-image:none!important;box-shadow:none!important}
+.wrap .panel,.wrap .stat,.wrap [class*="card"],.wrap [class*="panel"],.wrap [class*="drawer"],.wrap [class*="metric"],.wrap [class*="step"],.wrap [class*="list"],.wrap [class*="item"],.wrap [class*="summary"],.wrap [class*="form"],.wrap [class*="box"],.wrap [class*="toolbar"],.wrap .task-item,.wrap .task-actions,.wrap .task-link,.wrap .mission-empty,.wrap .mission-meta,.wrap .mission-participant-list,.wrap .phase,.wrap .streak-day,.wrap .streak-stat,.wrap .required-withdrawal-task,.wrap .optional-task,.wrap .private-callout,.wrap .ad-list-item,.wrap .wallet-asset,.wrap .pixelhell-score-item,.wrap .transparency-block,.wrap .transparency-metric,.wrap .transparency-contract,.wrap .ifzi-guide-step,.wrap .mine-live-card,.wrap .boot-nft-card,.wrap .referral-metric,.wrap .level-chip,.wrap .poolmeta,.wrap .wallet-mini-chart,.wrap .mission-telegram-admin-tools{
+ background:linear-gradient(145deg,rgba(160,181,202,.105),rgba(7,14,23,.19))!important;
+ background-image:linear-gradient(145deg,rgba(160,181,202,.105),rgba(7,14,23,.19))!important;
  border:1px solid var(--ifzi-glass-border)!important;border-radius:20px!important;
- box-shadow:inset 0 1px rgba(255,255,255,.075),0 12px 34px rgba(0,0,0,.20)!important;
- backdrop-filter:blur(20px) saturate(128%)!important;-webkit-backdrop-filter:blur(20px) saturate(128%)!important
+ box-shadow:inset 0 1px rgba(255,255,255,.075),0 10px 28px rgba(0,0,0,.15)!important;
+ backdrop-filter:blur(23px) saturate(138%)!important;-webkit-backdrop-filter:blur(23px) saturate(138%)!important
 }
-.panel,.stat{border-radius:24px!important}
-#tasks .task-item,.task-item,.mission-card,.referral-card,.wallet-card,.campaign-card,.ifzi-transaction-card{background:linear-gradient(145deg,rgba(34,45,58,.54),rgba(10,16,24,.46))!important}
-.btn:not(.primary),.task-link,.social-links a,.mission-btn:not(.mission-share),.app-nav button:not(.active){background:rgba(188,204,220,.065)!important;border:1px solid rgba(205,220,235,.17)!important;color:#e5edf5!important}
-.btn.primary,.primary,.green,.ifzi-wheel-spin,.mission-btn.mission-share,.app-nav button.active,.referral-share-actions #shareRef,.mission-telegram-admin-actions .mission-admin-link{background:linear-gradient(135deg,#229ED9,#167fb5)!important;border:1px solid rgba(112,205,246,.45)!important;color:#fff!important;box-shadow:0 7px 22px rgba(34,158,217,.20),inset 0 1px rgba(255,255,255,.18)!important}
-.input,.mission-input,input,textarea,select{background:rgba(5,10,16,.48)!important;border:1px solid rgba(205,220,235,.18)!important;color:#edf4fb!important;backdrop-filter:blur(14px)!important;-webkit-backdrop-filter:blur(14px)!important}
-.ifzi-glass-help,.ifzi-help-drawer,.ifzi-info-drawer,.ifzi-quick-more,.referral-drawer,.mission-howto{background:linear-gradient(145deg,rgba(150,164,179,.17),rgba(72,86,101,.12))!important;border:1px solid rgba(205,220,235,.19)!important;backdrop-filter:blur(20px)!important;-webkit-backdrop-filter:blur(20px)!important}
-.mission-telegram-admin-tools{margin:8px 0 14px;padding:14px;border:1px solid rgba(205,220,235,.18);border-radius:18px;background:rgba(142,158,174,.10);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
-.mission-telegram-admin-note{margin:0 0 12px;color:#cbd6e1;font-size:12px;line-height:1.8}
+#tasks .task-item,.task-item,.mission-card,.mission-form,.mission-hero,.referral-card,.ifzi-wheel-panel,.ifzi-leaderboard,.ifzi-my-rank-card,.ifzi-quick-more,.ifzi-info-drawer,.ifzi-help-drawer,.referral-drawer,.referral-summary,.referral-list,.wallet-panel,.withdraw-panel,.history-panel,.streak-panel,.paid-ads-panel,.ad-buy-card,.mission-participant-list,.mission-empty,.mission-meta,.private-callout,.mine-live-card,.pixelhell-score-item,.transparency-block,.transparency-metric,.transparency-contract,.ifzi-guide-step{
+ background:linear-gradient(145deg,rgba(160,181,202,.105),rgba(7,14,23,.19))!important;
+ border:1px solid var(--ifzi-glass-border)!important;border-radius:20px!important;
+ backdrop-filter:blur(23px) saturate(138%)!important;-webkit-backdrop-filter:blur(23px) saturate(138%)!important;
+ box-shadow:inset 0 1px rgba(255,255,255,.075),0 10px 28px rgba(0,0,0,.15)!important
+}
+.top,.nav,.app-nav,.screen-toolbar,.referral-share-actions,.mission-telegram-admin-actions{background:rgba(128,148,168,.075)!important;border:1px solid rgba(218,232,245,.12)!important;border-radius:18px!important;backdrop-filter:blur(24px)!important;-webkit-backdrop-filter:blur(24px)!important}
+button,.btn,.task-link,.social-links a,.mission-btn,.app-nav button,.nav button{background:rgba(158,178,198,.085)!important;border:1px solid rgba(218,232,245,.17)!important;color:#e8f0f7!important;backdrop-filter:blur(16px)!important;-webkit-backdrop-filter:blur(16px)!important;box-shadow:inset 0 1px rgba(255,255,255,.06)!important}
+.btn.primary,.primary,.green,.ifzi-wheel-spin,.mission-btn.mission-share,.app-nav button.active,.referral-share-actions #shareRef{background:linear-gradient(135deg,#229ED9,#167fb5)!important;border:1px solid rgba(112,205,246,.45)!important;color:#fff!important;box-shadow:0 7px 22px rgba(34,158,217,.18),inset 0 1px rgba(255,255,255,.18)!important}
+input,textarea,select,.input,.mission-input{background:rgba(7,14,22,.20)!important;border:1px solid rgba(218,232,245,.16)!important;color:#edf4fb!important;border-radius:14px!important;backdrop-filter:blur(18px)!important;-webkit-backdrop-filter:blur(18px)!important}
+details,.referral-drawer,.ifzi-help-drawer,.ifzi-info-drawer,.ifzi-quick-more,.mission-howto{background:linear-gradient(145deg,rgba(160,181,202,.09),rgba(7,14,23,.16))!important;border:1px solid rgba(218,232,245,.13)!important;border-radius:18px!important;backdrop-filter:blur(22px)!important;-webkit-backdrop-filter:blur(22px)!important}
+.ecosystem-watermarks{position:fixed!important;inset:0!important;z-index:0!important;pointer-events:none!important;overflow:hidden!important}
+.ecosystem-watermarks .ecosystem-mark,.ecosystem-watermarks .mark-chain{opacity:.055!important;filter:saturate(.8)!important}
+.wrap{position:relative!important;z-index:1!important}
+.mission-telegram-admin-note{color:#d0dbe6!important}
 .mission-telegram-admin-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
 .mission-telegram-admin-actions .mission-admin-link{display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;padding:12px 10px;border-radius:13px;font-size:11px;font-weight:800;min-height:48px}
-.ecosystem-watermarks .ecosystem-mark{opacity:.075!important}
-@media(max-width:520px){.mission-telegram-admin-actions{grid-template-columns:1fr}.panel,.stat{border-radius:20px!important}}
+@media(max-width:520px){.mission-telegram-admin-actions{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.ecosystem-watermarks .ecosystem-mark{animation:none!important}}
 </style>
 
 </body></html>
