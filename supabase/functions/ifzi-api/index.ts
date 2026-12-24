@@ -1403,7 +1403,7 @@ app.get('/api/marketplace/campaigns',async c=>{
   INSERT INTO reward_balances(user_id,available_raw,total_earned_raw,total_referral_raw) SELECT advertiser_user_id,amount_raw,'0','0' FROM ledger
   ON CONFLICT(user_id) DO UPDATE SET available_raw=(CAST(reward_balances.available_raw AS BIGINT)+CAST(EXCLUDED.available_raw AS BIGINT))::text
  `).bind(now,now,now).run();
- const rows=await c.env.DB.prepare("SELECT id,title,description,task_type,target_url,image_url,reward_raw,total_budget_raw,remaining_raw,max_completions,completed_count,created_at,expires_at,verification_mode,invite_code FROM mission_campaigns WHERE status='active' AND created_at+86400>? AND CAST(remaining_raw AS BIGINT)>0 ORDER BY created_at DESC LIMIT 100").bind(now).all();
+ const rows=await c.env.DB.prepare("SELECT m.id,m.title,m.description,m.task_type,m.target_url,m.image_url,m.reward_raw,m.total_budget_raw,m.remaining_raw,m.max_completions,m.completed_count,m.created_at,m.expires_at,m.verification_mode,m.invite_code,u.telegram_username AS advertiser_username FROM mission_campaigns m JOIN users u ON u.id=m.advertiser_user_id WHERE m.status='active' AND m.created_at+86400>? AND CAST(m.remaining_raw AS BIGINT)>0 ORDER BY m.created_at DESC LIMIT 100").bind(now).all();
  return c.json({items:(rows.results||[]).map((x:any)=>({...x,reward:fmt(x.reward_raw),remaining:fmt(x.remaining_raw),budget:fmt(x.total_budget_raw),slots_left:Math.max(0,Number(x.max_completions)-Number(x.completed_count))}))});
 });
 
