@@ -2203,7 +2203,8 @@ async function refresh(){
  $('profileTelegramId').textContent=telegramId||'—';
  $('availableVault').textContent=(u.available_rewards||'0')+' IFZI';
  $('lifetime').textContent=(u.lifetime_mined||'0')+' IFZI';
- $('withdrawBtn').disabled=true;\n $('withdrawBtn').textContent='CHECKING LEVEL & WALLET LIMITS…';
+ $('withdrawBtn').disabled=true;
+ $('withdrawBtn').textContent='CHECKING LEVEL & WALLET LIMITS…';
  void loadWithdrawalEligibility();
  await loadStreak();
  void loadPixelHellSeason();
