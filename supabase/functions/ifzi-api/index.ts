@@ -253,6 +253,7 @@ async function getMiningBalanceSnapshot(c:any,user:User){
     console.warn('IFZI live balance lookup unavailable; using recent verified cache plus internal rewards balance.',error);
   }
   const siteRaw=String(c.env.SITE_ORIGIN||'https://fahwaofficial.github.io');
+  const siteRaw=String(c.env.SITE_ORIGIN||'https://fahwaofficial.github.io');
   const site=siteRaw.endsWith('/')?siteRaw.slice(0,-1):siteRaw;
   const siteBalanceRaw=BigInt(site?.available_raw||'0');
   return {chainBalanceRaw,siteBalanceRaw,levelBalanceRaw:chainBalanceRaw>siteBalanceRaw?chainBalanceRaw:siteBalanceRaw,balanceVerified,cacheUsed};
