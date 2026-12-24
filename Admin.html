@@ -39,10 +39,10 @@ async function loadTasks(){try{$('msg').textContent='Loading tasks…';const d=a
   const d=await call('/api/admin/withdrawal-readiness');
   const host=$('withdrawalReadinessItems');host.innerHTML='';
   if(!d.items?.length){host.textContent='No user records.';$('msg').textContent='No user records.';return}
-  const tasks=[['telegram_fahwa','Telegram · @fahwaofficial'],['telegram_ifzi','Telegram · @IFZI_Token'],['youtube','YouTube'],['x_task','X'],['ton_payment','0.05 TON payment']];
+  const tasks=[['telegram_fahwa','Telegram · @fahwaofficial'],['telegram_ifzi','Telegram · @IFZI_Token'],['youtube','YouTube · optional'],['x_task','X · optional'],['ton_payment','0.05 TON payment']];
   for(const x of d.items){
    const card=document.createElement('div');card.className='card';
-   const head=document.createElement('h3');head.textContent=(x.telegram_username?'@'+x.telegram_username:'Telegram ID '+(x.telegram_id||'—'))+' · '+x.completed_count+'/5';
+   const head=document.createElement('h3');head.textContent=(x.telegram_username?'@'+x.telegram_username:'Telegram ID '+(x.telegram_id||'—'))+' · '+x.completed_count+'/3';
    const meta=document.createElement('p');meta.textContent='Level '+x.level+' · Wallet '+(x.wallet_raw||'—')+' · '+x.wallet_status;
    card.append(head,meta);
    for(const [key,label] of tasks){
