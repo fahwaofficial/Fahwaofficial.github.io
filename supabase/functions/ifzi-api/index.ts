@@ -1328,7 +1328,7 @@ app.post('/api/tasks/telegram/verify',async c=>{
 // YouTube/X social tasks: open the official profile, wait 30 seconds, then claim once.
 // This is intentionally a timed honor-system task; no Google/X OAuth or follow check is performed.
 const socialTaskConfig:Record<string,{proof:string;label:string;waitSeconds?:number;reward?:string}> = {
- youtube_watch:{proof:'youtube-watch:IY2LyouCsy4',label:'ForsatMahdod video',waitSeconds:15,reward:'1000'}
+ youtube:{proof:'youtube-watch:IY2LyouCsy4',label:'ForsatMahdod video',waitSeconds:15,reward:'1000'}
 };
 // YouTube is intentionally reviewed by an admin. A submitted channel ID/handle
 // is evidence for review, never an automatic subscription claim.
@@ -1347,7 +1347,7 @@ app.post('/api/tasks/youtube/submit',async c=>{
 });
 app.get('/api/tasks/social/status',async c=>{
  const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
- const key=String(c.req.query('taskKey')||'youtube_watch'),task=socialTaskConfig[key];
+ const key=String(c.req.query('taskKey')||'youtube'),task=socialTaskConfig[key];
  if(!task)return jsonError(c,'Unsupported social task.');
  const row=await c.env.DB.prepare("SELECT status,created_at FROM task_submissions WHERE user_id=? AND task_key=? AND proof_url=? ORDER BY created_at DESC LIMIT 1").bind(user.id,key,task.proof).first() as any;
  return c.json({completed:row?.status==='approved',pending:row?.status==='pending',status:row?.status||'not_started'});
