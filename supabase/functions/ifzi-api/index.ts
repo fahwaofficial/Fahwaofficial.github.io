@@ -344,7 +344,7 @@ app.get('/health/telegram',async c=>{
 });
 
 async function sendIfziTelegramMessage(botToken:string,chatId:string,message:string):Promise<boolean>{
- if(!/^\\d{5,20}$/.test(String(chatId)))return false;
+ if(!/^\d{5,20}$/.test(String(chatId)))return false;
  try{
   const r=await fetch('https://api.telegram.org/bot'+botToken+'/sendMessage',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({chat_id:String(chatId),text:message,disable_web_page_preview:true}),signal:AbortSignal.timeout(7000)});
   const d=await r.json().catch(()=>({}));if(!r.ok||d?.ok!==true){console.warn('IFZI Telegram notice failed:',d?.description||r.status);return false}return true;
@@ -1060,12 +1060,12 @@ app.post('/api/admin/withdrawals/:id/:action',async c=>{
     if(bot&&profile?.telegram_id){
       const name=[profile.telegram_first_name,profile.telegram_last_name].filter(Boolean).join(' ')||'there';
       let text='';
-      if(action==='approve')text='🟡 IFZI withdrawal approved\\n\\nHello '+name+', your request for '+fmt(w.amount_raw)+' IFZI has been approved and is awaiting payout.\\nRequest ID: '+id;
+      if(action==='approve')text='🟡 IFZI withdrawal approved\n\nHello '+name+', your request for '+fmt(w.amount_raw)+' IFZI has been approved and is awaiting payout.\nRequest ID: '+id;
       if(action==='paid'){
         const tx=(await c.env.DB.prepare('SELECT tx_hash FROM withdrawals WHERE id=?').bind(id).first() as any)?.tx_hash||'recorded';
-        text='✅ IFZI withdrawal successful\\n\\nHello '+name+', your withdrawal of '+fmt(w.amount_raw)+' IFZI has been paid.\\nRequest ID: '+id+'\\nTON transaction: '+tx+'\\nThank you for being part of IFZI.';
+        text='✅ IFZI withdrawal successful\n\nHello '+name+', your withdrawal of '+fmt(w.amount_raw)+' IFZI has been paid.\nRequest ID: '+id+'\nTON transaction: '+tx+'\nThank you for being part of IFZI.';
       }
-      if(action==='reject')text='⚠️ IFZI withdrawal request rejected\\n\\nYour request '+id+' was rejected and the reserved IFZI rewards balance has been returned to your account.';
+      if(action==='reject')text='⚠️ IFZI withdrawal request rejected\n\nYour request '+id+' was rejected and the reserved IFZI rewards balance has been returned to your account.';
       if(text)await sendIfziTelegramMessage(bot,String(profile.telegram_id),text);
     }
   }
