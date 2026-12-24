@@ -185,7 +185,7 @@ function rawAddress(input:string){return Address.parse(input).toRawString();}
 function parseAmount(value:unknown):bigint {
   if(typeof value!=='string' && typeof value!=='number') throw new Error('amount must be a decimal number');
   const s=String(value).trim();
-  if(!/^[0-9]{1,20}$/.test(targetId))return jsonError(c,'Invalid Telegram user ID.',400);
+  if(!/^\\d{1,12}(\\.\\d{1,9})?$/.test(s)) throw new Error('invalid IFZI amount');
   const [whole,frac='']=s.split('.');
   return BigInt(whole)*UNIT+BigInt((frac+'000000000').slice(0,9));
 }
@@ -814,7 +814,7 @@ app.get('/api/referrals',async c=>{
 app.post('/api/referrals/:telegramId/remind',async c=>{
   const inviter=await getUser(c);if(!inviter)return jsonError(c,'Unauthorized',401);
   const targetId=String(c.req.param('telegramId')||'');
-  if(!/^\\d{1,20}$/.test(targetId))return jsonError(c,'Invalid Telegram user ID.',400);
+  if(!/^[0-9]{1,20}$/.test(targetId))return jsonError(c,'Invalid Telegram user ID.',400);
   const invitee=await c.env.DB.prepare('SELECT telegram_id,telegram_username FROM users WHERE telegram_id=? AND referred_by=? LIMIT 1').bind(targetId,inviter.id).first() as any;
   if(!invitee?.telegram_id)return jsonError(c,'This user is not in your referral list or has no Telegram account.',404);
   const botToken=normalizeTelegramBotToken(c.env.TELEGRAM_BOT_TOKEN||'');
