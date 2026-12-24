@@ -942,7 +942,7 @@ app.post('/api/mining/claim',async c=>{
 app.post('/api/withdrawals/request',async c=>{
  const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
  if(user.wallet_status!=='approved')return jsonError(c,'Wallet is not approved.',403);
- const approved=await c.env.DB.prepare("SELECT task_key,proof_url FROM task_submissions WHERE user_id=? AND status='approved' AND task_key='telegram'").bind(user.id).all();
+ const approved=await c.env.DB.prepare("SELECT task_key,proof_url FROM task_submissions WHERE user_id=? AND status='approved' AND task_key IN ('telegram','youtube','x')").bind(user.id).all();
  const rows=(approved.results||[]) as any[];
  const tg1=rows.some(x=>String(x.proof_url||'').startsWith('https://t.me/fahwaofficial'));
  const tg2=rows.some(x=>{const p=String(x.proof_url||'');if(!p.includes('IFZI_Token'))return false;try{return new URL(p).searchParams.get('channel')==='ifzi'}catch{return false}});
@@ -991,7 +991,8 @@ app.get('/api/withdrawals/eligibility',async c=>{
  const tg1=rows.some(x=>String(x.proof_url||'').startsWith('https://t.me/fahwaofficial'));
  const tg2=rows.some(x=>{const p=String(x.proof_url||'');if(!p.includes('IFZI_Token'))return false;try{return new URL(p).searchParams.get('channel')==='ifzi'}catch{return false}});
  const boost=await c.env.DB.prepare("SELECT id FROM ton_boost_payments WHERE user_id=? AND status IN ('verified','paid') LIMIT 1").bind(user.id).first() as any;
- const tasks={telegram_fahwa:tg1,telegram_ifzi:tg2,ton_payment:!!boost};
+ const youtube=rows.some(x=>x.task_key==='youtube'),xTask=rows.some(x=>x.task_key==='x');
+ const tasks={telegram_fahwa:tg1,telegram_ifzi:tg2,youtube,x:xTask,ton_payment:!!boost};
  const completed=[tg1,tg2,!!boost].filter(Boolean).length;
  const lr=await c.env.DB.prepare("SELECT level FROM mining_cycles WHERE user_id=? ORDER BY started_at DESC LIMIT 1").bind(user.id).first() as any;
  const miningLevel=Math.max(1,Math.min(11,Number(lr?.level||1)));
