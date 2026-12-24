@@ -1844,7 +1844,7 @@ body:before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opac
 </div>
 <script>
 const API='https://ujaohrvinlqyicnkqjwi.supabase.co/functions/v1/ifzi-api',MASTER='EQB9KGhnd0PA00ml_eXZoVrQKWrcxRv3NN3LNWoQp_RqDaA0',TONAPI='https://tonapi.io/v2';
-const $=id=>document.getElementById(id);let token=null,wallet=null,cycleEnd=0,tick=null,currentTelegramId='',autoClaimBusy=false;
+const $=id=>document.getElementById(id);let token=null,wallet=null,accountWalletAddress=null,walletAccountMatches=true,cycleEnd=0,tick=null,currentTelegramId='',autoClaimBusy=false;
 let ui=null,tonConnectLoadPromise=null,tonConnectListenersReady=false;
 let walletIfziAmount=null,ifziUnitUsd=null;
 let wheelBusy=false,wheelState=null,wheelTicker=null,wheelClockOffset=0,leaderboardPoll=null,leaderboardLoading=false,notificationsLoading=false;
@@ -1977,7 +1977,7 @@ async function onWallet(w){
  if(!w){
   const active=ui?.wallet;
   if(active?.account?.address){if(wallet?.account?.address!==active.account.address)void onWallet(active);return}
-  const wasConnected=!!wallet;wallet=null;token=null;if(wasConnected)clearSession();
+  const wasConnected=!!wallet;wallet=null;token=null;accountWalletAddress=null;walletAccountMatches=true;if(wasConnected)clearSession();
   $('disconnectWalletBtn').style.display='none';$('topDisconnectWalletBtn')?.classList.remove('visible');$('connectWalletBtn').classList.remove('wallet-connected-state');$('connectWalletBtn').disabled=false;$('connectWalletBtn').textContent='CONNECT TON WALLET';
   if(tick)clearInterval(tick);
   $('wallet').textContent='Not connected';$('network').textContent='—';$('approval').textContent='—';
@@ -1987,13 +1987,10 @@ async function onWallet(w){
  }
  wallet=w;const a=w.account;
  $('connectWalletBtn').textContent='WALLET CONNECTED';$('connectWalletBtn').disabled=!!token;$('connectWalletBtn').classList.add('wallet-connected-state');$('topDisconnectWalletBtn')?.classList.add('visible');
- // Do not erase another Telegram account's saved session when switching accounts
- // on the same phone. The signed Telegram ID + connected wallet pair is checked server-side.
- if(currentTelegramId&&localStorage.getItem('ifzi_session_wallet_'+currentTelegramId)!==a.address)token=null
  $('wallet').textContent=short(a.address);$('network').textContent=a.chain==='-239'?'TON Mainnet':'Unsupported network';
  $('disconnectWalletBtn').style.display='block';$('topDisconnectWalletBtn')?.classList.add('visible');
  if(a.chain!=='-239'){
-  token=null;clearSession();$('approval').textContent='Unsupported network';$('connectWalletBtn').textContent='UNSUPPORTED NETWORK';
+  token=null;accountWalletAddress=null;walletAccountMatches=true;clearSession();$('approval').textContent='Unsupported network';$('connectWalletBtn').textContent='UNSUPPORTED NETWORK';
   $('startBtn').disabled=$('claimBtn').disabled=$('withdrawBtn').disabled=true;
   msg('walletMsg','err','Please switch your wallet to TON Mainnet.');syncMineAction();return;
  }
@@ -2004,42 +2001,54 @@ async function onWallet(w){
   if(!telegramId||!telegramInitData)throw new Error('Open IFZI from inside @ifzi_bot in Telegram so your account can be identified separately.');
   const savedWallet=localStorage.getItem('ifzi_session_wallet_'+telegramId);
   const savedToken=localStorage.getItem('ifzi_session_token_'+telegramId);
-  if(currentTelegramId!==telegramId||(savedWallet&&savedWallet!==a.address))token=null;
   currentTelegramId=telegramId;
+  token=null;accountWalletAddress=null;walletAccountMatches=true;
   let sessionRestored=false;
-  // Reuse this Telegram account's own signed 30-day JWT when the same wallet
-  // is restored. Do not force a fresh /wallet/connect HMAC check on every visit:
-  // Telegram initData is short-lived, while the IFZI session is independently signed.
-  if(savedWallet===a.address&&savedToken){
+  // Restore the signed Telegram account even when TonConnect currently has a
+  // different wallet selected. The server verifies the JWT against the saved
+  // Telegram ID and the already-linked wallet; no wallet or balance is changed.
+  if(savedToken){
    token=savedToken;
    try{
     const renewed=await api('/api/session/refresh','POST',{});
     token=renewed.token||savedToken;
-    saveSession(a.address,token,telegramId);
+    accountWalletAddress=renewed.wallet_address||savedWallet||a.address;
+    walletAccountMatches=accountWalletAddress===a.address;
+    saveSession(accountWalletAddress,token,telegramId);
     sessionRestored=true;
-   }catch(e){token=null;console.warn('IFZI saved session expired; reconnecting account:',e?.message||String(e))}
+   }catch(e){token=null;accountWalletAddress=null;console.warn('IFZI saved Telegram session could not be refreshed:',e?.message||String(e))}
   }
   if(!sessionRestored){
    const launchParams=new URLSearchParams(location.search);
-   // Telegram direct Mini App links can expose the start payload in the URL even
-   // when initDataUnsafe.start_param is absent on a client/version.
    const startParam=String(tgApp?.initDataUnsafe?.start_param||launchParams.get('tgWebAppStartParam')||launchParams.get('startapp')||'');
    const referralCode=launchParams.get('ref')||(startParam.startsWith('ref_')?startParam.slice(4):null);
-   const d=await api('/api/wallet/connect','POST',{address:a.address,network:a.chain,referralCode,telegramInitData,telegramContext:!!tgApp});
-   token=d.token;saveSession(a.address,token,telegramId);
-   // Configure the referral bot separately and in the background for new sessions.
-   if(telegramInitData)void api('/api/telegram/setup','POST',{telegramInitData}).catch(e=>console.warn('IFZI referral bot setup deferred:',e?.message||String(e)));
+   try{
+    const d=await api('/api/wallet/connect','POST',{address:a.address,network:a.chain,referralCode,telegramInitData,telegramContext:!!tgApp});
+    token=d.token;accountWalletAddress=d.wallet_address||a.address;walletAccountMatches=accountWalletAddress===a.address;
+    saveSession(accountWalletAddress,token,telegramId);
+    if(telegramInitData)void api('/api/telegram/setup','POST',{telegramInitData}).catch(e=>console.warn('IFZI referral bot setup deferred:',e?.message||String(e)));
+   }catch(connectError){
+    if(!String(connectError?.message||connectError).includes('HTTP 409'))throw connectError;
+    // A wallet collision must never create a second empty account. Restore the
+    // existing account by its signed Telegram identity, read-only, instead.
+    const restored=await api('/api/session/telegram-restore','POST',{telegramInitData});
+    token=restored.token;accountWalletAddress=restored.wallet_address;walletAccountMatches=accountWalletAddress===a.address;
+    saveSession(accountWalletAddress,token,telegramId);sessionRestored=true;
+   }
   }
-  $('approval').textContent='Connected · Telegram ID paired with TON wallet (wallet ownership proof not verified)';
+  $('wallet').textContent=short(accountWalletAddress||a.address);
+  $('network').textContent=walletAccountMatches?'TON Mainnet':'TON Mainnet · different wallet selected';
+  $('approval').textContent=walletAccountMatches
+   ?'Telegram account paired with its TON wallet'
+   :'Mining account restored · reconnect the linked wallet for TON transactions';
   $('startBtn').disabled=false;$('withdrawBtn').disabled=false;
-  // Start immediately after account creation. /api/mining/start is idempotent:
-  // it starts a new cycle or returns the existing cycle without a status preflight.
   await ensureMiningStarted();
-  $('connectWalletBtn').textContent='WALLET CONNECTED';$('connectWalletBtn').disabled=true;
-  msg('walletMsg','ok','Wallet connected and IFZI mining is active.');
-  // Secondary profile/streak refresh must not prevent mining from starting.
+  $('connectWalletBtn').textContent=walletAccountMatches?'WALLET CONNECTED':'ACCOUNT RESTORED';
+  $('connectWalletBtn').disabled=true;
+  if(walletAccountMatches)msg('walletMsg','ok','Wallet connected and IFZI mining is active.');
+  else msg('walletMsg','ok','Your existing IFZI mining account is restored and mining is active. The current TonConnect wallet differs from the wallet already linked to this Telegram account; TON payments and wallet changes must use the linked wallet.');
   try{await refresh()}catch(e){msg('walletMsg','err','Mining is active, but account details could not refresh: '+e.message)}
-  await loadChainBalance(a.address);
+  await loadChainBalance(accountWalletAddress||a.address);
   await loadPoolStatus();
   void loadNotifications();
  }catch(e){
@@ -2047,8 +2056,8 @@ async function onWallet(w){
   const walletConflict=String(e?.message||e).includes('HTTP 409');
   $('connectWalletBtn').disabled=!!(wallet&&token);$('connectWalletBtn').textContent=walletConflict?'SELECT THE CORRECT WALLET':'RETRY ACCOUNT SETUP';
   if(walletConflict){
-   $('mineStatus').textContent='This wallet belongs to a different Telegram account';
-   msg('walletMsg','err','This TON wallet is already linked to another Telegram account. Disconnect it, then choose the wallet previously used with THIS Telegram account. IFZI has not moved, deleted, or changed any balance.');
+   $('mineStatus').textContent='This Telegram account needs its previously linked wallet';
+   msg('walletMsg','err','The selected wallet belongs to another Telegram account, and no existing Telegram session could be restored. No account or mining data was changed. Reconnect the wallet previously linked to this Telegram ID.');
   }else{
    msg('walletMsg','err','Wallet is connected, but IFZI account setup failed: '+e.message);
   }
@@ -2240,7 +2249,7 @@ async function loadChainBalance(address){
  catch{walletIfziAmount=null;$('chainBalance').textContent='Unavailable';renderIfziWalletValue()}
  try{const r=await fetch(TONAPI+'/accounts/'+encodeURIComponent(address));if(!r.ok)throw 0;const d=await r.json();$('nativeTonBalance').textContent=fmt(Number(d.balance||0)/1e9)+' TON'}catch{$('nativeTonBalance').textContent='Unavailable'}
 }
-const ifziWalletBalanceRefresh=setInterval(()=>{if(token&&wallet)void loadChainBalance(wallet)},60000);
+const ifziWalletBalanceRefresh=setInterval(()=>{if(token&&(accountWalletAddress||wallet?.account?.address))void loadChainBalance(accountWalletAddress||wallet.account.address)},60000);
 
 async function loadPoolStatus(){
  try{
@@ -2365,20 +2374,20 @@ $('connectWalletBtn').onclick=async()=>{
 $('disconnectWalletBtn').onclick=async()=>{try{await ui.disconnect();clearSession()}catch(e){msg('walletMsg','err','Disconnect failed: '+e.message)}};
 $('topDisconnectWalletBtn')?.addEventListener('click',()=>$('disconnectWalletBtn').click());
 $('walletConnectAction').onclick=()=>{$('connectWalletBtn').click()};
-$('walletCopyAddress').onclick=async()=>{try{if(!wallet?.account?.address)throw new Error('Connect your TON wallet first');await navigator.clipboard.writeText(wallet.account.address);msg('walletMsg','ok','Connected wallet receive address copied. Send TON or IFZI from another wallet to this address.')}catch(e){msg('walletMsg','err',e.message)}};
+$('walletCopyAddress').onclick=async()=>{try{const address=accountWalletAddress||wallet?.account?.address;if(!address)throw new Error('Connect your TON wallet first');await navigator.clipboard.writeText(address);msg('walletMsg','ok','Account-linked TON wallet address copied.')}catch(e){msg('walletMsg','err',e.message)}};
 $('walletReceiveAction').onclick=()=>$('walletCopyAddress').click();
 $('walletSwapAction').onclick=()=>{$('swap').scrollIntoView({behavior:'smooth',block:'start'});void loadIfziSwap()};
 $('walletRefreshBtn').onclick=async()=>{
  const b=$('walletRefreshBtn');b.disabled=true;b.textContent='REFRESHING…';
  try{
   if(token)await refresh();
-  if(wallet?.account?.address)await loadChainBalance(wallet.account.address);
+  if(accountWalletAddress||wallet?.account?.address)await loadChainBalance(accountWalletAddress||wallet.account.address);
   await loadIfziMarket();
   msg('walletMsg','ok','Wallet balances and market data refreshed.');
  }catch(e){msg('walletMsg','err','Refresh failed: '+(e?.message||String(e)))}
  finally{b.disabled=false;b.textContent='↻ REFRESH'}
 };
-setInterval(()=>{if(wallet?.account?.address)loadChainBalance(wallet.account.address)},45000);
+setInterval(()=>{if(accountWalletAddress||wallet?.account?.address)loadChainBalance(accountWalletAddress||wallet.account.address)},45000);
 function setMiniChart(id,values){
  const svg=$(id);if(!svg||!Array.isArray(values)||values.length<2)return;
  const nums=values.map(Number).filter(v=>Number.isFinite(v)&&v>0);if(nums.length<2)return;
