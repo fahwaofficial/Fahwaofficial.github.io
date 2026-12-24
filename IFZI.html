@@ -622,7 +622,7 @@ section[data-screen]>*{position:relative;z-index:1}
 .referral-summary{padding:0 14px 12px;color:#aeb8c2;font-size:11px;line-height:1.8}
 .referral-list{padding:0 10px 10px;display:grid;gap:8px}
 .referral-user{padding:11px;border:1px solid #ffffff18;border-radius:11px;background:#111519;font-size:11px;line-height:1.8}
-.referral-user-head{display:flex;justify-content:space-between;gap:8px;color:#eef2f5;font-weight:800}
+.referral-user-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;color:#eef2f5;font-weight:800}.referral-user-head>span:first-child{min-width:0;overflow-wrap:anywhere;flex:1 1 180px}.referral-remind{flex:0 0 40px}
 .referral-user-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin-top:6px;color:#aeb8c2}
 .referral-user-grid b{color:#dfe7ed;font-weight:700}
 .referral-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}.referral-metric{min-width:0;padding:10px 8px;border:1px solid #ffffff18;border-radius:12px;background:#ffffff06;text-align:center}.referral-metric b{display:block;color:#f1f5f8;font-size:14px;overflow-wrap:anywhere}.referral-metric span{display:block;margin-top:3px;color:#aeb8c2;font-size:9px;letter-spacing:.07em;font-weight:800}@media(max-width:420px){.referral-metric{padding:9px 5px}.referral-metric b{font-size:12px}}
@@ -1797,7 +1797,7 @@ body{position:relative}
 </div>
 
 <div id="missionMarket" aria-label="IFZI sponsored mission marketplace">
- <details id="missionHowTo" class="ifzi-help-drawer mission-howto"><summary><span class="ifzi-help-icon">?</span> CAMPAIGN GUIDE · HOW IT WORKS</summary><div class="ifzi-help-content"><ol><li><b>Creating is free:</b> no creation fee and no TON payment.</li><li>Set the reward per person and participant limit. Minimum: 1,000 IFZI × 100 people = 100,000 IFZI.</li><li>The full budget is reserved from your available IFZI bot balance when you create the campaign. It is not taken from the mining pool and is not an on-chain wallet transfer.</li><li>For public Telegram channels/groups, @ifzi_bot checks membership automatically and credits the reward once. For YouTube, X, websites and other non-Telegram destinations, participants submit proof for IFZI administrator review. The admin review queue is checked every 24 hours; rewards are credited only after approval from the reserved budget.</li><li>Share the campaign-specific Telegram link. Your dashboard shows its unique code, participant list, pending reviews, approved/rejected totals and remaining reserved budget.</li></ol><p><b>Example:</b> 1,000 IFZI × 100 participants = 100,000 IFZI reserved. If 25 are approved, 25,000 IFZI is paid and the remaining budget stays reserved for the other 75 slots.</p></div></details>
+ <details id="missionHowTo" class="ifzi-help-drawer mission-howto"><summary><span class="ifzi-help-icon">?</span> CAMPAIGN GUIDE · HOW IT WORKS</summary><div class="ifzi-help-content"><ol><li><b>Creating is free:</b> no creation fee and no TON payment.</li><li>Set the reward per person and participant limit. Minimum: 1,000 IFZI × 100 people = 100,000 IFZI.</li><li>The full budget is reserved from your available IFZI bot balance when you create the campaign. It is not taken from the mining pool and is not an on-chain wallet transfer.</li><li>For public Telegram channels/groups, @ifzi_bot checks membership automatically and credits the reward once. For YouTube, X, websites and other non-Telegram destinations, the advertiser chooses whether they or IFZI administrators review each proof. Approved rewards are paid from the reserved campaign budget.</li><li>Share the campaign-specific Telegram link. Your dashboard shows its unique code, participant list, pending reviews, approved/rejected totals and remaining reserved budget.</li></ol><p><b>Example:</b> 1,000 IFZI × 100 participants = 100,000 IFZI reserved. If 25 are approved, 25,000 IFZI is paid and the remaining budget stays reserved for the other 75 slots.</p></div></details>
 <div class="mission-hero"><div class="mission-kicker">✦ IFZI · SPONSORED MISSIONS</div><h3>Earn IFZI. Grow the community.</h3><p>کمپین بساز، با IFZI پاداش بده و جامعه را رشد بده.</p><span class="mission-pill">◈ Advertiser-funded rewards · No mining-pool deductions</span></div>
  <div class="mission-section-title"><span>LIVE MISSIONS / مأموریت‌های فعال</span><small id="missionLiveCount">Loading…</small></div><div class="mission-grid" id="missionCampaignList"><div class="mission-empty">در حال بارگذاری مأموریت‌ها…</div></div>
  <details class="mission-form" id="missionAdvertiserForm"><summary>＋ CREATE A SPONSORED MISSION / ساخت کمپین تبلیغاتی</summary><div class="mission-form-body">
@@ -4239,7 +4239,7 @@ button svg,.btn svg,.task-link svg,.social-links a svg,.app-nav button svg,
   fresh.addEventListener('click',function(event){event.preventDefault();event.stopPropagation();handler();});
  }
  function bindReferralButtons(){
-  bindCleanButton('shareRef',function(){personalShare(false)});
+  // Share buttons were removed; referral links are copied explicitly instead.
   bindCleanButton('copyRef',function(){personalShare(true)});
  }
  function bindTelegramAdminLinks(){
