@@ -1866,16 +1866,17 @@ body{background-color:#07111d!important}
  <div class="mission-section-title"><span>MY SUBMISSIONS / مأموریت‌های من</span><small>Review history</small></div><div id="missionMySubmissions" class="mission-grid"><div class="mission-empty">پس از ارسال مأموریت، وضعیت بررسی اینجا نمایش داده می‌شود.</div></div>
 </div>
 </section><section class="panel screen-hidden" id="paidAdsPanel" data-screen="tasks"><h2>08 / PUBLISH YOUR COMMUNITY TASK</h2><p class="muted">Paid campaigns are listed above the regular tasks after the TON payment is confirmed. Your order form is here at the end of the task list.</p><div class="ad-buy-card" id="adMarketplace">
- <div class="ad-buy-head"><div class="ad-buy-title">✦ IFZI COMMUNITY ADVERTISING</div><div class="ad-price">$10 USD / 30 DAYS</div></div>
+ <div class="ad-buy-head"><div class="ad-buy-title">✦ IFZI COMMUNITY ADVERTISING</div><div class="ad-price">10 TON / 30 DAYS</div></div>
  <p class="muted" style="line-height:1.8">فقط لینک کانال یا گروه تلگرام خود را وارد کنید. پس از پرداخت و تأیید تراکنش روی شبکه TON، لینک شما به مدت ۳۰ روز در همین بخش تسک‌ها نمایش داده می‌شود و جدیدترین تبلیغ در ابتدای فهرست قرار می‌گیرد.</p>
  <label class="muted" for="adTarget">لینک کانال یا گروه تلگرام</label>
  <input class="input" id="adTarget" maxlength="500" type="url" autocomplete="url" placeholder="https://your-channel-or-website.com">
  <p class="muted" style="margin-top:5px">هر لینک عمومی معتبر با HTTPS پذیرفته می‌شود؛ لینک کانال، گروه، وب‌سایت، یوتیوب یا X.</p>
- <div class="row"><span>Monthly placement</span><b>$10 USD · 30 days</b></div><div class="row"><span>Payment receiver</span><b id="adReceiverAddress" style="font-size:10px;max-width:65%;overflow-wrap:anywhere">UQAzPsvm5wnLdBiVqNV07mJvDEDZEfT1fQb08tw0oE4Lb40D</b></div>
- <button class="btn ad-pay-btn" id="adPayBtn" type="button">PAY $10 IN TON · PUBLISH AD</button>
+ <div class="row"><span>Placement fee</span><b>EXACTLY 10 TON · 30 DAYS</b></div>
+ <div class="row"><span>Payment receiver</span><b id="adReceiverAddress" style="font-size:10px;max-width:65%;overflow-wrap:anywhere">UQAzPsvm5wnLdBiVqNV07mJvDEDZEfT1fQb08tw0oE4Lb40D</b></div>
+ <button class="btn ad-pay-btn" id="adPayBtn" type="button">PAY EXACTLY 10 TON · PUBLISH AD</button>
  <div id="adPayMsg" aria-live="polite"></div>
 
- <p class="muted" style="margin-top:12px">Renewal is not charged silently. Each 30-day renewal requires a new wallet approval for the live TON equivalent of $10 USD. Expired ads are removed from the public list.</p>
+ <p class="muted" style="margin-top:12px">Renewal is not charged silently. Each 30-day renewal requires a new wallet approval for exactly 10 TON. Expired ads are removed from the public list.</p>
 </div></section><section class="panel screen-hidden" data-screen="more"><h2>08 / Partner advertising</h2><div class="ad">AD SPACE AVAILABLE · Official project and TON ecosystem partners<br><span>Advertising integrations will be enabled after review.</span></div></section>
 <section class="panel screen-hidden" data-screen="more"><h2>09 / Two-year roadmap</h2><div class="roadmap"><div class="phase"><b>MONTHS 1–6 · COMMUNITY</b><p>Community growth, platform reliability, product improvements and the initial mining phase.</p></div><div class="phase"><b>MONTHS 7–12 · BUILD</b><p>Product development, utility design, integrations and technical infrastructure.</p></div><div class="phase"><b>MONTHS 13–18 · PARTNERSHIPS</b><p>Explore partnerships and potential investment with established projects and companies.</p></div><div class="phase"><b>MONTHS 19–24 · EXPANSION</b><p>Evaluate staking, revenue features and a gradual, transparent release of remaining allocations.</p></div></div><p class="muted">Roadmap items are goals, not guarantees. Timing depends on resources, security reviews and market conditions.</p></section>
 <section class="panel screen-hidden" data-screen="more"><h2>10 / Token contract</h2><div class="row"><span>Jetton master</span><b style="font-size:10px">EQB9KGhnd0PA00ml_eXZoVrQKWrcxRv3NN3LNWoQp_RqDaA0</b></div><div class="row"><span>Decimals</span><b>9</b></div><div class="row"><span>Network</span><b>TON Mainnet</b></div></section>
@@ -2942,7 +2943,7 @@ async function verifyPendingAd(){
  const paidAmount=pendingAdPayment?.amount||'TON';
  pendingAdPayment=null;localStorage.removeItem('ifzi_pending_ad_payment');
  $('adTarget').value='';
- msg('adPayMsg','ok',paidAmount+' confirmed on TON Mainnet (USD 10 quote). Your advertisement is live for 30 days.');
+ msg('adPayMsg','ok',paidAmount+' (exactly 10 TON) confirmed on TON Mainnet. Your advertisement is live for 30 days.');
  await loadAds();
 void loadMissionMarketplace();
  $('adListings').scrollIntoView({behavior:'smooth',block:'center'});
@@ -2963,10 +2964,10 @@ $('adPayBtn').onclick=async()=>{
   $('adPayBtn').textContent='CREATING PAYMENT…';
   const order=await api('/api/ads/order','POST',{target});
   $('adReceiverAddress').textContent=order.receiver;
-  $('adPayBtn').textContent='PAY '+order.amount+' · ABOUT $10 USD';
+  $('adPayBtn').textContent='PAY EXACTLY 10 TON';
   const client=await ensureTonConnectUI();
   if(!client.wallet?.account?.address)throw new Error('کیف پول قطع شده است؛ دوباره متصل کنید.');assertLinkedWallet(client);
-  $('adPayBtn').textContent='CONFIRM THE $10 TON PAYMENT IN YOUR WALLET';
+  $('adPayBtn').textContent='CONFIRM EXACTLY 10 TON IN YOUR WALLET';
   const sent=await client.sendTransaction({validUntil:Math.floor(Date.now()/1000)+300,network:'-239',messages:[{address:order.receiver,amount:order.amountNano}]});
   if(!sent?.boc)throw new Error('کیف پول تراکنش امضاشده برنگرداند. تبلیغ هنوز فعال نشده است.');
   pendingAdPayment={id:order.id,boc:sent.boc,target,amount:order.amount,amountUsd:order.amountUsd};
@@ -2976,7 +2977,7 @@ $('adPayBtn').onclick=async()=>{
  }catch(e){msg('adPayMsg','err',e.message||String(e))}
  finally{
   adBusy=false;$('adPayBtn').disabled=false;
-  $('adPayBtn').textContent=pendingAdPayment?'VERIFY PREVIOUS PAYMENT':'PAY $10 IN TON · PUBLISH AD';
+  $('adPayBtn').textContent=pendingAdPayment?'VERIFY PREVIOUS PAYMENT':'PAY EXACTLY 10 TON · PUBLISH AD';
  }
 };
 const adMarketplace=$('adMarketplace');if(adMarketplace)$('tasks')?.appendChild(adMarketplace);
