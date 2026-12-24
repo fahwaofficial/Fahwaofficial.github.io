@@ -1537,6 +1537,28 @@ body:after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opaci
 .wrap .mission-image{border-radius:15px;box-shadow:0 10px 28px rgba(0,0,0,.25)}
 .wrap .mission-form{background:rgba(11,24,37,.28)!important;border:1px solid var(--ifzi-glass-line)!important;backdrop-filter:blur(18px)!important;-webkit-backdrop-filter:blur(18px)!important}
 @media(prefers-reduced-transparency:reduce){.wrap .panel,.wrap .stat,.wrap .mission-card,.wrap .wallet-info-card,.wrap .wallet-asset{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:rgba(12,25,38,.92)!important}}
+</style><style id="ifzi-glass-unified-final-v3">
+body{background-color:#07111d!important}
+.wrap>section,.wrap section,#mine,#leaderboardPanel,#poolPanel,#walletPanel,#pixelhellSeason,#withdrawPanel,#withdrawalHistoryPanel,#swap,#levelLadder,#buy,#ifzi-public-transparency,#tasks,#streakPanel,#paidAdsPanel,#missionMarket{background:transparent!important;background-image:none!important;box-shadow:none!important}
+.wrap .panel,.wrap .stat,.wrap [class*="card"],.wrap [class*="panel"],.wrap [class*="drawer"],.wrap [class*="metric"],.wrap [class*="step"],.wrap [class*="list"],.wrap [class*="item"],.wrap [class*="summary"],.wrap [class*="form"],.wrap [class*="box"],.wrap [class*="toolbar"],.wrap .task-item,.wrap .task-actions,.wrap .task-link,.wrap .mission-empty,.wrap .mission-meta,.wrap .mission-participant-list,.wrap .phase,.wrap .streak-day,.wrap .streak-stat,.wrap .required-withdrawal-task,.wrap .optional-task,.wrap .private-callout,.wrap .ad-list-item,.wrap .wallet-asset,.wrap .pixelhell-score-item,.wrap .transparency-block,.wrap .transparency-metric,.wrap .transparency-contract,.wrap .ifzi-guide-step,.wrap .mine-live-card,.wrap .boot-nft-card,.wrap .referral-metric,.wrap .level-chip,.wrap .poolmeta,.wrap .wallet-mini-chart,.wrap .mission-telegram-admin-tools,.wrap .mission-participants-drawer{background:linear-gradient(145deg,rgba(148,177,201,.13),rgba(7,18,30,.25))!important;background-image:linear-gradient(145deg,rgba(148,177,201,.13),rgba(7,18,30,.25))!important;border:1px solid rgba(218,236,249,.17)!important;border-radius:20px!important;box-shadow:inset 0 1px rgba(255,255,255,.09),0 12px 30px rgba(0,0,0,.18)!important;backdrop-filter:blur(20px) saturate(145%)!important;-webkit-backdrop-filter:blur(20px) saturate(145%)!important}
+.wrap .ifzi-help-content,.wrap .mission-form-body{background:rgba(7,18,30,.20)!important;backdrop-filter:blur(18px)!important;-webkit-backdrop-filter:blur(18px)!important}
+.wrap input,.wrap textarea,.wrap select,.wrap .input,.wrap .mission-input{background:rgba(5,15,27,.28)!important;border-color:rgba(210,232,247,.22)!important;color:#edf6fc!important;backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important}
+.referral-share-actions{display:grid!important;grid-template-columns:1fr 1fr!important;gap:10px!important}
+.referral-share-actions #shareRef{background:linear-gradient(125deg,rgba(51,144,236,.84),rgba(28,108,183,.76))!important;color:#fff!important}
+.referral-share-actions #copyRef{background:rgba(190,213,231,.12)!important;color:#eaf3fa!important}
+#missionAdvertiserForm>summary{display:flex;align-items:center;justify-content:center;min-height:54px;padding:14px 16px!important;border-radius:16px!important;background:linear-gradient(125deg,rgba(51,144,236,.88),rgba(28,108,183,.78))!important;border:1px solid rgba(158,213,255,.48)!important;color:#fff!important;font-weight:900!important;letter-spacing:.045em;box-shadow:0 10px 26px rgba(31,130,214,.22),inset 0 1px rgba(255,255,255,.24)!important;cursor:pointer}
+#missionCreateBtn{width:100%;min-height:52px!important;margin-top:8px!important;background:linear-gradient(125deg,#3390ec,#176db5)!important;color:#fff!important;border:1px solid rgba(170,220,255,.48)!important;font-size:14px!important;font-weight:900!important}
+.mission-participants-drawer>summary{display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:11px 14px;cursor:pointer;list-style:none;color:#dceeff;font-weight:850;font-size:11px;letter-spacing:.04em}
+.mission-participants-drawer>summary::-webkit-details-marker{display:none}
+.mission-participants-drawer>summary:after{content:'＋';font-size:17px;color:#8dcaff}
+.mission-participants-drawer[open]>summary:after{content:'−'}
+.mission-participants-drawer .mission-participant-list{padding:10px;border-top:1px solid rgba(220,237,249,.14)}
+.ecosystem-watermarks .ecosystem-mark{opacity:.17!important;filter:saturate(1.15) drop-shadow(0 0 24px rgba(90,190,235,.17))!important}
+.ecosystem-watermarks .mark-not{right:7%;top:12%;animation-delay:-3s}
+.ecosystem-watermarks .mark-usdt{left:37%;top:43%;animation-delay:-8s}
+.ecosystem-watermarks .mark-ston{right:17%;bottom:16%;animation-delay:-11s}
+.ecosystem-watermarks .mark-not svg,.ecosystem-watermarks .mark-usdt svg,.ecosystem-watermarks .mark-ston svg{width:100%;height:100%;display:block}
+@media(max-width:520px){.referral-share-actions{grid-template-columns:1fr 1fr!important}.mission-participants-drawer>summary{font-size:10px}}
 </style></head><body><div id="ifziBootScreen" role="status" aria-live="polite">
  <div class="boot-watermark" aria-hidden="true"></div>
  <div class="boot-nft-field" aria-hidden="true">
@@ -1817,7 +1839,7 @@ body:after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opaci
   <div class="referral-metric"><b id="referralMiningShare">0</b><span>10% SHARE · IFZI</span></div>
  </div>
  <input class="input" id="refLink" readonly value="https://t.me/ifzi_bot" aria-label="Personal Telegram referral link">
- <div class="referral-share-actions"><button class="btn primary" id="copyRef" type="button">COPY REFERRAL LINK</button></div>
+ <div class="referral-share-actions"><button class="btn primary" id="shareRef" type="button">SHARE INVITE</button><button class="btn" id="copyRef" type="button">COPY REFERRAL LINK</button></div>
  <details class="referral-drawer" id="referralDrawer">
   <summary>INVITED USERS <span id="referralCount">—</span> · VIEW DETAILS</summary>
   <div class="referral-summary" id="referralSummary">Open to view your referral statistics.</div>
@@ -1826,12 +1848,12 @@ body:after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opaci
 </div>
 
 <div id="missionMarket" aria-label="IFZI sponsored mission marketplace">
- <details id="missionHowTo" class="ifzi-help-drawer mission-howto"><summary><span class="ifzi-help-icon">?</span> CAMPAIGN GUIDE</summary><div class="ifzi-help-content"><ol><li>Only public Telegram channels and groups are supported.</li><li>Add @ifzi_bot as an administrator and make sure you are an administrator too.</li><li>Minimum campaign: 100 participants × 1,000 IFZI = 100,000 IFZI, reserved from your in-app IFZI balance.</li><li>The bot checks membership automatically and credits each eligible user once. No manual review is needed.</li><li>Campaigns stay active for 24 hours. Unused IFZI is returned automatically. Image and description are optional.</li></ol></div></details>
+ <details id="missionHowTo" class="ifzi-help-drawer mission-howto"><summary><span class="ifzi-help-icon">?</span> CAMPAIGN GUIDE</summary><div class="ifzi-help-content"><ol><li>Use public Telegram channels or groups so IFZI can verify membership automatically.</li><li>Open @ifzi_bot below, add it to your channel or group, and promote it to administrator. You must also be an administrator.</li><li>Minimum: 100 participants × 1,000 IFZI = 100,000 IFZI reserved from your in-app balance.</li><li>Members join, tap Verify, and receive IFZI automatically once. Campaigns expire after 24 hours; unused budget is returned.</li><li>Campaign image and description are optional.</li></ol></div></details>
 <div class="mission-hero"><div class="mission-kicker">✦ IFZI · SPONSORED MISSIONS</div><h3>Earn IFZI. Grow the community.</h3><p>کمپین بساز، با IFZI پاداش بده و جامعه را رشد بده.</p><span class="mission-pill">◈ Advertiser-funded rewards · No mining-pool deductions</span></div>
  <div class="mission-section-title"><span>LIVE MISSIONS / مأموریت‌های فعال</span><small id="missionLiveCount">Loading…</small></div><div class="mission-grid" id="missionCampaignList"><div class="mission-empty">در حال بارگذاری مأموریت‌ها…</div></div>
- <details class="mission-form" id="missionAdvertiserForm"><summary>＋ CREATE A SPONSORED MISSION / ساخت کمپین تبلیغاتی</summary><div class="mission-form-body">
+ <details class="mission-form" id="missionAdvertiserForm"><summary>＋ CREATE CAMPAIGN · ساخت کمپین</summary><div class="mission-form-body">
  <input class="mission-input" id="missionTitle" maxlength="80" placeholder="Campaign title / عنوان مأموریت">
- <input type="hidden" id="missionType" value="telegram"><div class="mission-form-grid"><div class="mission-help">ONLY PUBLIC TELEGRAM CHANNELS & GROUPS · Automatic membership verification · No manual admin review.</div><div id="missionTelegramTargetTools"><label class="mission-help" for="missionTelegramChat">PUBLIC TELEGRAM @USERNAME</label><input class="mission-input" id="missionTelegramChat" type="text" required maxlength="33" placeholder="@channel_or_group"></div><div class="mission-telegram-admin-tools" id="missionTelegramAdminTools"><p class="mission-telegram-admin-note">Add @ifzi_bot as an administrator, and make sure you are an administrator too. IFZI checks membership automatically and credits rewards.</p><div class="mission-telegram-admin-actions"><a class="mission-btn mission-admin-link" id="addIfziChannelAdmin" href="https://t.me/ifzi_bot?startchannel&admin=post_messages">ADD BOT TO CHANNEL ↗</a><a class="mission-btn mission-admin-link" id="addIfziGroupAdmin" href="https://t.me/ifzi_bot?startgroup=ifzi_campaign&admin=invite_users">ADD BOT TO GROUP ↗</a></div></div><label class="mission-help" for="missionDescription">DESCRIPTION · OPTIONAL</label><textarea class="mission-input" id="missionDescription" rows="3" maxlength="500" placeholder="Add a short campaign description (optional)"></textarea><label class="mission-help" for="missionImage">CAMPAIGN IMAGE · OPTIONAL (MAX 2 MB)</label><input class="mission-input" id="missionImage" type="file" accept="image/jpeg,image/png,image/webp"><img id="missionImagePreview" class="mission-image hide" alt="Campaign image preview"><label class="mission-help" for="missionReward">REWARD PER MEMBER · IFZI</label><input class="mission-input" id="missionReward" type="number" min="1000" step="1" value="1000" placeholder="1,000 IFZI"><label class="mission-help" for="missionSlots">PARTICIPANTS</label><input class="mission-input" id="missionSlots" type="number" min="100" max="10000" step="1" value="100" placeholder="100 participants"></div>
+ <input type="hidden" id="missionType" value="telegram"><div class="mission-form-grid"><div id="missionTelegramTargetTools"><label class="mission-help" for="missionTelegramChat">PUBLIC TELEGRAM @USERNAME</label><input class="mission-input" id="missionTelegramChat" type="text" required maxlength="33" placeholder="@channel_or_group"></div><div class="mission-telegram-admin-tools" id="missionTelegramAdminTools"><a class="mission-btn mission-admin-link" id="addIfziBotAdmin" href="https://t.me/ifzi_bot">OPEN @IFZI_BOT · ADD AS ADMIN ↗</a><p class="mission-help">Add the bot to your channel or group, then promote it to administrator. You must also be an administrator.</p></div><label class="mission-help" for="missionDescription">DESCRIPTION · OPTIONAL</label><textarea class="mission-input" id="missionDescription" rows="3" maxlength="500" placeholder="Add a short campaign description (optional)"></textarea><label class="mission-help" for="missionImage">CAMPAIGN IMAGE · OPTIONAL (MAX 2 MB)</label><input class="mission-input" id="missionImage" type="file" accept="image/jpeg,image/png,image/webp"><img id="missionImagePreview" class="mission-image hide" alt="Campaign image preview"><label class="mission-help" for="missionReward">REWARD PER MEMBER · IFZI</label><input class="mission-input" id="missionReward" type="number" min="1000" step="1" value="1000" placeholder="1,000 IFZI"><label class="mission-help" for="missionSlots">PARTICIPANTS</label><input class="mission-input" id="missionSlots" type="number" min="100" max="10000" step="1" value="100" placeholder="100 participants"></div>
  <div class="mission-help" id="missionBudgetPreview">100 × 1,000 IFZI = 100,000 IFZI reserved</div><button class="mission-btn" id="missionCreateBtn" type="button">CREATE CAMPAIGN · محاسبه و ساخت</button><div id="missionCreateMsg" aria-live="polite"></div>
  </div></details>
  <div class="mission-section-title"><span>MY CAMPAIGNS / کمپین‌های من</span><small>Funding & status</small></div><div id="missionMyCampaigns" class="mission-grid"><div class="mission-empty">برای دیدن کمپین‌های خود کیف پول را متصل کنید.</div></div>
@@ -2712,6 +2734,7 @@ function selectInviteLink(input){
 }
 
 $('copyRef')?.addEventListener('click',event=>{event.preventDefault();const input=$('refLink');let link=String(input?.value||'').trim();const tg=window.Telegram?.WebApp;const id=String(currentTelegramId||tg?.initDataUnsafe?.user?.id||'');if(/^\d{1,20}$/.test(id))link='https://t.me/ifzi_bot?start=ref_'+id;if(!link||link==='https://t.me/ifzi_bot'){msg('taskMsg','err','برای ساخت لینک دعوت، ربات را داخل تلگرام باز کن.');return}if(input)input.value=link;fallbackInviteCopy(link,input)});
+$('shareRef')?.addEventListener('click',event=>{event.preventDefault();const input=$('refLink'),tg=window.Telegram?.WebApp,id=String(currentTelegramId||tg?.initDataUnsafe?.user?.id||'');if(!/^\d{1,20}$/.test(id)){msg('taskMsg','err','Open IFZI from the Telegram bot first, then try again.');return}const link='https://t.me/ifzi_bot?start=ref_'+id;if(input)input.value=link;const shareText='Join IFZI Community Mining. Start mining IFZI, complete community tasks and earn rewards with my personal invite link.';const shareUrl='https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent(shareText);try{if(tg&&typeof tg.openTelegramLink==='function'){tg.openTelegramLink(shareUrl);return}if(tg&&typeof tg.openLink==='function'){tg.openLink(shareUrl);return}if(typeof navigator.share==='function'){navigator.share({title:'Join IFZI Community Mining',text:shareText,url:link}).catch(e=>{if(e?.name!=='AbortError')fallbackInviteCopy(link,input)});return}window.location.assign(shareUrl)}catch(e){try{window.location.assign(shareUrl)}catch(_){fallbackInviteCopy(link,input)}}});
 
 const walletWithdrawJump=$('walletWithdrawJump');if(walletWithdrawJump)walletWithdrawJump.onclick=()=>{$('withdrawPanel')?.scrollIntoView({behavior:'smooth',block:'start'});};
 
@@ -2949,13 +2972,13 @@ async function reviewCampaignSubmission(campaignId,submissionId,action){
  await loadMissionMarketplace();
 }
 async function showCampaignParticipants(campaignId,host,verificationMode){
- host.innerHTML='<div class="mission-empty">در حال دریافت فهرست شرکت‌کنندگان…</div>';
+ host.dataset.loaded='no';host.innerHTML='<div class="mission-empty">Loading participants…</div>';
  try{
   const data=await api('/api/marketplace/mine/'+encodeURIComponent(campaignId)+'/submissions');host.innerHTML='';
-  if(!data.items?.length){host.textContent='هنوز کسی شرکت نکرده است.';return}
+  if(!data.items?.length){host.textContent='No participants yet.';host.dataset.loaded='yes';return}
   for(const item of data.items){
-   const row=missionNode('div','mission-card'),title=missionNode('b','','@'+(item.telegram_username||item.telegram_id||item.user_id));
-   row.append(title,missionNode('span','mission-status '+item.status,missionStatus(item.status)),missionNode('p','','پاداش: '+item.reward+' IFZI'),missionNode('p','',item.proof_note||'عضویت تلگرام'));
+   const row=missionNode('div','mission-card'),title=missionNode('b','',item.telegram_username?'@'+String(item.telegram_username).replace(/^@/,''):'Telegram user');
+   row.append(title,missionNode('span','mission-status '+item.status,missionStatus(item.status)),missionNode('p','','Telegram ID: '+String(item.telegram_id||'—')),missionNode('p','','Reward: '+item.reward+' IFZI'),missionNode('p','','Status: '+missionStatus(item.status)),missionNode('p','',item.proof_note||'Telegram membership'));
    if(item.proof_url&&item.proof_url!=='telegram://verified'){const link=missionNode('a','','مشاهده مدرک ↗');link.href=item.proof_url;link.target='_blank';link.rel='noopener noreferrer';row.append(link)}
    if(item.status==='pending'&&item.proof_url!=='telegram://verified'&&verificationMode!=='admin_review'){
     const actions=missionNode('div','mission-meta'),approve=missionNode('button','mission-btn','تأیید و پرداخت'),reject=missionNode('button','mission-btn mission-share','رد درخواست');
@@ -2963,7 +2986,8 @@ async function showCampaignParticipants(campaignId,host,verificationMode){
    }
    host.append(row);
   }
- }catch(e){host.textContent='خطا در دریافت شرکت‌کنندگان: '+e.message}
+  host.dataset.loaded='yes';
+ }catch(e){host.textContent='Could not load participants: '+e.message;host.dataset.loaded='no'}
 }
 
 async function loadMissionMarketplace(){
@@ -3007,10 +3031,9 @@ async function loadMissionMarketplace(){
    for(const x of mine.campaigns){
     const card=missionNode('article','mission-card'),head=missionNode('div','mission-meta');head.append(missionNode('b','','BUDGET '+x.budget+' IFZI'),missionNode('span','mission-status '+x.status,x.status));
     card.append(head,missionNode('h4','',x.title),missionNode('p','','Reward '+x.reward+' IFZI · '+x.completed_count+'/'+x.max_completions+' approved'),missionNode('p','mission-help','Participants: '+x.participant_count+' · Pending: '+x.pending_count+' · Approved: '+x.approved_count+' · Rejected: '+x.rejected_count));
-    const myShare=missionNode('button','mission-btn mission-share','COPY CAMPAIGN LINK');myShare.type='button';myShare.onclick=()=>copyIfziCampaign(x.invite_code||x.id);card.append(myShare);
-    card.append(missionNode('p','mission-help','کد اختصاصی: '+(x.invite_code||x.id)+' · نوع بررسی: '+(x.verification_mode==='telegram_auto'?'تأیید خودکار تلگرام':x.verification_mode==='owner_review'?'تأیید توسط برگزارکننده':'بررسی دستی ادمین · حداکثر ۲۴ ساعت')));
-    const participantToggle=missionNode('button','mission-btn','مشاهده شرکت‌کنندگان و درخواست‌ها');participantToggle.type='button';
-    const participantList=missionNode('div','mission-participant-list');participantToggle.onclick=()=>showCampaignParticipants(x.id,participantList,x.verification_mode);card.append(participantToggle,participantList);
+    card.append(missionNode('p','mission-help','Verification: '+(x.verification_mode==='telegram_auto'?'Automatic Telegram membership':'Manual review')));
+    const participantDrawer=missionNode('details','mission-participants-drawer'),participantSummary=missionNode('summary','','VIEW PARTICIPANTS · '+String(x.participant_count||0)),participantList=missionNode('div','mission-participant-list');
+    participantDrawer.append(participantSummary,participantList);participantDrawer.addEventListener('toggle',()=>{if(participantDrawer.open&&participantList.dataset.loaded!=='yes')void showCampaignParticipants(x.id,participantList,x.verification_mode)});card.append(participantDrawer);
     if(x.remaining&&Number(x.remaining)>0&&['active','expired','completed'].includes(x.status)){
      const refund=missionNode('button','mission-btn mission-share','توقف کمپین و بازگشت بودجه باقی‌مانده');
      refund.onclick=async()=>{if(!confirm('کمپین متوقف شود و فقط بودجه استفاده‌نشده به موجودی شما برگردد؟'))return;try{refund.disabled=true;const result=await api('/api/marketplace/mine/'+encodeURIComponent(x.id)+'/refund','POST',{});msg('missionCreateMsg','ok',result.message||'بودجه باقی‌مانده برگشت.');await loadMissionMarketplace()}catch(e){msg('missionCreateMsg','err',e.message)}finally{refund.disabled=false}};
@@ -3764,7 +3787,10 @@ document.addEventListener('DOMContentLoaded',()=>installIfziInfoToggles());
    bg.innerHTML='<div class="ecosystem-mark mark-ifzi"><img src="https://fahwaofficial.github.io/images/logo-ifc.jpg" alt=""></div>'+
     '<div class="ecosystem-mark mark-gram"><svg viewBox="0 0 100 100"><path d="M50 3 97 50 50 97 3 50Z" fill="#30A1F5"/><path d="m50 24 6.8 18.2L76 49l-19.2 6.8L50 75l-6.8-19.2L24 49l19.2-6.8Z" fill="#fff"/></svg></div>'+
     '<div class="ecosystem-mark mark-ton"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" fill="#159CEB"/><path d="M23 35.5c-2.8-4.8.7-10.8 6.2-10.8h41.6c5.5 0 9 6 6.2 10.8L54.9 73.8c-2.3 4-7.5 4-9.8 0Z" fill="#fff"/><path d="M50 25v53" stroke="#159CEB" stroke-width="8" stroke-linecap="round"/></svg></div>'+
-    '<div class="ecosystem-mark mark-fish"><svg viewBox="0 0 100 100"><path d="M14 51c12-17 31-25 51-18l17-14 1 24 9 8-9 8-1 24-17-14c-20 7-39-1-51-18Z" fill="#55D7D1"/><circle cx="31" cy="45" r="3.5" fill="#09141D"/></svg></div>';
+    '<div class="ecosystem-mark mark-fish"><svg viewBox="0 0 100 100"><path d="M14 51c12-17 31-25 51-18l17-14 1 24 9 8-9 8-1 24-17-14c-20 7-39-1-51-18Z" fill="#55D7D1"/><circle cx="31" cy="45" r="3.5" fill="#09141D"/></svg></div>'+
+    '<div class="ecosystem-mark mark-not"><svg viewBox="0 0 100 100"><path d="M50 5 95 50 50 95 5 50Z" fill="#fff"/><path d="M30 30h12l16 24V30h12v40H58L42 46v24H30Z" fill="#111"/></svg></div>'+
+    '<div class="ecosystem-mark mark-usdt"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" fill="#26A17B"/><path d="M22 25h56v12H56v8c17 1 29 4 29 9S73 63 56 64v13H44V64c-17-1-29-4-29-10s12-8 29-9v-8H22Zm22 28c-11 0-18 1-18 2s7 3 24 3 24-2 24-3-7-2-18-2v12H44Z" fill="#fff"/></svg></div>'+
+    '<div class="ecosystem-mark mark-ston"><svg viewBox="0 0 100 100"><path d="M50 6 91 29v42L50 94 9 71V29Z" fill="#7B6CFF"/><path d="M28 34h44v10H28Zm0 22h44v10H28Zm12-11h20v10H40Z" fill="#fff"/></svg></div>';
    body.insertBefore(bg,body.firstChild);
   }
   const action=document.getElementById('mineActionBtn');
