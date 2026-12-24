@@ -252,9 +252,7 @@ async function getMiningBalanceSnapshot(c:any,user:User){
     if(cached?.verified_at&&nowSec()-Number(cached.verified_at)<=DAY&&nowSec()>=Number(cached.verified_at)){chainBalanceRaw=BigInt(cached.balance_raw||'0');cacheUsed=true;}
     console.warn('IFZI live balance lookup unavailable; using recent verified cache plus internal rewards balance.',error);
   }
-  const siteRaw=String(c.env.SITE_ORIGIN||'https://fahwaofficial.github.io');
-  const siteRaw=String(c.env.SITE_ORIGIN||'https://fahwaofficial.github.io');
-  const site=siteRaw.endsWith('/')?siteRaw.slice(0,-1):siteRaw;
+  const site=await c.env.DB.prepare('SELECT available_raw FROM reward_balances WHERE user_id=?').bind(user.id).first() as any;
   const siteBalanceRaw=BigInt(site?.available_raw||'0');
   return {chainBalanceRaw,siteBalanceRaw,levelBalanceRaw:chainBalanceRaw>siteBalanceRaw?chainBalanceRaw:siteBalanceRaw,balanceVerified,cacheUsed};
 }
@@ -825,7 +823,8 @@ app.post('/api/referrals/:telegramId/remind',async c=>{
   const eventKey='referral_reminder_'+day,now=nowSec();
   const reserved=await c.env.DB.prepare('INSERT INTO telegram_bot_events(telegram_id,event_key,chat_id,created_at) VALUES(?,?,?,?) ON CONFLICT(telegram_id,event_key) DO NOTHING').bind(String(invitee.telegram_id),eventKey,String(invitee.telegram_id),now).run();
   if(Number(reserved?.meta?.changes||0)!==1)return jsonError(c,'A reminder was already sent to this user today. Try again tomorrow.',429);
-  const site=String(c.env.SITE_ORIGIN||'https://fahwaofficial.github.io').replace(/\\/+$/,'');
+  const siteRaw=String(c.env.SITE_ORIGIN||'https://fahwaofficial.github.io');
+  const site=siteRaw.endsWith('/')?siteRaw.slice(0,-1):siteRaw;
   const payload={chat_id:String(invitee.telegram_id),text:'🚀 Time to grow your IFZI snowball! Start mining before it is too late. Open IFZI, restart your mining cycle and keep building your community rewards.',reply_markup:{inline_keyboard:[[{text:'OPEN IFZI · START MINING',url:site+'/IFZI.html'}]]}};
   try{
     const response=await fetch('https://api.telegram.org/bot'+botToken+'/sendMessage',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(9000)});
