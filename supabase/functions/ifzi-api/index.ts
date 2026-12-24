@@ -1417,7 +1417,7 @@ app.get('/api/marketplace/campaigns',async c=>{
   INSERT INTO reward_balances(user_id,available_raw,total_earned_raw,total_referral_raw) SELECT advertiser_user_id,amount_raw,'0','0' FROM ledger
   ON CONFLICT(user_id) DO UPDATE SET available_raw=(CAST(reward_balances.available_raw AS BIGINT)+CAST(EXCLUDED.available_raw AS BIGINT))::text
  `).bind(now,now,now).run();
- const rows=await c.env.DB.prepare("SELECT m.id,m.title,m.description,m.task_type,m.target_url,m.image_url,m.reward_raw,m.total_budget_raw,m.remaining_raw,m.max_completions,m.completed_count,m.created_at,m.expires_at,m.verification_mode,m.invite_code,u.telegram_username AS advertiser_username FROM mission_campaigns m JOIN users u ON u.id=m.advertiser_user_id WHERE m.status='active' AND m.created_at+86400>? AND CAST(m.remaining_raw AS BIGINT)>0 ORDER BY m.created_at DESC LIMIT 100").bind(now).all();
+ const rows=await c.env.DB.prepare("SELECT m.id,m.title,m.description,m.task_type,m.target_url,m.image_url,m.reward_raw,m.total_budget_raw,m.remaining_raw,m.max_completions,m.completed_count,m.created_at,m.expires_at,m.verification_mode,m.invite_code,u.telegram_username AS advertiser_username FROM mission_campaigns m JOIN users u ON u.id=m.advertiser_user_id WHERE m.status='active' AND m.task_type='telegram' AND m.verification_mode='telegram_auto' AND m.created_at+86400>? AND CAST(m.remaining_raw AS BIGINT)>0 ORDER BY m.created_at DESC LIMIT 100").bind(now).all();
  return c.json({items:(rows.results||[]).map((x:any)=>({...x,reward:fmt(x.reward_raw),remaining:fmt(x.remaining_raw),budget:fmt(x.total_budget_raw),slots_left:Math.max(0,Number(x.max_completions)-Number(x.completed_count))}))});
 });
 
@@ -1532,10 +1532,11 @@ app.post('/api/marketplace/campaigns',async c=>{
  const user=await getUser(c);if(!user)return jsonError(c,'Connect your TON wallet first.',401);
  if(user.wallet_status!=='approved')return jsonError(c,'Wallet approval is required.',403);
  const body=await c.req.json().catch(()=>({}));
- const title=String(body.title||'').trim(),taskType=String(body.taskType||'');
- const verificationMode=taskType==='telegram'?'telegram_auto':'owner_review';
- const description=taskType==='telegram'?'Join the public Telegram channel or group linked below, then verify membership in IFZI.':(verificationMode==='owner_review'?'Complete the destination task and submit proof for the campaign owner to review.':'Complete the destination task and submit proof for IFZI administrator review.');
- const telegramChatId=taskType==='telegram'?String(body.telegramChatId||'').trim()||null:null;
+ const title=String(body.title||'').trim(),taskType=String(body.taskType||'telegram');
+ const verificationMode='telegram_auto';
+ const telegramChatId=String(body.telegramChatId||'').trim()||null;
+ const customDescription=String(body.description||'').trim().slice(0,500);
+ const description=customDescription||'Join '+String(telegramChatId||'the public Telegram channel or group')+' and verify membership automatically in IFZI.';
  if(taskType==='telegram'&&!telegramChatId)return jsonError(c,'Enter the public Telegram @username for the channel or group. Private invite links cannot be verified automatically.');
  if(taskType==='telegram'&&!/^@[A-Za-z0-9_]{5,32}$/.test(telegramChatId||''))return jsonError(c,'For automatic Telegram verification, enter a public @channel_or_group username.');
  if(taskType==='telegram'){
@@ -1549,8 +1550,8 @@ app.post('/api/marketplace/campaigns',async c=>{
   if(!ownerMemberResponse.ok||ownerMember?.ok!==true||!['administrator','creator'].includes(String(ownerMember.result?.status)))return jsonError(c,'The campaign owner must also be an administrator of the target channel/group.',403);
  }
  if(title.length<5||title.length>80)return jsonError(c,'Campaign title must be 5–80 characters.');
- if(!['telegram','youtube','x','website','other'].includes(taskType))return jsonError(c,'Choose a supported mission type.');
- let targetUrl:string;try{const u=new URL(String(body.targetUrl||''));if(u.protocol!=='https:'||!u.hostname||u.username||u.password||u.hostname==='localhost'||u.hostname.endsWith('.local')||u.pathname==='/')throw 0;targetUrl=u.toString()}catch{return jsonError(c,'Enter a valid public HTTPS destination link.');}
+ if(taskType!=='telegram')return jsonError(c,'Only public Telegram channels and groups are supported for automatic campaigns.');
+ const targetUrl='https://t.me/'+String(telegramChatId||'').replace(/^@/,'');
  let imageUrl:string|null=null;
  if(body.imageUrl){try{const u=new URL(String(body.imageUrl));if(u.protocol!=='https:'||!u.hostname||u.username||u.password||u.hostname==='localhost'||u.hostname.endsWith('.local'))throw 0;imageUrl=u.toString()}catch{return jsonError(c,'Campaign image must be a public HTTPS image URL.');}}
  let reward:bigint;try{reward=parseAmount(String(body.rewardPerUser||''))}catch{return jsonError(c,'Enter a valid IFZI reward per participant.');}
