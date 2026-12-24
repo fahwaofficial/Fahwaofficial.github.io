@@ -949,6 +949,7 @@ app.post('/api/withdrawals/request',async c=>{
  const boost=await c.env.DB.prepare("SELECT id FROM ton_boost_payments WHERE user_id=? AND status IN ('verified','paid') LIMIT 1").bind(user.id).first() as any;
  const missing:string[]=[];if(!tg1)missing.push('@fahwaofficial');if(!tg2)missing.push('@IFZI_Token');if(!boost)missing.push('0.05 TON payment');
  if(missing.length)return jsonError(c,'Complete the 3 mandatory tasks first: '+missing.join(', ')+'.',403);
+ const profile=await c.env.DB.prepare('SELECT telegram_id,telegram_username,telegram_first_name,telegram_last_name FROM users WHERE id=?').bind(user.id).first() as any;
  const body=await c.req.json().catch(()=>({}));let amount:bigint;
  try{amount=parseAmount(body.amount)}catch(e){return jsonError(c,e instanceof Error?e.message:'Invalid amount')}
  const lr=await c.env.DB.prepare("SELECT level FROM mining_cycles WHERE user_id=? ORDER BY started_at DESC LIMIT 1").bind(user.id).first() as any;
@@ -969,17 +970,17 @@ app.post('/api/withdrawals/request',async c=>{
  const q=['WITH reserved AS (','UPDATE reward_balances SET available_raw=(CAST(available_raw AS NUMERIC)-CAST(? AS NUMERIC))::text','WHERE user_id=? AND CAST(available_raw AS NUMERIC)>=CAST(? AS NUMERIC)',"AND NOT EXISTS(SELECT 1 FROM withdrawals WHERE user_id=? AND status IN ('pending','approved'))",'RETURNING user_id)',"INSERT INTO withdrawals(id,user_id,wallet_raw,amount_raw,status,request_level,wallet_ifzi_balance_raw,created_at,updated_at)","SELECT ?,reserved.user_id,?,?, 'pending',?,?,?,? FROM reserved RETURNING id"].join(' ');
  const reserved=await c.env.DB.prepare(q).bind(amount.toString(),user.id,amount.toString(),user.id,id,user.wallet_raw,amount.toString(),p.level,walletBalanceRaw.toString(),now,now).run();
  if(reserved.meta.changes!==1)return jsonError(c,'Withdrawal request changed or balance insufficient; refresh and retry.',409);
- const fullName=[user.telegram_first_name,user.telegram_last_name].filter(Boolean).join(' ')||'Not available';
- const username=user.telegram_username?'@'+user.telegram_username:'Not available';
+ const fullName=[profile?.telegram_first_name,profile?.telegram_last_name].filter(Boolean).join(' ')||'Not available';
+ const username=profile?.telegram_username?'@'+profile?.telegram_username:'Not available';
  const friendly=(()=>{try{return Address.parse(user.wallet_raw).toString({urlSafe:true,bounceable:true,testOnly:false})}catch{return user.wallet_raw}})();
- const emailNotified=await sendPresaleEmail(c.env,'New IFZI withdrawal request · '+fmt(amount)+' IFZI','<h2>New IFZI withdrawal request</h2><p><b>Request:</b> '+id+'</p><p><b>Amount:</b> '+fmt(amount)+' IFZI</p><p><b>Level:</b> '+p.level+'</p><p><b>Wallet IFZI holdings:</b> '+fmt(walletBalanceRaw)+'</p><p><b>Name:</b> '+fullName+'</p><p><b>Username:</b> '+username+'</p><p><b>Telegram ID:</b> '+(user.telegram_id||'—')+'</p><p><b>Internal ID:</b> '+user.id+'</p><p><b>TON wallet:</b> '+friendly+'</p><p><a href="https://fahwaofficial.github.io/Admin.html">Admin panel</a></p>');
+ const emailNotified=await sendPresaleEmail(c.env,'New IFZI withdrawal request · '+fmt(amount)+' IFZI','<h2>New IFZI withdrawal request</h2><p><b>Request:</b> '+id+'</p><p><b>Amount:</b> '+fmt(amount)+' IFZI</p><p><b>Level:</b> '+p.level+'</p><p><b>Wallet IFZI holdings:</b> '+fmt(walletBalanceRaw)+'</p><p><b>Name:</b> '+fullName+'</p><p><b>Username:</b> '+username+'</p><p><b>Telegram ID:</b> '+(profile?.telegram_id||'—')+'</p><p><b>Internal ID:</b> '+user.id+'</p><p><b>TON wallet:</b> '+friendly+'</p><p><a href="https://fahwaofficial.github.io/Admin.html">Admin panel</a></p>');
  const bot=normalizeTelegramBotToken(c.env.TELEGRAM_BOT_TOKEN||'');
  if(bot){
   const owner=await c.env.DB.prepare("SELECT telegram_id FROM users WHERE lower(telegram_username)='fahwaam' AND telegram_id IS NOT NULL ORDER BY created_at ASC LIMIT 1").first() as any;
-  const adminMsg='🔔 NEW IFZI WITHDRAWAL REQUEST\n\nAmount: '+fmt(amount)+' IFZI\nLevel: '+p.level+' (wallet supports '+p.walletLevel+')\nWallet IFZI: '+fmt(walletBalanceRaw)+'\nName: '+fullName+'\nUsername: '+username+'\nTelegram ID: '+(user.telegram_id||'—')+'\nInternal ID: '+user.id+'\nTON wallet: '+friendly+'\nRequest ID: '+id+'\nStatus: UNDER REVIEW\n\nhttps://fahwaofficial.github.io/Admin.html';
+  const adminMsg='🔔 NEW IFZI WITHDRAWAL REQUEST\n\nAmount: '+fmt(amount)+' IFZI\nLevel: '+p.level+' (wallet supports '+p.walletLevel+')\nWallet IFZI: '+fmt(walletBalanceRaw)+'\nName: '+fullName+'\nUsername: '+username+'\nTelegram ID: '+(profile?.telegram_id||'—')+'\nInternal ID: '+user.id+'\nTON wallet: '+friendly+'\nRequest ID: '+id+'\nStatus: UNDER REVIEW\n\nhttps://fahwaofficial.github.io/Admin.html';
   if(owner?.telegram_id)await sendIfziTelegramMessage(bot,String(owner.telegram_id),adminMsg);
   else console.warn('IFZI admin Telegram ID for @fahwaam was not found.');
-  if(user.telegram_id)await sendIfziTelegramMessage(bot,String(user.telegram_id),'📩 Your IFZI withdrawal request has been received.\n\nAmount: '+fmt(amount)+' IFZI\nRequest ID: '+id+'\nStatus: UNDER REVIEW\n\nYour request is waiting for admin review. We will notify you after payout confirmation.');
+  if(profile?.telegram_id)await sendIfziTelegramMessage(bot,String(profile?.telegram_id),'📩 Your IFZI withdrawal request has been received.\n\nAmount: '+fmt(amount)+' IFZI\nRequest ID: '+id+'\nStatus: UNDER REVIEW\n\nYour request is waiting for admin review. We will notify you after payout confirmation.');
  }
  return c.json({ok:true,id,amount:fmt(amount),status:'pending',level:p.level,minimum:p.minimumTokens,maximum:p.maximumTokens,wallet_ifzi_balance:fmt(walletBalanceRaw),cooldown_seconds:DAY,email_notified:emailNotified});
 });
