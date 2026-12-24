@@ -1037,7 +1037,8 @@ app.post('/api/admin/withdrawals/:id/:action',async c=>{
   if(!w)return jsonError(c,'Withdrawal not found',404);
   if(action==='approve'){
     if(w.status!=='pending')return jsonError(c,'Only pending requests can be approved',409);
-    await c.env.DB.prepare("UPDATE withdrawals SET status='approved',updated_at=? WHERE id=? AND status='pending'").bind(now,id).run();
+    const approved=await c.env.DB.prepare("UPDATE withdrawals SET status='approved',updated_at=? WHERE id=? AND status='pending'").bind(now,id).run();
+    if(approved.meta.changes!==1)return jsonError(c,'Withdrawal was already reviewed',409);
   }else if(action==='reject'){
     if(!['pending','approved'].includes(w.status))return jsonError(c,'Request cannot be rejected',409);
     const results=await c.env.DB.batch([
@@ -1045,15 +1046,16 @@ app.post('/api/admin/withdrawals/:id/:action',async c=>{
       c.env.DB.prepare("INSERT INTO pool_ledger(id,event_type,user_id,amount_raw,reference_id,created_at) SELECT ?,'withdrawal_refund',?,?,?,? WHERE changes()=1").bind(crypto.randomUUID(),w.user_id,w.amount_raw,id,now),
       c.env.DB.prepare("UPDATE reward_balances SET available_raw=CAST(available_raw AS INTEGER)+? WHERE user_id=? AND changes()=1 AND EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='withdrawal_refund' AND reference_id=?)").bind(w.amount_raw,w.user_id,id)
     ]);
-    if(results[0]?.meta?.changes!==1||results[1]?.meta?.changes!==1)return jsonError(c,'Withdrawal was already reviewed',409);
+    if(results[0]?.meta?.changes!==1||results[1]?.meta?.changes!==1||results[2]?.meta?.changes!==1)return jsonError(c,'Withdrawal was already reviewed or refund could not be completed',409);
   }else if(action==='paid'){
     const body=await c.req.json().catch(()=>({}));
     if(w.status!=='approved')return jsonError(c,'Only approved requests can be marked paid',409);
     if(typeof body.txHash!=='string'||body.txHash.length<20||body.txHash.length>160)return jsonError(c,'Valid transaction hash required');
-    await c.env.DB.batch([
+    const results=await c.env.DB.batch([
       c.env.DB.prepare("UPDATE withdrawals SET status='paid',tx_hash=?,updated_at=? WHERE id=? AND status='approved'").bind(body.txHash,now,id),
-      c.env.DB.prepare("INSERT INTO pool_ledger(id,event_type,user_id,amount_raw,reference_id,created_at) VALUES(?,?,?,?,?,?)").bind(crypto.randomUUID(),'withdrawal_paid',w.user_id,w.amount_raw,id,now)
+      c.env.DB.prepare("INSERT INTO pool_ledger(id,event_type,user_id,amount_raw,reference_id,created_at) SELECT ?, 'withdrawal_paid', ?, ?, ?, ? WHERE changes()=1").bind(crypto.randomUUID(),w.user_id,w.amount_raw,id,now)
     ]);
+    if(results[0]?.meta?.changes!==1||results[1]?.meta?.changes!==1)return jsonError(c,'Withdrawal was already paid or its ledger record could not be created',409);
   }else return jsonError(c,'Unknown action');
   if(action==='approve'||action==='paid'||action==='reject'){
     const profile=await c.env.DB.prepare('SELECT telegram_id,telegram_first_name,telegram_last_name FROM users WHERE id=?').bind(w.user_id).first() as any;
