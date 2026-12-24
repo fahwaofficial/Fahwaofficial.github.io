@@ -1027,7 +1027,7 @@ app.get('/api/admin/withdrawal-readiness',async c=>{
 app.get('/api/admin/withdrawals',async c=>{
   if(!await requireAdmin(c))return jsonError(c,'Admin unauthorized',401);
   const rows=await c.env.DB.prepare("SELECT w.id,w.user_id,w.wallet_raw,w.amount_raw,w.status,w.tx_hash,w.request_level,w.wallet_ifzi_balance_raw,w.created_at,w.updated_at,w.review_note,u.telegram_id,u.telegram_username,u.telegram_first_name,u.telegram_last_name FROM withdrawals w LEFT JOIN users u ON u.id=w.user_id ORDER BY w.created_at DESC LIMIT 500").all();
-  return c.json({items:(rows.results||[]).map((x:any)=>({...x,amount:fmt(x.amount_raw)}))});
+  return c.json({items:(rows.results||[]).map((x:any)=>({...x,amount:fmt(x.amount_raw),wallet_ifzi_balance:x.wallet_ifzi_balance_raw?fmt(x.wallet_ifzi_balance_raw):null}))});
 });
 app.post('/api/admin/withdrawals/:id/:action',async c=>{
   if(!await requireAdmin(c))return jsonError(c,'Admin unauthorized',401);
@@ -1054,6 +1054,21 @@ app.post('/api/admin/withdrawals/:id/:action',async c=>{
       c.env.DB.prepare("INSERT INTO pool_ledger(id,event_type,user_id,amount_raw,reference_id,created_at) VALUES(?,?,?,?,?,?)").bind(crypto.randomUUID(),'withdrawal_paid',w.user_id,w.amount_raw,id,now)
     ]);
   }else return jsonError(c,'Unknown action');
+  if(action==='approve'||action==='paid'||action==='reject'){
+    const profile=await c.env.DB.prepare('SELECT telegram_id,telegram_first_name,telegram_last_name FROM users WHERE id=?').bind(w.user_id).first() as any;
+    const bot=normalizeTelegramBotToken(c.env.TELEGRAM_BOT_TOKEN||'');
+    if(bot&&profile?.telegram_id){
+      const name=[profile.telegram_first_name,profile.telegram_last_name].filter(Boolean).join(' ')||'there';
+      let text='';
+      if(action==='approve')text='🟡 IFZI withdrawal approved\\n\\nHello '+name+', your request for '+fmt(w.amount_raw)+' IFZI has been approved and is awaiting payout.\\nRequest ID: '+id;
+      if(action==='paid'){
+        const tx=(await c.env.DB.prepare('SELECT tx_hash FROM withdrawals WHERE id=?').bind(id).first() as any)?.tx_hash||'recorded';
+        text='✅ IFZI withdrawal successful\\n\\nHello '+name+', your withdrawal of '+fmt(w.amount_raw)+' IFZI has been paid.\\nRequest ID: '+id+'\\nTON transaction: '+tx+'\\nThank you for being part of IFZI.';
+      }
+      if(action==='reject')text='⚠️ IFZI withdrawal request rejected\\n\\nYour request '+id+' was rejected and the reserved IFZI rewards balance has been returned to your account.';
+      if(text)await sendIfziTelegramMessage(bot,String(profile.telegram_id),text);
+    }
+  }
   await c.env.DB.prepare('INSERT INTO admin_audit(id,action,target_type,target_id,details,created_at) VALUES(?,?,?,?,?,?)').bind(crypto.randomUUID(),'withdrawal_'+action,'withdrawal',id,null,now).run();
   return c.json({ok:true});
 });
