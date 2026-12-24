@@ -185,7 +185,7 @@ function rawAddress(input:string){return Address.parse(input).toRawString();}
 function parseAmount(value:unknown):bigint {
   if(typeof value!=='string' && typeof value!=='number') throw new Error('amount must be a decimal number');
   const s=String(value).trim();
-  if(!/^\d{1,12}(\.\d{1,9})?$/.test(s)) throw new Error('invalid IFZI amount');
+  if(!/^[0-9]{1,20}$/.test(targetId))return jsonError(c,'Invalid Telegram user ID.',400);
   const [whole,frac='']=s.split('.');
   return BigInt(whole)*UNIT+BigInt((frac+'000000000').slice(0,9));
 }
@@ -252,7 +252,7 @@ async function getMiningBalanceSnapshot(c:any,user:User){
     if(cached?.verified_at&&nowSec()-Number(cached.verified_at)<=DAY&&nowSec()>=Number(cached.verified_at)){chainBalanceRaw=BigInt(cached.balance_raw||'0');cacheUsed=true;}
     console.warn('IFZI live balance lookup unavailable; using recent verified cache plus internal rewards balance.',error);
   }
-  const site=await c.env.DB.prepare('SELECT available_raw FROM reward_balances WHERE user_id=?').bind(user.id).first() as any;
+  const site=String(c.env.SITE_ORIGIN||'https://fahwaofficial.github.io').replace(/\/+$/,'');
   const siteBalanceRaw=BigInt(site?.available_raw||'0');
   return {chainBalanceRaw,siteBalanceRaw,levelBalanceRaw:chainBalanceRaw>siteBalanceRaw?chainBalanceRaw:siteBalanceRaw,balanceVerified,cacheUsed};
 }
@@ -1396,13 +1396,13 @@ app.get('/api/marketplace/campaigns',async c=>{
  const now=nowSec();
  // Expire unfinished campaigns after 24 hours and return their unused IFZI budget exactly once.
  await c.env.DB.prepare(`
-  WITH stale AS (SELECT id,remaining_raw FROM mission_campaigns WHERE status='active' AND expires_at<=? FOR UPDATE),
+  WITH stale AS (SELECT id,remaining_raw FROM mission_campaigns WHERE status='active' AND created_at+86400<=? FOR UPDATE),
   expired AS (UPDATE mission_campaigns m SET status='expired',remaining_raw='0',updated_at=? FROM stale s WHERE m.id=s.id RETURNING m.id,m.advertiser_user_id,CAST(s.remaining_raw AS BIGINT)::text AS refund_raw),
   ledger AS (INSERT INTO mission_budget_ledger(id,campaign_id,advertiser_user_id,event_type,amount_raw,reference_id,created_at) SELECT gen_random_uuid()::text,id,advertiser_user_id,'refund',refund_raw,'expiry:'||id,? FROM expired WHERE CAST(refund_raw AS BIGINT)>0 RETURNING advertiser_user_id,amount_raw)
   INSERT INTO reward_balances(user_id,available_raw,total_earned_raw,total_referral_raw) SELECT advertiser_user_id,amount_raw,'0','0' FROM ledger
   ON CONFLICT(user_id) DO UPDATE SET available_raw=(CAST(reward_balances.available_raw AS BIGINT)+CAST(EXCLUDED.available_raw AS BIGINT))::text
  `).bind(now,now,now).run();
- const rows=await c.env.DB.prepare("SELECT id,title,description,task_type,target_url,image_url,reward_raw,total_budget_raw,remaining_raw,max_completions,completed_count,created_at,expires_at,verification_mode,invite_code FROM mission_campaigns WHERE status='active' AND expires_at>? AND CAST(remaining_raw AS BIGINT)>0 ORDER BY created_at DESC LIMIT 100").bind(now).all();
+ const rows=await c.env.DB.prepare("SELECT id,title,description,task_type,target_url,image_url,reward_raw,total_budget_raw,remaining_raw,max_completions,completed_count,created_at,expires_at,verification_mode,invite_code FROM mission_campaigns WHERE status='active' AND created_at+86400>? AND CAST(remaining_raw AS BIGINT)>0 ORDER BY created_at DESC LIMIT 100").bind(now).all();
  return c.json({items:(rows.results||[]).map((x:any)=>({...x,reward:fmt(x.reward_raw),remaining:fmt(x.remaining_raw),budget:fmt(x.total_budget_raw),slots_left:Math.max(0,Number(x.max_completions)-Number(x.completed_count))}))});
 });
 
