@@ -1398,10 +1398,10 @@ app.get('/api/marketplace/campaigns',async c=>{
  await c.env.DB.prepare(`
   WITH stale AS (SELECT id,remaining_raw FROM mission_campaigns WHERE status='active' AND expires_at<=? FOR UPDATE),
   expired AS (UPDATE mission_campaigns m SET status='expired',remaining_raw='0',updated_at=? FROM stale s WHERE m.id=s.id RETURNING m.id,m.advertiser_user_id,CAST(s.remaining_raw AS BIGINT)::text AS refund_raw),
-  ledger AS (INSERT INTO mission_budget_ledger(id,campaign_id,advertiser_user_id,event_type,amount_raw,reference_id,created_at) SELECT ?,id,advertiser_user_id,'refund',refund_raw,'expiry:'||id,? FROM expired WHERE CAST(refund_raw AS BIGINT)>0 RETURNING advertiser_user_id,amount_raw)
+  ledger AS (INSERT INTO mission_budget_ledger(id,campaign_id,advertiser_user_id,event_type,amount_raw,reference_id,created_at) SELECT gen_random_uuid()::text,id,advertiser_user_id,'refund',refund_raw,'expiry:'||id,? FROM expired WHERE CAST(refund_raw AS BIGINT)>0 RETURNING advertiser_user_id,amount_raw)
   INSERT INTO reward_balances(user_id,available_raw,total_earned_raw,total_referral_raw) SELECT advertiser_user_id,amount_raw,'0','0' FROM ledger
   ON CONFLICT(user_id) DO UPDATE SET available_raw=(CAST(reward_balances.available_raw AS BIGINT)+CAST(EXCLUDED.available_raw AS BIGINT))::text
- `).bind(now,now,crypto.randomUUID(),now).run();
+ `).bind(now,now,now).run();
  const rows=await c.env.DB.prepare("SELECT id,title,description,task_type,target_url,image_url,reward_raw,total_budget_raw,remaining_raw,max_completions,completed_count,created_at,expires_at,verification_mode,invite_code FROM mission_campaigns WHERE status='active' AND expires_at>? AND CAST(remaining_raw AS BIGINT)>0 ORDER BY created_at DESC LIMIT 100").bind(now).all();
  return c.json({items:(rows.results||[]).map((x:any)=>({...x,reward:fmt(x.reward_raw),remaining:fmt(x.remaining_raw),budget:fmt(x.total_budget_raw),slots_left:Math.max(0,Number(x.max_completions)-Number(x.completed_count))}))});
 });
