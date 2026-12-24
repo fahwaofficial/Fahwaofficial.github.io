@@ -1943,6 +1943,7 @@ async function api(path,method='GET',body){
  return d
 }
 function short(s){return s?s.slice(0,8)+'…'+s.slice(-6):'—'}
+function assertLinkedWallet(client=ui){const current=client?.wallet?.account?.address||wallet?.account?.address;if(!current)throw new Error('Connect your TON wallet first.');if(accountWalletAddress&&current!==accountWalletAddress)throw new Error('Switch to the TON wallet already linked to this Telegram account before sending TON.');return current}
 function saveSession(address,jwt,telegramId){const key=String(telegramId||'unknown');localStorage.setItem('ifzi_session_wallet_'+key,address);localStorage.setItem('ifzi_session_token_'+key,jwt);localStorage.setItem('ifzi_last_telegram_id',key)}
 function clearSession(telegramId){const key=String(telegramId||currentTelegramId||'');if(!key)return;localStorage.removeItem('ifzi_session_wallet_'+key);localStorage.removeItem('ifzi_session_token_'+key);if(localStorage.getItem('ifzi_last_telegram_id')===key)localStorage.removeItem('ifzi_last_telegram_id')}
 function fmt(n){return Number(n||0).toLocaleString(undefined,{maximumFractionDigits:4})}
@@ -2783,7 +2784,7 @@ $('boostPay').onclick=async()=>{
   const previousSince=Number(localStorage.getItem('ifzi_boost_pending_since')||0);
   if(pendingBoostBoc||previousSince){boostBusy=false;await retryPendingBoostOnReturn();return}
   const client=await ensureTonConnectUI();
-  if(!client.wallet?.account?.address)throw new Error('Reconnect your TON wallet, then try again.');
+  if(!client.wallet?.account?.address)throw new Error('Reconnect your TON wallet, then try again.');assertLinkedWallet(client);
   const config=await api('/api/boost/config');
   if(config.claimed&&!pendingBoostBoc)throw new Error('This one-time boost has already been claimed by this wallet.');
   let boc=pendingBoostBoc;
@@ -2881,7 +2882,7 @@ $('adPayBtn').onclick=async()=>{
   $('adReceiverAddress').textContent=order.receiver;
   $('adPayBtn').textContent='PAY '+order.amount+' · ABOUT $10 USD';
   const client=await ensureTonConnectUI();
-  if(!client.wallet?.account?.address)throw new Error('کیف پول قطع شده است؛ دوباره متصل کنید.');
+  if(!client.wallet?.account?.address)throw new Error('کیف پول قطع شده است؛ دوباره متصل کنید.');assertLinkedWallet(client);
   $('adPayBtn').textContent='CONFIRM THE $10 TON PAYMENT IN YOUR WALLET';
   const sent=await client.sendTransaction({validUntil:Math.floor(Date.now()/1000)+300,network:'-239',messages:[{address:order.receiver,amount:order.amountNano}]});
   if(!sent?.boc)throw new Error('کیف پول تراکنش امضاشده برنگرداند. تبلیغ هنوز فعال نشده است.');
@@ -2915,7 +2916,7 @@ async function payMissionPlacement(campaignId,button){
    button.textContent='CREATING TON PAYMENT…';
    const quote=await api('/api/marketplace/campaigns/'+encodeURIComponent(campaignId)+'/placement-order','POST',{});
    const client=await ensureTonConnectUI();
-   if(!client.wallet?.account?.address)throw new Error('کیف پول TON متصل نیست؛ دوباره وصل کن.');
+   if(!client.wallet?.account?.address)throw new Error('کیف پول TON متصل نیست؛ دوباره وصل کن.');assertLinkedWallet(client);
    button.textContent='CONFIRM '+quote.amount+' IN TON WALLET';
    const sent=await client.sendTransaction({validUntil:Math.floor(Date.now()/1000)+300,network:'-239',messages:[{address:quote.receiver,amount:quote.amountNano}]});
    if(!sent?.boc)throw new Error('کیف پول تراکنش امضاشده برنگرداند؛ کمپین هنوز منتشر نشده است.');
