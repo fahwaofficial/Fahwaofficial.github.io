@@ -1519,7 +1519,7 @@ app.post('/api/marketplace/campaigns',async c=>{
  if(user.wallet_status!=='approved')return jsonError(c,'Wallet approval is required.',403);
  const body=await c.req.json().catch(()=>({}));
  const title=String(body.title||'').trim(),taskType=String(body.taskType||'');
- const verificationMode=taskType==='telegram'?'telegram_auto':(body.verificationMode==='owner_review'?'owner_review':'admin_review');
+ const verificationMode=taskType==='telegram'?'telegram_auto':'owner_review';
  const description=taskType==='telegram'?'Join the public Telegram channel or group linked below, then verify membership in IFZI.':(verificationMode==='owner_review'?'Complete the destination task and submit proof for the campaign owner to review.':'Complete the destination task and submit proof for IFZI administrator review.');
  const telegramChatId=taskType==='telegram'?String(body.telegramChatId||'').trim()||null:null;
  if(taskType==='telegram'&&!telegramChatId)return jsonError(c,'Enter the public Telegram @username for the channel or group. Private invite links cannot be verified automatically.');
