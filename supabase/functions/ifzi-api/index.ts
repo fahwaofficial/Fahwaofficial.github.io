@@ -1327,7 +1327,9 @@ app.post('/api/tasks/telegram/verify',async c=>{
 });
 // YouTube/X social tasks: open the official profile, wait 30 seconds, then claim once.
 // This is intentionally a timed honor-system task; no Google/X OAuth or follow check is performed.
-const socialTaskConfig:Record<string,{proof:string;label:string}> = {};
+const socialTaskConfig:Record<string,{proof:string;label:string;waitSeconds?:number;reward?:string}> = {
+ youtube:{proof:'youtube-watch:IY2LyouCsy4',label:'ForsatMahdod video',waitSeconds:15,reward:'1000'}
+};
 // YouTube is intentionally reviewed by an admin. A submitted channel ID/handle
 // is evidence for review, never an automatic subscription claim.
 app.post('/api/tasks/youtube/submit',async c=>{
@@ -1343,6 +1345,13 @@ app.post('/api/tasks/youtube/submit',async c=>{
   await c.env.DB.prepare("INSERT INTO task_submissions(id,user_id,task_key,proof_url,status,created_at) VALUES(?,?,'youtube',?,'pending',?)").bind(id,user.id,proof,nowSec()).run();
   return c.json({ok:true,status:'pending',message:'Submitted. The IFZI team reviews YouTube tasks daily and normally within 24 hours.'});
 });
+app.get('/api/tasks/social/status',async c=>{
+ const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
+ const key=String(c.req.query('taskKey')||'youtube'),task=socialTaskConfig[key];
+ if(!task)return jsonError(c,'Unsupported social task.');
+ const row=await c.env.DB.prepare("SELECT status,created_at FROM task_submissions WHERE user_id=? AND task_key=? AND proof_url=? ORDER BY created_at DESC LIMIT 1").bind(user.id,key,task.proof).first() as any;
+ return c.json({completed:row?.status==='approved',pending:row?.status==='pending',status:row?.status||'not_started'});
+});
 app.post('/api/tasks/social/start',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
   const body=await c.req.json().catch(()=>({}));
@@ -1353,11 +1362,11 @@ app.post('/api/tasks/social/start',async c=>{
   if(existing?.status==='approved')return c.json({ok:true,already:true,completed:true,wait_seconds:0});
   if(existing?.id){
     const elapsed=Math.max(0,nowSec()-Number(existing.created_at||nowSec()));
-    return c.json({ok:true,already:false,completed:false,wait_seconds:Math.max(0,30-elapsed)});
+    return c.json({ok:true,already:false,completed:false,wait_seconds:Math.max(0,(task.waitSeconds||30)-elapsed)});
   }
   const id=crypto.randomUUID();
   await c.env.DB.prepare("INSERT INTO task_submissions(id,user_id,task_key,proof_url,status,created_at) VALUES(?,?,?,?,'pending',?)").bind(id,user.id,key,task.proof,nowSec()).run();
-  return c.json({ok:true,already:false,completed:false,wait_seconds:30});
+  return c.json({ok:true,already:false,completed:false,wait_seconds:task.waitSeconds||30});
 });
 app.post('/api/tasks/social/claim',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
@@ -1368,13 +1377,14 @@ app.post('/api/tasks/social/claim',async c=>{
   const existing=await c.env.DB.prepare("SELECT id,status,created_at FROM task_submissions WHERE user_id=? AND task_key=? AND proof_url=? AND status IN ('pending','approved') ORDER BY created_at DESC LIMIT 1").bind(user.id,key,task.proof).first() as any;
   if(!existing?.id)return jsonError(c,'First open the official '+task.label+' page, then return here.',409);
   if(existing.status==='approved')return c.json({ok:true,already:true,reward:'0',completed:true});
-  const wait=Math.max(0,30-(nowSec()-Number(existing.created_at||nowSec())));
+  const waitSeconds=task.waitSeconds||30;
+  const wait=Math.max(0,waitSeconds-(nowSec()-Number(existing.created_at||nowSec())));
   if(wait>0)return c.json({error:'Please wait '+wait+' more seconds before claiming.',wait_seconds:wait},429);
-  const amount=parseAmount(c.env.TASK_REWARD_IFZI||'1000');
+  const amount=parseAmount(task.reward||c.env.TASK_REWARD_IFZI||'1000');
   if(amount<=0n)return jsonError(c,'Social task reward is not configured.',503);
   const now=nowSec(),taskId=String(existing.id);
   const results=await c.env.DB.batch([
-    c.env.DB.prepare("UPDATE pool_state SET distributed_raw=CAST(distributed_raw AS INTEGER)+? WHERE id=1 AND CAST(total_raw AS INTEGER)-CAST(distributed_raw AS INTEGER)-CAST(reserved_raw AS INTEGER)>=? AND EXISTS(SELECT 1 FROM task_submissions WHERE id=? AND user_id=? AND status='pending' AND created_at<=?)").bind(amount.toString(),amount.toString(),taskId,user.id,now-30),
+    c.env.DB.prepare("UPDATE pool_state SET distributed_raw=CAST(distributed_raw AS INTEGER)+? WHERE id=1 AND CAST(total_raw AS INTEGER)-CAST(distributed_raw AS INTEGER)-CAST(reserved_raw AS INTEGER)>=? AND EXISTS(SELECT 1 FROM task_submissions WHERE id=? AND user_id=? AND status='pending' AND created_at<=?)").bind(amount.toString(),amount.toString(),taskId,user.id,now-waitSeconds),
     c.env.DB.prepare("INSERT INTO pool_ledger(id,event_type,user_id,amount_raw,reference_id,created_at) SELECT ?,'task_reward',?,?,?,? WHERE changes()=1").bind(crypto.randomUUID(),user.id,amount.toString(),taskId,now),
     c.env.DB.prepare("UPDATE task_submissions SET status='approved',reviewed_at=?,reviewed_by='timed_social_task' WHERE id=? AND user_id=? AND status='pending' AND EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='task_reward' AND reference_id=? AND user_id=?)").bind(now,taskId,user.id,taskId,user.id),
     c.env.DB.prepare("INSERT INTO reward_balances(user_id,available_raw,total_earned_raw,total_referral_raw) SELECT ?,?,?,'0' WHERE changes()=1 AND EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='task_reward' AND reference_id=? AND user_id=?) ON CONFLICT(user_id) DO UPDATE SET available_raw=(CAST(reward_balances.available_raw AS BIGINT)+CAST(EXCLUDED.available_raw AS BIGINT))::text,total_earned_raw=(CAST(reward_balances.total_earned_raw AS BIGINT)+CAST(EXCLUDED.total_earned_raw AS BIGINT))::text").bind(user.id,amount.toString(),amount.toString(),taskId,user.id)
@@ -1697,8 +1707,79 @@ app.get('/api/ads',async c=>{
   const rows=await c.env.DB.prepare("SELECT id,target,target_type,paid_at,expires_at FROM ad_campaigns WHERE status='active' AND target_type='link' AND expires_at>? ORDER BY paid_at DESC,created_at DESC LIMIT 100").bind(now).all();
   return c.json({items:rows.results||[]});
 });
-app.post('/api/ads/order',async c=>jsonError(c,'Paid advertising placements are disabled. Use IFZI-funded sponsored missions instead.',410));
-app.post('/api/ads/:id/verify-boc',async c=>jsonError(c,'Paid advertising placements are disabled. Use IFZI-funded sponsored missions instead.',410));
+const IFZI_AD_TREASURY='UQAzPsvm5wnLdBiVqNV07mJvDEDZEfT1fQb08tw0oE4Lb40D';
+const IFZI_AD_AMOUNT_NANO=10_000_000_000n;
+const IFZI_AD_ORDER_TTL=30*60;
+const IFZI_AD_DURATION=30*DAY;
+app.post('/api/ads/order',async c=>{
+ const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
+ if(user.wallet_status!=='approved')return jsonError(c,'Wallet approval is required before publishing an advertisement.',403);
+ const body=await c.req.json().catch(()=>({})),target=String(body.target||'').trim();
+ let parsed:URL;try{parsed=new URL(target)}catch{return jsonError(c,'Enter a valid public HTTPS advertisement link.')}
+ if(parsed.protocol!=='https:'||!parsed.hostname||parsed.username||parsed.password||parsed.hostname==='localhost'||parsed.hostname.endsWith('.local')||parsed.pathname==='/')return jsonError(c,'Enter a valid public HTTPS advertisement link.');
+ const now=nowSec();
+ await c.env.DB.prepare("UPDATE ad_campaigns SET status='expired',updated_at=? WHERE user_id=? AND status='awaiting_payment' AND expires_at<=?").bind(now,user.id,now).run();
+ const pending=await c.env.DB.prepare("SELECT id FROM ad_campaigns WHERE user_id=? AND status='awaiting_payment' AND expires_at>? ORDER BY created_at DESC LIMIT 1").bind(user.id,now).first() as any;
+ if(pending)return jsonError(c,'You already have an unpaid ad order. Complete it or wait for it to expire before creating another.',409);
+ const id=crypto.randomUUID(),expires=now+IFZI_AD_ORDER_TTL;
+ await c.env.DB.prepare("INSERT INTO ad_campaigns(id,user_id,wallet_raw,target,target_type,amount_nano,status,created_at,expires_at) VALUES(?,?,?,?,?,?,'awaiting_payment',?,?)").bind(id,user.id,user.wallet_raw,parsed.toString(),'link',IFZI_AD_AMOUNT_NANO.toString(),now,expires).run();
+ return c.json({ok:true,id,receiver:IFZI_AD_TREASURY,amount:'10 TON',amountNano:IFZI_AD_AMOUNT_NANO.toString(),network:'TON Mainnet',expiresAt:expires,durationDays:30});
+});
+app.post('/api/ads/:id/verify-boc',async c=>{
+ const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
+ const id=c.req.param('id'),body=await c.req.json().catch(()=>({})),boc=String(body.boc||'');
+ if(!boc||boc.length>100000)return jsonError(c,'TonConnect signed transaction is missing or invalid.',400);
+ const order=await c.env.DB.prepare('SELECT id,target,wallet_raw,amount_nano,status,tx_hash,created_at,expires_at,paid_at FROM ad_campaigns WHERE id=? AND user_id=? LIMIT 1').bind(id,user.id).first() as any;
+ if(!order)return jsonError(c,'Advertisement payment order not found.',404);
+ if(order.status==='active'&&order.tx_hash)return c.json({ok:true,status:'active',tx_hash:order.tx_hash,expires_at:order.expires_at});
+ if(order.status!=='awaiting_payment')return jsonError(c,'This advertisement order is no longer awaiting payment.',409);
+ if(Number(order.expires_at)<=nowSec()){await c.env.DB.prepare("UPDATE ad_campaigns SET status='expired',updated_at=? WHERE id=? AND status='awaiting_payment'").bind(nowSec(),id).run();return jsonError(c,'This 10 TON payment order expired. Create a new order; do not send to the old request.',410)}
+ if(String(order.amount_nano)!==IFZI_AD_AMOUNT_NANO.toString())return jsonError(c,'Order amount does not match the fixed 10 TON advertising fee.',409);
+ let normalizedHash:string;
+ try{
+  const message=loadMessage(Cell.fromBase64(boc).beginParse());
+  if(message.info.type!=='external-in')return jsonError(c,'Wallet payload is not an external TON transfer.',400);
+  normalizedHash=beginCell().storeUint(2,2).storeUint(0,2).storeAddress(message.info.dest).storeUint(0,4).storeBit(false).storeBit(true).storeRef(message.body).endCell().hash().toString('hex');
+ }catch{return jsonError(c,'Could not decode the signed TON wallet transaction.',400)}
+ const base=(c.env.TONAPI_BASE||'https://tonapi.io').replace(/\/$/,'');
+ let tx:any;
+ try{
+  const response=await fetch(base+'/v2/blockchain/messages/'+normalizedHash+'/transaction',{signal:AbortSignal.timeout(12000)});
+  if(response.status===404)return c.json({ok:true,status:'pending',message:'Signed payment received. Waiting for TON Mainnet confirmation; press Verify again shortly. Do not pay again.'},202);
+  if(!response.ok)return jsonError(c,'TON Mainnet lookup failed (HTTP '+response.status+'). Retry verification; do not pay again.',503);
+  tx=await response.json();
+ }catch{return jsonError(c,'TON Mainnet lookup failed. Retry verification shortly; do not pay again.',503)}
+ if(tx?.success!==true||tx?.aborted===true)return jsonError(c,'TON Mainnet has not confirmed a successful payment yet.',409);
+ let expected:string,walletAddress:string;
+ try{expected=rawAddress(IFZI_AD_TREASURY);walletAddress=rawAddress(order.wallet_raw)}catch{return jsonError(c,'The IFZI advertising treasury or payer wallet address is invalid.',503)}
+ const addressOf=(value:any):string=>typeof value==='string'?value:value&&typeof value==='object'&&typeof value.address==='string'?value.address:'';
+ let payment:any=null;
+ for(const output of (Array.isArray(tx.out_msgs)?tx.out_msgs:[])){
+  try{
+   const sender=rawAddress(addressOf(output.source)||addressOf(tx.account)||walletAddress);
+   const destination=rawAddress(addressOf(output.destination));
+   if(sender===walletAddress&&destination===expected&&output.bounced!==true&&BigInt(String(output.value||'0'))===IFZI_AD_AMOUNT_NANO){payment=output;break}
+  }catch{}
+ }
+ if(!payment)return jsonError(c,'Confirmed transaction does not contain exactly 10 TON from your connected wallet to the official IFZI treasury.',403);
+ const paidAt=Number(tx.utime||0),now=nowSec();
+ if(!paidAt||paidAt<Number(order.created_at)||paidAt>Number(order.expires_at)+60||paidAt>now+60)return jsonError(c,'This payment is outside the valid order period.',403);
+ const txHash=String(tx.hash||tx.transaction_id?.hash||'');
+ if(!txHash)return jsonError(c,'Confirmed TON transaction hash is unavailable.',503);
+ const duplicate=await c.env.DB.prepare('SELECT id FROM ad_campaigns WHERE tx_hash=? AND id<>? LIMIT 1').bind(txHash,id).first() as any;
+ if(duplicate)return jsonError(c,'This TON transaction has already been used for another advertisement.',409);
+ const expires=now+IFZI_AD_DURATION;
+ try{
+  const result=await c.env.DB.prepare("UPDATE ad_campaigns SET status='active',tx_hash=?,paid_at=?,expires_at=?,updated_at=? WHERE id=? AND user_id=? AND status='awaiting_payment' AND tx_hash IS NULL AND amount_nano=?").bind(txHash,paidAt,expires,now,id,user.id,IFZI_AD_AMOUNT_NANO.toString()).run();
+  if(result.meta.changes!==1){
+   const current=await c.env.DB.prepare("SELECT status,tx_hash,expires_at FROM ad_campaigns WHERE id=? AND user_id=?").bind(id,user.id).first() as any;
+   if(current?.status==='active'&&current?.tx_hash===txHash)return c.json({ok:true,status:'active',tx_hash:txHash,expires_at:current.expires_at});
+   return jsonError(c,'Advertisement order changed before confirmation. Contact IFZI support with transaction '+txHash+'.',409);
+  }
+ }catch{return jsonError(c,'TON payment was confirmed but could not be attached to the ad order. Contact IFZI support with transaction '+txHash+'.',409)}
+ await c.env.DB.prepare("INSERT INTO admin_audit(id,action,target_type,target_id,details,created_at) VALUES(?,'ad_placement_paid','ad_campaign',?,?,?)").bind(crypto.randomUUID(),id,'exact_ton=10;tx='+txHash,now).run();
+ return c.json({ok:true,status:'active',tx_hash:txHash,expires_at:expires,message:'Exactly 10 TON confirmed on TON Mainnet. Your advertisement is active for 30 days.'});
+});
 
 app.get('/api/tasks/status',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
