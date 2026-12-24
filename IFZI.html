@@ -2619,7 +2619,7 @@ async function loadWithdrawalEligibility(){
   $('withdrawBtn').textContent=can?'REQUEST WITHDRAWAL':d.wallet_status!=='approved'?'WALLET APPROVAL REQUIRED':d.pending_withdrawal?'WITHDRAWAL UNDER REVIEW':missing.length?'COMPLETE REQUIRED TASKS ('+d.completed+'/3)':d.cooldown_remaining_seconds>0?'WITHDRAWAL COOLDOWN':'MINIMUM 50,000 IFZI';
  }catch(e){$('withdrawBtn').disabled=true;const host=$('withdrawEligibility');if(host)host.textContent='Withdrawal eligibility could not be refreshed. The server will still verify every requirement before accepting a request.'}
 }
-async function loadReferrals(){
+async function loadReferrals(renderList=true){
  const host=$('referralList'),summary=$('referralSummary');
  if(!token||!host)return;
  const lang=(localStorage.getItem('ifzi_language')||'en');
@@ -2641,6 +2641,7 @@ async function loadReferrals(){
   $('referralMiningShare').textContent=fmt(d.total_mining_share||0);
   const next=d.next_rank_at===null?' · '+t.highest:(' · '+(d.next_rank_remaining||0)+' '+t.toNext+' '+({1:'BRONZE',3:'SILVER',10:'GOLD',25:'DIAMOND'}[d.next_rank_at]||'next rank'));
   summary.textContent=t.invited+': '+(d.count||0)+' · '+t.active+': '+(d.active_count||0)+' · '+t.mined+': '+fmt(d.total_invited_mined||0)+' IFZI · '+t.rank+': '+rank+next+' · '+t.bonus+': '+(d.signup_bonus||'0')+' IFZI · '+t.share+': '+(d.total_mining_share||'0')+' IFZI.';
+  if(!renderList){host.dataset.loaded='no';return}
   host.innerHTML='';
   if(!d.referrals?.length){host.innerHTML='<div class="muted">'+t.none+'</div>';host.dataset.loaded='yes';return}
   const shown=(d.referrals||[]);
@@ -3457,7 +3458,7 @@ function initBottomNavigation(){
   nav.querySelectorAll('button[data-screen-nav]').forEach(b=>{const active=b.dataset.screenNav===screen;b.classList.toggle('active',active);b.setAttribute('aria-current',active?'page':'false')});
   window.scrollTo(0,0);
   if(screen==='wallet'){void loadIfziMarket();void loadIfziSwap();void loadWithdrawalHistory();}
-  if(screen==='tasks'&&token)void loadReferrals();
+  if(screen==='tasks'&&token)void loadReferrals(false);
   if(screen==='mine'&&token)void loadWheelState();
   if((screen==='mine'||screen==='leaderboard')&&token){void loadLeaderboard();if(leaderboardPoll)clearInterval(leaderboardPoll);leaderboardPoll=setInterval(()=>{const active=document.querySelector('[data-screen-nav].active')?.dataset.screenNav;if((active==='mine'||active==='leaderboard')&&token)void loadLeaderboard()},60000)}else if(leaderboardPoll){clearInterval(leaderboardPoll);leaderboardPoll=null}
    showSectionGuide(screen);
