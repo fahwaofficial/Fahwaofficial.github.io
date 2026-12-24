@@ -785,7 +785,7 @@ app.get('/api/referrals',async c=>{
       COALESCE((SELECT mc.level FROM mining_cycles mc WHERE mc.user_id=u.id ORDER BY mc.started_at DESC LIMIT 1),1) AS level,
       COALESCE((SELECT mc.daily_rate_raw FROM mining_cycles mc WHERE mc.user_id=u.id ORDER BY mc.started_at DESC LIMIT 1),'0') AS daily_rate_raw
     FROM users u LEFT JOIN reward_balances rb ON rb.user_id=u.id
-    WHERE u.referred_by=? ORDER BY u.created_at DESC LIMIT 200
+    WHERE u.referred_by=? ORDER BY u.created_at DESC LIMIT 1000
   `).bind(user.id,user.id).all() as any;
   const rawRows=(rows.results||[]) as any[];
   const countRow=await c.env.DB.prepare('SELECT COUNT(*) AS count FROM users WHERE referred_by=?').bind(user.id).first() as any;
@@ -810,6 +810,35 @@ app.get('/api/referrals',async c=>{
     total_mining_share:fmt(totalMiningShareRaw),total_invited_mined:fmt(totalInvitedMinedRaw),
     signup_bonus_count:Number(bonus?.count||0),signup_bonus:fmt(bonus?.raw||'0'),referrals
   });
+});
+app.post('/api/referrals/:telegramId/remind',async c=>{
+  const inviter=await getUser(c);if(!inviter)return jsonError(c,'Unauthorized',401);
+  const targetId=String(c.req.param('telegramId')||'');
+  if(!/^[0-9]{1,20}$/.test(targetId))return jsonError(c,'Invalid Telegram user ID.',400);
+  const invitee=await c.env.DB.prepare('SELECT telegram_id,telegram_username FROM users WHERE telegram_id=? AND referred_by=? LIMIT 1').bind(targetId,inviter.id).first() as any;
+  if(!invitee?.telegram_id)return jsonError(c,'This user is not in your referral list or has no Telegram account.',404);
+  const botToken=normalizeTelegramBotToken(c.env.TELEGRAM_BOT_TOKEN||'');
+  if(!botToken)return jsonError(c,'Telegram notifications are not configured.',503);
+  const day=new Date().toISOString().slice(0,10).replace(/-/g,'');
+  const eventKey='referral_reminder_'+day,now=nowSec();
+  const reserved=await c.env.DB.prepare('INSERT INTO telegram_bot_events(telegram_id,event_key,chat_id,created_at) VALUES(?,?,?,?) ON CONFLICT(telegram_id,event_key) DO NOTHING').bind(String(invitee.telegram_id),eventKey,String(invitee.telegram_id),now).run();
+  if(Number(reserved?.meta?.changes||0)!==1)return jsonError(c,'A reminder was already sent to this user today. Try again tomorrow.',429);
+  const siteRaw=String(c.env.SITE_ORIGIN||'https://fahwaofficial.github.io');
+  const site=siteRaw.endsWith('/')?siteRaw.slice(0,-1):siteRaw;
+  const payload={chat_id:String(invitee.telegram_id),text:'🚀 Time to grow your IFZI snowball! Start mining before it is too late. Open IFZI, restart your mining cycle and keep building your community rewards.',reply_markup:{inline_keyboard:[[{text:'OPEN IFZI · START MINING',url:site+'/IFZI.html'}]]}};
+  try{
+    const response=await fetch('https://api.telegram.org/bot'+botToken+'/sendMessage',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(9000)});
+    const result=await response.json().catch(()=>({}));
+    if(!response.ok||result?.ok!==true){
+      await c.env.DB.prepare('DELETE FROM telegram_bot_events WHERE telegram_id=? AND event_key=?').bind(String(invitee.telegram_id),eventKey).run();
+      return jsonError(c,'Telegram could not deliver this reminder. The user may not have started @ifzi_bot yet.',502);
+    }
+  }catch(error){
+    await c.env.DB.prepare('DELETE FROM telegram_bot_events WHERE telegram_id=? AND event_key=?').bind(String(invitee.telegram_id),eventKey).run();
+    console.error('IFZI referral reminder failed',error);
+    return jsonError(c,'Telegram could not deliver this reminder. Try again later.',502);
+  }
+  return c.json({ok:true,message:'Reminder sent to the invited user in Telegram.'});
 });
 app.get('/api/mining/status',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
@@ -1366,7 +1395,15 @@ app.post('/api/telegram/webhook',async c=>{
 /* IFZI MISSION MARKETPLACE. Advertiser-funded only; never draws from mining pool. */
 app.get('/api/marketplace/campaigns',async c=>{
  const now=nowSec();
- const rows=await c.env.DB.prepare("SELECT id,title,description,task_type,target_url,image_url,reward_raw,total_budget_raw,remaining_raw,max_completions,completed_count,created_at,expires_at,verification_mode,invite_code FROM mission_campaigns WHERE status='active' AND expires_at>? AND CAST(remaining_raw AS BIGINT)>0 ORDER BY created_at DESC LIMIT 100").bind(now).all();
+ // Expire unfinished campaigns after 24 hours and return their unused IFZI budget exactly once.
+ await c.env.DB.prepare(`
+  WITH stale AS (SELECT id,remaining_raw FROM mission_campaigns WHERE status='active' AND created_at+86400<=? FOR UPDATE),
+  expired AS (UPDATE mission_campaigns m SET status='expired',remaining_raw='0',updated_at=? FROM stale s WHERE m.id=s.id RETURNING m.id,m.advertiser_user_id,CAST(s.remaining_raw AS BIGINT)::text AS refund_raw),
+  ledger AS (INSERT INTO mission_budget_ledger(id,campaign_id,advertiser_user_id,event_type,amount_raw,reference_id,created_at) SELECT gen_random_uuid()::text,id,advertiser_user_id,'refund',refund_raw,'expiry:'||id,? FROM expired WHERE CAST(refund_raw AS BIGINT)>0 RETURNING advertiser_user_id,amount_raw)
+  INSERT INTO reward_balances(user_id,available_raw,total_earned_raw,total_referral_raw) SELECT advertiser_user_id,amount_raw,'0','0' FROM ledger
+  ON CONFLICT(user_id) DO UPDATE SET available_raw=(CAST(reward_balances.available_raw AS BIGINT)+CAST(EXCLUDED.available_raw AS BIGINT))::text
+ `).bind(now,now,now).run();
+ const rows=await c.env.DB.prepare("SELECT m.id,m.title,m.description,m.task_type,m.target_url,m.image_url,m.reward_raw,m.total_budget_raw,m.remaining_raw,m.max_completions,m.completed_count,m.created_at,m.expires_at,m.verification_mode,m.invite_code,u.telegram_username AS advertiser_username FROM mission_campaigns m JOIN users u ON u.id=m.advertiser_user_id WHERE m.status='active' AND m.created_at+86400>? AND CAST(m.remaining_raw AS BIGINT)>0 ORDER BY m.created_at DESC LIMIT 100").bind(now).all();
  return c.json({items:(rows.results||[]).map((x:any)=>({...x,reward:fmt(x.reward_raw),remaining:fmt(x.remaining_raw),budget:fmt(x.total_budget_raw),slots_left:Math.max(0,Number(x.max_completions)-Number(x.completed_count))}))});
 });
 
@@ -1482,8 +1519,8 @@ app.post('/api/marketplace/campaigns',async c=>{
  if(user.wallet_status!=='approved')return jsonError(c,'Wallet approval is required.',403);
  const body=await c.req.json().catch(()=>({}));
  const title=String(body.title||'').trim(),taskType=String(body.taskType||'');
- const description=taskType==='telegram'?'Join the public Telegram channel or group linked below, then verify membership in IFZI.':'Complete the destination task and submit proof for IFZI administrator review.';
- const verificationMode=taskType==='telegram'?'telegram_auto':'admin_review';
+ const verificationMode=taskType==='telegram'?'telegram_auto':'owner_review';
+ const description=taskType==='telegram'?'Join the public Telegram channel or group linked below, then verify membership in IFZI.':(verificationMode==='owner_review'?'Complete the destination task and submit proof for the campaign owner to review.':'Complete the destination task and submit proof for IFZI administrator review.');
  const telegramChatId=taskType==='telegram'?String(body.telegramChatId||'').trim()||null:null;
  if(taskType==='telegram'&&!telegramChatId)return jsonError(c,'Enter the public Telegram @username for the channel or group. Private invite links cannot be verified automatically.');
  if(taskType==='telegram'&&!/^@[A-Za-z0-9_]{5,32}$/.test(telegramChatId||''))return jsonError(c,'For automatic Telegram verification, enter a public @channel_or_group username.');
@@ -1508,7 +1545,7 @@ app.post('/api/marketplace/campaigns',async c=>{
  if(!Number.isSafeInteger(slots)||slots<100||slots>10000)return jsonError(c,'Campaign size must be between 100 and 10,000 participants.');
  const budget=reward*BigInt(slots);
  if(budget>100_000_000n*UNIT)return jsonError(c,'Campaign budget cannot exceed 100,000,000 IFZI.');
- const id=crypto.randomUUID(),inviteCode=crypto.randomUUID().replace(/-/g,'').slice(0,10).toUpperCase(),now=nowSec(),expires=now+30*DAY;
+ const id=crypto.randomUUID(),inviteCode=crypto.randomUUID().replace(/-/g,'').slice(0,10).toUpperCase(),now=nowSec(),expires=now+DAY;
  const created=await c.env.DB.prepare(`
   WITH debit AS (
    UPDATE reward_balances
@@ -1546,11 +1583,11 @@ app.post('/api/marketplace/campaigns/:id/submit',async c=>{
  if(!proofUrl&&!proofNote)return jsonError(c,'Add a proof link or a short explanation for review.');
  const existing=await c.env.DB.prepare('SELECT s.id,s.status FROM mission_submissions s JOIN users u ON u.id=s.user_id WHERE s.campaign_id=? AND u.wallet_raw=? LIMIT 1').bind(id,user.wallet_raw).first() as any,now=nowSec();
  if(existing&&existing.status!=='rejected')return jsonError(c,'You have already submitted this mission.',409);
- if(existing){await c.env.DB.prepare("UPDATE mission_submissions SET user_id=?,proof_url=?,proof_note=?,status='pending',review_note=NULL,created_at=?,reviewed_at=NULL WHERE id=? AND status='rejected'").bind(user.id,proofUrl,proofNote,now,existing.id).run();await sendPresaleEmail(c.env,'IFZI sponsored mission proof resubmitted · '+existing.id,'<h2>Mission proof resubmitted</h2><p><b>Submission:</b> '+existing.id+'</p><p><b>Campaign:</b> '+id+'</p><p><b>User account:</b> '+user.id+'</p><p><a href="https://fahwaofficial.github.io/Admin.html">Open IFZI Admin</a> to review the proof.</p>');return c.json({ok:true,id:existing.id,status:'pending'});}
+ if(existing){await c.env.DB.prepare("UPDATE mission_submissions SET user_id=?,proof_url=?,proof_note=?,status='pending',review_note=NULL,created_at=?,reviewed_at=NULL WHERE id=? AND status='rejected'").bind(user.id,proofUrl,proofNote,now,existing.id).run();if(campaign.verification_mode!=='owner_review')await sendPresaleEmail(c.env,'IFZI sponsored mission proof resubmitted · '+existing.id,'<h2>Mission proof resubmitted</h2><p><b>Submission:</b> '+existing.id+'</p><p><b>Campaign:</b> '+id+'</p><p><b>User account:</b> '+user.id+'</p><p><a href="https://fahwaofficial.github.io/Admin.html">Open IFZI Admin</a> to review the proof.</p>');return c.json({ok:true,id:existing.id,status:'pending',message:campaign.verification_mode==='owner_review'?'Proof resubmitted to the campaign owner for review.':'Proof resubmitted to IFZI administrators for review.'});}
  const submissionId=crypto.randomUUID();
  await c.env.DB.prepare("INSERT INTO mission_submissions(id,campaign_id,user_id,proof_url,proof_note,reward_raw,status,created_at) VALUES(?,?,?,?,?,?,'pending',?)").bind(submissionId,id,user.id,proofUrl,proofNote,campaign.reward_raw,now).run();
- await sendPresaleEmail(c.env,'IFZI sponsored mission proof needs review · '+submissionId,'<h2>New sponsored mission proof</h2><p><b>Submission:</b> '+submissionId+'</p><p><b>Campaign:</b> '+id+'</p><p><b>User account:</b> '+user.id+'</p><p><a href="https://fahwaofficial.github.io/Admin.html">Open IFZI Admin</a> to review the proof.</p>');
- return c.json({ok:true,id:submissionId,status:'pending',message:'Proof submitted. IFZI admins review non-Telegram submissions in a 24-hour review cycle; the reward is credited only after approval.'});
+ if(campaign.verification_mode!=='owner_review')await sendPresaleEmail(c.env,'IFZI sponsored mission proof needs review · '+submissionId,'<h2>New sponsored mission proof</h2><p><b>Submission:</b> '+submissionId+'</p><p><b>Campaign:</b> '+id+'</p><p><b>User account:</b> '+user.id+'</p><p><a href="https://fahwaofficial.github.io/Admin.html">Open IFZI Admin</a> to review the proof.</p>');
+ return c.json({ok:true,id:submissionId,status:'pending',message:campaign.verification_mode==='owner_review'?'Proof submitted to the campaign owner. They can approve or reject it in My Campaigns.':'Proof submitted. IFZI admins review non-Telegram submissions in a 24-hour review cycle; the reward is credited only after approval.'});
 });
 app.get('/api/admin/marketplace/campaigns',async c=>{
  if(!await requireAdmin(c))return jsonError(c,'Admin unauthorized',401);

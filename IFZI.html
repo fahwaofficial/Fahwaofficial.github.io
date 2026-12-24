@@ -477,7 +477,7 @@ html[dir="rtl"] .row{direction:rtl}
 #mine .mine-orb span:last-child{font-size:12px;letter-spacing:.12em}
 .referral-card{margin:18px 0;padding:18px;border:1px solid #ffffff20;border-radius:20px;background:linear-gradient(145deg,#171a1e,#080a0c);box-shadow:inset 0 1px #ffffff0b}
 .referral-card h3{margin:6px 0;font:700 19px "Space Grotesk",Manrope,sans-serif;color:#f1f4f6}
-.referral-card .row{font-size:12px}.referral-share-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:10px 0}.referral-share-actions .btn{width:100%;min-height:44px;font-weight:800;letter-spacing:.04em}.referral-share-actions #shareRef{background:linear-gradient(120deg,#27a8df,#1678b9);color:#fff;border:1px solid #6acbff55}.referral-share-actions #copyRef{background:#ffffff0b;border:1px solid #ffffff24;color:#eaf1f5}@media(max-width:360px){.referral-share-actions{grid-template-columns:1fr}}
+.referral-card .row{font-size:12px}.referral-share-actions{display:grid;grid-template-columns:1fr;gap:9px;margin:10px 0}.referral-share-actions .btn{width:100%;min-height:44px;font-weight:800;letter-spacing:.04em}.referral-share-actions #shareRef{background:linear-gradient(120deg,#27a8df,#1678b9);color:#fff;border:1px solid #6acbff55}.referral-share-actions #copyRef{background:#ffffff0b;border:1px solid #ffffff24;color:#eaf1f5}.referral-remind{border:1px solid #9de7dd55;background:#d9fff00c;color:#b9f4e8;border-radius:12px;min-width:40px;height:38px;cursor:pointer}.referral-remind:disabled{opacity:.45;cursor:wait}@media(max-width:360px){.referral-share-actions{grid-template-columns:1fr}}
 .referral-card .input{margin:10px 0}
 @media(max-width:760px){#mine{padding:20px 14px 18px;min-height:0}#mine .mine-orb{width:218px;height:218px;min-height:218px}}
 
@@ -622,10 +622,10 @@ section[data-screen]>*{position:relative;z-index:1}
 .referral-summary{padding:0 14px 12px;color:#aeb8c2;font-size:11px;line-height:1.8}
 .referral-list{padding:0 10px 10px;display:grid;gap:8px}
 .referral-user{padding:11px;border:1px solid #ffffff18;border-radius:11px;background:#111519;font-size:11px;line-height:1.8}
-.referral-user-head{display:flex;justify-content:space-between;gap:8px;color:#eef2f5;font-weight:800}
+.referral-user-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;color:#eef2f5;font-weight:800}.referral-user-head>span:first-child{min-width:0;overflow-wrap:anywhere;flex:1 1 180px}.referral-remind{flex:0 0 40px}
 .referral-user-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin-top:6px;color:#aeb8c2}
 .referral-user-grid b{color:#dfe7ed;font-weight:700}
-.referral-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}.referral-metric{min-width:0;padding:10px 8px;border:1px solid #ffffff18;border-radius:12px;background:#ffffff06;text-align:center}.referral-metric b{display:block;color:#f1f5f8;font-size:14px;overflow-wrap:anywhere}.referral-metric span{display:block;margin-top:3px;color:#aeb8c2;font-size:9px;letter-spacing:.07em;font-weight:800}@media(max-width:420px){.referral-metric{padding:9px 5px}.referral-metric b{font-size:12px}}
+.referral-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}@media(max-width:520px){.referral-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}.referral-metric{min-width:0;padding:10px 8px;border:1px solid #ffffff18;border-radius:12px;background:#ffffff06;text-align:center}.referral-metric b{display:block;color:#f1f5f8;font-size:14px;overflow-wrap:anywhere}.referral-metric span{display:block;margin-top:3px;color:#aeb8c2;font-size:9px;letter-spacing:.07em;font-weight:800}@media(max-width:420px){.referral-metric{padding:9px 5px}.referral-metric b{font-size:12px}}
 
 #missionMarket{margin:22px 0 8px;padding:16px;border:1px solid #78e4d333;border-radius:24px;background:radial-gradient(circle at 8% 0%,#8cebd51c,transparent 36%),radial-gradient(circle at 100% 30%,#7f9dff18,transparent 38%),linear-gradient(145deg,#141c22f5,#080b0ef7);box-shadow:0 20px 55px #0008,inset 0 1px #ffffff18;overflow:hidden}
 #missionMarket .mission-hero{position:relative;padding:16px;border:1px solid #ffffff1b;border-radius:19px;background:linear-gradient(120deg,#172e31,#17202d 58%,#211b2b);overflow:hidden}
@@ -1509,6 +1509,21 @@ body{position:relative}
 .mine-live-progress i{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#65e8e1,#a49aff);box-shadow:0 0 14px rgba(101,232,225,.5);transition:width .5s ease}
 @media(max-width:420px){.mine-live-grid{gap:7px}.mine-live-card{padding:11px 9px}.mine-live-card strong{font-size:21px}}
 @media(prefers-reduced-motion:reduce){.ecosystem-watermarks .ecosystem-mark{animation:none!important}}
+</style><style id="ifzi-unified-glass-skin">
+:root{--bg:#09131e;--panel:rgba(20,34,48,.48);--panel2:rgba(11,21,32,.42);--line:rgba(206,229,243,.18);--muted:#aab8c7;--white:#edf5fb}
+body{background-color:#08121c!important;background-image:radial-gradient(ellipse at 50% -18%,rgba(72,116,148,.32),transparent 58%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='280' viewBox='0 0 360 280'%3E%3Cg fill='%23b9d8e8' fill-opacity='.055' font-family='Arial' font-weight='800'%3E%3Ctext x='12' y='78' font-size='58' transform='rotate(-18 12 78)'%3EIFZI%3C/text%3E%3Ctext x='215' y='180' font-size='28' transform='rotate(18 215 180)'%3EIFZI%3C/text%3E%3Ctext x='65' y='250' font-size='16'%3EIFZI%20PROTOCOL%3C/text%3E%3C/g%3E%3C/svg%3E")!important;background-size:cover,360px 280px!important;background-repeat:no-repeat,repeat!important;background-attachment:fixed!important;color:#edf5fb!important}
+.panel,.stat,.referral-card,#missionMarket .mission-card,#missionMarket .mission-hero,#missionAdvertiserForm,.mission-participant-list,.wallet-info-card,.wallet-asset,.ifzi-transaction-card,.task-item,.streak-stat,.ad-list-item,.referral-user,.referral-drawer,.support-drawer,.ifzi-help-drawer,.mission-howto{background:linear-gradient(145deg,rgba(43,65,84,.36),rgba(8,17,27,.42))!important;border-color:rgba(207,230,244,.18)!important;box-shadow:0 18px 48px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.10)!important;backdrop-filter:blur(22px)!important;-webkit-backdrop-filter:blur(22px)!important}
+.ifzi-help-content{background:rgba(15,28,40,.22)!important;border-top-color:rgba(207,230,244,.15)!important;backdrop-filter:blur(18px)!important;-webkit-backdrop-filter:blur(18px)!important}
+.ifzi-help-icon{background:rgba(202,225,240,.12)!important;border-color:rgba(215,237,249,.32)!important;color:#d9f0fb!important;backdrop-filter:blur(14px)!important;-webkit-backdrop-filter:blur(14px)!important}
+.top,.nav,.app-nav,.screen-toolbar,.referral-share-actions,.mission-telegram-admin-actions,.header-wallet-actions{background:rgba(128,157,181,.09)!important;border-color:rgba(218,232,245,.16)!important;backdrop-filter:blur(24px)!important;-webkit-backdrop-filter:blur(24px)!important}
+.btn,.mission-btn{backdrop-filter:blur(14px)!important;-webkit-backdrop-filter:blur(14px)!important}
+#topDisconnectWalletBtn,#disconnectWalletBtn{background:rgba(255,115,132,.10)!important;border:1px solid rgba(255,155,168,.32)!important;color:#ffdce1!important;border-radius:14px!important;box-shadow:inset 0 1px rgba(255,255,255,.10)!important}
+#topDisconnectWalletBtn:before,#disconnectWalletBtn:before{content:"⏏";font-size:15px;margin-right:7px;opacity:.9}
+.referral-user-head{align-items:center;flex-wrap:wrap}
+.referral-remind{background:rgba(190,245,233,.10)!important;border-color:rgba(190,245,233,.28)!important;backdrop-filter:blur(12px)!important}
+.task-card,.task-item,.task-row,.task-tile,.task-panel,.streak-card,.streak-item,.wheel-card,.leaderboard-card,.pool-card,.wallet-actions,.mission-form-body,.referral-metric{background:linear-gradient(145deg,rgba(43,65,84,.28),rgba(8,17,27,.34))!important;border-color:rgba(207,230,244,.16)!important;backdrop-filter:blur(20px)!important;-webkit-backdrop-filter:blur(20px)!important}
+body:before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.035;background-image:url('https://fahwaofficial.github.io/images/logo-ifc.jpg');background-size:190px 190px;background-repeat:repeat;background-position:20px 20px;mix-blend-mode:screen}
+.wrap{position:relative;z-index:1}
 </style></head><body><div id="ifziBootScreen" role="status" aria-live="polite">
  <div class="boot-watermark" aria-hidden="true"></div>
  <div class="boot-nft-field" aria-hidden="true">
@@ -1658,7 +1673,7 @@ body{position:relative}
   <div class="wallet-asset"><div class="wallet-asset-top"><span class="wallet-coin-icon ifzi-icon">I</span><span class="wallet-asset-name">IFZI <small>TON Jetton</small></span><span class="wallet-live-dot"></span></div><strong id="chainBalance">— IFZI</strong><small class="wallet-price" id="ifziLivePrice">Unit price loading…</small><div class="wallet-holding-value"><span>Total value of your IFZI holdings</span><strong id="ifziWalletValue">— USD</strong></div></div>
   <div class="wallet-asset"><div class="wallet-asset-top"><span class="wallet-coin-icon gram-icon">G</span><span class="wallet-asset-name">GRAM <small>TON Jetton</small></span></div><strong>Balance not integrated</strong><small class="wallet-price">GRAM remains in your connected self-custody wallet. Its live token balance is not yet available in this app.</small></div>
  </div>
- <div class="wallet-actions"><button class="btn primary" id="walletConnectAction" type="button">CONNECT WALLET</button><button class="btn" id="walletCopyAddress" type="button">↓ RECEIVE · COPY ADDRESS</button><button class="btn" id="disconnectWalletBtn" type="button" aria-label="Disconnect current TON wallet and choose another">DISCONNECT / CHANGE</button></div>
+ <div class="wallet-actions"><button class="btn primary" id="walletConnectAction" type="button">CONNECT WALLET</button><button class="btn" id="walletCopyAddress" type="button">↓ RECEIVE · COPY ADDRESS</button><button class="btn" id="disconnectWalletBtn" type="button" aria-label="Disconnect current TON wallet and choose another">DISCONNECT WALLET</button></div>
  <div class="wallet-info-card"><div class="eyebrow">CONNECTED WALLET</div><div class="row"><span>Address</span><b id="wallet">Not connected</b></div><div class="row"><span>Network</span><b id="network">—</b></div><div class="row"><span>Connection mode</span><b id="approval">—</b></div><div class="row"><span id="profileTelegramIdLabel">Telegram account ID</span><b id="profileTelegramId">—</b></div><div class="row"><span id="profileLevelLabel">Current mining level</span><b id="profileLevel" class="level-chip level-1">—</b></div><div class="row"><span>Total IFZI rewards earned</span><b id="lifetime">—</b></div><div id="walletMsg"></div><p class="muted">TON, IFZI and GRAM deposits sent to this address stay in your connected self-custody wallet. In-app mining rewards are separate. Never share your seed phrase or private key.</p></div>
  <section class="panel wallet-history-panel" id="withdrawalHistoryPanel"><h2>IFZI TRANSACTIONS · LIFETIME HISTORY</h2><p class="muted">Every withdrawal request stays in this permanent record. Success appears only after payout confirmation.</p><button class="btn" id="loadWithdrawalHistory" type="button" style="width:100%">REFRESH MY WITHDRAWALS</button><div id="withdrawalHistory" class="rows" style="margin-top:12px"><p class="muted">Connect your wallet, then refresh to view your requests.</p></div></section>
  <section class="panel wallet-swap-terminal" id="swap"><h2>STON.fi · TON → IFZI SWAP</h2><div class="eyebrow">POWERED BY STON.FI OMNISTON</div><p class="muted">The widget shares the same connected TON wallet session as this app. Initial pair: TON → IFZI. Check the token address, route, rate and network fee in your wallet before confirming.</p><div class="private-callout"><b style="display:block;margin-bottom:5px">Non-custodial trading</b><span class="muted">Your wallet signs each transaction. IFZI never receives or stores your seed phrase or private keys.</span></div><p class="muted" id="ifziSwapStatus" role="status">STON.fi swap terminal will open automatically when you enter the wallet page.</p><div id="ifziSwapMount" style="min-height:470px;width:100%;border:1px solid #ffffff20;border-radius:18px;background:#080a0c;padding:10px;overflow:hidden"><div style="min-height:440px;display:grid;place-items:center;text-align:center;color:#9aa0a8;padding:20px"><div><div style="font-size:32px;margin-bottom:12px">⇄</div><b style="color:#f4f5f6">STON.fi · TON → IFZI</b><p class="muted">Opening live swap interface…</p></div></div></div><p class="muted" style="margin-top:14px">Always verify IFZI Jetton master: <span style="overflow-wrap:anywhere">EQB9KGhnd0PA00ml_eXZoVrQKWrcxRv3NN3LNWoQp_RqDaA0</span>.</p><a class="btn" href="https://app.ston.fi/swap?chartVisible=false&ft=EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9c&tt=EQB9KGhnd0PA00ml_eXZoVrQKWrcxRv3NN3LNWoQp_RqDaA0" target="_blank" rel="noopener" style="display:inline-flex;width:100%;justify-content:center;margin-top:8px">OPEN STON.fi DIRECTLY ↗</a></section>
@@ -1783,12 +1798,13 @@ body{position:relative}
  <div class="row"><span>Your Telegram numeric ID</span><b id="refCode" style="word-break:break-all">Open IFZI inside Telegram</b></div>
  <div class="row"><span>Official referral bot</span><b>@ifzi_bot</b></div>
  <div class="referral-metrics">
+  <div class="referral-metric"><b id="referralTotal">0</b><span>TOTAL INVITES</span></div>
   <div class="referral-metric"><b id="referralActive">0</b><span>ACTIVE INVITES</span></div>
   <div class="referral-metric"><b id="referralTier">STARTER</b><span>COMMUNITY RANK</span></div>
   <div class="referral-metric"><b id="referralMiningShare">0</b><span>10% SHARE · IFZI</span></div>
  </div>
  <input class="input" id="refLink" readonly value="https://t.me/ifzi_bot" aria-label="Personal Telegram referral link">
- <div class="referral-share-actions"><button class="btn primary" id="shareRef" type="button">SHARE INVITE</button><button class="btn" id="copyRef" type="button">COPY LINK</button></div>
+ <div class="referral-share-actions"><button class="btn primary" id="copyRef" type="button">COPY REFERRAL LINK</button></div>
  <details class="referral-drawer" id="referralDrawer">
   <summary>INVITED USERS <span id="referralCount">—</span> · VIEW DETAILS</summary>
   <div class="referral-summary" id="referralSummary">Open to view your referral statistics.</div>
@@ -1797,12 +1813,12 @@ body{position:relative}
 </div>
 
 <div id="missionMarket" aria-label="IFZI sponsored mission marketplace">
- <details id="missionHowTo" class="ifzi-help-drawer mission-howto"><summary><span class="ifzi-help-icon">?</span> CAMPAIGN GUIDE · HOW IT WORKS</summary><div class="ifzi-help-content"><ol><li><b>Creating is free:</b> no creation fee and no TON payment.</li><li>Set the reward per person and participant limit. Minimum: 1,000 IFZI × 100 people = 100,000 IFZI.</li><li>The full budget is reserved from your available IFZI bot balance when you create the campaign. It is not taken from the mining pool and is not an on-chain wallet transfer.</li><li>For public Telegram channels/groups, @ifzi_bot checks membership automatically and credits the reward once. For YouTube, X, websites and other non-Telegram destinations, participants submit proof for IFZI administrator review. The admin review queue is checked every 24 hours; rewards are credited only after approval from the reserved budget.</li><li>Share the campaign-specific Telegram link. Your dashboard shows its unique code, participant list, pending reviews, approved/rejected totals and remaining reserved budget.</li></ol><p><b>Example:</b> 1,000 IFZI × 100 participants = 100,000 IFZI reserved. If 25 are approved, 25,000 IFZI is paid and the remaining budget stays reserved for the other 75 slots.</p></div></details>
+ <details id="missionHowTo" class="ifzi-help-drawer mission-howto"><summary><span class="ifzi-help-icon">?</span> CAMPAIGN GUIDE · HOW IT WORKS</summary><div class="ifzi-help-content"><ol><li><b>Creating is free:</b> no creation fee and no TON payment.</li><li>Set the reward per person and participant limit. Minimum: 1,000 IFZI × 100 people = 100,000 IFZI.</li><li>The full budget is reserved from your available IFZI bot balance when you create the campaign. It is not taken from the mining pool and is not an on-chain wallet transfer.</li><li>For public Telegram channels/groups, @ifzi_bot checks membership automatically and credits the reward once. For YouTube, X, websites and other non-Telegram destinations, the campaign organizer reviews each proof and chooses who receives the IFZI reward. Every campaign is visible for 24 hours; unfinished campaigns then expire and their unused IFZI budget is returned. Approved rewards are paid from the reserved campaign budget.</li><li>Share the campaign-specific Telegram link. Your dashboard shows its unique code, participant list, pending reviews, approved/rejected totals and remaining reserved budget.</li></ol><p><b>Example:</b> 1,000 IFZI × 100 participants = 100,000 IFZI reserved. If 25 are approved, 25,000 IFZI is paid and the remaining budget stays reserved for the other 75 slots.</p></div></details>
 <div class="mission-hero"><div class="mission-kicker">✦ IFZI · SPONSORED MISSIONS</div><h3>Earn IFZI. Grow the community.</h3><p>کمپین بساز، با IFZI پاداش بده و جامعه را رشد بده.</p><span class="mission-pill">◈ Advertiser-funded rewards · No mining-pool deductions</span></div>
  <div class="mission-section-title"><span>LIVE MISSIONS / مأموریت‌های فعال</span><small id="missionLiveCount">Loading…</small></div><div class="mission-grid" id="missionCampaignList"><div class="mission-empty">در حال بارگذاری مأموریت‌ها…</div></div>
  <details class="mission-form" id="missionAdvertiserForm"><summary>＋ CREATE A SPONSORED MISSION / ساخت کمپین تبلیغاتی</summary><div class="mission-form-body">
  <input class="mission-input" id="missionTitle" maxlength="80" placeholder="Campaign title / عنوان مأموریت">
- <div class="mission-form-grid"><select class="mission-input" id="missionType"><option value="telegram">Telegram channel / group</option><option value="youtube">YouTube</option><option value="x">X / Twitter</option><option value="website">Website visit</option><option value="other">Telegram bot / Other · Manual review</option></select><input class="mission-input" id="missionTarget" type="url" placeholder="لینک مقصد (HTTPS)"><input class="mission-input" id="missionTelegramChat" type="text" placeholder="Public Telegram @channel_or_group username" hidden><div class="mission-telegram-admin-tools" id="missionTelegramAdminTools" hidden><p class="mission-telegram-admin-note">برای کمپین تلگرامی، ابتدا ربات IFZI را از یکی از دکمه‌های زیر مستقیماً به‌عنوان ادمین اضافه کن. بعد از برگشت، آیدی عمومی کانال یا گروه را با @ وارد کن. ساخت کمپین تا تأیید ادمین بودن ربات و مالک اجباری است.</p><div class="mission-telegram-admin-actions"><a class="mission-btn mission-admin-link" id="addIfziChannelAdmin" href="https://t.me/ifzi_bot?startchannel&admin=post_messages">ADD IFZI BOT AS CHANNEL ADMIN ↗</a><a class="mission-btn mission-admin-link" id="addIfziGroupAdmin" href="https://t.me/ifzi_bot?startgroup=ifzi_campaign&admin=invite_users">ADD IFZI BOT AS GROUP ADMIN ↗</a></div></div><input class="mission-input" id="missionImage" type="file" accept="image/jpeg,image/png,image/webp"><img id="missionImagePreview" class="mission-image hide" alt="Campaign image preview"><input class="mission-input" id="missionReward" type="number" min="1000" step="1" placeholder="پاداش هر نفر · حداقل ۱۰۰۰ IFZI"><input class="mission-input" id="missionSlots" type="number" min="100" max="10000" step="1" placeholder="تعداد شرکت‌کننده · حداقل ۱۰۰ نفر"></div>
+ <div class="mission-form-grid"><select class="mission-input" id="missionType"><option value="telegram">Telegram channel / group</option><option value="youtube">YouTube</option><option value="x">X / Twitter</option><option value="website">Website visit</option><option value="other">Telegram bot / Other · Manual review</option></select><div id="missionApprovalTools"><div class="mission-help">NON-TELEGRAM CAMPAIGNS: the organizer reviews each proof and chooses who receives the IFZI reward. IFZI admins do not approve these submissions.</div></div><input class="mission-input" id="missionTarget" type="url" placeholder="لینک مقصد (HTTPS)"><div id="missionTelegramTargetTools" hidden><label class="mission-help" for="missionTelegramChat">PUBLIC TELEGRAM @USERNAME · CHANNEL OR GROUP</label><input class="mission-input" id="missionTelegramChat" type="text" placeholder="@channel_or_group"></div><div class="mission-telegram-admin-tools" id="missionTelegramAdminTools" hidden><p class="mission-telegram-admin-note">برای کمپین تلگرامی، ابتدا ربات IFZI را از یکی از دکمه‌های زیر مستقیماً به‌عنوان ادمین اضافه کن. بعد از برگشت، آیدی عمومی کانال یا گروه را با @ وارد کن. ساخت کمپین تا تأیید ادمین بودن ربات و مالک اجباری است.</p><div class="mission-telegram-admin-actions"><a class="mission-btn mission-admin-link" id="addIfziChannelAdmin" href="https://t.me/ifzi_bot?startchannel&admin=post_messages">ADD IFZI BOT AS CHANNEL ADMIN ↗</a><a class="mission-btn mission-admin-link" id="addIfziGroupAdmin" href="https://t.me/ifzi_bot?startgroup=ifzi_campaign&admin=invite_users">ADD IFZI BOT AS GROUP ADMIN ↗</a></div></div><input class="mission-input" id="missionImage" type="file" accept="image/jpeg,image/png,image/webp"><img id="missionImagePreview" class="mission-image hide" alt="Campaign image preview"><input class="mission-input" id="missionReward" type="number" min="1000" step="1" placeholder="پاداش هر نفر · حداقل ۱۰۰۰ IFZI"><input class="mission-input" id="missionSlots" type="number" min="100" max="10000" step="1" placeholder="تعداد شرکت‌کننده · حداقل ۱۰۰ نفر"></div>
  <div class="mission-help" id="missionBudgetPreview">حداقل ۱۰۰ نفر · حداقل ۱۰۰۰ IFZI برای هر نفر</div><button class="mission-btn" id="missionCreateBtn" type="button">CREATE CAMPAIGN · محاسبه و ساخت</button><div id="missionCreateMsg" aria-live="polite"></div>
  </div></details>
  <div class="mission-section-title"><span>MY CAMPAIGNS / کمپین‌های من</span><small>Funding & status</small></div><div id="missionMyCampaigns" class="mission-grid"><div class="mission-empty">برای دیدن کمپین‌های خود کیف پول را متصل کنید.</div></div>
@@ -2606,7 +2622,7 @@ async function loadWithdrawalEligibility(){
   $('withdrawBtn').textContent=can?'REQUEST WITHDRAWAL':d.wallet_status!=='approved'?'WALLET APPROVAL REQUIRED':d.pending_withdrawal?'WITHDRAWAL UNDER REVIEW':missing.length?'COMPLETE REQUIRED TASKS ('+d.completed+'/3)':d.cooldown_remaining_seconds>0?'WITHDRAWAL COOLDOWN':'MINIMUM 50,000 IFZI';
  }catch(e){$('withdrawBtn').disabled=true;const host=$('withdrawEligibility');if(host)host.textContent='Withdrawal eligibility could not be refreshed. The server will still verify every requirement before accepting a request.'}
 }
-async function loadReferrals(){
+async function loadReferrals(renderList=true){
  const host=$('referralList'),summary=$('referralSummary');
  if(!token||!host)return;
  const lang=(localStorage.getItem('ifzi_language')||'en');
@@ -2622,30 +2638,34 @@ async function loadReferrals(){
   const d=await api('/api/referrals');
   const rank=String(d.rank_label||d.rank||'STARTER');
   $('referralCount').textContent=String(d.count||0);
+  $('referralTotal').textContent=String(d.count||0);
   $('referralActive').textContent=String(d.active_count||0);
   $('referralTier').textContent=rank;
   $('referralMiningShare').textContent=fmt(d.total_mining_share||0);
   const next=d.next_rank_at===null?' · '+t.highest:(' · '+(d.next_rank_remaining||0)+' '+t.toNext+' '+({1:'BRONZE',3:'SILVER',10:'GOLD',25:'DIAMOND'}[d.next_rank_at]||'next rank'));
   summary.textContent=t.invited+': '+(d.count||0)+' · '+t.active+': '+(d.active_count||0)+' · '+t.mined+': '+fmt(d.total_invited_mined||0)+' IFZI · '+t.rank+': '+rank+next+' · '+t.bonus+': '+(d.signup_bonus||'0')+' IFZI · '+t.share+': '+(d.total_mining_share||'0')+' IFZI.';
+  if(!renderList){host.dataset.loaded='no';return}
   host.innerHTML='';
   if(!d.referrals?.length){host.innerHTML='<div class="muted">'+t.none+'</div>';host.dataset.loaded='yes';return}
-  const shown=(d.referrals||[]).slice(0,3);
+  const shown=(d.referrals||[]);
   for(const r of shown){
    const card=document.createElement('div');card.className='referral-user';
    const head=document.createElement('div');head.className='referral-user-head';
    const who=document.createElement('span');
    const tid=String(r.telegram_id||'');
-   const masked=tid.length>6?tid.slice(0,3)+'•••'+tid.slice(-2):(tid||t.unavailable);
-   const username=r.telegram_username?('@'+String(r.telegram_username).replace(/^@/, '')+' · '):t.telegramId+': ';
-   who.textContent=(r.telegram_name?r.telegram_name+' · ':'')+username+masked;
+   const visibleId=tid||t.unavailable;
+   const username=r.telegram_username?('@'+String(r.telegram_username).replace(/^@/, '')+' · '):'';
+   who.textContent=(r.telegram_name?r.telegram_name+' · ':'')+username+t.telegramId+': '+visibleId;
    const level=document.createElement('span');level.textContent=t.level+' '+r.level+' · '+(r.activity==='ACTIVE'?t.activeStatus:t.registered);
-   head.append(who,level);card.append(head);
+   const remind=document.createElement('button');remind.type='button';remind.className='referral-remind';remind.textContent='🔔';remind.title='Send an English mining reminder';remind.setAttribute('aria-label','Send reminder to '+visibleId);remind.disabled=!tid;
+   remind.addEventListener('click',async()=>{if(!tid)return;remind.disabled=true;try{const result=await api('/api/referrals/'+encodeURIComponent(tid)+'/remind','POST',{});msg('taskMsg','ok',result.message||'Reminder sent.')}catch(error){msg('taskMsg','err',error.message||'Could not send reminder.')}finally{remind.disabled=false}});
+   head.append(who,level,remind);card.append(head);
    const grid=document.createElement('div');grid.className='referral-user-grid';
    const items=[[t.joined,r.joined_at?new Date(r.joined_at*1000).toLocaleDateString():'—'],[t.rate,r.daily_rate+' IFZI'],[t.claims,String(r.mining_claims||0)],[t.balance,r.available+' IFZI'],[t.earned,r.total_earned+' IFZI'],[t.claimed,r.gross_claimed+' IFZI'],[t.yourShare,r.inviter_share+' IFZI']];
    for(const [label,value] of items){const cell=document.createElement('div');cell.textContent=label+': ';const b=document.createElement('b');b.textContent=value;cell.append(b);grid.append(cell)}
    card.append(grid);host.append(card);
   }
-  if(Number(d.count||0)>3){const more=document.createElement('div');more.className='muted';more.textContent=t.more+' · '+Number(d.count||0)+' total · '+t.privacy;host.append(more)}
+  if(Number(d.count||0)>Number(d.listed_count||0)){const more=document.createElement('div');more.className='muted';more.textContent='Showing '+Number(d.listed_count||0)+' of '+Number(d.count||0)+' invited users.';host.append(more)}
   host.dataset.loaded='yes';
  }catch(e){host.innerHTML='';const err=document.createElement('div');err.className='muted';err.textContent='Could not load referrals: '+e.message;host.append(err);host.dataset.loaded='no'}
 }
@@ -2659,33 +2679,6 @@ $('copyRef').onclick=async()=>{
  try{await navigator.clipboard.writeText(link);msg('taskMsg','ok','لینک اختصاصی دعوت کپی شد.')}
  catch(e){input.focus();input.select();try{if(document.execCommand('copy'))msg('taskMsg','ok','لینک اختصاصی دعوت کپی شد.');else msg('taskMsg','err','لینک دعوت آماده است؛ آن را از کادر کپی کن.')}catch(_){msg('taskMsg','err','لینک دعوت آماده است؛ آن را از کادر کپی کن.')}}
 };
-function sharePersonalInvite(){
- const tg=window.Telegram?.WebApp;
- let telegramId=String(currentTelegramId||tg?.initDataUnsafe?.user?.id||'');
- const input=$('refLink');
- if(!/^\d{1,20}$/.test(telegramId)){
-  // Do not await a profile request before opening a share target: browsers revoke
-  // transient user activation after an await and silently block window.open().
-  const existing=String(input?.value||'').match(/[?&](?:start|startapp|tgWebAppStartParam)=ref_(\d{1,20})/);
-  if(existing)telegramId=existing[1];
- }
- if(!/^\d{1,20}$/.test(telegramId)){
-  msg('taskMsg','err','برای ساخت لینک اختصاصی، ربات را از داخل تلگرام باز کن و دوباره بزن.');
-  return;
- }
- currentTelegramId=telegramId;
- const link='https://t.me/ifzi_bot?start=ref_'+telegramId;
- const shareText='🚀 IFZI | Community Mining\nاستخراج توکن IFZI در مینی‌اپ تلگرام\n🎁 با لینک اختصاصی من وارد شو و شروع کن:\nکد دعوت: '+telegramId;
- const shareUrl='https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent(shareText);
- if(input)input.value=link;
- // Call Telegram's native share target synchronously inside the click gesture.
- try{if(typeof tg?.openTelegramLink==='function'){tg.openTelegramLink(shareUrl);msg('taskMsg','ok','صفحه انتخاب مخاطب تلگرام باز شد.');return}}catch(e){}
- // Native OS share must also be invoked before any asynchronous work.
- try{if(typeof navigator.share==='function'){const pending=navigator.share({title:'Join IFZI',text:shareText,url:link});pending.then(()=>msg('taskMsg','ok','لینک دعوت آماده ارسال شد.')).catch(e=>{if(e?.name!=='AbortError')fallbackInviteCopy(link,input)});return}}catch(e){}
- // A real tab is opened synchronously so popup blockers cannot discard it.
- try{const popup=window.open(shareUrl,'_blank','noopener,noreferrer');if(popup){msg('taskMsg','ok','صفحه اشتراک‌گذاری تلگرام باز شد.');return}}catch(e){}
- fallbackInviteCopy(link,input);
-}
 function fallbackInviteCopy(link,input){
  try{const copy=navigator.clipboard?.writeText(link);if(copy&&typeof copy.then==='function'){copy.then(()=>msg('taskMsg','ok','لینک اختصاصی کپی شد؛ برای دوستانت بفرست.')).catch(()=>selectInviteLink(input));return}}catch(e){}
  selectInviteLink(input);
@@ -2694,7 +2687,7 @@ function selectInviteLink(input){
  try{if(input){input.focus();input.select();if(document.execCommand('copy')){msg('taskMsg','ok','لینک اختصاصی کپی شد؛ برای دوستانت بفرست.');return}}}catch(e){}
  msg('taskMsg','err','لینک دعوت آماده است؛ آن را از کادر کپی کن.');
 }
-$('shareRef')?.addEventListener('click',event=>{event.preventDefault();void sharePersonalInvite()});
+
 $('copyRef')?.addEventListener('click',event=>{event.preventDefault();const input=$('refLink');let link=String(input?.value||'').trim();const tg=window.Telegram?.WebApp;const id=String(currentTelegramId||tg?.initDataUnsafe?.user?.id||'');if(/^\d{1,20}$/.test(id))link='https://t.me/ifzi_bot?start=ref_'+id;if(!link||link==='https://t.me/ifzi_bot'){msg('taskMsg','err','برای ساخت لینک دعوت، ربات را داخل تلگرام باز کن.');return}if(input)input.value=link;fallbackInviteCopy(link,input)});
 
 const walletWithdrawJump=$('walletWithdrawJump');if(walletWithdrawJump)walletWithdrawJump.onclick=()=>{$('withdrawPanel')?.scrollIntoView({behavior:'smooth',block:'start'});};
@@ -2921,9 +2914,9 @@ async function payMissionPlacement(campaignId,button){
 function missionNode(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=String(text);return n}
 function missionStatus(s){return String(s||'').replaceAll('_',' ').toUpperCase()}
 function campaignDeepLink(id){return 'https://t.me/ifzi_bot?start=campaign_'+encodeURIComponent(String(id||''))}
-function shareIfziCampaign(id,title='IFZI Campaign'){const code=String(id||'').trim();if(!code){msg('missionCreateMsg','err','کد کمپین در دسترس نیست.');return}const link=campaignDeepLink(code),textValue=title+' · Join this IFZI campaign and earn IFZI rewards.',shareUrl='https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent(textValue),tg=window.Telegram?.WebApp;const input=$('refLink');try{if(typeof tg?.openTelegramLink==='function'){tg.openTelegramLink(shareUrl);return}}catch(e){}try{const popup=window.open(shareUrl,'_blank','noopener,noreferrer');if(popup)return}catch(e){}try{if(navigator.share){navigator.share({title,text:textValue,url:link}).catch(e=>{if(e?.name!=='AbortError')fallbackInviteCopy(link,input)});return}}catch(e){}fallbackInviteCopy(link,input)}
+function copyIfziCampaign(id){const code=String(id||'').trim();if(!code){msg('missionCreateMsg','err','کد کمپین در دسترس نیست.');return}const link=campaignDeepLink(code),input=$('refLink');try{const pending=navigator.clipboard?.writeText(link);if(pending&&typeof pending.then==='function'){pending.then(()=>msg('missionCreateMsg','ok','لینک اختصاصی کمپین کپی شد؛ برای کاربران بفرست.')).catch(()=>fallbackInviteCopy(link,input));return}}catch(e){}fallbackInviteCopy(link,input)}
 
-$('missionType')?.addEventListener('change',()=>{const isTelegram=$('missionType').value==='telegram';$('missionTelegramChat').hidden=!isTelegram;$('missionTelegramChat').required=isTelegram;$('missionTelegramAdminTools').hidden=!isTelegram;$('missionTarget').placeholder=isTelegram?'https://t.me/public_channel_or_group':'لینک مقصد (HTTPS)';});
+$('missionType')?.addEventListener('change',()=>{const isTelegram=$('missionType').value==='telegram';$('missionTelegramTargetTools').hidden=!isTelegram;$('missionTelegramChat').required=isTelegram;$('missionTelegramAdminTools').hidden=!isTelegram;$('missionApprovalTools').hidden=isTelegram;$('missionTarget').placeholder=isTelegram?'https://t.me/public_channel_or_group':'لینک مقصد (HTTPS)';});
 $('missionType')?.dispatchEvent(new Event('change'));
 $('topDisconnectWalletBtn')?.classList.toggle('visible',!!wallet);
 async function reviewCampaignSubmission(campaignId,submissionId,action){
@@ -2964,13 +2957,13 @@ async function loadMissionMarketplace(){
   $('missionLiveCount').textContent=items.length+' LIVE';list.innerHTML='';
   if(!items.length)list.append(missionNode('div','mission-empty','No sponsored missions are live yet. Create the first campaign or check back soon.'));
   for(const x of items){
-   const card=missionNode('article','mission-card'),type=missionNode('span','mission-type',missionTypeLabels[x.task_type]||'MISSION'),title=missionNode('h4','',x.title),reward=missionNode('div','mission-reward');
+   const card=missionNode('article','mission-card'),type=missionNode('span','mission-type',missionTypeLabels[x.task_type]||'MISSION'),title=missionNode('h4','',x.title),owner=missionNode('div','mission-help',x.advertiser_username?'Organizer: @'+String(x.advertiser_username).replace(/^@/,''):'Organizer: IFZI advertiser'),reward=missionNode('div','mission-reward');
    card.dataset.campaignId=x.id;
    if(x.image_url){const image=missionNode('img','mission-image');image.src=x.image_url;image.alt=x.title;image.loading='lazy';card.append(image)}
    reward.append(missionNode('b','',x.reward),missionNode('span','','IFZI / COMPLETED'));
    const meta=missionNode('div','mission-meta');meta.append(missionNode('span','','Slots left: '+x.slots_left),missionNode('span','','Budget: '+x.remaining+' IFZI'));
    const link=missionNode('a','','OPEN TASK ↗');link.href=x.target_url;link.target='_blank';link.rel='noopener noreferrer';
-   const share=missionNode('button','mission-btn mission-share','SHARE CAMPAIGN ↗');share.type='button';share.onclick=()=>shareIfziCampaign(x.invite_code||x.id,x.title);
+   const share=missionNode('button','mission-btn mission-share','COPY CAMPAIGN LINK');share.type='button';share.onclick=()=>copyIfziCampaign(x.invite_code||x.id);
    let proof=null,note=null,submit=null;
    if(x.verification_mode==='telegram_auto'){
     submit=missionNode('button','mission-btn','عضویت کردم · بررسی خودکار و دریافت پاداش');
@@ -2978,10 +2971,10 @@ async function loadMissionMarketplace(){
    }else{
     proof=missionNode('input','mission-input');proof.type='url';proof.placeholder='Proof URL (optional if you add a note)';
     note=missionNode('textarea','mission-input');note.rows=2;note.maxLength=500;note.placeholder='Optional proof note / توضیح کوتاه مدرک (اختیاری)';
-    submit=missionNode('button','mission-btn','SUBMIT FOR ADMIN REVIEW · WITHIN 24H / ارسال برای بررسی ادمین');
+    submit=missionNode('button','mission-btn',x.verification_mode==='owner_review'?'SUBMIT TO CAMPAIGN OWNER FOR REVIEW':'SUBMIT TO IFZI ADMIN FOR REVIEW');
     submit.onclick=async()=>{try{if(!token)throw new Error('ابتدا کیف پول را متصل کن.');submit.disabled=true;const result=await api('/api/marketplace/campaigns/'+encodeURIComponent(x.id)+'/submit','POST',{proofUrl:proof.value.trim(),proofNote:note.value.trim()});msg('missionCreateMsg','ok',result.message||'مدرک ثبت شد و در صف بررسی دستی ادمین قرار گرفت؛ بررسی در بازه ۲۴ ساعته انجام می‌شود.');proof.value='';note.value='';await loadMissionMarketplace()}catch(e){msg('missionCreateMsg','err',e.message)}finally{submit.disabled=false}};
    }
-   card.append(type,title,reward,meta,link,share);
+   card.append(type,title,owner,reward,meta,link,share);
    if(proof)card.append(proof,note);
    card.append(submit);list.append(card);
    if(requestedCampaign===x.id||requestedCampaign===x.invite_code){card.classList.add('campaign-highlight');setTimeout(()=>card.scrollIntoView({behavior:'smooth',block:'center'}),250)}
@@ -2992,8 +2985,8 @@ async function loadMissionMarketplace(){
    for(const x of mine.campaigns){
     const card=missionNode('article','mission-card'),head=missionNode('div','mission-meta');head.append(missionNode('b','','BUDGET '+x.budget+' IFZI'),missionNode('span','mission-status '+x.status,x.status));
     card.append(head,missionNode('h4','',x.title),missionNode('p','','Reward '+x.reward+' IFZI · '+x.completed_count+'/'+x.max_completions+' approved'),missionNode('p','mission-help','Participants: '+x.participant_count+' · Pending: '+x.pending_count+' · Approved: '+x.approved_count+' · Rejected: '+x.rejected_count));
-    const myShare=missionNode('button','mission-btn mission-share','SHARE CAMPAIGN ↗');myShare.type='button';myShare.onclick=()=>shareIfziCampaign(x.invite_code||x.id,x.title);card.append(myShare);
-    card.append(missionNode('p','mission-help','کد اختصاصی: '+(x.invite_code||x.id)+' · نوع بررسی: '+(x.verification_mode==='telegram_auto'?'تأیید خودکار تلگرام':'بررسی دستی ادمین · حداکثر ۲۴ ساعت')));
+    const myShare=missionNode('button','mission-btn mission-share','COPY CAMPAIGN LINK');myShare.type='button';myShare.onclick=()=>copyIfziCampaign(x.invite_code||x.id);card.append(myShare);
+    card.append(missionNode('p','mission-help','کد اختصاصی: '+(x.invite_code||x.id)+' · نوع بررسی: '+(x.verification_mode==='telegram_auto'?'تأیید خودکار تلگرام':x.verification_mode==='owner_review'?'تأیید توسط برگزارکننده':'بررسی دستی ادمین · حداکثر ۲۴ ساعت')));
     const participantToggle=missionNode('button','mission-btn','مشاهده شرکت‌کنندگان و درخواست‌ها');participantToggle.type='button';
     const participantList=missionNode('div','mission-participant-list');participantToggle.onclick=()=>showCampaignParticipants(x.id,participantList,x.verification_mode);card.append(participantToggle,participantList);
     if(x.remaining&&Number(x.remaining)>0&&['active','expired','completed'].includes(x.status)){
@@ -3018,7 +3011,7 @@ async function loadMissionMarketplace(){
 function updateMissionBudgetPreview(){const reward=Number($('missionReward')?.value||0),slots=Number($('missionSlots')?.value||0),total=reward*slots,out=$('missionBudgetPreview');if(out)out.textContent=reward>=1000&&slots>=100?'Total budget: '+(Number.isFinite(total)?total.toLocaleString():'—')+' IFZI':'Minimum: 100 participants and 1,000 IFZI per participant.'}
 $('missionReward')?.addEventListener('input',updateMissionBudgetPreview);$('missionSlots')?.addEventListener('input',updateMissionBudgetPreview);
 $('missionImage')?.addEventListener('change',()=>{const file=$('missionImage').files?.[0],preview=$('missionImagePreview');if(!preview)return;if(!file){preview.classList.add('hide');preview.removeAttribute('src');return}if(file.size>2097152){msg('missionCreateMsg','err','تصویر باید حداکثر ۲ مگابایت باشد.');$('missionImage').value='';preview.classList.add('hide');return}preview.src=URL.createObjectURL(file);preview.classList.remove('hide')});
-$('missionCreateBtn')?.addEventListener('click',async()=>{const b=$('missionCreateBtn');try{if(!token)throw new Error('Connect your TON wallet before creating a campaign.');b.disabled=true;b.textContent='CREATING CAMPAIGN…';let imageUrl='';const imageFile=$('missionImage').files?.[0];if(imageFile){if(imageFile.size>2097152)throw new Error('Image must be 2 MB or smaller.');const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(new Error('Could not read the image file.'));reader.readAsDataURL(imageFile)});const upload=await api('/api/marketplace/images','POST',{mimeType:imageFile.type,dataBase64:String(dataUrl).split(',')[1]||''});imageUrl=upload.imageUrl;}const taskType=$('missionType').value;if(taskType==='telegram'&&!/^@[A-Za-z0-9_]{5,32}$/.test($('missionTelegramChat').value.trim()))throw new Error('ابتدا ربات IFZI را با دکمه مناسب ادمین کانال یا گروه کن، سپس @username عمومی را وارد کن.');const d=await api('/api/marketplace/campaigns','POST',{title:$('missionTitle').value,taskType,targetUrl:$('missionTarget').value,telegramChatId:$('missionTelegramChat').value.trim(),imageUrl,rewardPerUser:$('missionReward').value,maxCompletions:$('missionSlots').value});msg('missionCreateMsg','ok','Campaign created · invite code '+(d.invite_code||'')+' · '+d.budget+' IFZI reserved.');$('missionAdvertiserForm').open=false;$('missionTitle').value='';$('missionTarget').value='';$('missionTelegramChat').value='';$('missionImage').value='';$('missionImagePreview').classList.add('hide');$('missionImagePreview').removeAttribute('src');$('missionReward').value='';$('missionSlots').value='';updateMissionBudgetPreview();await loadMissionMarketplace()}catch(e){msg('missionCreateMsg','err',e.message)}finally{b.disabled=false;b.textContent='CREATE CAMPAIGN'}});
+$('missionCreateBtn')?.addEventListener('click',async()=>{const b=$('missionCreateBtn');try{if(!token)throw new Error('Connect your TON wallet before creating a campaign.');b.disabled=true;b.textContent='CREATING CAMPAIGN…';let imageUrl='';const imageFile=$('missionImage').files?.[0];if(imageFile){if(imageFile.size>2097152)throw new Error('Image must be 2 MB or smaller.');const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(new Error('Could not read the image file.'));reader.readAsDataURL(imageFile)});const upload=await api('/api/marketplace/images','POST',{mimeType:imageFile.type,dataBase64:String(dataUrl).split(',')[1]||''});imageUrl=upload.imageUrl;}const taskType=$('missionType').value;if(taskType==='telegram'&&!/^@[A-Za-z0-9_]{5,32}$/.test($('missionTelegramChat').value.trim()))throw new Error('ابتدا ربات IFZI را با دکمه مناسب ادمین کانال یا گروه کن، سپس @username عمومی را وارد کن.');const d=await api('/api/marketplace/campaigns','POST',{title:$('missionTitle').value,taskType,targetUrl:$('missionTarget').value,telegramChatId:$('missionTelegramChat').value.trim(),verificationMode:taskType==='telegram'?'telegram_auto':'owner_review',imageUrl,rewardPerUser:$('missionReward').value,maxCompletions:$('missionSlots').value});msg('missionCreateMsg','ok','Campaign created · invite code '+(d.invite_code||'')+' · '+d.budget+' IFZI reserved.');$('missionAdvertiserForm').open=false;$('missionTitle').value='';$('missionTarget').value='';$('missionTelegramChat').value='';$('missionImage').value='';$('missionImagePreview').classList.add('hide');$('missionImagePreview').removeAttribute('src');$('missionReward').value='';$('missionSlots').value='';updateMissionBudgetPreview();await loadMissionMarketplace()}catch(e){msg('missionCreateMsg','err',e.message)}finally{b.disabled=false;b.textContent='CREATE CAMPAIGN'}});
 
 async function loadWithdrawalHistory(){
  const host=$('withdrawalHistory');if(!host)return;
@@ -3468,6 +3461,7 @@ function initBottomNavigation(){
   nav.querySelectorAll('button[data-screen-nav]').forEach(b=>{const active=b.dataset.screenNav===screen;b.classList.toggle('active',active);b.setAttribute('aria-current',active?'page':'false')});
   window.scrollTo(0,0);
   if(screen==='wallet'){void loadIfziMarket();void loadIfziSwap();void loadWithdrawalHistory();}
+  if(screen==='tasks'&&token)void loadReferrals(false);
   if(screen==='mine'&&token)void loadWheelState();
   if((screen==='mine'||screen==='leaderboard')&&token){void loadLeaderboard();if(leaderboardPoll)clearInterval(leaderboardPoll);leaderboardPoll=setInterval(()=>{const active=document.querySelector('[data-screen-nav].active')?.dataset.screenNav;if((active==='mine'||active==='leaderboard')&&token)void loadLeaderboard()},60000)}else if(leaderboardPoll){clearInterval(leaderboardPoll);leaderboardPoll=null}
    showSectionGuide(screen);
@@ -3504,7 +3498,7 @@ setInterval(()=>{if(token)void loadNotifications()},20000);
    connect:'CONNECT TON WALLET',guide:'QUICK START · YOUR FIRST MINING CYCLE',guide1:'1 · Connect wallet',guide2:'2 · Start mining',guide3:'3 · Claim & repeat',
    pool:'Mining pool transparency',mineTitle:'01 / Mining terminal',walletTitle:'02 / IFZI Wallet · in-app balance',withdrawTitle:'03 / Withdraw IFZI',historyTitle:'04 / Your withdrawal history',
    tasksTitle:'05 / Community tasks',streakTitle:'06 / Daily streak & achievements',boostTitle:'07 / Required only for withdrawals',swapTitle:'STON.fi · IFZI SWAP TERMINAL',
-   walletJump:'GO TO WITHDRAWAL',disconnect:'DISCONNECT / CHANGE WALLET',copyRef:'COPY REFERRAL LINK',withdraw:'REQUEST WITHDRAWAL',
+   walletJump:'GO TO WITHDRAWAL',disconnect:'DISCONNECT WALLET',copyRef:'COPY REFERRAL LINK',withdraw:'REQUEST WITHDRAWAL',
    telegram:'JOIN OFFICIAL TELEGRAM ↗',youtube:'OPEN OFFICIAL YOUTUBE ↗',x:'OPEN OFFICIAL X PROFILE ↗',
    submitTelegram:'VERIFY TELEGRAM & CLAIM 1,000 IFZI',submitYoutube:'CLAIM 1,000 IFZI',submitX:'CLAIM 1,000 IFZI',
    daily:'CLAIM DAILY CHECK-IN',weekly:'2,500 IFZI · COMPLETE 7 DAYS',boost:'PAY 0.05 TON · GET 15,000 IFZI',
@@ -3519,7 +3513,7 @@ setInterval(()=>{if(token)void loadNotifications()},20000);
    connect:'اتصال کیف پول TON',guide:'شروع سریع · اولین چرخه استخراج',guide1:'۱ · اتصال کیف پول',guide2:'۲ · شروع استخراج',guide3:'۳ · دریافت پاداش و تکرار',
    pool:'شفافیت استخر استخراج',mineTitle:'۰۱ / پنل استخراج',walletTitle:'۰۲ / کیف پول IFZI · موجودی داخلی',withdrawTitle:'۰۳ / برداشت IFZI',historyTitle:'۰۴ / تاریخچه برداشت‌ها',
    tasksTitle:'۰۵ / وظایف اجتماعی',streakTitle:'۰۶ / استمرار روزانه و دستاوردها',boostTitle:'۰۷ / فقط برای برداشت الزامی است',swapTitle:'STON.fi · پنل تبدیل IFZI',
-   walletJump:'رفتن به بخش برداشت',disconnect:'قطع اتصال / تغییر کیف پول',copyRef:'کپی لینک دعوت',withdraw:'ثبت درخواست برداشت',
+   walletJump:'رفتن به بخش برداشت',disconnect:'قطع اتصال کیف پول',copyRef:'کپی لینک دعوت',withdraw:'ثبت درخواست برداشت',
    telegram:'باز کردن تلگرام رسمی ↗',youtube:'باز کردن یوتیوب رسمی ↗',x:'باز کردن صفحه رسمی X ↗',
    submitTelegram:'تأیید تلگرام و دریافت ۱٬۰۰۰ IFZI',submitYoutube:'دریافت ۱٬۰۰۰ IFZI',submitX:'دریافت ۱٬۰۰۰ IFZI',
    daily:'دریافت پاداش روزانه',weekly:'۲٬۵۰۰ IFZI · تکمیل ۷ روز',boost:'پرداخت ۰٫۰۵ TON · دریافت ۱۵٬۰۰۰ IFZI',
@@ -3534,7 +3528,7 @@ setInterval(()=>{if(token)void loadNotifications()},20000);
    connect:'ربط محفظة TON',guide:'البدء السريع · أول دورة تعدين',guide1:'١ · ربط المحفظة',guide2:'٢ · بدء التعدين',guide3:'٣ · استلام المكافأة والتكرار',
    pool:'شفافية مجمع التعدين',mineTitle:'٠١ / لوحة التعدين',walletTitle:'٠٢ / محفظة IFZI · الرصيد الداخلي',withdrawTitle:'٠٣ / سحب IFZI',historyTitle:'٠٤ / سجل السحوبات',
    tasksTitle:'٠٥ / مهام المجتمع',streakTitle:'٠٦ / الاستمرارية اليومية والإنجازات',boostTitle:'٠٧ / مطلوبة للسحب فقط',swapTitle:'STON.fi · منصة مبادلة IFZI',
-   walletJump:'الانتقال إلى السحب',disconnect:'فصل / تغيير المحفظة',copyRef:'نسخ رابط الدعوة',withdraw:'طلب السحب',
+   walletJump:'الانتقال إلى السحب',disconnect:'فصل المحفظة',copyRef:'نسخ رابط الدعوة',withdraw:'طلب السحب',
    telegram:'فتح تيليجرام الرسمي ↗',youtube:'فتح يوتيوب الرسمي ↗',x:'فتح حساب X الرسمي ↗',
    submitTelegram:'تحقق تيليجرام واستلم ١٬٠٠٠ IFZI',submitYoutube:'استلم ١٬٠٠٠ IFZI',submitX:'استلم ١٬٠٠٠ IFZI',
    daily:'استلام مكافأة الحضور اليومية',weekly:'٢٬٥٠٠ IFZI · أكمل ٧ أيام',boost:'ادفع 0.05 TON واستلم 15,000 IFZI',
@@ -3549,7 +3543,7 @@ setInterval(()=>{if(token)void loadNotifications()},20000);
    connect:'ПОДКЛЮЧИТЬ TON-КОШЕЛЁК',guide:'БЫСТРЫЙ СТАРТ · ПЕРВЫЙ ЦИКЛ',guide1:'1 · Подключи кошелёк',guide2:'2 · Начни майнинг',guide3:'3 · Забери награду и повтори',
    pool:'Прозрачность пула майнинга',mineTitle:'01 / Панель майнинга',walletTitle:'02 / Кошелёк IFZI · внутренний баланс',withdrawTitle:'03 / Вывод IFZI',historyTitle:'04 / История выводов',
    tasksTitle:'05 / Задания сообщества',streakTitle:'06 / Ежедневная серия и достижения',boostTitle:'07 / Требуется только для вывода',swapTitle:'STON.fi · ОБМЕН IFZI',
-   walletJump:'ПЕРЕЙТИ К ВЫВОДУ',disconnect:'ОТКЛЮЧИТЬ / СМЕНИТЬ КОШЕЛЁК',copyRef:'КОПИРОВАТЬ ССЫЛКУ',withdraw:'ЗАПРОСИТЬ ВЫВОД',
+   walletJump:'ПЕРЕЙТИ К ВЫВОДУ',disconnect:'ОТКЛЮЧИТЬ КОШЕЛЁК',copyRef:'КОПИРОВАТЬ ССЫЛКУ',withdraw:'ЗАПРОСИТЬ ВЫВОД',
    telegram:'ОТКРЫТЬ TELEGRAM ↗',youtube:'ОТКРЫТЬ YOUTUBE ↗',x:'ОТКРЫТЬ ПРОФИЛЬ X ↗',
    submitTelegram:'ПРОВЕРИТЬ TELEGRAM И ПОЛУЧИТЬ 1 000 IFZI',submitYoutube:'НУЖНА НАСТРОЙКА GOOGLE',submitX:'НУЖНА НАСТРОЙКА X',
    daily:'ПОЛУЧИТЬ ЕЖЕДНЕВНУЮ НАГРАДУ',weekly:'2 500 IFZI · 7 ДНЕЙ',boost:'ОПЛАТИТЬ 0,05 TON · ПОЛУЧИТЬ 15 000 IFZI',
@@ -3564,7 +3558,7 @@ setInterval(()=>{if(token)void loadNotifications()},20000);
    connect:'CONECTAR BILLETERA TON',guide:'INICIO RÁPIDO · PRIMER CICLO',guide1:'1 · Conectar billetera',guide2:'2 · Iniciar minería',guide3:'3 · Reclamar y repetir',
    pool:'Transparencia del fondo de minería',mineTitle:'01 / Panel de minería',walletTitle:'02 / Billetera IFZI · saldo interno',withdrawTitle:'03 / Retirar IFZI',historyTitle:'04 / Historial de retiros',
    tasksTitle:'05 / Tareas de la comunidad',streakTitle:'06 / Racha diaria y logros',boostTitle:'07 / Obligatorio solo para retirar',swapTitle:'STON.fi · INTERCAMBIO IFZI',
-   walletJump:'IR A RETIRAR',disconnect:'DESCONECTAR / CAMBIAR BILLETERA',copyRef:'COPIAR ENLACE DE INVITACIÓN',withdraw:'SOLICITAR RETIRO',
+   walletJump:'IR A RETIRAR',disconnect:'DESCONECTAR BILLETERA',copyRef:'COPIAR ENLACE DE INVITACIÓN',withdraw:'SOLICITAR RETIRO',
    telegram:'ABRIR TELEGRAM OFICIAL ↗',youtube:'ABRIR YOUTUBE OFICIAL ↗',x:'ABRIR PERFIL OFICIAL DE X ↗',
    submitTelegram:'VERIFICAR TELEGRAM Y RECIBIR 1.000 IFZI',submitYoutube:'RECIBIR 1.000 IFZI',submitX:'RECIBIR 1.000 IFZI',
    daily:'RECLAMAR BONO DIARIO',weekly:'2.500 IFZI · COMPLETAR 7 DÍAS',boost:'PAGAR 0,05 TON · RECIBIR 15.000 IFZI',
@@ -3582,7 +3576,7 @@ setInterval(()=>{if(token)void loadNotifications()},20000);
    connect:'CONNECTER LE PORTEFEUILLE TON',guide:'DÉMARRAGE RAPIDE · PREMIER CYCLE',guide1:'1 · Connecter le portefeuille',guide2:'2 · Démarrer le minage',guide3:'3 · Récupérer et recommencer',
    pool:'Transparence du pool de minage',mineTitle:'01 / Console de minage',walletTitle:'02 / Portefeuille IFZI · solde interne',withdrawTitle:'03 / Retirer des IFZI',historyTitle:'04 / Historique des retraits',
    tasksTitle:'05 / Tâches communautaires',streakTitle:'06 / Série quotidienne et succès',boostTitle:'07 / Requis uniquement pour retirer',swapTitle:'STON.fi · ÉCHANGE IFZI',
-   walletJump:'ALLER AU RETRAIT',disconnect:'DÉCONNECTER / CHANGER DE PORTEFEUILLE',copyRef:'COPIER LE LIEN D’INVITATION',withdraw:'DEMANDER UN RETRAIT',
+   walletJump:'ALLER AU RETRAIT',disconnect:'DÉCONNECTER LE PORTEFEUILLE',copyRef:'COPIER LE LIEN D’INVITATION',withdraw:'DEMANDER UN RETRAIT',
    telegram:'OUVRIR LE TELEGRAM OFFICIEL ↗',youtube:'OUVRIR LE YOUTUBE OFFICIEL ↗',x:'OUVRIR LE PROFIL X OFFICIEL ↗',
    submitTelegram:'VÉRIFIER TELEGRAM ET RECEVOIR 1 000 IFZI',submitYoutube:'RECEVOIR 1 000 IFZI',submitX:'RECEVOIR 1 000 IFZI',
    daily:'RÉCLAMER LE BONUS QUOTIDIEN',weekly:'2 500 IFZI · TERMINER 7 JOURS',boost:'PAYER 0,05 TON · RECEVOIR 15 000 IFZI',
@@ -3600,7 +3594,7 @@ setInterval(()=>{if(token)void loadNotifications()},20000);
    connect:'TON-WALLET VERBINDEN',guide:'SCHNELLSTART · ERSTER MINING-ZYKLUS',guide1:'1 · Wallet verbinden',guide2:'2 · Mining starten',guide3:'3 · Prämie abholen und wiederholen',
    pool:'Transparenz des Mining-Pools',mineTitle:'01 / Mining-Terminal',walletTitle:'02 / IFZI-Wallet · internes Guthaben',withdrawTitle:'03 / IFZI auszahlen',historyTitle:'04 / Auszahlungsverlauf',
    tasksTitle:'05 / Community-Aufgaben',streakTitle:'06 / Tägliche Serie und Erfolge',boostTitle:'07 / Nur für Auszahlungen erforderlich',swapTitle:'STON.fi · IFZI-TAUSCH',
-   walletJump:'ZUR AUSZAHLUNG',disconnect:'WALLET TRENNEN / WECHSELN',copyRef:'EINLADUNGSLINK KOPIEREN',withdraw:'AUSZAHLUNG ANFORDERN',
+   walletJump:'ZUR AUSZAHLUNG',disconnect:'WALLET TRENNEN',copyRef:'EINLADUNGSLINK KOPIEREN',withdraw:'AUSZAHLUNG ANFORDERN',
    telegram:'OFFIZIELLES TELEGRAM ÖFFNEN ↗',youtube:'OFFIZIELLES YOUTUBE ÖFFNEN ↗',x:'OFFIZIELLES X-PROFIL ÖFFNEN ↗',
    submitTelegram:'TELEGRAM PRÜFEN UND 1.000 IFZI ERHALTEN',submitYoutube:'1.000 IFZI ERHALTEN',submitX:'1.000 IFZI ERHALTEN',
    daily:'TÄGLICHE PRÄMIE ABHOLEN',weekly:'2.500 IFZI · 7 TAGE ABSCHLIESSEN',boost:'0,05 TON ZAHLEN · 15.000 IFZI ERHALTEN',
@@ -3618,7 +3612,7 @@ setInterval(()=>{if(token)void loadNotifications()},20000);
    connect:'连接 TON 钱包',guide:'快速开始 · 首个挖矿周期',guide1:'1 · 连接钱包',guide2:'2 · 开始挖矿',guide3:'3 · 领取奖励并继续',
    pool:'挖矿池透明度',mineTitle:'01 / 挖矿面板',walletTitle:'02 / IFZI 钱包 · 应用内余额',withdrawTitle:'03 / 提取 IFZI',historyTitle:'04 / 提取记录',
    tasksTitle:'05 / 社区任务',streakTitle:'06 / 每日连续签到与成就',boostTitle:'07 / 仅提现时需要的一次性付款',swapTitle:'STON.fi · IFZI 兑换',
-   walletJump:'前往提现',disconnect:'断开 / 更换钱包',copyRef:'复制邀请链接',withdraw:'申请提现',
+   walletJump:'前往提现',disconnect:'断开钱包',copyRef:'复制邀请链接',withdraw:'申请提现',
    telegram:'打开官方 Telegram ↗',youtube:'打开官方 YouTube ↗',x:'打开官方 X 主页 ↗',
    submitTelegram:'验证 Telegram 并领取 1,000 IFZI',submitYoutube:'领取 1,000 IFZI',submitX:'领取 1,000 IFZI',
    daily:'领取每日奖励',weekly:'2,500 IFZI · 完成连续 7 天',boost:'支付 0.05 TON · 领取 15,000 IFZI',
@@ -3636,7 +3630,7 @@ setInterval(()=>{if(token)void loadNotifications()},20000);
    connect:'TON CÜZDANINI BAĞLA',guide:'HIZLI BAŞLANGIÇ · İLK DÖNGÜ',guide1:'1 · Cüzdanı bağla',guide2:'2 · Madenciliği başlat',guide3:'3 · Ödülü al ve tekrarla',
    pool:'Madencilik havuzu şeffaflığı',mineTitle:'01 / Madencilik paneli',walletTitle:'02 / IFZI Cüzdanı · uygulama bakiyesi',withdrawTitle:'03 / IFZI çekimi',historyTitle:'04 / Çekim geçmişi',
    tasksTitle:'05 / Topluluk görevleri',streakTitle:'06 / Günlük seri ve başarılar',boostTitle:'07 / Yalnızca çekim için gereken ödeme',swapTitle:'STON.fi · IFZI TAKAS',
-   walletJump:'ÇEKİME GİT',disconnect:'CÜZDANI AYIR / DEĞİŞTİR',copyRef:'DAVET LİNKİNİ KOPYALA',withdraw:'ÇEKİM TALEP ET',
+   walletJump:'ÇEKİME GİT',disconnect:'CÜZDANI AYIR',copyRef:'DAVET LİNKİNİ KOPYALA',withdraw:'ÇEKİM TALEP ET',
    telegram:'RESMİ TELEGRAM’I AÇ ↗',youtube:'RESMİ YOUTUBE’U AÇ ↗',x:'RESMİ X PROFİLİNİ AÇ ↗',
    submitTelegram:'TELEGRAM’I DOĞRULA VE 1.000 IFZI AL',submitYoutube:'1.000 IFZI AL',submitX:'1.000 IFZI AL',
    daily:'GÜNLÜK ÖDÜLÜ AL',weekly:'2.500 IFZI · 7 GÜNÜ TAMAMLA',boost:'0,05 TON ÖDE · 15.000 IFZI AL',
@@ -4264,7 +4258,7 @@ button svg,.btn svg,.task-link svg,.social-links a svg,.app-nav button svg,
   fresh.addEventListener('click',function(event){event.preventDefault();event.stopPropagation();handler();});
  }
  function bindReferralButtons(){
-  bindCleanButton('shareRef',function(){personalShare(false)});
+  // Share buttons were removed; referral links are copied explicitly instead.
   bindCleanButton('copyRef',function(){personalShare(true)});
  }
  function bindTelegramAdminLinks(){
