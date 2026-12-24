@@ -1699,7 +1699,7 @@ body{background-color:#07111d!important}
   </details>
   <details class="ifzi-info-drawer"><summary>SEASON SCORING · DETAILS</summary><p class="pixelhell-note">Your level is driven by IFZI holdings (75%), verified delivered purchases (20%), approved tasks (2.5%) and active referrals (2.5%). Holdings and purchases are checked against server-side records; unverified transfers are not counted as purchases. Current balance snapshots refresh when a player opens this profile. Your card is an in-app profile, not an on-chain NFT until minted. NFT eligibility is limited to the top 33 in each league plus the reserved Founder card.</p></details>
  </section>
- <section class="panel wallet-withdraw-card" id="withdrawPanel"><h2>WITHDRAW IFZI</h2><label class="muted" for="withdrawAmount">Amount to withdraw (IFZI)</label><input class="input" id="withdrawAmount" type="number" min="50000" step="0.000000001" placeholder="Minimum 50,000 IFZI"><button class="btn primary" id="withdrawBtn" style="width:100%" disabled>COMPLETE 3 REQUIRED TASKS</button><div id="withdrawEligibility" class="withdraw-eligibility" aria-live="polite">برای فعال‌شدن برداشت، دو کانال تلگرام و پرداخت ۰٫۰۵ TON را کامل کن.</div><details class="ifzi-info-drawer"><summary>WITHDRAWAL LIMITS · DETAILS</summary><p class="muted">Minimum withdrawal: 50,000 IFZI. GOLD (Levels 9–11): once every 24 hours, 50,000–100,000 IFZI. SILVER (Levels 5–8): once every 48 hours, 50,000–75,000 IFZI. BRONZE (Levels 1–4): once every 72 hours, up to 50,000 IFZI. All three mandatory tasks must be verified before requesting a manually reviewed payout. Your available balance is reserved while a request is pending.</p></details><div id="withdrawMsg"></div></section>
+ <section class="panel wallet-withdraw-card" id="withdrawPanel"><h2>WITHDRAW IFZI</h2><label class="muted" for="withdrawAmount">Amount to withdraw (IFZI)</label><input class="input" id="withdrawAmount" type="number" min="10000" max="15000" step="0.000000001" placeholder="Level 1 · 10,000–15,000 IFZI"><button class="btn primary" id="withdrawBtn" style="width:100%" disabled>COMPLETE 3 REQUIRED TASKS</button><div id="withdrawEligibility" class="withdraw-eligibility" aria-live="polite">برای فعال‌شدن برداشت، دو کانال تلگرام و پرداخت ۰٫۰۵ TON را کامل کن.</div><details class="ifzi-info-drawer"><summary>ⓘ WITHDRAWAL GUIDE · LEVEL & WALLET LIMITS</summary><div class="muted"><p><b>1. Your level sets your withdrawal range.</b> Level 1 starts at 10,000–15,000 IFZI. Each level adds 9,000 IFZI to the minimum and the maximum is 5,000 IFZI above it, capped at 100,000 IFZI.</p><p><b>2. Both level and wallet holdings are checked.</b> The system uses the lower of your current mining level and the level supported by IFZI in your connected TON wallet. Wallet holding thresholds follow mining levels: 10K, 25K, 50K, 100K, 200K, 350K, 500K, 750K, 1M and 2M IFZI for Levels 2–11.</p><p><b>3. What balance is withdrawn?</b> The requested amount is deducted from your available IFZI rewards balance in this app. IFZI held in your connected wallet qualifies your level; it is not transferred or deducted by a withdrawal request.</p><p><b>4. When does the button unlock?</b> As soon as your available rewards balance reaches the current level minimum, your wallet is verified, your wallet is approved, all 3 mandatory tasks are complete, and there is no open request or 24-hour paid-withdrawal cooldown.</p><p><b>5. Review and payment.</b> Only one request can be open at a time. The requested rewards are reserved immediately. You receive an “Under review” message; after admin approval the request remains processing until the payout transaction is recorded. You are notified when it is marked successful. If rejected, the reserved rewards are returned.</p><p><b>6. Daily limit.</b> One successful withdrawal is allowed per 24 hours. An open request must be reviewed before another can be submitted.</p></div></details><div id="withdrawMsg"></div></section>
  <div class="wallet-quick-actions"><button class="btn" type="button" id="walletReceiveAction">↓ RECEIVE</button><button class="btn" type="button" id="walletSwapAction">⇄ SWAP TON / IFZI</button><button class="btn" type="button" id="walletDepositInfo" disabled>＋ DEPOSIT TO REWARDS · UNAVAILABLE</button></div>
  <details class="ifzi-info-drawer wallet-deposit-note"><summary>DEPOSIT SAFETY · READ BEFORE SENDING</summary><p class="muted">Receive deposits directly to your connected self-custody address. Deposits to the in-app IFZI rewards balance are not enabled; do not send tokens expecting an automatic credit to mining rewards.</p></details>
  <div class="wallet-mini-charts"><div class="wallet-mini-chart"><div class="mini-chart-head"><span>TON / USD</span><b id="tonChartPrice">—</b></div><svg id="tonMiniChart" viewBox="0 0 320 88" role="img" aria-label="TON price over the last 24 hours"><polyline points="0,70 40,55 80,62 120,35 160,47 200,26 240,38 280,18 320,24" fill="none" stroke="#83e8d2" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><small>24-hour trend · CoinGecko</small></div><div class="wallet-mini-chart"><div class="mini-chart-head"><span>IFZI / USD</span><b id="ifziChartPrice">—</b></div><svg id="ifziMiniChart" viewBox="0 0 320 88" role="img" aria-label="IFZI price over the last 24 hours"><polyline points="0,70 40,55 80,62 120,35 160,47 200,26 240,38 280,18 320,24" fill="none" stroke="#9bb8ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><small>24-hour pool trend · GeckoTerminal</small><div class="wallet-chart-holding"><span>YOUR WALLET · TOTAL IFZI VALUE</span><b id="ifziChartWalletValue">— USD</b></div></div></div>
@@ -2077,7 +2077,7 @@ async function onWallet(w){
   $('approval').textContent=walletAccountMatches
    ?'Telegram account paired with its TON wallet'
    :'Mining account restored · reconnect the linked wallet for TON transactions';
-  $('startBtn').disabled=false;$('withdrawBtn').disabled=false;
+  $('startBtn').disabled=false;$('withdrawBtn').disabled=true;$('withdrawBtn').textContent='CHECKING LEVEL & WALLET LIMITS…';
   await ensureMiningStarted();
   $('connectWalletBtn').textContent=walletAccountMatches?'WALLET CONNECTED':'ACCOUNT RESTORED';
   $('connectWalletBtn').disabled=true;
@@ -2203,9 +2203,8 @@ async function refresh(){
  $('profileTelegramId').textContent=telegramId||'—';
  $('availableVault').textContent=(u.available_rewards||'0')+' IFZI';
  $('lifetime').textContent=(u.lifetime_mined||'0')+' IFZI';
- const withdrawReady=BigInt(u.available_raw||'0')>=50000000000000n;
- $('withdrawBtn').disabled=!withdrawReady;
- $('withdrawBtn').textContent=withdrawReady?'CHECKING REQUIRED TASKS…':'MINIMUM 50,000 IFZI';
+ $('withdrawBtn').disabled=true;
+ $('withdrawBtn').textContent='CHECKING LEVEL & WALLET LIMITS…';
  void loadWithdrawalEligibility();
  await loadStreak();
  void loadPixelHellSeason();
@@ -2384,7 +2383,19 @@ $('claimBtn').onclick=async()=>{
 
 $('mineActionBtn').onclick=()=>{if(wallet&&!token){void onWallet(wallet);return}if(!token){$('connectWalletBtn').click();return}if(!$('claimBtn').disabled){$('claimBtn').click();return}if(!$('startBtn').disabled){$('startBtn').click();return}const hint=$('mineActionHint');if(hint){hint.textContent='Refreshing your saved mining balance… Mining continues automatically and your balance is safe.';hint.classList.add('entry-visible')}void ensureMiningStarted().then(()=>refresh()).then(()=>{if(hint)hint.textContent='Your saved mining balance is now refreshed. Mining continues automatically in the background; CLAIM is only needed when the 24-hour reward is ready.'}).catch(e=>{if(hint)hint.textContent='Your balance is saved. The display could not refresh right now; please try again shortly.';console.warn('IFZI mining display refresh:',e?.message||String(e))})};
 
-$('withdrawBtn').onclick=async()=>{try{const amount=$('withdrawAmount').value;if(!amount)throw new Error('Enter the withdrawal amount');const d=await api('/api/withdrawals/request','POST',{amount});msg('withdrawMsg','ok','Request '+d.id+' submitted for '+d.amount+' IFZI.');$('withdrawAmount').value='';await refresh();await loadWithdrawalHistory()}catch(e){msg('withdrawMsg','err',e.message)}};
+$('withdrawBtn').onclick=async()=>{
+ const button=$('withdrawBtn');if(button.disabled)return;
+ const amount=$('withdrawAmount').value;
+ if(!amount){msg('withdrawMsg','err','Enter the withdrawal amount');return}
+ button.disabled=true;button.textContent='SUBMITTING REQUEST…';
+ try{
+  const d=await api('/api/withdrawals/request','POST',{amount});
+  msg('withdrawMsg','ok','Request '+d.id+' submitted for '+d.amount+' IFZI. Status: UNDER REVIEW.');
+  $('withdrawAmount').value='';
+  await loadWithdrawalHistory();
+  await loadWithdrawalEligibility();
+ }catch(e){msg('withdrawMsg','err',e.message);await loadWithdrawalEligibility()}
+};
 
 // ==================== دکمه اتصال کیف پول ====================
 $('connectWalletBtn').onclick=async()=>{
@@ -2637,7 +2648,7 @@ async function loadWithdrawalEligibility(){
   const labels=[['telegram_fahwa','@fahwaofficial'],['telegram_ifzi','@IFZI_Token'],['ton_payment','0.05 TON']];
   const missing=labels.filter(([key])=>!d.tasks?.[key]).map(([,label])=>label);
   const host=$('withdrawEligibility');
-  if(host)host.textContent=ifziRuntimeText('withdrawTasks')+': '+d.completed+'/3 '+ifziRuntimeText('complete')+(missing.length?' · '+ifziRuntimeText('missing')+': '+missing.join(', '):' · '+ifziRuntimeText('allComplete'))+' · '+d.tier+' · Level '+d.level+' · Max '+Number(d.daily_cap||0).toLocaleString()+' IFZI'+(d.cooldown_remaining_seconds>0?' · Cooldown '+formatIfziCountdown(d.cooldown_remaining_seconds):'');
+  if(host)host.textContent=ifziRuntimeText('withdrawTasks')+': '+d.completed+'/3 '+ifziRuntimeText('complete')+(missing.length?' · '+ifziRuntimeText('missing')+': '+missing.join(', '):' · '+ifziRuntimeText('allComplete'))+' · Level '+d.level+' · Wallet '+Number(d.wallet_ifzi_balance||0).toLocaleString()+' IFZI · Range '+Number(d.minimum||0).toLocaleString()+'–'+Number(d.maximum||0).toLocaleString()+' IFZI · Available rewards '+Number(d.available||0).toLocaleString()+' IFZI'+(d.cooldown_remaining_seconds>0?' · Cooldown '+formatIfziCountdown(d.cooldown_remaining_seconds):'');
   const taskElements=[
    ['telegram_fahwa','requiredTelegramFahwa'],['telegram_ifzi','requiredTelegramIfzi'],
    ['youtube','requiredYoutube'],['x','requiredX'],['ton_payment','mandatoryBoostTask']
@@ -2663,8 +2674,8 @@ async function loadWithdrawalEligibility(){
   const verifyPrevious=$('boostVerifyRecent');if(verifyPrevious){verifyPrevious.disabled=!!d.tasks?.ton_payment;verifyPrevious.textContent=ifziRuntimeText('boostVerifyAction')}
   const can=!!d.can_withdraw;
   $('withdrawBtn').disabled=!can;
-  $('withdrawAmount').max=String(d.daily_cap||50000);
-  $('withdrawBtn').textContent=can?'REQUEST WITHDRAWAL':d.wallet_status!=='approved'?'WALLET APPROVAL REQUIRED':d.pending_withdrawal?'WITHDRAWAL UNDER REVIEW':missing.length?'COMPLETE REQUIRED TASKS ('+d.completed+'/3)':d.cooldown_remaining_seconds>0?'WITHDRAWAL COOLDOWN':'MINIMUM 50,000 IFZI';
+  $('withdrawAmount').min=String(d.minimum||10000);$('withdrawAmount').max=String(d.maximum||15000);$('withdrawAmount').placeholder='Level '+d.level+' · '+Number(d.minimum||0).toLocaleString()+'–'+Number(d.maximum||0).toLocaleString()+' IFZI';
+  $('withdrawBtn').textContent=can?'REQUEST WITHDRAWAL':d.wallet_status!=='approved'?'WALLET APPROVAL REQUIRED':d.pending_withdrawal?'WITHDRAWAL UNDER REVIEW':missing.length?'COMPLETE REQUIRED TASKS ('+d.completed+'/3)':d.cooldown_remaining_seconds>0?'WITHDRAWAL COOLDOWN':'NEED '+Number(d.minimum||0).toLocaleString()+' IFZI';
  }catch(e){$('withdrawBtn').disabled=true;const host=$('withdrawEligibility');if(host)host.textContent='Withdrawal eligibility could not be refreshed. The server will still verify every requirement before accepting a request.'}
 }
 async function loadReferrals(renderList=true){
@@ -3082,6 +3093,7 @@ async function loadWithdrawalHistory(){
 }
 $('loadWithdrawalHistory').onclick=loadWithdrawalHistory;
 setInterval(()=>{if(token&&document.querySelector('[data-screen-nav].active')?.dataset.screenNav==='wallet')void loadWithdrawalHistory()},60000);
+setInterval(()=>{if(token&&document.querySelector('[data-screen-nav].active')?.dataset.screenNav==='wallet')void loadWithdrawalEligibility()},60000);
 
 // ==================== STON.fi Omniston ====================
 let ifziSwapWidget=null,ifziSwapLoaderPromise=null,ifziSwapLoading=false;
