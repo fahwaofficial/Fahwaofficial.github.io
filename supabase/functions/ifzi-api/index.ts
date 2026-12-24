@@ -185,7 +185,7 @@ function rawAddress(input:string){return Address.parse(input).toRawString();}
 function parseAmount(value:unknown):bigint {
   if(typeof value!=='string' && typeof value!=='number') throw new Error('amount must be a decimal number');
   const s=String(value).trim();
-  if(!/^\\d{1,12}(\\.\\d{1,9})?$/.test(s)) throw new Error('invalid IFZI amount');
+  if(!/^\d{1,12}(\.\d{1,9})?$/.test(s)) throw new Error('invalid IFZI amount');
   const [whole,frac='']=s.split('.');
   return BigInt(whole)*UNIT+BigInt((frac+'000000000').slice(0,9));
 }
