@@ -193,7 +193,21 @@ function fmt(raw:string|bigint){const n=BigInt(raw);return (Number(n)/1e9).toLoc
 function nowSec(){return Math.floor(Date.now()/1000);}
 app.post('/api/session/refresh',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Session expired; reconnect the TON wallet to continue',401);
-  return c.json({ok:true,token:await issueJWT(c.env,user),expires_in:30*DAY});
+  return c.json({ok:true,token:await issueJWT(c.env,user),wallet_address:user.wallet_raw,wallet_status:user.wallet_status,expires_in:30*DAY});
+});
+app.post('/api/session/telegram-restore',async c=>{
+  const body=await c.req.json().catch(()=>({}));
+  const botToken=normalizeTelegramBotToken(c.env.TELEGRAM_BOT_TOKEN||'');
+  if(!botToken)return jsonError(c,'Telegram bot token is not configured on the server',503);
+  let telegramId:string;
+  try{telegramId=await validateTelegramInitData(String(body.telegramInitData||''),botToken)}
+  catch(e){return jsonError(c,e instanceof Error?e.message:'Telegram identity verification failed',401)}
+  const user=await c.env.DB.prepare('SELECT id,wallet_raw,wallet_status,network,referred_by,telegram_id FROM users WHERE telegram_id=? LIMIT 1').bind(telegramId).first() as User|null;
+  if(!user)return jsonError(c,'No existing IFZI account is linked to this Telegram ID. Connect the wallet previously used for this account.',404);
+  if(user.wallet_status!=='approved')return jsonError(c,'This IFZI account is not approved for mining. Contact support before changing its wallet.',403);
+  // Telegram identity restores the existing account only. This endpoint never changes
+  // wallet_raw, balances, mining cycles, claims, referrals, or withdrawal records.
+  return c.json({ok:true,token:await issueJWT(c.env,user),wallet_address:user.wallet_raw,wallet_status:user.wallet_status,telegram_id:user.telegram_id,restored:true});
 });
 async function getUser(c:any):Promise<User|null>{
   // The JWT is issued only after Telegram initData has been verified during
