@@ -138,7 +138,7 @@ app.get('/health/ready',async c=>{
     await c.env.DB.prepare('SELECT id,level,daily_rate_raw,gross_reward_raw,started_at,ends_at,status,holding_bonus_percent,balance_snapshot_raw,holding_snapshot_at FROM mining_cycles LIMIT 0').all();
     await c.env.DB.prepare('SELECT available_raw,total_earned_raw,total_referral_raw FROM reward_balances LIMIT 0').all();
     await c.env.DB.prepare('SELECT cycle_id,user_id,gross_raw,user_raw,referral_raw,referral_user_id,created_at FROM claims LIMIT 0').all();
-    await c.env.DB.prepare('SELECT id,user_id,wallet_raw,amount_raw,status,tx_hash,review_note,created_at,updated_at FROM withdrawals LIMIT 0').all();
+    await c.env.DB.prepare('SELECT id,user_id,wallet_raw,amount_raw,status,tx_hash,review_note,request_level,wallet_ifzi_balance_raw,created_at,updated_at FROM withdrawals LIMIT 0').all();
     await c.env.DB.prepare('SELECT id,user_id,task_key,proof_url,status,created_at,reviewed_at FROM task_submissions LIMIT 0').all();
     await c.env.DB.prepare('SELECT user_id,checkin_date,created_at FROM daily_checkins LIMIT 0').all();
     await c.env.DB.prepare('SELECT user_id,cycle_start_date,milestone_day,reward_raw,created_at FROM streak_rewards LIMIT 0').all();
