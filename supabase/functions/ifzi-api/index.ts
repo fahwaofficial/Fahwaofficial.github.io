@@ -252,7 +252,8 @@ async function getMiningBalanceSnapshot(c:any,user:User){
     if(cached?.verified_at&&nowSec()-Number(cached.verified_at)<=DAY&&nowSec()>=Number(cached.verified_at)){chainBalanceRaw=BigInt(cached.balance_raw||'0');cacheUsed=true;}
     console.warn('IFZI live balance lookup unavailable; using recent verified cache plus internal rewards balance.',error);
   }
-  const site=String(c.env.SITE_ORIGIN||'https://fahwaofficial.github.io').replace(/\/+$/,'');
+  const siteRaw=String(c.env.SITE_ORIGIN||'https://fahwaofficial.github.io');
+  const site=siteRaw.endsWith('/')?siteRaw.slice(0,-1):siteRaw;
   const siteBalanceRaw=BigInt(site?.available_raw||'0');
   return {chainBalanceRaw,siteBalanceRaw,levelBalanceRaw:chainBalanceRaw>siteBalanceRaw?chainBalanceRaw:siteBalanceRaw,balanceVerified,cacheUsed};
 }
