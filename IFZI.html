@@ -4722,7 +4722,7 @@ html,body{background:#07121d!important;color:#edf5fb!important}body{isolation:is
  function hit(c,b){return b.x+b.r>c.x&&b.x-b.r<c.x+c.w&&b.y+b.r>c.y&&b.y-b.r<c.y+c.h}
  function finishIfDone(){
   if(down>=cans.length&&!balls.length){
-   if(stage<3){stage++;cans=makeCans();balls=[];throws=3;down=0;last=0;$id('canSmashDown').textContent='0 / '+cans.length;$id('canSmashThrows').textContent='3';$id('canSmashLevel').textContent=stage+' / 3';$id('canSmashHint').textContent='LEVEL CLEAR · NEXT STACK';$id('canSmashResult').textContent='LEVEL CLEAR! The next stack is harder. Level '+stage+' begins now.';draw(0);beep(760,.18)}
+   if(stage<3){stage++;active=false;cans=makeCans();balls=[];throws=3;down=0;last=0;$id('canSmashDown').textContent='0 / '+cans.length;$id('canSmashThrows').textContent='3';$id('canSmashLevel').textContent=stage+' / 3';$id('canSmashHint').textContent='LEVEL CLEAR · NEXT STACK';$id('canSmashResult').textContent='LEVEL CLEAR! The next stack is harder. Level '+stage+' begins now.';draw(0);beep(760,.18)}
    else{roundOver=true;active=false;$id('canSmashHint').textContent='PIXELHELL CHAMPION';$id('canSmashResult').textContent='ARCADE CHAMPION · All three levels cleared!';if(score>best){best=score;bestEl.textContent=String(best);try{localStorage.setItem('ifzi_can_smasher_best',String(best))}catch{}}beep(880,.22)}
   }else if(throws===0&&!balls.length){roundOver=true;active=false;$id('canSmashHint').textContent='ROUND COMPLETE';$id('canSmashResult').textContent='ROUND OVER · '+down+' of '+cans.length+' cans knocked down. Try again.';if(score>best){best=score;bestEl.textContent=String(best);try{localStorage.setItem('ifzi_can_smasher_best',String(best))}catch{}}beep(240,.18)}
  }
@@ -4732,11 +4732,12 @@ html,body{background:#07121d!important;color:#edf5fb!important}body{isolation:is
   });
   balls=balls.filter(b=>b.x<W+80&&b.y<H+80);
   cans.forEach(c=>{if(c.alive)return;c.x+=c.vx*dt;c.y+=c.vy*dt;c.vy+=720*dt;c.rot+=c.vr*dt;if(c.y+c.h>ground){c.y=ground-c.h;c.vy=0;c.vx*=.8}});
-  if(balls.length===0&&throws<3&&balls._wait){balls._wait-=dt;if(balls._wait<=0){balls._wait=0;finishIfDone()}}else if(!balls.length&&throws<3)finishIfDone();
+  if(!balls.length&&throws<3)finishIfDone();
+  if(!balls.length&&!roundOver)active=false;
   draw(ts);if(active)anim=requestAnimationFrame(frame);
  }
  function pointerPos(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}
- canvas.addEventListener('pointerdown',e=>{if(!active||roundOver||throws<=0||balls.length)return;const p=pointerPos(e);if(Math.hypot(p.x-origin.x,p.y-origin.y)>70)return;drag=p;canvas.setPointerCapture?.(e.pointerId);draw(0)});
+ canvas.addEventListener('pointerdown',e=>{if(roundOver||throws<=0||balls.length)return;const p=pointerPos(e);if(Math.hypot(p.x-origin.x,p.y-origin.y)>70)return;drag=p;canvas.setPointerCapture?.(e.pointerId);draw(0)});
  canvas.addEventListener('pointermove',e=>{if(!drag)return;const p=pointerPos(e);const dx=p.x-origin.x,dy=p.y-origin.y;const l=Math.hypot(dx,dy),k=l>95?95/l:1;drag={x:origin.x+dx*k,y:origin.y+dy*k};draw(0)});
  function release(){if(!drag)return;const dx=origin.x-drag.x,dy=drag.y-origin.y;drag=null;const l=Math.hypot(dx,dy);if(l<12){draw(0);return}const scale=Math.min(1.7,l/95);balls.push({x:origin.x,y:origin.y,r:13,vx:dx*4.6*scale,vy:dy*4.6*scale});throws--; $id('canSmashThrows').textContent=throws;$id('canSmashHint').textContent='NICE SHOT!';beep(320,.09);if(!active){active=true;last=0}cancelAnimationFrame(anim);anim=requestAnimationFrame(frame)}
  canvas.addEventListener('pointerup',release);canvas.addEventListener('pointercancel',()=>{drag=null;draw(0)});
