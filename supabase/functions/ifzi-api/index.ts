@@ -503,13 +503,13 @@ app.get('/api/user',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
   const bal=await c.env.DB.prepare('SELECT available_raw,total_earned_raw,total_referral_raw FROM reward_balances WHERE user_id=?').bind(user.id).first() as any;
   const totals=await c.env.DB.prepare("SELECT COALESCE(SUM(CAST(gross_raw AS INTEGER)),0) AS gross FROM claims WHERE user_id=?").bind(user.id).first() as any;
-  const profile=await c.env.DB.prepare('SELECT referral_code,telegram_id FROM users WHERE id=?').bind(user.id).first() as any;
+  const profile=await c.env.DB.prepare('SELECT referral_code,telegram_id,telegram_username FROM users WHERE id=?').bind(user.id).first() as any;
   const telegramId=profile?.telegram_id?String(profile.telegram_id):null;
   const referralCode=telegramId;
   // Standard bot deep link triggers /start ref_<numeric-id>; the webhook
   // then opens the Mini App with the same startapp payload for attribution.
   const botLink=telegramId?'https://t.me/ifzi_bot?start=ref_'+encodeURIComponent(telegramId):'https://t.me/ifzi_bot';
-  return c.json({address:user.wallet_raw,wallet_status:user.wallet_status,referral_code:referralCode,telegram_id:telegramId,referral_bot:'@ifzi_bot',referral_link:botLink,mining_rewards:fmt(totals?.gross||'0'),available_rewards:fmt(bal?.available_raw||'0'),available_raw:bal?.available_raw||'0',lifetime_mined:fmt(bal?.total_earned_raw||'0'),referral_rewards:fmt(bal?.total_referral_raw||'0')});
+  return c.json({address:user.wallet_raw,wallet_status:user.wallet_status,referral_code:referralCode,telegram_id:telegramId,telegram_username:profile?.telegram_username?String(profile.telegram_username):null,referral_bot:'@ifzi_bot',referral_link:botLink,mining_rewards:fmt(totals?.gross||'0'),available_rewards:fmt(bal?.available_raw||'0'),available_raw:bal?.available_raw||'0',lifetime_mined:fmt(bal?.total_earned_raw||'0'),referral_rewards:fmt(bal?.total_referral_raw||'0')});
 });
 
 
@@ -1328,7 +1328,7 @@ app.post('/api/tasks/telegram/verify',async c=>{
 // YouTube/X social tasks: open the official profile, wait 30 seconds, then claim once.
 // This is intentionally a timed honor-system task; no Google/X OAuth or follow check is performed.
 const socialTaskConfig:Record<string,{proof:string;label:string;waitSeconds?:number;reward?:string}> = {
- youtube:{proof:'youtube-watch:IY2LyouCsy4',label:'ForsatMahdod video',waitSeconds:15,reward:'1000'}
+ youtube:{proof:'youtube-watch:IY2LyouCsy4',label:'ForsatMahdod audio',waitSeconds:15,reward:'1000'}
 };
 // YouTube is intentionally reviewed by an admin. A submitted channel ID/handle
 // is evidence for review, never an automatic subscription claim.
@@ -1579,13 +1579,25 @@ app.post('/api/marketplace/campaigns',async c=>{
  if(taskType==='telegram'&&!/^@[A-Za-z0-9_]{5,32}$/.test(telegramChatId||''))return jsonError(c,'For automatic Telegram verification, enter a public @channel_or_group username.');
  if(taskType==='telegram'){
   const botToken=normalizeTelegramBotToken(c.env.TELEGRAM_BOT_TOKEN||'');if(!botToken)return jsonError(c,'Telegram auto-verification is not configured.',503);
-  const me=await fetch('https://api.telegram.org/bot'+botToken+'/getMe');const meData=await me.json().catch(()=>({}));if(!me.ok||meData?.ok!==true)return jsonError(c,'IFZI bot token could not be verified.',503);
-  const botMemberResponse=await fetch('https://api.telegram.org/bot'+botToken+'/getChatMember?chat_id='+encodeURIComponent(String(telegramChatId||''))+'&user_id='+encodeURIComponent(String(meData.result.id)));
-  const botMember=await botMemberResponse.json().catch(()=>({}));
-  if(!botMemberResponse.ok||botMember?.ok!==true||!['administrator','creator'].includes(String(botMember.result?.status)))return jsonError(c,'Make @ifzi_bot an administrator of this channel/group with permission to view members, then try again.',403);
-  const ownerMemberResponse=await fetch('https://api.telegram.org/bot'+botToken+'/getChatMember?chat_id='+encodeURIComponent(String(telegramChatId||''))+'&user_id='+encodeURIComponent(String(user.telegram_id||'')));
-  const ownerMember=await ownerMemberResponse.json().catch(()=>({}));
-  if(!ownerMemberResponse.ok||ownerMember?.ok!==true||!['administrator','creator'].includes(String(ownerMember.result?.status)))return jsonError(c,'The campaign owner must also be an administrator of the target channel/group.',403);
+  const telegramApi=async(method:string,params:Record<string,string>)=>{
+   try{
+    const response=await fetch('https://api.telegram.org/bot'+botToken+'/'+method+'?'+new URLSearchParams(params),{signal:AbortSignal.timeout(9000)});
+    const data=await response.json().catch(()=>({}));
+    return {httpOk:response.ok,data};
+   }catch(error){return {httpOk:false,data:{ok:false,description:error instanceof Error?error.message:'Telegram API request failed'}}}
+  };
+  const meCheck=await telegramApi('getMe',{});
+  if(!meCheck.httpOk||meCheck.data?.ok!==true)return jsonError(c,'Telegram could not validate the configured @ifzi_bot token: '+String(meCheck.data?.description||'unknown Telegram API error').slice(0,180),503);
+  const botCheck=await telegramApi('getChatMember',{chat_id:String(telegramChatId),user_id:String(meCheck.data.result.id)});
+  const botStatus=String(botCheck.data?.result?.status||'unknown');
+  if(!botCheck.httpOk||botCheck.data?.ok!==true)return jsonError(c,'Telegram could not read @ifzi_bot membership in '+telegramChatId+': '+String(botCheck.data?.description||'unknown Telegram API error').slice(0,180)+'. Confirm the bot is added to the public channel/group.',403);
+  if(!['administrator','creator'].includes(botStatus))return jsonError(c,'@ifzi_bot is currently '+botStatus+' in '+telegramChatId+', not an administrator. Promote the bot to administrator, then retry.',403);
+  const ownerCheck=await telegramApi('getChatMember',{chat_id:String(telegramChatId),user_id:String(user.telegram_id||'')});
+  const ownerStatus=String(ownerCheck.data?.result?.status||'unknown');
+  const creatorLabel=user.telegram_username?'@'+String(user.telegram_username).replace(/^@/,''):'this connected Telegram account';
+  if(!ownerCheck.httpOk||ownerCheck.data?.ok!==true)return jsonError(c,'Telegram could not verify '+creatorLabel+' (ID '+String(user.telegram_id)+') in '+telegramChatId+': '+String(ownerCheck.data?.description||'unknown Telegram API error').slice(0,180)+'. Reopen IFZI with the Telegram account that manages this channel.',403);
+  if(!['administrator','creator'].includes(ownerStatus))return jsonError(c,'The connected account '+creatorLabel+' (ID '+String(user.telegram_id)+') is '+ownerStatus+' in '+telegramChatId+', not an administrator. The campaign must be created while signed in to the Telegram account that is an administrator of this channel.',403);
+  console.info('IFZI campaign admin verification passed',{chat:telegramChatId,botStatus,creatorTelegramId:user.telegram_id,creatorStatus:ownerStatus});
  }
  if(title.length<5||title.length>80)return jsonError(c,'Campaign title must be 5–80 characters.');
  if(taskType!=='telegram')return jsonError(c,'Only public Telegram channels and groups are supported for automatic campaigns.');
