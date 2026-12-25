@@ -1819,15 +1819,10 @@ body{background-color:#07111d!important}
 <div class="task-item required-withdrawal-task" id="requiredTelegramFahwa"><div class="row"><a id="taskTitleTelegram" class="task-title-link" href="https://t.me/fahwaofficial" target="_blank" rel="noopener">01 · Official Telegram channel ↗</a><b>REQUIRED · 1,000 IFZI</b></div><div class="task-actions"><a class="task-link" id="openVerifyTelegramTask" href="https://t.me/fahwaofficial" target="_blank" rel="noopener">JOIN / VERIFY ↗</a><button class="btn green" id="verifyTelegramTask" type="button">CLAIM 1,000 IFZI</button></div></div>
 <div class="task-item required-withdrawal-task" id="requiredTelegramIfzi"><div class="row"><a id="taskTitleIfzi" class="task-title-link" href="https://t.me/IFZI_Token" target="_blank" rel="noopener">02 · IFZI Token channel ↗</a><b>REQUIRED · 1,000 IFZI</b></div><div class="task-actions"><a class="task-link" id="openVerifyIfziTelegramTask" href="https://t.me/IFZI_Token" target="_blank" rel="noopener">JOIN / VERIFY ↗</a><button class="btn green" id="verifyIfziTelegramTask" type="button">CLAIM 1,000 IFZI</button></div></div>
 <div class="task-item optional-task" id="requiredYoutube">
- <div class="row"><a id="taskTitleYoutube" class="task-title-link" href="#forsatMahdodAudio">FORSATMAHDOD · OFFICIAL AUDIO</a><b>LISTEN · 1,000 IFZI</b></div>
- <div class="youtube-watch-card ifzi-audio-task-card">
-  <div class="ifzi-audio-heading"><div class="ifzi-audio-art">♪</div><div class="ifzi-audio-title"><strong>ForsatMahdod</strong><small>Fahwa · Official track · 4:01</small></div><span class="ifzi-audio-tag">MP3</span></div>
-  <audio id="forsatMahdodAudio" controls preload="metadata" playsinline controlslist="nodownload noplaybackrate" aria-label="Listen to ForsatMahdod by Fahwa"><source src="https://fahwaofficial.github.io/forsatmahdod.mp3" type="audio/mpeg">Your browser does not support in-app audio playback.</audio>
-  <button class="btn primary ifzi-audio-play" id="forsatMahdodPlay" type="button">▶ PLAY FORSATMAHDOD</button>
-  <div class="youtube-watch-progress"><div class="youtube-watch-progress-track"><i id="youtubeWatchProgressFill"></i></div><span id="youtubeWatchProgressText">Listen for 15 seconds to earn 1,000 IFZI.</span></div>
-  <a class="task-link" id="openYoutubeTask" href="https://youtube.com/channel/UCqLJehqjOYOh9NVv5Ducj_Q" target="_blank" rel="noopener">SUBSCRIBE TO @FAHWAOFFICIAL · OPTIONAL ↗</a><div id="youtubeWatchStatus" class="muted" aria-live="polite"></div>
- </div>
- <input id="youtubeAccountInput" type="hidden" value=""><button id="submitYoutubeTask" type="button" hidden>Legacy YouTube review</button><div id="youtubeTaskStatus" class="muted" hidden></div>
+ <div class="row"><a id="taskTitleYoutube" class="task-title-link" href="https://www.youtube.com/@fahwaofficial" target="_blank" rel="noopener">YOUTUBE · @FAHWAOFFICIAL ↗</a><b>OPTIONAL</b></div>
+ <p class="muted">Visit the official Fahwa YouTube channel and explore the latest releases.</p>
+ <a class="task-link" id="openYoutubeTask" href="https://www.youtube.com/@fahwaofficial" target="_blank" rel="noopener">OPEN OFFICIAL YOUTUBE CHANNEL ↗</a>
+ <div id="youtubeWatchStatus" class="muted" aria-live="polite"></div>
 </div>
 <div class="task-item optional-task" id="requiredX"><div class="row"><a id="taskTitleX" class="task-title-link" href="https://x.com/fahwaofficial" target="_blank" rel="noopener">X / Twitter ↗</a><b>OPTIONAL · 1,000 IFZI</b></div><a class="task-link" id="openXTask" href="https://x.com/fahwaofficial" target="_blank" rel="noopener" style="width:100%">OPEN OFFICIAL X ↗</a><details class="ifzi-help-drawer task-inline-help"><summary><span class="ifzi-help-icon">?</span> HOW TO COMPLETE</summary><div class="ifzi-help-content"><ol><li>Follow <b>@fahwaofficial</b> on X.</li><li>Enter your X username or profile URL.</li><li>Submit and wait for manual approval.</li></ol></div></details><input id="xAccountInput" type="text" maxlength="100" placeholder="Your X username or profile URL" style="width:100%;margin:7px 0;padding:12px;border-radius:10px;background:#111519;color:#fff;border:1px solid #ffffff30"><button class="btn green" id="verifyXTask" type="button" style="width:100%">SUBMIT FOR ADMIN REVIEW · 1,000 IFZI</button><div id="xTaskStatus" class="muted" aria-live="polite"></div></div>
 <div class="task-item mandatory-boost-task required-withdrawal-task" id="mandatoryBoostTask">
@@ -2232,7 +2227,6 @@ async function refresh(){
   $('startBtn').disabled=!token;$('claimBtn').disabled=true;syncMineAction();
  }
  await loadTelegramTaskStatus();
-  void loadYoutubeWatchStatus();
   void loadMissionMarketplace();
 }
 
@@ -2524,26 +2518,29 @@ async function loadTelegramTaskStatus(){
   for(const [key,id,label] of entries){
    const b=$(id);
    if(d.completed?.[key]){
-    b.disabled=true;b.dataset.completed='true';b.textContent=label;
+    b.disabled=true;b.dataset.completed='true';b.textContent=label;b.closest('.task-item')?.classList.add('task-completed');
     const links=key==='telegram'?['taskTitleTelegram','openVerifyTelegramTask']:key==='telegram_ifzi_token'?['taskTitleIfzi','openVerifyIfziTelegramTask']:['taskTitleReza','openRezaTelegramTask'];lockTaskLinks(links);
-   }else if(b.dataset.completed!=='true'){b.disabled=false;b.dataset.completed='false'}
+   }else if(b.dataset.completed!=='true'){b.disabled=false;b.dataset.completed='false';b.closest('.task-item')?.classList.remove('task-completed')}
   }
   const social=d.social||{};
-  for(const key of ['youtube','x']){
+  for(const key of ['x']){
    const state=social[key]||{status:'not_started',remaining_seconds:0};
    const open=$(key==='youtube'?'openYoutubeTask':'openXTask');
    const title=$(key==='youtube'?'taskTitleYoutube':'taskTitleX');
    const claim=$(key==='youtube'?'submitYoutubeTask':'verifyXTask');
    if(state.status==='approved'){
     [open,title,claim].forEach(el=>{if(!el)return;el.dataset.completed='true';if('disabled'in el)el.disabled=true;el.setAttribute('aria-disabled','true');el.classList.add('task-completed')});
+    open?.closest('.task-item')?.classList.add('task-completed');
     if(claim){claim.disabled=true;claim.textContent='APPROVED · 1,000 IFZI'}
     const status=$(key==='youtube'?'youtubeTaskStatus':'xTaskStatus');if(status)status.textContent='Approved · 1,000 IFZI credited.';
    }else if(state.status==='pending'){
     [open,title].forEach(el=>{if(el){el.dataset.pending='true';el.classList.remove('task-completed')}});
+    open?.closest('.task-item')?.classList.remove('task-completed');
     if(claim){claim.dataset.completed='false';claim.disabled=true;claim.textContent='UNDER REVIEW · WAIT FOR ADMIN'}
     const status=$(key==='youtube'?'youtubeTaskStatus':'xTaskStatus');if(status)status.textContent='Submitted · waiting for administrator approval.';
    }else{
     [open,title].forEach(el=>{if(el){delete el.dataset.pending;delete el.dataset.completed;el.removeAttribute('aria-disabled');el.classList.remove('task-completed')}});
+    open?.closest('.task-item')?.classList.remove('task-completed');
     if(claim&&claim.dataset.completed!=='true'){claim.disabled=false;claim.textContent=key==='youtube'?'SUBMIT FOR REVIEW · 1,000 IFZI':'SUBMIT FOR ADMIN REVIEW · 1,000 IFZI'}
    }
   }
@@ -2559,7 +2556,7 @@ async function verifyTelegramMembership(button,taskKey,channelUrl,checkingText,b
   const d=await api('/api/tasks/telegram/verify','POST',{telegramInitData,taskKey});
   telegramHaptic('success');
   if(!d.already)showRewardCelebration(d.reward,'پاداش تکمیل تسک');
-  button.disabled=true;button.dataset.completed='true';button.textContent=taskKey==='telegram_reza_hlp1'?'تسک تکمیل شد · ۵۰۰ IFZI':'تسک تکمیل شد · ۱٬۰۰۰ IFZI';
+  button.disabled=true;button.dataset.completed='true';button.textContent=taskKey==='telegram_reza_hlp1'?'تسک تکمیل شد · ۵۰۰ IFZI':'تسک تکمیل شد · ۱٬۰۰۰ IFZI';button.closest('.task-item')?.classList.add('task-completed');
   const telegramLinks=taskKey==='telegram'?['taskTitleTelegram','openVerifyTelegramTask']:taskKey==='telegram_ifzi_token'?['taskTitleIfzi','openVerifyIfziTelegramTask']:['taskTitleReza','openRezaTelegramTask'];lockTaskLinks(telegramLinks);
   await refresh();
   if(d.credited_to_linked_wallet)msg('taskMsg','ok','عضویت تأیید شد؛ پاداش فقط یک‌بار به حساب کیف پولی که قبلاً به این شناسه تلگرام متصل بوده واریز شده است.');
@@ -2618,29 +2615,6 @@ async function claimTimedSocialTask(key,button,label){
   msg('taskMsg','ok',d.already?'این تسک قبلاً پاداش گرفته است.':d.reward+' IFZI بابت تسک '+label+' به موجودی اضافه شد.');
  }catch(e){telegramHaptic('error');button.disabled=false;button.textContent=e.message.includes('wait')?'کمی دیگر صبر کنید و دوباره بزنید':'دریافت ۱٬۰۰۰ IFZI';msg('taskMsg','err',e.message)}
 }
-let ifziYoutubeStarted=false,ifziYoutubeSeconds=0,ifziYoutubeLastTime=null,ifziYoutubeLastWall=0,ifziYoutubeTicker=null,ifziYoutubeClaiming=false,ifziYoutubeDone=false,ifziForsatStartPromise=null;
-function setYoutubeWatchProgress(){const fill=$('youtubeWatchProgressFill'),label=$('youtubeWatchProgressText');if(fill)fill.style.width=Math.min(100,ifziYoutubeSeconds/15*100)+'%';if(label)label.textContent=ifziYoutubeDone?'COMPLETED · 1,000 IFZI CREDITED':Math.min(15,Math.floor(ifziYoutubeSeconds))+' / 15 seconds listened · 1,000 IFZI'}
-async function loadYoutubeWatchStatus(){try{const state=await api('/api/tasks/social/status?taskKey=youtube');if(state.completed){ifziYoutubeDone=true;ifziYoutubeSeconds=15;setYoutubeWatchProgress();const status=$('youtubeWatchStatus');if(status)status.textContent='This audio task has already been completed on this account.';const button=$('forsatMahdodPlay');if(button)button.textContent='✓ REWARD ALREADY CLAIMED'}}catch(error){console.warn('IFZI ForsatMahdod audio status unavailable:',error?.message||String(error))}}
-async function claimYoutubeWatchReward(){if(ifziYoutubeClaiming||ifziYoutubeDone||ifziYoutubeSeconds<15)return;ifziYoutubeClaiming=true;const status=$('youtubeWatchStatus'),button=$('forsatMahdodPlay');if(status)status.textContent='Verifying 15 seconds of playback and crediting your reward…';if(button){button.disabled=true;button.textContent='VERIFYING REWARD…'}try{const result=await api('/api/tasks/social/claim','POST',{taskKey:'youtube'});if(result.completed){ifziYoutubeDone=true;ifziYoutubeSeconds=15;setYoutubeWatchProgress();if(status)status.textContent='1,000 IFZI credited successfully.';if(button){button.disabled=false;button.textContent='✓ REWARD CLAIMED'}showRewardCelebration(result.reward||1000,'ForsatMahdod audio task');await refresh()}}catch(error){if(status)status.textContent=error?.message||'Reward verification failed. Tap retry after a moment.';if(button){button.disabled=false;button.textContent='RETRY REWARD CLAIM'}}finally{ifziYoutubeClaiming=false}}
-function stopYoutubeWatchTicker(){if(ifziYoutubeTicker){clearInterval(ifziYoutubeTicker);ifziYoutubeTicker=null}ifziYoutubeLastTime=null;ifziYoutubeLastWall=0}
-function startYoutubeWatchTicker(){const audio=$('forsatMahdodAudio');if(!audio||audio.paused||!ifziYoutubeStarted||ifziYoutubeDone||ifziYoutubeClaiming)return;if(ifziYoutubeTicker)clearInterval(ifziYoutubeTicker);ifziYoutubeLastTime=Number(audio.currentTime||0);ifziYoutubeLastWall=performance.now();ifziYoutubeTicker=setInterval(()=>{if(!audio||audio.paused||audio.ended||ifziYoutubeDone||ifziYoutubeClaiming)return;const now=performance.now(),current=Number(audio.currentTime||0),wallDelta=(now-ifziYoutubeLastWall)/1000,audioDelta=current-Number(ifziYoutubeLastTime||0);if(wallDelta>0&&wallDelta<=1.6&&audioDelta>0&&audioDelta<=1.6){ifziYoutubeSeconds=Math.min(15,ifziYoutubeSeconds+Math.min(audioDelta,wallDelta*1.15));setYoutubeWatchProgress()}if(wallDelta>1.6||audioDelta<0||audioDelta>1.6){ifziYoutubeLastTime=current;ifziYoutubeLastWall=now;return}ifziYoutubeLastTime=current;if(ifziYoutubeSeconds>=15){stopYoutubeWatchTicker();void claimYoutubeWatchReward()}ifziYoutubeLastWall=now},500)}
-function ensureForsatMahdodAudio(){const audio=$('forsatMahdodAudio');if(!audio)return;audio.addEventListener('play',()=>{if(!token){audio.pause();const status=$('youtubeWatchStatus');if(status)status.textContent='Connect your IFZI wallet and Telegram account before earning the audio reward.';return}if(ifziYoutubeDone)return;if(!ifziYoutubeStarted){if(ifziForsatStartPromise)return;const status=$('youtubeWatchStatus');if(status)status.textContent='Starting your 15-second listening task…';ifziForsatStartPromise=api('/api/tasks/social/start','POST',{taskKey:'youtube'}).then(started=>{if(started.completed){ifziYoutubeDone=true;ifziYoutubeSeconds=15;setYoutubeWatchProgress();const button=$('forsatMahdodPlay');if(button)button.textContent='✓ REWARD ALREADY CLAIMED';if(status)status.textContent='This audio task has already been completed.';return}ifziYoutubeStarted=true;if(status)status.textContent='Keep ForsatMahdod playing for 15 seconds. Pauses do not count.';if(!audio.paused)startYoutubeWatchTicker()}).catch(error=>{audio.pause();if(status)status.textContent=error?.message||'Could not start the audio task. Try again.'}).finally(()=>{ifziForsatStartPromise=null})}else startYoutubeWatchTicker()});audio.addEventListener('pause',stopYoutubeWatchTicker);audio.addEventListener('ended',stopYoutubeWatchTicker);audio.addEventListener('seeked',()=>{if(ifziYoutubeStarted&&!audio.paused){ifziYoutubeLastTime=Number(audio.currentTime||0);ifziYoutubeLastWall=performance.now()}});audio.addEventListener('ratechange',()=>{if(audio.playbackRate!==1)audio.playbackRate=1});audio.addEventListener('error',()=>{const status=$('youtubeWatchStatus');if(status)status.textContent='The MP3 could not be loaded. Check the connection and tap play again.'})}
-ensureForsatMahdodAudio();
-const forsatPlayButton=$('forsatMahdodPlay');if(forsatPlayButton)forsatPlayButton.addEventListener('click',()=>{const audio=$('forsatMahdodAudio'),status=$('youtubeWatchStatus');if(!audio)return;if(!token){if(status)status.textContent='Connect your IFZI wallet and Telegram account first.';return}if(ifziYoutubeSeconds>=15&&!ifziYoutubeDone){void claimYoutubeWatchReward();return}if(audio.paused){audio.play().then(()=>{forsatPlayButton.textContent='Ⅱ PAUSE PLAYBACK'}).catch(error=>{if(status)status.textContent=error?.message||'Playback is blocked in this Telegram client.'})}else{audio.pause();forsatPlayButton.textContent='▶ RESUME FORSATMAHDOD'}});
-$('submitYoutubeTask').onclick=async()=>{
- const input=$('youtubeAccountInput'),status=$('youtubeTaskStatus');
- try{
-  if(!token)throw new Error('ابتدا کیف پول و حساب تلگرام را متصل کنید.');
-  const account=String(input.value||'').trim();
-  if(!account)throw new Error('شناسه یا هندل کانال یوتیوب خودت را وارد کن.');
-  $('submitYoutubeTask').disabled=true;
-  const d=await api('/api/tasks/youtube/submit','POST',{account});
-  status.textContent=d.status==='approved'?'این تسک قبلاً تأیید شده است.':'در انتظار بررسی ادمین · معمولاً حداکثر تا ۲۴ ساعت.';
-  status.style.color='#f1d38b';
-  $('submitYoutubeTask').textContent=d.status==='approved'?'APPROVED':'UNDER REVIEW';
-  await loadWithdrawalEligibility();
- }catch(e){status.textContent=e.message;$('submitYoutubeTask').disabled=false}
-};
 $('openXTask').addEventListener('click',()=>{});
 $('taskTitleX').addEventListener('click',()=>{});
 $('taskTitleYoutube').addEventListener('click',()=>{});
@@ -4625,5 +4599,16 @@ html,body{background:#07121d!important;color:#edf5fb!important}body{isolation:is
 #ifziBootScreen{isolation:isolate!important;overflow:hidden!important;background:radial-gradient(ellipse at 50% 28%,rgba(40,89,119,.35),transparent 48%),linear-gradient(145deg,#091723,#050b13)!important}#ifziBootScreen:before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.14;background-image:radial-gradient(circle at 16% 22%,rgba(80,169,210,.16),transparent 24%),radial-gradient(circle at 86% 76%,rgba(150,145,220,.12),transparent 25%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='220' viewBox='0 0 300 220'%3E%3Cg fill='%23c9e2f2' fill-opacity='.16' font-family='Arial' font-weight='700'%3E%3Ctext x='14' y='70' font-size='42' transform='rotate(-18 14 70)'%3EIFZI%3C/text%3E%3Ctext x='180' y='160' font-size='22' transform='rotate(16 180 160)'%3ESTON.fi%3C/text%3E%3Ctext x='40' y='202' font-size='14'%3ETON · GRAM · BTC · ETH%3C/text%3E%3C/g%3E%3C/svg%3E");background-repeat:no-repeat,no-repeat,repeat;background-size:cover,cover,300px 220px}#ifziBootScreen .boot-core,#ifziBootScreen .boot-nft-field,#ifziBootScreen .boot-watermark{position:relative!important;z-index:1!important}#ifziBootScreen .boot-nft-card{background:rgba(40,59,76,.28)!important;border:1px solid rgba(216,233,245,.18)!important;backdrop-filter:blur(16px)!important;-webkit-backdrop-filter:blur(16px)!important;box-shadow:inset 0 1px rgba(255,255,255,.09),0 12px 30px rgba(0,0,0,.18)!important}#ifziBootScreen .boot-nft-card img,#ifziBootScreen .boot-nft-art{width:62%!important;height:auto!important;object-fit:contain!important;opacity:.78!important;filter:drop-shadow(0 0 15px rgba(130,205,232,.16))!important}
 .ifzi-audio-task-card{padding:12px!important;background:linear-gradient(145deg,rgba(44,66,85,.52),rgba(7,17,28,.48))!important;border:1px solid var(--ifzi-glass-line)!important;border-radius:17px!important;backdrop-filter:blur(21px)!important;-webkit-backdrop-filter:blur(21px)!important}.ifzi-audio-heading{display:flex;align-items:center;gap:11px;margin:2px 0 12px}.ifzi-audio-art{display:grid;place-items:center;flex:0 0 46px;width:46px;height:46px;border-radius:13px;background:linear-gradient(145deg,rgba(45,159,214,.34),rgba(23,66,94,.32));border:1px solid rgba(125,205,237,.30);font-size:24px;color:#c9efff}.ifzi-audio-title{display:grid;gap:2px;min-width:0}.ifzi-audio-title strong{font-size:14px;color:#f1f7fb}.ifzi-audio-title small{font-size:10px;color:#aabccc}.ifzi-audio-tag{margin-left:auto;padding:5px 8px;border:1px solid rgba(216,233,245,.18);border-radius:8px;color:#c5d6e3;font-size:8px;font-weight:900;letter-spacing:.1em}#forsatMahdodAudio{display:block;width:100%;height:44px;margin:8px 0 11px;border-radius:12px;color-scheme:dark;accent-color:#229ed9}.ifzi-audio-play{width:100%;min-height:43px!important}.ifzi-audio-task-card .youtube-watch-progress{margin-top:13px}#missionAdminIdentity{padding:10px 12px;border:1px solid rgba(216,233,245,.17);border-radius:12px;background:rgba(7,17,28,.28);line-height:1.7}
 @media(max-width:600px){.ifzi-audio-task-card{padding:10px!important}#forsatMahdodAudio{height:42px}}
+
+/* Unified task states: active Telegram blue; completed tasks permanently dimmed */
+#tasks .task-item:not(.task-completed){border-color:rgba(34,158,217,.55)!important;background:linear-gradient(145deg,rgba(13,66,99,.48),rgba(7,22,37,.66))!important;box-shadow:inset 0 1px rgba(170,225,255,.09),0 12px 30px rgba(0,0,0,.24)!important}
+#tasks .task-item:not(.task-completed)::after{border-color:rgba(54,174,230,.55)!important;background:#0b2940!important;color:#9cddff!important}
+#tasks .task-item:not(.task-completed) .task-link,#tasks .task-item:not(.task-completed) .btn{border-color:rgba(60,174,230,.45)!important;background:linear-gradient(135deg,#12618d,#0c3554)!important;color:#e5f6ff!important}
+#tasks .task-item.task-completed{border-color:rgba(160,171,184,.22)!important;background:linear-gradient(145deg,rgba(29,34,40,.72),rgba(9,11,14,.86))!important;box-shadow:inset 0 1px rgba(255,255,255,.035),0 10px 24px rgba(0,0,0,.2)!important;filter:saturate(.45)!important;opacity:.72!important}
+#tasks .task-item.task-completed::after{border-color:#59616b!important;background:#171b20!important;color:#aab2bb!important;content:'✓ COMPLETED'!important}
+#tasks .task-item.task-completed .row b,#tasks .task-item.task-completed .task-title-link,#tasks .task-item.task-completed .muted{color:#9aa3ad!important}
+#tasks .task-item.task-completed .task-link,#tasks .task-item.task-completed .btn{border-color:#444b53!important;background:#171b20!important;color:#8e98a3!important;pointer-events:none!important;cursor:not-allowed!important;filter:grayscale(1)!important}
+#tasks .task-item.task-completed a{pointer-events:none!important}
+#tasks .task-item.task-completed button{pointer-events:none!important}
 </style>
 </body></html>
