@@ -2752,7 +2752,7 @@ async function loadWithdrawalEligibility(){
   const can=!!d.can_withdraw;
   $('withdrawBtn').disabled=!can;
   $('withdrawAmount').min=String(d.minimum||10000);$('withdrawAmount').max=String(d.maximum||15000);$('withdrawAmount').placeholder='Level '+d.level+' · '+Number(d.minimum||0).toLocaleString()+'–'+Number(d.maximum||0).toLocaleString()+' IFZI';
-  $('withdrawBtn').textContent=can?'REQUEST WITHDRAWAL':d.wallet_balance_source==='stale_cache'?'LIVE WALLET CHECK UNAVAILABLE — RETRY':d.wallet_status!=='approved'?'WALLET APPROVAL REQUIRED':d.pending_withdrawal?'WITHDRAWAL UNDER REVIEW':missing.length?'COMPLETE REQUIRED TASKS ('+d.completed+'/3)':d.cooldown_remaining_seconds>0?'WITHDRAWAL COOLDOWN':'NEED '+Number(d.minimum||0).toLocaleString()+' IFZI';
+  $('withdrawBtn').textContent=can?'REQUEST WITHDRAWAL':d.wallet_balance_source==='stale_cache'?'LIVE WALLET CHECK UNAVAILABLE':d.wallet_status!=='approved'?'WALLET APPROVAL REQUIRED':d.pending_withdrawal?'WITHDRAWAL UNDER REVIEW':missing.length?'COMPLETE REQUIRED TASKS ('+d.completed+'/3)':d.cooldown_remaining_seconds>0?'WITHDRAWAL COOLDOWN':'NEED '+Number(d.minimum||0).toLocaleString()+' IFZI';
  }catch(e){$('withdrawBtn').disabled=true;const host=$('withdrawEligibility');if(host)host.textContent='Withdrawal eligibility could not be refreshed. The server will still verify every requirement before accepting a request.'}
 }
 async function loadReferrals(renderList=true){
