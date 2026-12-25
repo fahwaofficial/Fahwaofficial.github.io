@@ -4677,13 +4677,13 @@ html,body{background:#07121d!important;color:#edf5fb!important}body{isolation:is
   // launcher
   ctx.fillStyle='#303944';ctx.beginPath();ctx.arc(origin.x,origin.y,24,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#c2ccd5';ctx.lineWidth=3;ctx.stroke();ctx.fillStyle='#8fd7ef';ctx.beginPath();ctx.arc(origin.x,origin.y,13,0,Math.PI*2);ctx.fill();ctx.fillStyle='#f6fbff';ctx.beginPath();ctx.arc(origin.x-4,origin.y-5,4,0,Math.PI*2);ctx.fill();
   balls.forEach(b=>{ctx.save();ctx.shadowColor='#9eddf4';ctx.shadowBlur=14;const gr=ctx.createRadialGradient(b.x-4,b.y-5,2,b.x,b.y,13);gr.addColorStop(0,'#fff');gr.addColorStop(.3,'#c7e8f4');gr.addColorStop(1,'#5d8198');ctx.fillStyle=gr;ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.fill();ctx.restore()});
-  if(drag&&!roundOver){const dx=drag.x-origin.x,dy=drag.y-origin.y;const len=Math.hypot(dx,dy),ux=dx/(len||1),uy=dy/(len||1);ctx.save();ctx.setLineDash([8,8]);ctx.strokeStyle='rgba(174,222,244,.8)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(origin.x,origin.y);ctx.lineTo(origin.x-ux*Math.min(len*2.8,245),origin.y-uy*Math.min(len*2.8,245));ctx.stroke();ctx.setLineDash([]);ctx.restore()}
+  if(drag&&!roundOver){const dx=drag.x-origin.x,dy=drag.y-origin.y;const len=Math.hypot(dx,dy),ux=dx/(len||1),uy=dy/(len||1);ctx.save();ctx.setLineDash([8,8]);ctx.strokeStyle='rgba(174,222,244,.8)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(origin.x,origin.y);ctx.lineTo(origin.x+ux*Math.min(len*2.8,245),origin.y+uy*Math.min(len*2.8,245));ctx.stroke();ctx.setLineDash([]);ctx.restore()}
   // ecosystem glyphs, subtle
   ctx.globalAlpha=.42;ctx.font='800 11px Arial';ctx.fillStyle='#a8b8c6';ctx.fillText('GRAM',22,35);ctx.fillText('STON.fi',620,35);ctx.globalAlpha=1;
  }
  function beep(freq=420,dur=.07){if(!sound)return;try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();const o=audio.createOscillator(),gain=audio.createGain();o.frequency.value=freq;gain.gain.value=.035;o.connect(gain);gain.connect(audio.destination);o.start();gain.gain.exponentialRampToValueAtTime(.001,audio.currentTime+dur);o.stop(audio.currentTime+dur)}catch{}}
  function hit(c,b){return b.x+b.r>c.x&&b.x-b.r<c.x+c.w&&b.y+b.r>c.y&&b.y-b.r<c.y+c.h}
- function finishIfDone(){if(down===6||throws===0&&!balls.length){roundOver=true;active=false;$id('canSmashHint').textContent='ROUND COMPLETE';$id('canSmashResult').textContent=down===6?'PERFECT CLEAR · All six cans are down!':'ROUND OVER · '+down+' of 6 cans knocked down. Try again.';beep(down===6?760:240,.18)}}
+ function finishIfDone(){if(down===6||throws===0&&!balls.length){roundOver=true;active=false;$id('canSmashHint').textContent='ROUND COMPLETE';$id('canSmashResult').textContent=down===6?'PERFECT CLEAR · All six cans are down!':'ROUND OVER · '+down+' of 6 cans knocked down. Try again.';if(score>best){best=score;bestEl.textContent=String(best);try{localStorage.setItem('ifzi_can_smasher_best',String(best))}catch{}}beep(down===6?760:240,.18)}}
  function frame(ts){if(!active)return;const dt=Math.min(.032,(ts-(last||ts))/1000);last=ts;
   balls.forEach(b=>{b.vy+=640*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.vx*=Math.pow(.996,dt*60);b.vy*=Math.pow(.999,dt*60);
    cans.forEach(c=>{if(!c.alive)return;if(hit(c,b)){c.alive=false;c.vx=b.vx*.12;c.vy=-Math.abs(b.vy)*.18;c.rot=(b.y-(c.y+c.h/2))*.006;c.vr=(b.vx*.0008)||.04;down++;score+=100;$id('canSmashDown').textContent=down+' / 6';$id('canSmashScore').textContent=score;beep(540+down*55)}});
@@ -4696,16 +4696,14 @@ html,body{background:#07121d!important;color:#edf5fb!important}body{isolation:is
  function pointerPos(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}
  canvas.addEventListener('pointerdown',e=>{if(!active||roundOver||throws<=0||balls.length)return;const p=pointerPos(e);if(Math.hypot(p.x-origin.x,p.y-origin.y)>70)return;drag=p;canvas.setPointerCapture?.(e.pointerId);draw(0)});
  canvas.addEventListener('pointermove',e=>{if(!drag)return;const p=pointerPos(e);const dx=p.x-origin.x,dy=p.y-origin.y;const l=Math.hypot(dx,dy),k=l>95?95/l:1;drag={x:origin.x+dx*k,y:origin.y+dy*k};draw(0)});
- function release(){if(!drag)return;const dx=origin.x-drag.x,dy=origin.y-drag.y;drag=null;const l=Math.hypot(dx,dy);if(l<12){draw(0);return}const scale=Math.min(1.7,l/95);balls.push({x:origin.x,y:origin.y,r:13,vx:dx*4.6*scale,vy:dy*4.6*scale});throws--; $id('canSmashThrows').textContent=throws;$id('canSmashHint').textContent='NICE SHOT!';beep(320,.09);if(!active){active=true;last=0}cancelAnimationFrame(anim);anim=requestAnimationFrame(frame)}
+ function release(){if(!drag)return;const dx=origin.x-drag.x,dy=drag.y-origin.y;drag=null;const l=Math.hypot(dx,dy);if(l<12){draw(0);return}const scale=Math.min(1.7,l/95);balls.push({x:origin.x,y:origin.y,r:13,vx:dx*4.6*scale,vy:dy*4.6*scale});throws--; $id('canSmashThrows').textContent=throws;$id('canSmashHint').textContent='NICE SHOT!';beep(320,.09);if(!active){active=true;last=0}cancelAnimationFrame(anim);anim=requestAnimationFrame(frame)}
  canvas.addEventListener('pointerup',release);canvas.addEventListener('pointercancel',release);
  $id('canSmashReset').addEventListener('click',()=>{cancelAnimationFrame(anim);reset()});
  $id('canSmashSound').addEventListener('click',()=>{sound=!sound;$id('canSmashSound').textContent=sound?'♪ SOUND ON':'♪ SOUND OFF';$id('canSmashSound').setAttribute('aria-pressed',String(sound));if(sound)beep(520)});
  const bestEl=$id('canSmashBest');if(bestEl)bestEl.textContent=String(best);
- const originalFinish=finishIfDone;
- const watchBest=setInterval(()=>{if(score>best){best=score;bestEl.textContent=String(best);try{localStorage.setItem('ifzi_can_smasher_best',String(best))}catch{}}},400);
  document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(anim);active=false}else if(!roundOver&&throws<3&&balls.length){active=true;last=0;anim=requestAnimationFrame(frame)}});
  reset();
- window.addEventListener('pagehide',()=>clearInterval(watchBest),{once:true});
+ 
 })();
 </script>
 <script id="ifzi-wallet-navigation-v1">
