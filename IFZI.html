@@ -1,5 +1,6 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#080b14"><title>IFZI | Community Mining</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#080b14">
+<meta name="ifzi-release" content="2026-12-25-glass-ui-popovers-watermarks-video-share"><title>IFZI | Community Mining</title>
 <meta name="description" content="IFZI Community Mining — join the Telegram mini app, mine IFZI, complete community tasks and earn rewards.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="IFZI Protocol">
@@ -4565,6 +4566,47 @@ body:before{background-image:radial-gradient(ellipse at 12% 24%,rgba(220,228,236
 .youtube-watch-play[hidden]{display:none!important}
 .youtube-watch-card{background:linear-gradient(145deg,rgba(46,62,79,.50),rgba(9,17,27,.46))!important;border:1px solid var(--ifzi-surface-border)!important;backdrop-filter:blur(20px)!important;-webkit-backdrop-filter:blur(20px)!important}
 @media(max-width:600px){.ifzi-help-content,.ifzi-info-drawer>p,.ifzi-info-drawer>div{max-height:42vh!important}}
+</style>
+
+
+<style id="ifzi-glass-popover-and-watermark-layer-fix">
+/* Higher-specificity override for older absolute-positioned help-panel rules. */
+.ifzi-help-drawer[open],.ifzi-glass-help[open],.ifzi-info-toggle[open],.ifzi-info-drawer[open]{
+ position:relative!important;top:auto!important;right:auto!important;bottom:auto!important;left:auto!important;
+ display:block!important;width:100%!important;max-width:100%!important;transform:none!important;
+}
+.ifzi-help-drawer[open]>.ifzi-help-content,
+.ifzi-glass-help[open]>.ifzi-help-content,
+.ifzi-info-toggle[open]>.ifzi-help-content,
+.ifzi-info-drawer[open]>p,
+.ifzi-info-drawer[open]>div{
+ position:static!important;inset:auto!important;float:none!important;transform:none!important;
+ display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;
+ margin:8px 0 4px!important;clear:both!important
+}
+.ifzi-help-drawer[open]>.ifzi-help-content,
+.ifzi-glass-help[open]>.ifzi-help-content,
+.ifzi-info-toggle[open]>.ifzi-help-content,
+.ifzi-info-drawer[open]>p,
+.ifzi-info-drawer[open]>div{
+ background:linear-gradient(145deg,rgba(37,50,65,.34),rgba(9,16,25,.30))!important;
+ border:1px solid rgba(214,228,240,.23)!important;border-radius:13px!important;
+ padding:11px 13px!important;backdrop-filter:blur(22px) saturate(125%)!important;
+ -webkit-backdrop-filter:blur(22px) saturate(125%)!important;
+ box-shadow:0 8px 22px rgba(0,0,0,.13),inset 0 1px rgba(255,255,255,.09)!important;
+ max-height:min(48vh,320px)!important;overflow:auto!important
+}
+/* The NFT shadows and ecosystem marks sit above the page background but below every app control. */
+#ifziSkinWatermarks{z-index:0!important;position:fixed!important;inset:0!important;pointer-events:none!important}
+#ifziSkinWatermarks .ifzi-skin-shadow{opacity:.075!important}
+.ecosystem-watermarks{z-index:0!important}
+.ecosystem-watermarks .mark-ifzi{opacity:.12!important}
+.ecosystem-watermarks .mark-gram,.ecosystem-watermarks .mark-ton,
+.ecosystem-watermarks .mark-fish,.ecosystem-watermarks .mark-ston,
+.ecosystem-watermarks .mark-not,.ecosystem-watermarks .mark-usdt,
+.ecosystem-watermarks .mark-chain{opacity:.085!important}
+.ecosystem-watermarks .mark-ston{left:42%!important;top:66%!important}
+#ifziEcosystemWatermarks:after{color:rgba(225,235,244,.035)!important}
 </style>
 
 </body></html>
