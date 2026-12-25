@@ -1819,7 +1819,7 @@ body{background-color:#07111d!important}
 <div class="task-item required-withdrawal-task" id="requiredTelegramIfzi"><div class="row"><a id="taskTitleIfzi" class="task-title-link" href="https://t.me/IFZI_Token" target="_blank" rel="noopener">02 · IFZI Token channel ↗</a><b>REQUIRED · 1,000 IFZI</b></div><div class="task-actions"><a class="task-link" id="openVerifyIfziTelegramTask" href="https://t.me/IFZI_Token" target="_blank" rel="noopener">JOIN / VERIFY ↗</a><button class="btn green" id="verifyIfziTelegramTask" type="button">CLAIM 1,000 IFZI</button></div></div>
 <div class="task-item optional-task" id="requiredYoutube">
  <div class="row"><a id="taskTitleYoutube" class="task-title-link" href="https://youtube.com/channel/UCqLJehqjOYOh9NVv5Ducj_Q" target="_blank" rel="noopener">FORSATMAHDOD · OFFICIAL VIDEO</a><b>WATCH · 1,000 IFZI</b></div>
- <div class="youtube-watch-card"><div id="youtubeWatchPlayer" class="youtube-watch-player" aria-label="ForsatMahdod official YouTube player"></div>
+ <div class="youtube-watch-card"><div class="youtube-watch-frame"><div id="youtubeWatchPlayer" class="youtube-watch-player" aria-label="ForsatMahdod official YouTube player"></div><button class="youtube-watch-play" id="youtubeWatchPlay" type="button" disabled>LOADING VIDEO…</button></div>
  <div class="youtube-watch-progress"><div class="youtube-watch-progress-track"><i id="youtubeWatchProgressFill"></i></div><span id="youtubeWatchProgressText">Watch 15 seconds to earn 1,000 IFZI.</span></div>
  <a class="task-link" id="openYoutubeTask" href="https://youtube.com/channel/UCqLJehqjOYOh9NVv5Ducj_Q" target="_blank" rel="noopener">SUBSCRIBE TO @FAHWAOFFICIAL · OPTIONAL ↗</a><div id="youtubeWatchStatus" class="muted" aria-live="polite"></div></div>
  <input id="youtubeAccountInput" type="hidden" value=""><button id="submitYoutubeTask" type="button" hidden>Legacy YouTube review</button><div id="youtubeTaskStatus" class="muted" hidden></div>
@@ -2613,7 +2613,7 @@ async function claimTimedSocialTask(key,button,label){
  }catch(e){telegramHaptic('error');button.disabled=false;button.textContent=e.message.includes('wait')?'کمی دیگر صبر کنید و دوباره بزنید':'دریافت ۱٬۰۰۰ IFZI';msg('taskMsg','err',e.message)}
 }
 const IFZI_YOUTUBE_WATCH_VIDEO_ID='IY2LyouCsy4';
-let ifziYoutubePlayer=null,ifziYoutubeApiPromise=null,ifziYoutubeStarted=false,ifziYoutubeSeconds=0,ifziYoutubeLastTime=null,ifziYoutubeTicker=null,ifziYoutubeClaiming=false,ifziYoutubeDone=false;
+let ifziYoutubePlayer=null,ifziYoutubeApiPromise=null,ifziYoutubeReady=false,ifziYoutubeStarted=false,ifziYoutubeSeconds=0,ifziYoutubeLastTime=null,ifziYoutubeTicker=null,ifziYoutubeClaiming=false,ifziYoutubeDone=false;
 function setYoutubeWatchProgress(){const fill=$('youtubeWatchProgressFill'),label=$('youtubeWatchProgressText');if(fill)fill.style.width=Math.min(100,ifziYoutubeSeconds/15*100)+'%';if(label)label.textContent=ifziYoutubeDone?'COMPLETED · 1,000 IFZI CREDITED':Math.min(15,Math.floor(ifziYoutubeSeconds))+' / 15 seconds watched · 1,000 IFZI'}
 async function loadYoutubeWatchStatus(){try{const state=await api('/api/tasks/social/status?taskKey=youtube');if(state.completed){ifziYoutubeDone=true;ifziYoutubeSeconds=15;setYoutubeWatchProgress();const status=$('youtubeWatchStatus');if(status)status.textContent='This video task has already been completed on this account.'}}catch(error){console.warn('IFZI YouTube watch status unavailable:',error?.message||String(error))}}
 async function claimYoutubeWatchReward(){if(ifziYoutubeClaiming||ifziYoutubeDone||ifziYoutubeSeconds<15)return;ifziYoutubeClaiming=true;const status=$('youtubeWatchStatus');if(status)status.textContent='Verifying playback and crediting your reward…';try{const result=await api('/api/tasks/social/claim','POST',{taskKey:'youtube'});if(result.completed){ifziYoutubeDone=true;ifziYoutubeSeconds=15;setYoutubeWatchProgress();if(status)status.textContent='1,000 IFZI credited successfully.';showRewardCelebration(result.reward||1000,'ForsatMahdod video task');await refresh()}}catch(error){if(status)status.textContent=error?.message||'Reward verification failed. Keep the task open and retry.'}finally{ifziYoutubeClaiming=false}}
@@ -2623,14 +2623,15 @@ async function onIfziYoutubePlayerState(event){
   try{if(!token)throw new Error('Connect your IFZI account before earning the video reward.');
    ifziYoutubePlayer.pauseVideo();const started=await api('/api/tasks/social/start','POST',{taskKey:'youtube'});
    if(started.completed){ifziYoutubeDone=true;ifziYoutubeSeconds=15;setYoutubeWatchProgress();const status=$('youtubeWatchStatus');if(status)status.textContent='This video task has already been completed.';return}
-   ifziYoutubeStarted=true;const status=$('youtubeWatchStatus');if(status)status.textContent='Keep the video playing for 15 seconds. Pauses do not count.';
+   ifziYoutubeStarted=true;const status=$('youtubeWatchStatus');if(status)status.textContent='Keep the video playing for 15 seconds. Pauses do not count.';const playButton=$('youtubeWatchPlay');if(playButton)playButton.hidden=true;
    ifziYoutubePlayer.seekTo(0,true);ifziYoutubePlayer.playVideo();startYoutubeWatchTicker();
-  }catch(error){ifziYoutubePlayer.pauseVideo();const status=$('youtubeWatchStatus');if(status)status.textContent=error?.message||'Could not start the video task.'}
+  }catch(error){ifziYoutubePlayer.pauseVideo();const playButton=$('youtubeWatchPlay');if(playButton){playButton.hidden=false;playButton.disabled=false;playButton.textContent='▶ TRY PLAYING AGAIN'}const status=$('youtubeWatchStatus');if(status)status.textContent=error?.message||'Could not start the video task.'}
  }else if(event.data===1&&ifziYoutubeStarted&&!ifziYoutubeDone&&!ifziYoutubeTicker){startYoutubeWatchTicker()}
  else if(event.data===2&&ifziYoutubeTicker){clearInterval(ifziYoutubeTicker);ifziYoutubeTicker=null;ifziYoutubeLastTime=null}
 }
-function ensureIfziYoutubePlayer(){if(ifziYoutubePlayer||!$('youtubeWatchPlayer'))return;const build=()=>{if(ifziYoutubePlayer||!window.YT?.Player)return;const mount=$('youtubeWatchPlayer');if(!mount)return;ifziYoutubePlayer=new YT.Player(mount,{videoId:IFZI_YOUTUBE_WATCH_VIDEO_ID,width:'100%',height:'100%',playerVars:{start:0,end:15,controls:1,rel:0,playsinline:1,modestbranding:1,origin:location.origin},events:{onStateChange:onIfziYoutubePlayerState,onError:()=>{const status=$('youtubeWatchStatus');if(status)status.textContent='YouTube could not load this video in the current client.'}}})};if(window.YT?.Player){build();return}if(!ifziYoutubeApiPromise){ifziYoutubeApiPromise=new Promise((resolve,reject)=>{const existing=document.querySelector('script[data-ifzi-youtube-api]');if(existing){const check=()=>window.YT?.Player?resolve():setTimeout(check,100);check();return}const script=document.createElement('script');script.src='https://www.youtube.com/iframe_api';script.async=true;script.dataset.ifziYoutubeApi='1';const previous=window.onYouTubeIframeAPIReady;window.onYouTubeIframeAPIReady=()=>{try{previous?.()}catch(_){}resolve()};script.onerror=()=>reject(new Error('YouTube player API failed to load'));document.head.appendChild(script)})}ifziYoutubeApiPromise.then(build).catch(error=>{const status=$('youtubeWatchStatus');if(status)status.textContent=error.message})}
+function ensureIfziYoutubePlayer(){if(ifziYoutubePlayer||!$('youtubeWatchPlayer'))return;const build=()=>{if(ifziYoutubePlayer||!window.YT?.Player)return;const mount=$('youtubeWatchPlayer');if(!mount)return;ifziYoutubePlayer=new YT.Player(mount,{videoId:IFZI_YOUTUBE_WATCH_VIDEO_ID,width:'100%',height:'100%',playerVars:{start:0,end:15,controls:1,rel:0,playsinline:1,modestbranding:1,origin:location.origin},events:{onReady:()=>{ifziYoutubeReady=true;const button=$('youtubeWatchPlay');if(button){button.disabled=false;button.textContent='▶ PLAY FORSATMAHDOD'}},onStateChange:onIfziYoutubePlayerState,onError:()=>{const button=$('youtubeWatchPlay');if(button){button.disabled=false;button.textContent='VIDEO UNAVAILABLE'}const status=$('youtubeWatchStatus');if(status)status.textContent='YouTube could not load this video in the current client.'}}})};if(window.YT?.Player){build();return}if(!ifziYoutubeApiPromise){ifziYoutubeApiPromise=new Promise((resolve,reject)=>{const existing=document.querySelector('script[data-ifzi-youtube-api]');if(existing){const check=()=>window.YT?.Player?resolve():setTimeout(check,100);check();return}const script=document.createElement('script');script.src='https://www.youtube.com/iframe_api';script.async=true;script.dataset.ifziYoutubeApi='1';const previous=window.onYouTubeIframeAPIReady;window.onYouTubeIframeAPIReady=()=>{try{previous?.()}catch(_){}resolve()};script.onerror=()=>reject(new Error('YouTube player API failed to load'));document.head.appendChild(script)})}ifziYoutubeApiPromise.then(build).catch(error=>{const button=$('youtubeWatchPlay');if(button){button.disabled=false;button.textContent='VIDEO UNAVAILABLE'}const status=$('youtubeWatchStatus');if(status)status.textContent=error.message})}
 ensureIfziYoutubePlayer();
+const youtubePlayButton=$('youtubeWatchPlay');if(youtubePlayButton)youtubePlayButton.addEventListener('click',()=>{if(!token){const status=$('youtubeWatchStatus');if(status)status.textContent='Connect your IFZI account before earning the video reward.';return}if(!ifziYoutubePlayer||!ifziYoutubeReady){const status=$('youtubeWatchStatus');if(status)status.textContent='The video is still loading. Please wait a moment.';return}youtubePlayButton.disabled=true;youtubePlayButton.textContent='STARTING…';try{ifziYoutubePlayer.seekTo(0,true);ifziYoutubePlayer.playVideo()}catch(error){youtubePlayButton.disabled=false;youtubePlayButton.textContent='▶ PLAY FORSATMAHDOD';const status=$('youtubeWatchStatus');if(status)status.textContent=error?.message||'Could not start video playback.'}});
 
 $('submitYoutubeTask').onclick=async()=>{
  const input=$('youtubeAccountInput'),status=$('youtubeTaskStatus');
@@ -4365,7 +4366,7 @@ button svg,.btn svg,.task-link svg,.social-links a svg,.app-nav button svg,
   fresh.addEventListener('click',function(event){event.preventDefault();event.stopPropagation();handler();});
  }
  function bindReferralButtons(){
-  // Share buttons were removed; referral links are copied explicitly instead.
+  bindCleanButton('shareRef',function(){personalShare(false)});
   bindCleanButton('copyRef',function(){personalShare(true)});
  }
  function bindTelegramAdminLinks(){
@@ -4448,4 +4449,122 @@ details,.referral-drawer,.ifzi-help-drawer,.ifzi-info-drawer,.ifzi-quick-more,.m
 .youtube-watch-progress-track i{display:block;width:0;height:100%;border-radius:99px;background:linear-gradient(90deg,#7ecbb0,#dcebe4);transition:width .2s}
 #requiredYoutube #youtubeAccountInput,#requiredYoutube #submitYoutubeTask,#requiredYoutube #youtubeTaskStatus{display:none!important}
 </style>
+
+<style id="ifzi-glass-system-polish-20261225">
+/* One consistent glass system: cards/tools are half-opaque; help panels remain lighter. */
+:root{--ifzi-surface-bg:rgba(34,48,63,.50);--ifzi-surface-border:rgba(214,228,240,.15);--ifzi-help-bg:rgba(20,30,42,.30);--ifzi-help-border:rgba(214,228,240,.23)}
+.wrap .panel,.wrap .stat,.wrap .task-item,.wrap .referral-card,.wrap .referral-metric,
+.wrap .mission-card,.wrap .mission-form,.wrap .mission-hero,.wrap .mission-participant-list,
+.wrap .mission-empty,.wrap .mission-meta,.wrap .wallet-card,.wrap .wallet-asset,
+.wrap .wallet-info-card,.wrap .wallet-history-panel,.wrap .wallet-swap-terminal,
+.wrap .streak-stat,.wrap .streak-day,.wrap .ad-buy-card,.wrap .ad-list-item,
+.wrap .ifzi-wheel-panel,.wrap .ifzi-leaderboard,.wrap .ifzi-my-rank-card,
+.wrap .pixelhell-season,.wrap .pixelhell-hero-card,.wrap .pixelhell-card-info,
+.wrap .tokenomics-card,.wrap .transparency-block,.wrap .transparency-metric,
+.wrap .transparency-contract,.wrap .ifzi-guide-step,.wrap .mine-live-card,
+.wrap .pool-card,.wrap .pool-panel,.wrap .wallet-mini-chart,.wrap .ifzi-section-card,
+.wrap .ifzi-info-card,.wrap .referral-user,.wrap .referral-drawer,.wrap .private-callout{
+ background:linear-gradient(145deg,rgba(46,62,79,.52),rgba(9,17,27,.48))!important;
+ border:1px solid var(--ifzi-surface-border)!important;
+ box-shadow:inset 0 1px rgba(255,255,255,.075),0 12px 32px rgba(0,0,0,.20)!important;
+ backdrop-filter:blur(20px) saturate(125%)!important;
+ -webkit-backdrop-filter:blur(20px) saturate(125%)!important
+}
+.wrap button:not(.app-nav button.active),.wrap .btn:not(.primary),.wrap .task-link,
+.wrap .social-links a,.wrap .mission-btn:not(.mission-btn.mission-share),
+.wrap .screen-toolbar button,.wrap .referral-remind,.wrap .app-nav button:not(.active){
+ background:rgba(135,154,174,.10)!important;
+ border:1px solid rgba(214,228,240,.17)!important;
+ color:#e7eef5!important;
+ box-shadow:inset 0 1px rgba(255,255,255,.065)!important;
+ backdrop-filter:blur(16px) saturate(120%)!important;
+ -webkit-backdrop-filter:blur(16px) saturate(120%)!important
+}
+.wrap input,.wrap textarea,.wrap select,.wrap .input,.wrap .mission-input{
+ background:rgba(8,16,25,.22)!important;border:1px solid rgba(214,228,240,.17)!important;
+ color:#edf4fb!important;backdrop-filter:blur(16px)!important;-webkit-backdrop-filter:blur(16px)!important
+}
+.wrap .btn.primary,.wrap .primary,.wrap .green,.wrap .ifzi-wheel-spin,
+.wrap .mission-btn.mission-share,.wrap .app-nav button.active,
+.wrap .referral-share-actions #shareRef{
+ background:linear-gradient(135deg,#229ED9,#167fb5)!important;
+ border:1px solid rgba(112,205,246,.42)!important;color:#fff!important;
+ box-shadow:0 7px 22px rgba(34,158,217,.18),inset 0 1px rgba(255,255,255,.18)!important
+}
+/* Small, platform-style help glyphs: no large circular badge. The panel expands in-flow. */
+.ifzi-help-drawer,.ifzi-glass-help,.ifzi-info-drawer,.ifzi-info-toggle{
+ position:relative!important;display:block!important;width:100%!important;min-width:0!important;
+ margin:5px 0!important;padding:0!important;border:0!important;border-radius:0!important;
+ background:transparent!important;overflow:visible!important;box-shadow:none!important
+}
+.ifzi-help-drawer>summary,.ifzi-glass-help>summary,.ifzi-info-drawer>summary,.ifzi-info-toggle>summary{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ width:18px!important;min-width:18px!important;height:18px!important;min-height:18px!important;
+ margin:0!important;padding:0!important;border:0!important;border-radius:3px!important;
+ background:transparent!important;color:#cbd6e0!important;font-size:0!important;line-height:1!important;
+ cursor:pointer!important;list-style:none!important;box-shadow:none!important
+}
+.ifzi-help-drawer>summary::-webkit-details-marker,.ifzi-glass-help>summary::-webkit-details-marker,
+.ifzi-info-drawer>summary::-webkit-details-marker,.ifzi-info-toggle>summary::-webkit-details-marker{display:none!important}
+.ifzi-help-drawer>summary:before,.ifzi-glass-help>summary:before,
+.ifzi-info-drawer>summary:before,.ifzi-info-toggle>summary:before{
+ content:"?"!important;display:block!important;font:700 13px/18px Arial,sans-serif!important;
+ color:rgba(220,231,241,.82)!important
+}
+.ifzi-help-drawer>summary:hover:before,.ifzi-glass-help>summary:hover:before,
+.ifzi-info-drawer>summary:hover:before,.ifzi-info-toggle>summary:hover:before{color:#55bff0!important}
+.ifzi-help-icon,.ifzi-glass-help-icon{display:none!important}
+.ifzi-help-drawer[open],.ifzi-glass-help[open],.ifzi-info-drawer[open],.ifzi-info-toggle[open]{z-index:5!important}
+.ifzi-help-content,.ifzi-info-drawer>p,.ifzi-info-drawer>div{
+ display:none!important;position:static!important;inset:auto!important;width:100%!important;
+ max-width:100%!important;max-height:min(48vh,320px)!important;overflow:auto!important;
+ margin:8px 0 4px!important;padding:11px 13px!important;
+ border:1px solid var(--ifzi-help-border)!important;border-radius:13px!important;
+ background:linear-gradient(145deg,rgba(37,50,65,.34),rgba(9,16,25,.30))!important;
+ color:#e0e8ef!important;box-shadow:0 8px 22px rgba(0,0,0,.13),inset 0 1px rgba(255,255,255,.09)!important;
+ backdrop-filter:blur(22px) saturate(125%)!important;-webkit-backdrop-filter:blur(22px) saturate(125%)!important;
+ font-size:11px!important;line-height:1.75!important
+}
+.ifzi-help-drawer[open]>.ifzi-help-content,.ifzi-glass-help[open]>.ifzi-help-content,
+.ifzi-info-toggle[open]>.ifzi-help-content,.ifzi-info-drawer[open]>p,
+.ifzi-info-drawer[open]>div{display:block!important}
+.ifzi-help-content p,.ifzi-help-content li,.ifzi-info-drawer[open]>p{color:#e0e8ef!important}
+.ifzi-help-drawer>summary:focus-visible,.ifzi-glass-help>summary:focus-visible,
+.ifzi-info-drawer>summary:focus-visible,.ifzi-info-toggle>summary:focus-visible{
+ outline:1px solid rgba(85,191,240,.75)!important;outline-offset:2px!important
+}
+/* Daily check-in is blue while claimable and neutral/dark after it is complete. */
+#dailyCheck:not(:disabled){background:linear-gradient(135deg,#229ED9,#167fb5)!important;color:#fff!important;border-color:rgba(112,205,246,.48)!important;box-shadow:0 7px 22px rgba(34,158,217,.20)!important}
+#dailyCheck:disabled{background:linear-gradient(145deg,rgba(26,31,37,.92),rgba(10,12,15,.94))!important;color:#8f99a3!important;border:1px solid rgba(210,220,230,.12)!important;box-shadow:inset 0 1px rgba(255,255,255,.035)!important;opacity:1!important;filter:none!important}
+/* Fixed, low-contrast ecosystem marks remain visible behind every app screen. */
+.ecosystem-watermarks .mark-ifzi{opacity:.085!important}
+.ecosystem-watermarks .mark-gram,.ecosystem-watermarks .mark-ton,.ecosystem-watermarks .mark-fish,
+.ecosystem-watermarks .mark-ston,.ecosystem-watermarks .mark-not,.ecosystem-watermarks .mark-usdt{opacity:.065!important}
+.ecosystem-watermarks .mark-ston{left:42%!important;top:66%!important;width:clamp(72px,12vw,126px)!important;height:clamp(72px,12vw,126px)!important;animation-delay:-7s}
+.ecosystem-watermarks .mark-not{right:30%!important;top:14%!important}
+.ecosystem-watermarks .mark-usdt{left:46%!important;bottom:9%!important}
+.ecosystem-watermarks .mark-chain{opacity:.06!important}
+#ifziSkinWatermarks .ifzi-skin-shadow{opacity:.055!important;filter:grayscale(.45) contrast(.96) brightness(1.35)!important}
+#ifziEcosystemWatermarks:after{
+ content:"IFZI PROTOCOL";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-18deg);
+ color:rgba(225,235,244,.025);font:800 clamp(44px,12vw,140px)/1 "Space Grotesk",sans-serif;
+ letter-spacing:.16em;white-space:nowrap;pointer-events:none
+}
+/* Keep the same low-opacity IFZI identity visible before the app scripts finish loading. */
+body:before{background-image:radial-gradient(ellipse at 12% 24%,rgba(220,228,236,.065),transparent 28%),radial-gradient(ellipse at 88% 72%,rgba(220,228,236,.045),transparent 30%),url("https://fahwaofficial.github.io/images/logo-ifc.jpg")!important;opacity:.085!important}
+/* ForsatMahdod: explicit in-app playback control, with the player remaining inside this task. */
+.youtube-watch-frame{position:relative!important;width:100%;aspect-ratio:16/9;min-height:150px;overflow:hidden;border-radius:12px;background:rgba(3,7,11,.72)}
+.youtube-watch-player{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:0!important}
+.youtube-watch-player iframe{width:100%!important;height:100%!important;border:0!important}
+.youtube-watch-play{position:absolute!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;
+ z-index:3!important;min-height:44px!important;padding:11px 18px!important;border-radius:12px!important;
+ background:linear-gradient(135deg,#229ED9,#167fb5)!important;border:1px solid rgba(112,205,246,.48)!important;
+ color:#fff!important;font:800 12px Manrope,sans-serif!important;letter-spacing:.04em!important;
+ box-shadow:0 10px 28px rgba(0,0,0,.38)!important}
+.youtube-watch-play:disabled{opacity:.72!important;cursor:wait!important}
+.youtube-watch-play[hidden]{display:none!important}
+.youtube-watch-card{background:linear-gradient(145deg,rgba(46,62,79,.50),rgba(9,17,27,.46))!important;border:1px solid var(--ifzi-surface-border)!important;backdrop-filter:blur(20px)!important;-webkit-backdrop-filter:blur(20px)!important}
+@media(max-width:600px){.ifzi-help-content,.ifzi-info-drawer>p,.ifzi-info-drawer>div{max-height:42vh!important}}
+</style>
+
 </body></html>
