@@ -1,7 +1,7 @@
 # IFZI — TON Community Token & Telegram Mining Project
 
 <p align="center">
-  <img src="https://fahwaofficial.github.io/images/logo-ifc.jpg" alt="IFZI logo" width="140">
+  <img src="https://fahwaofficial.github.io/images/photo3.jpg" alt="IFZI logo" width="140">
 </p>
 
 <p align="center">

@@ -907,7 +907,13 @@ app.post('/api/mining/claim',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
   if(user.wallet_status!=='approved')return jsonError(c,'Wallet account is not active.',403);
   const cycle=await c.env.DB.prepare("SELECT * FROM mining_cycles WHERE user_id=? AND status='running' ORDER BY started_at DESC LIMIT 1").bind(user.id).first() as any;
-  if(!cycle)return jsonError(c,'No claimable mining cycle',404);
+  if(!cycle){
+    // A second tab or delayed retry can arrive after the first claim committed.
+    // Return the existing ledger result instead of a misleading 404; never credit twice.
+    const prior=await c.env.DB.prepare('SELECT cycle_id,gross_raw,user_raw,referral_raw FROM claims WHERE user_id=? ORDER BY created_at DESC LIMIT 1').bind(user.id).first() as any;
+    if(prior)return c.json({ok:true,already:true,cycle_id:prior.cycle_id,reward:fmt(prior.user_raw),gross_reward:fmt(prior.gross_raw),referral_reward:fmt(prior.referral_raw)});
+    return jsonError(c,'No claimable mining cycle',404);
+  }
   const now=nowSec();if(cycle.ends_at>now)return jsonError(c,'Mining cycle is not complete yet',400);
   // Referral split begins only for cycles STARTED after this deployment cutoff.
   // Existing cycles (including already-earned 750 IFZI cycles) keep their full
@@ -986,7 +992,7 @@ app.post('/api/withdrawals/request',async c=>{
 });
 app.get('/api/withdrawals/eligibility',async c=>{
  const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
- const approved=await c.env.DB.prepare("SELECT task_key,proof_url FROM task_submissions WHERE user_id=? AND status='approved' AND task_key='telegram'").bind(user.id).all();
+ const approved=await c.env.DB.prepare("SELECT task_key,proof_url FROM task_submissions WHERE user_id=? AND status='approved' AND task_key IN ('telegram','youtube','x')").bind(user.id).all();
  const rows=(approved.results||[]) as any[];
  const tg1=rows.some(x=>String(x.proof_url||'').startsWith('https://t.me/fahwaofficial'));
  const tg2=rows.some(x=>{const p=String(x.proof_url||'');if(!p.includes('IFZI_Token'))return false;try{return new URL(p).searchParams.get('channel')==='ifzi'}catch{return false}});
@@ -996,15 +1002,26 @@ app.get('/api/withdrawals/eligibility',async c=>{
  const completed=[tg1,tg2,!!boost].filter(Boolean).length;
  const lr=await c.env.DB.prepare("SELECT level FROM mining_cycles WHERE user_id=? ORDER BY started_at DESC LIMIT 1").bind(user.id).first() as any;
  const miningLevel=Math.max(1,Math.min(11,Number(lr?.level||1)));
- let walletBalanceRaw:bigint;try{walletBalanceRaw=await getVerifiedIfziBalanceRaw(c.env,user.wallet_raw)}
- catch(error){console.warn('IFZI withdrawal eligibility verification failed',error);return jsonError(c,'Could not verify IFZI holdings in your connected TON wallet. Please retry shortly.',503)}
+ let walletBalanceRaw:bigint,walletBalanceSource='live';
+ try{
+  // Reuse the same short-lived verified balance cache as the season profile.
+  // The actual withdrawal request still performs its own live on-chain check.
+  const checkedAt=nowSec();
+  const cached=await c.env.DB.prepare('SELECT balance_raw,verified_at FROM ifzi_season_balance_cache WHERE user_id=?').bind(user.id).first() as any;
+  if(cached?.verified_at&&checkedAt-Number(cached.verified_at)<600&&checkedAt>=Number(cached.verified_at)){
+   walletBalanceRaw=BigInt(cached.balance_raw||'0');walletBalanceSource='recent_cache';
+  }else{
+   walletBalanceRaw=await getVerifiedIfziBalanceRaw(c.env,user.wallet_raw);
+   await c.env.DB.prepare('INSERT INTO ifzi_season_balance_cache(user_id,balance_raw,verified_at) VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET balance_raw=excluded.balance_raw,verified_at=excluded.verified_at').bind(user.id,walletBalanceRaw.toString(),checkedAt).run();
+  }
+ }catch(error){console.warn('IFZI withdrawal eligibility verification failed',error);return jsonError(c,'Could not verify IFZI holdings in your connected TON wallet. Please retry shortly.',503)}
  const p=getWithdrawalPolicy(miningLevel,walletBalanceRaw),last=await c.env.DB.prepare("SELECT MAX(created_at) AS last_at FROM withdrawals WHERE user_id=? AND status='paid'").bind(user.id).first() as any;
  const remaining=Math.max(0,DAY-(nowSec()-Number(last?.last_at||0)));
  const b=await c.env.DB.prepare('SELECT available_raw FROM reward_balances WHERE user_id=?').bind(user.id).first() as any;
  const available=BigInt(b?.available_raw||'0'),pending=await c.env.DB.prepare("SELECT id FROM withdrawals WHERE user_id=? AND status IN ('pending','approved') LIMIT 1").bind(user.id).first() as any;
  const can=user.wallet_status==='approved'&&!pending&&completed===3&&remaining===0&&available>=p.minimum;
  const missing=[!tg1?'telegram_fahwa':null,!tg2?'telegram_ifzi':null,!boost?'ton_payment':null].filter(Boolean);
- return c.json({ok:true,tasks,completed,required:3,missing,mining_level:miningLevel,wallet_level:p.walletLevel,level:p.level,tier:p.level>=9?'GOLD':p.level>=5?'SILVER':'BRONZE',minimum:p.minimumTokens,maximum:p.maximumTokens,daily_cap:p.maximumTokens,cooldown_seconds:DAY,cooldown_remaining_seconds:remaining,available:fmt(available),wallet_ifzi_balance:fmt(walletBalanceRaw),wallet_status:user.wallet_status,pending_withdrawal:!!pending,can_withdraw:can});
+ return c.json({ok:true,tasks,completed,required:3,missing,mining_level:miningLevel,wallet_level:p.walletLevel,level:p.level,tier:p.level>=9?'GOLD':p.level>=5?'SILVER':'BRONZE',minimum:p.minimumTokens,maximum:p.maximumTokens,daily_cap:p.maximumTokens,cooldown_seconds:DAY,cooldown_remaining_seconds:remaining,available:fmt(available),wallet_ifzi_balance:fmt(walletBalanceRaw),wallet_balance_source:walletBalanceSource,wallet_status:user.wallet_status,pending_withdrawal:!!pending,can_withdraw:can});
 });
 app.get('/api/withdrawals/history',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
