@@ -1918,7 +1918,7 @@ body{background-color:#07111d!important}
  <div class="screen-toolbar"><span>IFZI · PIXELHELL ARCADE</span><button type="button" data-back-to-mining>← BACK TO MINING</button></div>
  <div class="arcade-head"><div><div class="eyebrow">RETRO SKILL GAME · SEASON 01</div><h2>CAN SMASHER <span>✦</span></h2><p class="muted">Pull back, aim, release. Knock down every can with three throws.</p></div><div style="display:grid;justify-items:end;gap:8px"><div class="arcade-brand-mark">IFZI</div><button class="btn" type="button" id="canSmashExpand">⛶ EXPAND GAME</button></div></div>
  <div class="arcade-token-strip" aria-label="Supported ecosystem tokens"><span><b class="arcade-token-ifzi">I</b> IFZI</span><span><b class="arcade-token-gram">G</b> GRM</span><span><b class="arcade-token-ton">◇</b> TON</span><span><b class="arcade-token-ston">S</b> STON.fi</span></div>
- <div class="arcade-scorebar"><div><small>ROUND SCORE</small><strong id="canSmashScore">0</strong></div><div><small>CANS DOWN</small><strong id="canSmashDown">0 / 6</strong></div><div><small>THROWS LEFT</small><strong id="canSmashThrows">3</strong></div></div>
+ <div class="arcade-scorebar"><div><small>ROUND SCORE</small><strong id="canSmashScore">0</strong></div><div><small>CANS DOWN</small><strong id="canSmashDown">0 / 6</strong></div><div><small>THROWS LEFT</small><strong id="canSmashThrows">3</strong></div><div><small>LEVEL</small><strong id="canSmashLevel">1 / 3</strong></div></div>
  <div class="arcade-stage-wrap"><canvas id="canSmashCanvas" width="720" height="520" aria-label="Drag the ball backwards to aim, then release to throw"></canvas><div class="arcade-stage-hint" id="canSmashHint">DRAG BACK TO AIM · RELEASE TO THROW</div></div>
  <div class="arcade-actions"><button class="btn primary" id="canSmashReset" type="button">↻ NEW ROUND</button><button class="btn" id="canSmashSound" type="button" aria-pressed="false">♪ SOUND OFF</button></div>
  <div class="arcade-result" id="canSmashResult" role="status">Knock down the PixelHell cans and beat your best score.</div>
@@ -4648,7 +4648,7 @@ html,body{background:#07121d!important;color:#edf5fb!important}body{isolation:is
 #pixelhellArcade{background:linear-gradient(145deg,rgba(37,43,50,.78),rgba(7,9,12,.94))!important;border:1px solid rgba(226,235,243,.15)!important;box-shadow:0 20px 55px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.07)!important;overflow:hidden}
 .arcade-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.arcade-head h2{margin:4px 0;font:900 clamp(24px,6vw,34px) 'Space Grotesk',sans-serif;letter-spacing:-.04em}.arcade-head h2 span{color:#c6a9ff}.arcade-brand-mark{display:grid;place-items:center;width:54px;height:54px;flex:0 0 54px;border-radius:17px;border:1px solid #ffffff25;background:linear-gradient(145deg,#282d34,#101317);font:900 15px 'Space Grotesk',sans-serif;color:#f5f7fa;box-shadow:inset 0 1px #ffffff18,0 8px 20px #0008}
 .arcade-token-strip{display:flex;gap:7px;flex-wrap:wrap;margin:15px 0}.arcade-token-strip span{display:flex;align-items:center;gap:6px;padding:6px 9px;border-radius:99px;background:rgba(255,255,255,.045);border:1px solid #ffffff17;color:#c5cbd2;font-size:9px;font-weight:800;letter-spacing:.05em}.arcade-token-strip b{display:grid;place-items:center;width:18px;height:18px;border-radius:50%;font-size:10px;color:#0b0d10;background:#e4e8ec}.arcade-token-strip .arcade-token-ifzi{background:#9cd8ee}.arcade-token-strip .arcade-token-gram{background:#b4a1f2}.arcade-token-strip .arcade-token-ton{background:#85baff}.arcade-token-strip .arcade-token-ston{background:#a5d6c3}
-.arcade-scorebar{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}.arcade-scorebar>div{padding:10px 12px;border:1px solid #ffffff17;border-radius:13px;background:rgba(255,255,255,.035);min-width:0}.arcade-scorebar small{display:block;color:#8f9aa5;font-size:8px;font-weight:900;letter-spacing:.1em}.arcade-scorebar strong{display:block;margin-top:3px;color:#f0f3f6;font:800 21px 'Space Grotesk',sans-serif;font-variant-numeric:tabular-nums}
+.arcade-scorebar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}.arcade-scorebar>div{padding:10px 12px;border:1px solid #ffffff17;border-radius:13px;background:rgba(255,255,255,.035);min-width:0}.arcade-scorebar small{display:block;color:#8f9aa5;font-size:8px;font-weight:900;letter-spacing:.1em}.arcade-scorebar strong{display:block;margin-top:3px;color:#f0f3f6;font:800 21px 'Space Grotesk',sans-serif;font-variant-numeric:tabular-nums}
 .arcade-stage-wrap{position:relative;overflow:hidden;border:1px solid rgba(226,235,243,.18);border-radius:18px;background:#090e15;box-shadow:inset 0 0 55px #000b}.arcade-stage-wrap canvas{display:block;width:100%;height:auto;aspect-ratio:720/520;touch-action:none;cursor:crosshair}.arcade-stage-hint{position:absolute;left:50%;bottom:9px;transform:translateX(-50%);white-space:nowrap;max-width:95%;padding:6px 10px;border-radius:99px;background:rgba(6,10,15,.72);border:1px solid #ffffff1c;color:#d2dae2;font-size:8px;font-weight:900;letter-spacing:.09em;pointer-events:none}
 .arcade-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 0}.arcade-actions .btn{min-height:44px}.arcade-result{min-height:40px;padding:11px 13px;border:1px solid #ffffff16;border-radius:13px;background:rgba(255,255,255,.035);color:#c6cdd5;font-size:11px;line-height:1.55}.arcade-foot{display:flex;justify-content:space-between;gap:10px;margin:12px 2px 3px;color:#7f8994;font-size:8px;font-weight:900;letter-spacing:.08em}.arcade-foot b{color:#eef2f6;font-size:11px;margin-left:5px}.arcade-reward-note{display:grid;gap:4px;margin-top:12px;padding:10px 12px;border:1px solid rgba(197,169,255,.18);border-radius:12px;background:rgba(151,119,205,.055);font-size:9px;line-height:1.6;color:#9da6b0}.arcade-reward-note b{color:#c6a9ff;font-size:8px;letter-spacing:.12em}
 @media(max-width:420px){.app-nav{gap:3px!important;padding:6px!important}.app-nav button{font-size:8px!important;min-height:54px!important;padding:8px 2px!important}.app-nav button .nav-symbol{font-size:16px!important}.arcade-scorebar>div{padding:8px}.arcade-scorebar strong{font-size:18px}.arcade-stage-hint{font-size:7px}}
@@ -4690,20 +4690,17 @@ html,body{background:#07121d!important;color:#edf5fb!important}body{isolation:is
  const ctx=canvas.getContext('2d',{alpha:false});if(!ctx)return;
  const W=720,H=520,ground=435,origin={x:125,y:393};
  const $id=id=>document.getElementById(id);
- let cans=[],balls=[],score=0,throws=3,down=0,drag=null,active=false,anim=0,last=0,sound=false,audio=null,roundOver=false;
+ let cans=[],balls=[],score=0,throws=3,down=0,stage=1,drag=null,active=false,anim=0,last=0,sound=false,audio=null,roundOver=false;
  let best=0;try{best=Number(localStorage.getItem('ifzi_can_smasher_best')||0)}catch{}
  const colors=['#d9e0e6','#8d9aa6','#d6c6a0','#b3c2ce','#a6b0ba','#d8dfe5'];
- const makeCans=()=>[
-  {x:480,y:ground-48,w:34,h:48,c:colors[0]},
-  {x:516,y:ground-48,w:34,h:48,c:colors[1]},
-  {x:552,y:ground-48,w:34,h:48,c:colors[2]},
-  {x:498,y:ground-98,w:34,h:48,c:colors[3]},
-  {x:534,y:ground-98,w:34,h:48,c:colors[4]},
-  {x:516,y:ground-148,w:34,h:48,c:colors[5]}
- ].map((c,i)=>({...c,alive:true,vx:0,vy:0,rot:0,vr:0,id:i}));
+ const makeCans=()=>{
+  const rows=stage===1?[3,2,1]:stage===2?[4,3,1]:[4,3,2,1],out=[];let id=0;
+  rows.forEach((count,row)=>{const y=ground-48-row*50,startX=534-(count-1)*18;for(let i=0;i<count;i++)out.push({x:startX+i*36,y,w:34,h:48,c:colors[id++%colors.length],alive:true,vx:0,vy:0,rot:0,vr:0,id:id-1})});
+  return out;
+ };
  function reset(){
-  cans=makeCans();balls=[];score=0;throws=3;down=0;drag=null;roundOver=false;active=true;last=0;
-  $id('canSmashScore').textContent='0';$id('canSmashDown').textContent='0 / 6';$id('canSmashThrows').textContent='3';$id('canSmashHint').textContent='DRAG BACK TO AIM · RELEASE TO THROW';$id('canSmashResult').textContent='Take your shot. Three throws to clear the stack.';draw(0);
+  stage=1;cans=makeCans();balls=[];score=0;throws=3;down=0;drag=null;roundOver=false;active=true;last=0;
+  $id('canSmashScore').textContent='0';$id('canSmashDown').textContent='0 / '+cans.length;$id('canSmashThrows').textContent='3';$id('canSmashLevel').textContent='1 / 3';$id('canSmashHint').textContent='DRAG BACK TO AIM · RELEASE TO THROW';$id('canSmashResult').textContent='Level 1 · Knock down every IFZI can with three throws.';draw(0);
  }
  function rounded(x,y,w,h,r){const rr=Math.min(r,w/2,h/2);ctx.beginPath();ctx.moveTo(x+rr,y);ctx.arcTo(x+w,y,x+w,y+h,rr);ctx.arcTo(x+w,y+h,x,y+h,rr);ctx.arcTo(x,y+h,x,y,rr);ctx.arcTo(x,y,x+w,y,rr);ctx.closePath();ctx.fill()}
  function draw(t){
@@ -4723,10 +4720,15 @@ html,body{background:#07121d!important;color:#edf5fb!important}body{isolation:is
  }
  function beep(freq=420,dur=.07){if(!sound)return;try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();const o=audio.createOscillator(),gain=audio.createGain();o.frequency.value=freq;gain.gain.value=.035;o.connect(gain);gain.connect(audio.destination);o.start();gain.gain.exponentialRampToValueAtTime(.001,audio.currentTime+dur);o.stop(audio.currentTime+dur)}catch{}}
  function hit(c,b){return b.x+b.r>c.x&&b.x-b.r<c.x+c.w&&b.y+b.r>c.y&&b.y-b.r<c.y+c.h}
- function finishIfDone(){if(down===6||throws===0&&!balls.length){roundOver=true;active=false;$id('canSmashHint').textContent='ROUND COMPLETE';$id('canSmashResult').textContent=down===6?'PERFECT CLEAR · All six cans are down!':'ROUND OVER · '+down+' of 6 cans knocked down. Try again.';if(score>best){best=score;bestEl.textContent=String(best);try{localStorage.setItem('ifzi_can_smasher_best',String(best))}catch{}}beep(down===6?760:240,.18)}}
+ function finishIfDone(){
+  if(down>=cans.length&&!balls.length){
+   if(stage<3){stage++;cans=makeCans();balls=[];throws=3;down=0;last=0;$id('canSmashDown').textContent='0 / '+cans.length;$id('canSmashThrows').textContent='3';$id('canSmashLevel').textContent=stage+' / 3';$id('canSmashHint').textContent='LEVEL CLEAR · NEXT STACK';$id('canSmashResult').textContent='LEVEL CLEAR! The next stack is harder. Level '+stage+' begins now.';draw(0);beep(760,.18)}
+   else{roundOver=true;active=false;$id('canSmashHint').textContent='PIXELHELL CHAMPION';$id('canSmashResult').textContent='ARCADE CHAMPION · All three levels cleared!';if(score>best){best=score;bestEl.textContent=String(best);try{localStorage.setItem('ifzi_can_smasher_best',String(best))}catch{}}beep(880,.22)}
+  }else if(throws===0&&!balls.length){roundOver=true;active=false;$id('canSmashHint').textContent='ROUND COMPLETE';$id('canSmashResult').textContent='ROUND OVER · '+down+' of '+cans.length+' cans knocked down. Try again.';if(score>best){best=score;bestEl.textContent=String(best);try{localStorage.setItem('ifzi_can_smasher_best',String(best))}catch{}}beep(240,.18)}
+ }
  function frame(ts){if(!active)return;const dt=Math.min(.032,(ts-(last||ts))/1000);last=ts;
   balls.forEach(b=>{b.vy+=640*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.vx*=Math.pow(.996,dt*60);b.vy*=Math.pow(.999,dt*60);
-   cans.forEach(c=>{if(!c.alive)return;if(hit(c,b)){c.alive=false;c.vx=b.vx*.12;c.vy=-Math.abs(b.vy)*.18;c.rot=(b.y-(c.y+c.h/2))*.006;c.vr=(b.vx*.0008)||.04;down++;score+=100;$id('canSmashDown').textContent=down+' / 6';$id('canSmashScore').textContent=score;beep(540+down*55)}});
+   cans.forEach(c=>{if(!c.alive)return;if(hit(c,b)){c.alive=false;c.vx=b.vx*.12;c.vy=-Math.abs(b.vy)*.18;c.rot=(b.y-(c.y+c.h/2))*.006;c.vr=(b.vx*.0008)||.04;down++;score+=100;$id('canSmashDown').textContent=down+' / '+cans.length;$id('canSmashScore').textContent=score;beep(540+down*55)}});
   });
   balls=balls.filter(b=>b.x<W+80&&b.y<H+80);
   cans.forEach(c=>{if(c.alive)return;c.x+=c.vx*dt;c.y+=c.vy*dt;c.vy+=720*dt;c.rot+=c.vr*dt;if(c.y+c.h>ground){c.y=ground-c.h;c.vy=0;c.vx*=.8}});
