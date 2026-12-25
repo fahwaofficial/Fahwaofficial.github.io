@@ -2525,14 +2525,14 @@ async function loadTelegramTaskStatus(){
   const social=d.social||{};
   for(const key of ['x']){
    const state=social[key]||{status:'not_started',remaining_seconds:0};
-   const open=$(key==='youtube'?'openYoutubeTask':'openXTask');
-   const title=$(key==='youtube'?'taskTitleYoutube':'taskTitleX');
-   const claim=$(key==='youtube'?'submitYoutubeTask':'verifyXTask');
+   const open=$('openXTask');
+   const title=$('taskTitleX');
+   const claim=$('verifyXTask');
    if(state.status==='approved'){
     [open,title,claim].forEach(el=>{if(!el)return;el.dataset.completed='true';if('disabled'in el)el.disabled=true;el.setAttribute('aria-disabled','true');el.classList.add('task-completed')});
     open?.closest('.task-item')?.classList.add('task-completed');
     if(claim){claim.disabled=true;claim.textContent='APPROVED · 1,000 IFZI'}
-    const status=$(key==='youtube'?'youtubeTaskStatus':'xTaskStatus');if(status)status.textContent='Approved · 1,000 IFZI credited.';
+    const status=$('xTaskStatus');if(status)status.textContent='Approved · 1,000 IFZI credited.';
    }else if(state.status==='pending'){
     [open,title].forEach(el=>{if(el){el.dataset.pending='true';el.classList.remove('task-completed')}});
     open?.closest('.task-item')?.classList.remove('task-completed');
@@ -2541,7 +2541,7 @@ async function loadTelegramTaskStatus(){
    }else{
     [open,title].forEach(el=>{if(el){delete el.dataset.pending;delete el.dataset.completed;el.removeAttribute('aria-disabled');el.classList.remove('task-completed')}});
     open?.closest('.task-item')?.classList.remove('task-completed');
-    if(claim&&claim.dataset.completed!=='true'){claim.disabled=false;claim.textContent=key==='youtube'?'SUBMIT FOR REVIEW · 1,000 IFZI':'SUBMIT FOR ADMIN REVIEW · 1,000 IFZI'}
+    if(claim&&claim.dataset.completed!=='true'){claim.disabled=false;claim.textContent='SUBMIT FOR ADMIN REVIEW · 1,000 IFZI'}
    }
   }
  }catch(e){console.warn('IFZI task status unavailable:',e?.message||String(e))}
@@ -4514,18 +4514,7 @@ details,.referral-drawer,.ifzi-help-drawer,.ifzi-info-drawer,.ifzi-quick-more,.m
 }
 /* Keep the same low-opacity IFZI identity visible before the app scripts finish loading. */
 body:before{background-image:radial-gradient(ellipse at 12% 24%,rgba(220,228,236,.065),transparent 28%),radial-gradient(ellipse at 88% 72%,rgba(220,228,236,.045),transparent 30%),url("https://fahwaofficial.github.io/images/logo-ifc.jpg")!important;opacity:.085!important}
-/* ForsatMahdod: explicit in-app playback control, with the player remaining inside this task. */
-.youtube-watch-frame{position:relative!important;width:100%;aspect-ratio:16/9;min-height:150px;overflow:hidden;border-radius:12px;background:rgba(3,7,11,.72)}
-.youtube-watch-player{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:0!important}
-.youtube-watch-player iframe{width:100%!important;height:100%!important;border:0!important}
-.youtube-watch-play{position:absolute!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;
- z-index:3!important;min-height:44px!important;padding:11px 18px!important;border-radius:12px!important;
- background:linear-gradient(135deg,#229ED9,#167fb5)!important;border:1px solid rgba(112,205,246,.48)!important;
- color:#fff!important;font:800 12px Manrope,sans-serif!important;letter-spacing:.04em!important;
- box-shadow:0 10px 28px rgba(0,0,0,.38)!important}
-.youtube-watch-play:disabled{opacity:.72!important;cursor:wait!important}
-.youtube-watch-play[hidden]{display:none!important}
-.youtube-watch-card{background:linear-gradient(145deg,rgba(46,62,79,.50),rgba(9,17,27,.46))!important;border:1px solid var(--ifzi-surface-border)!important;backdrop-filter:blur(20px)!important;-webkit-backdrop-filter:blur(20px)!important}
+
 @media(max-width:600px){.ifzi-help-content,.ifzi-info-drawer>p,.ifzi-info-drawer>div{max-height:42vh!important}}
 </style>
 
