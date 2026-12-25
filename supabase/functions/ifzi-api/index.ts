@@ -1008,18 +1008,29 @@ app.get('/api/withdrawals/eligibility',async c=>{
   // The actual withdrawal request still performs its own live on-chain check.
   const checkedAt=nowSec();
   const cached=await c.env.DB.prepare('SELECT balance_raw,verified_at FROM ifzi_season_balance_cache WHERE user_id=?').bind(user.id).first() as any;
-  if(cached?.verified_at&&checkedAt-Number(cached.verified_at)<600&&checkedAt>=Number(cached.verified_at)){
+  const cacheAge=cached?.verified_at?checkedAt-Number(cached.verified_at):Number.MAX_SAFE_INTEGER;
+  if(cached?.verified_at&&cacheAge>=0&&cacheAge<600){
    walletBalanceRaw=BigInt(cached.balance_raw||'0');walletBalanceSource='recent_cache';
   }else{
-   walletBalanceRaw=await getVerifiedIfziBalanceRaw(c.env,user.wallet_raw);
-   await c.env.DB.prepare('INSERT INTO ifzi_season_balance_cache(user_id,balance_raw,verified_at) VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET balance_raw=excluded.balance_raw,verified_at=excluded.verified_at').bind(user.id,walletBalanceRaw.toString(),checkedAt).run();
+   try{
+    walletBalanceRaw=await getVerifiedIfziBalanceRaw(c.env,user.wallet_raw);
+    await c.env.DB.prepare('INSERT INTO ifzi_season_balance_cache(user_id,balance_raw,verified_at) VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET balance_raw=excluded.balance_raw,verified_at=excluded.verified_at').bind(user.id,walletBalanceRaw.toString(),checkedAt).run();
+   }catch(error){
+    // A recent verified snapshot may keep the eligibility screen readable during
+    // a TON API 429. This snapshot is display-only: withdrawals still require a
+    // fresh on-chain verification in /api/withdrawals/request.
+    if(cached?.verified_at&&cacheAge>=0&&cacheAge<=DAY){
+     walletBalanceRaw=BigInt(cached.balance_raw||'0');walletBalanceSource='stale_cache';
+     console.warn('Using last verified IFZI balance for eligibility display only; live wallet check failed.',error);
+    }else throw error;
+   }
   }
  }catch(error){console.warn('IFZI withdrawal eligibility verification failed',error);return jsonError(c,'Could not verify IFZI holdings in your connected TON wallet. Please retry shortly.',503)}
  const p=getWithdrawalPolicy(miningLevel,walletBalanceRaw),last=await c.env.DB.prepare("SELECT MAX(created_at) AS last_at FROM withdrawals WHERE user_id=? AND status='paid'").bind(user.id).first() as any;
  const remaining=Math.max(0,DAY-(nowSec()-Number(last?.last_at||0)));
  const b=await c.env.DB.prepare('SELECT available_raw FROM reward_balances WHERE user_id=?').bind(user.id).first() as any;
  const available=BigInt(b?.available_raw||'0'),pending=await c.env.DB.prepare("SELECT id FROM withdrawals WHERE user_id=? AND status IN ('pending','approved') LIMIT 1").bind(user.id).first() as any;
- const can=user.wallet_status==='approved'&&!pending&&completed===3&&remaining===0&&available>=p.minimum;
+ const can=walletBalanceSource!=='stale_cache'&&user.wallet_status==='approved'&&!pending&&completed===3&&remaining===0&&available>=p.minimum;
  const missing=[!tg1?'telegram_fahwa':null,!tg2?'telegram_ifzi':null,!boost?'ton_payment':null].filter(Boolean);
  return c.json({ok:true,tasks,completed,required:3,missing,mining_level:miningLevel,wallet_level:p.walletLevel,level:p.level,tier:p.level>=9?'GOLD':p.level>=5?'SILVER':'BRONZE',minimum:p.minimumTokens,maximum:p.maximumTokens,daily_cap:p.maximumTokens,cooldown_seconds:DAY,cooldown_remaining_seconds:remaining,available:fmt(available),wallet_ifzi_balance:fmt(walletBalanceRaw),wallet_balance_source:walletBalanceSource,wallet_status:user.wallet_status,pending_withdrawal:!!pending,can_withdraw:can});
 });
