@@ -1996,23 +1996,37 @@ function msg(id,type,text){
   },7000);
  }
 }
+// Coalesce identical concurrent GETs so overlapping screen/focus refreshes do not
+// multiply API traffic. Mutating requests are deliberately never deduplicated.
+const apiGetInflight=new Map();
 async function api(path,method='GET',body){
- // Every authenticated request is bound to the signed Telegram Mini App identity.
- const publicWalletConnect=path==='/api/wallet/connect';
- const headers={...(!publicWalletConnect&&token?{Authorization:'Bearer '+token}:{})};
- // Keep the wallet bootstrap CORS-simple; its signed Telegram initData is in the request body.
- if(body!==undefined&&body!==null)headers['content-type']=publicWalletConnect?'text/plain;charset=UTF-8':'application/json';
- let r;
- try{r=await fetch(API+path,{method,headers,body:body!==undefined&&body!==null?JSON.stringify(body):undefined})}
- catch(e){throw new Error('Network/CORS failure at '+path+' ('+API+path+'). The browser received no HTTP response from the IFZI Worker. '+(e?.message||String(e)))}
- const raw=await r.text();let d={};
- try{d=raw?JSON.parse(raw):{}}catch{d={error:'Worker returned a non-JSON response (HTTP '+r.status+'). '+raw.slice(0,180)}}
- if(!r.ok){
-  const q=d.diagnostics;
-  const diagnostic=q?' · bot=@'+(q.bot_username||'unknown')+' · bot identity='+(q.bot_identity_verified?'verified':'not verified')+' · Telegram getMe HTTP='+(q.telegram_api_http_status??'n/a')+' · Telegram error='+(q.telegram_api_error_code??'none')+' '+(q.telegram_api_error||'')+' · initData(hash='+!!q.has_hash+', signature='+!!q.has_signature+', auth_date='+!!q.has_auth_date+', user='+!!q.has_user+')':'';
-  throw new Error(path+' · HTTP '+r.status+' · '+(d.error||'Request failed')+diagnostic+(d.request_id?' · request_id: '+d.request_id:''));
- }
- return d
+ const isSafeGet=method==='GET'&&(body===undefined||body===null);
+ const dedupeKey=isSafeGet?path+'|'+(token||'') : null;
+ if(dedupeKey&&apiGetInflight.has(dedupeKey))return apiGetInflight.get(dedupeKey);
+ const request=(async()=>{
+  // Every authenticated request is bound to the signed Telegram Mini App identity.
+  const publicWalletConnect=path==='/api/wallet/connect';
+  const headers={...(!publicWalletConnect&&token?{Authorization:'Bearer '+token}:{})};
+  // Keep the wallet bootstrap CORS-simple; its signed Telegram initData is in the request body.
+  if(body!==undefined&&body!==null)headers['content-type']=publicWalletConnect?'text/plain;charset=UTF-8':'application/json';
+  let r;
+  try{r=await fetch(API+path,{method,headers,body:body!==undefined&&body!==null?JSON.stringify(body):undefined,signal:AbortSignal.timeout(20000)})}
+  catch(e){
+   if(e?.name==='TimeoutError'||e?.name==='AbortError')throw new Error('IFZI request timed out at '+path+'. Check your connection and retry.');
+   throw new Error('Network/CORS failure at '+path+' ('+API+path+'). The browser received no HTTP response from the IFZI Worker. '+(e?.message||String(e)));
+  }
+  const raw=await r.text();let d={};
+  try{d=raw?JSON.parse(raw):{}}catch{d={error:'Worker returned a non-JSON response (HTTP '+r.status+'). '+raw.slice(0,180)}}
+  if(!r.ok){
+   const q=d.diagnostics;
+   const diagnostic=q?' · bot=@'+(q.bot_username||'unknown')+' · bot identity='+(q.bot_identity_verified?'verified':'not verified')+' · Telegram getMe HTTP='+(q.telegram_api_http_status??'n/a')+' · Telegram error='+(q.telegram_api_error_code??'none')+' '+(q.telegram_api_error||'')+' · initData(hash='+!!q.has_hash+', signature='+!!q.has_signature+', auth_date='+!!q.has_auth_date+', user='+!!q.has_user+')':'';
+   throw new Error(path+' · HTTP '+r.status+' · '+(d.error||'Request failed')+diagnostic+(d.request_id?' · request_id: '+d.request_id:''));
+  }
+  return d;
+ })();
+ if(dedupeKey)apiGetInflight.set(dedupeKey,request);
+ try{return await request}
+ finally{if(dedupeKey&&apiGetInflight.get(dedupeKey)===request)apiGetInflight.delete(dedupeKey)}
 }
 function short(s){return s?s.slice(0,8)+'…'+s.slice(-6):'—'}
 function assertLinkedWallet(client=ui){const current=client?.wallet?.account?.address||wallet?.account?.address;if(!current)throw new Error('Connect your TON wallet first.');if(accountWalletAddress&&current!==accountWalletAddress)throw new Error('Switch to the TON wallet already linked to this Telegram account before sending TON.');return current}
