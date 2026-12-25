@@ -82,10 +82,7 @@ async function loadAllPayoutQueue(){
    if(x.kind==='boost'){
     const incoming=document.createElement('p');incoming.textContent='Incoming 0.05 TON tx: '+x.tx_hash;card.append(incoming);
     if(x.status==='pending_manual'){
-     const copy=document.createElement('button');copy.textContent='Copy recipient wallet';copy.onclick=async()=>{try{await navigator.clipboard.writeText(x.wallet_raw);$('msg').textContent='Recipient wallet copied.'}catch{$('msg').textContent='Copy failed; select the wallet address manually.'}};
-     const input=document.createElement('input');input.placeholder='Outgoing IFZI transaction hash';input.style.width='min(520px,90%)';
-     const done=document.createElement('button');done.textContent='Mark 2,500 IFZI sent';done.className='paid';done.onclick=async()=>{if(!input.value.trim()||!confirm('Confirm that exactly 2,500 IFZI has been sent to this wallet?'))return;try{await call('/api/admin/boost-payments/'+encodeURIComponent(x.id)+'/paid','POST',{payoutTxHash:input.value.trim()});$('msg').textContent='Boost payout marked paid.';await loadAllPayoutQueue()}catch(e){$('msg').textContent=e.message}};
-     card.append(copy,input,done);
+     const note=document.createElement('p');note.textContent='Legacy 0.05 TON payment awaiting automatic verification and 2,500 IFZI in-app credit. Do not send a manual IFZI payout.';card.append(note);
     }else if(x.payout_tx_hash){const out=document.createElement('p');out.textContent='Outgoing IFZI tx: '+x.payout_tx_hash;card.append(out);}
    }else{
     if(x.tx_hash){const tx=document.createElement('p');tx.textContent='Outgoing IFZI transaction: '+x.tx_hash;card.append(tx);}
