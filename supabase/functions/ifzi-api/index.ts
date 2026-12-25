@@ -910,7 +910,7 @@ app.post('/api/mining/claim',async c=>{
   if(!cycle){
     // A second tab or delayed retry can arrive after the first claim committed.
     // Return the existing ledger result instead of a misleading 404; never credit twice.
-    const prior=await c.env.DB.prepare('SELECT cycle_id,gross_raw,user_raw,referral_raw FROM claims WHERE user_id=? ORDER BY created_at DESC LIMIT 1').bind(user.id).first() as any;
+    const prior=await c.env.DB.prepare('SELECT cycle_id,gross_raw,user_raw,referral_raw FROM claims WHERE user_id=? AND created_at>=? ORDER BY created_at DESC LIMIT 1').bind(user.id,nowSec()-120).first() as any;
     if(prior)return c.json({ok:true,already:true,cycle_id:prior.cycle_id,reward:fmt(prior.user_raw),gross_reward:fmt(prior.gross_raw),referral_reward:fmt(prior.referral_raw)});
     return jsonError(c,'No claimable mining cycle',404);
   }
