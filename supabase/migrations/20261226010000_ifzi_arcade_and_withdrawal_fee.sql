@@ -48,6 +48,8 @@ CREATE UNIQUE INDEX IF NOT EXISTS arcade_rounds_one_active_per_user
   ON public.arcade_rounds(user_id) WHERE status='active';
 CREATE INDEX IF NOT EXISTS arcade_rounds_user_created_idx
   ON public.arcade_rounds(user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS arcade_rounds_retention_idx
+  ON public.arcade_rounds(status, created_at);
 CREATE UNIQUE INDEX IF NOT EXISTS pool_ledger_arcade_round_shot_unique
   ON public.pool_ledger(event_type, reference_id)
   WHERE event_type='arcade_reward';
