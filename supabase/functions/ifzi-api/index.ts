@@ -218,20 +218,20 @@ function simulateArcadeShot(dx:number,dy:number,already:number[]){
  let x=604,y=455,vx=-dx/(len||1)*speed,vy=-dy/(len||1)*speed;
  const knocked=new Set<number>(already),newly:number[]=[];
  for(let frame=0;frame<360;frame++){
-  vy+=720/60;x+=vx/60;y+=vy/60;
+  vy+=690/60;x+=vx/60;y+=vy/60;
   for(const can of ARCADE_CAN_LAYOUT){
    if(knocked.has(can.id))continue;
    if(x+14>can.x&&x-14<can.x+can.w&&y+14>can.y&&y-14<can.y+can.h){knocked.add(can.id);newly.push(can.id);vx*=.65;vy*=.65;}
   }
   if(x<-30||x>760||y>640||y<-40)break;
  }
- const queue=newly.map(id=>({id,energy:speed*.72}));let guard=0;
- while(queue.length&&guard++<ARCADE_CAN_LAYOUT.length){
-  const hit=queue.shift()!,source=ARCADE_CAN_LAYOUT[hit.id];if(hit.energy<330)continue;
+ // At most one deterministic neighboring can can topple from a strong impact.
+ if(newly.length&&speed*.72>=330){
+  const source=ARCADE_CAN_LAYOUT[newly[0]];
   for(const other of ARCADE_CAN_LAYOUT){
    if(knocked.has(other.id))continue;
    const dx2=(other.x+other.w/2)-(source.x+source.w/2),dy2=(other.y+other.h/2)-(source.y+source.h/2);
-   if(Math.hypot(dx2,dy2)<=48){knocked.add(other.id);newly.push(other.id);queue.push({id:other.id,energy:hit.energy*.52});break;}
+   if(Math.hypot(dx2,dy2)<=48){knocked.add(other.id);newly.push(other.id);break;}
   }
  }
  return {newly_knocked:newly,knocked_ids:[...knocked].sort((a,b)=>a-b),speed};
