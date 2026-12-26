@@ -4,6 +4,14 @@ ALTER TABLE public.withdrawals
   ADD COLUMN IF NOT EXISTS fee_raw text,
   ADD COLUMN IF NOT EXISTS payout_raw text;
 
+-- Level 0 is a valid no-holding withdrawal tier; preserve all historical levels.
+ALTER TABLE public.withdrawals DROP CONSTRAINT IF EXISTS withdrawals_request_level_range;
+ALTER TABLE public.withdrawals ADD CONSTRAINT withdrawals_request_level_range CHECK (request_level IS NULL OR (request_level >= 0 AND request_level <= 11));
+
+-- Permit the new server-verified arcade reward event without changing existing ledger rows.
+ALTER TABLE public.pool_ledger DROP CONSTRAINT IF EXISTS pool_ledger_event_type_check;
+ALTER TABLE public.pool_ledger ADD CONSTRAINT pool_ledger_event_type_check CHECK (event_type = ANY (ARRAY['mining_claim','referral','referral_signup','withdrawal_paid','withdrawal_refund','manual_bonus','boost_task','task_reward','daily_checkin','wheel_reward','wheel_jackpot','mining_rate_adjustment','arcade_reward']));
+
 CREATE TABLE IF NOT EXISTS public.withdrawal_fee_ledger (
   id text PRIMARY KEY,
   withdrawal_id text NOT NULL UNIQUE REFERENCES public.withdrawals(id) ON DELETE RESTRICT,
@@ -50,9 +58,6 @@ CREATE INDEX IF NOT EXISTS arcade_rounds_user_created_idx
   ON public.arcade_rounds(user_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS arcade_rounds_retention_idx
   ON public.arcade_rounds(status, created_at);
-CREATE UNIQUE INDEX IF NOT EXISTS pool_ledger_arcade_round_shot_unique
-  ON public.pool_ledger(event_type, reference_id)
-  WHERE event_type='arcade_reward';
 
 -- These records are accessed only by the authenticated Edge Function's
 -- server-side database connection; no client policies are added.
