@@ -4916,7 +4916,7 @@ html,body{background:#07121d!important;color:#edf5fb!important}body{isolation:is
 <script id="ifzi-global-i18n-v1">
 (()=> {
  const main=window.IFZI_DICTIONARIES||{},feature=window.IFZI_FEATURE_TEXT||{},game=window.IFZI_GAME_I18N||{},extra=window.IFZI_GAME_EXTRA_I18N||{};
- const records=new WeakMap(),attributeRecords=new WeakMap(),maps=new Map();
+ const records=new WeakMap(),attributeRecords=new WeakMap(),maps=new Map(),reverseMaps=new Map();
  let currentLanguage=document.getElementById('languageSelect')?.value||document.documentElement.lang||'en';
  function buildMap(lang){
   if(maps.has(lang))return maps.get(lang);
@@ -4963,10 +4963,12 @@ html,body{background:#07121d!important;color:#edf5fb!important}body{isolation:is
   if(root.querySelectorAll)root.querySelectorAll('[placeholder],[aria-label],[title],[alt]').forEach(el=>translateAttributes(el,lang,map));
  }
  function englishSource(value,lang){
-  const reverse=new Map();
-  const add=(base,target)=>{if(!base||!target)return;for(const [key,source] of Object.entries(base)){const translated=target[key];if(typeof source==='string'&&typeof translated==='string'&&translated!==source)reverse.set(translated,source)}};
-  add(main.en,main[lang]);add(feature.en,feature[lang]);add(game.en,game[lang]);add(extra.en,extra[lang]);
-  return reverse.get(value)||value;
+  if(!reverseMaps.has(lang)){
+   const reverse=new Map();
+   const add=(base,target)=>{if(!base||!target)return;for(const [key,source] of Object.entries(base)){const translated=target[key];if(typeof source==='string'&&typeof translated==='string'&&translated!==source)reverse.set(translated,source)}};
+   add(main.en,main[lang]);add(feature.en,feature[lang]);add(game.en,game[lang]);add(extra.en,extra[lang]);reverseMaps.set(lang,reverse);
+  }
+  return reverseMaps.get(lang).get(value)||value;
  }
  function apply(lang){
   currentLanguage=main[lang]?lang:'en';
