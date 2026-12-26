@@ -209,8 +209,8 @@ const ARCADE_REFILL_SECONDS=3*60*60;
 const ARCADE_ROUND_TTL_SECONDS=24*60*60;
 const ARCADE_ROUND_RESERVE=2350n*UNIT;
 const ARCADE_CAN_LAYOUT=[
- {id:0,x:192,y:429,w:34,h:45},{id:1,x:236,y:429,w:34,h:45},{id:2,x:280,y:429,w:34,h:45},{id:3,x:324,y:429,w:34,h:45},
- {id:4,x:236,y:377,w:34,h:45},{id:5,x:280,y:377,w:34,h:45},{id:6,x:258,y:325,w:34,h:45}
+ {id:0,x:157,y:429,w:34,h:45},{id:1,x:199,y:429,w:34,h:45},{id:2,x:241,y:429,w:34,h:45},{id:3,x:283,y:429,w:34,h:45},
+ {id:4,x:325,y:429,w:34,h:45},{id:5,x:367,y:429,w:34,h:45},{id:6,x:409,y:429,w:34,h:45}
 ];
 function segmentHitsExpandedCan(x0:number,y0:number,x1:number,y1:number,can:any,radius=14){
  const left=can.x-radius,right=can.x+can.w+radius,top=can.y-radius,bottom=can.y+can.h+radius;
@@ -241,8 +241,9 @@ function simulateArcadeShot(dx:number,dy:number,already:number[],previousStates:
  const knocked=new Set<number>(already),newly:number[]=[],canImpulses:any[]=[],hitThisShot=new Set<number>();
  let bx=604,by=455,bvx=-dx/(len||1)*speed,bvy=-dy/(len||1)*speed;
  const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
+ const updateImpulse=(c:any,time:number)=>{const event=canImpulses.find((e:any)=>e.id===c.id);if(event){event.vx=Math.round(c.vx*100)/100;event.vy=Math.round(c.vy*100)/100;event.omega=Math.round(c.omega*1000)/1000;event.angle=Math.round(c.angle*1000)/1000;event.t=Math.round(time*1000)/1000}};
  const mark=(c:any,time:number)=>{
-  if(c.knocked)return;c.knocked=true;knocked.add(c.id);newly.push(c.id);
+  if(c.knocked){updateImpulse(c,time);return}c.knocked=true;knocked.add(c.id);newly.push(c.id);
   canImpulses.push({id:c.id,vx:Math.round(c.vx*100)/100,vy:Math.round(c.vy*100)/100,omega:Math.round(c.omega*1000)/1000,angle:Math.round(c.angle*1000)/1000,t:Math.round(time*1000)/1000});
  };
  for(let step=0;step<steps;step++){
