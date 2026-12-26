@@ -220,7 +220,7 @@ function simulateArcadeShot(dx:number,dy:number,already:number[]){
   vy+=720/60;x+=vx/60;y+=vy/60;
   for(const can of ARCADE_CAN_LAYOUT){
    if(knocked.has(can.id))continue;
-   if(x+14>can.x&&x-14<can.x+can.w&&y+14>can.y&&y-14<can.y+can.h){knocked.add(can.id);newly.push(can.id);vx*=.78;vy*=.78;}
+   if(x+14>can.x&&x-14<can.x+can.w&&y+14>can.y&&y-14<can.y+can.h){knocked.add(can.id);newly.push(can.id);vx*=.65;vy*=.65;}
   }
   if(x<-30||x>760||y>640||y<-40)break;
  }
