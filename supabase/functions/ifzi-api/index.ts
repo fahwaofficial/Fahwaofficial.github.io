@@ -304,6 +304,7 @@ function simulateArcadeShot(dx:number,dy:number,already:number[],previousStates:
      if(impulse>19)mark(a,time);
     }else{
      a.vx-=nx*impulse*.48;a.vy-=ny*impulse*.48;b.vx+=nx*impulse*.48;b.vy+=ny*impulse*.48;
+     a.omega=clamp(a.omega-nx*impulse*.012,-6,6);b.omega=clamp(b.omega+nx*impulse*.012,-6,6);
      if(impulse>25){mark(a,time);mark(b,time)}
     }
    }
