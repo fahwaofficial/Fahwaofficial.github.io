@@ -163,6 +163,7 @@ app.get('/health/ready',async c=>{
     await c.env.DB.prepare('SELECT cycle_id,user_id,original_gross_raw,expected_gross_raw,adjustment_raw,created_at FROM mining_rate_adjustments LIMIT 0').all();
     await c.env.DB.prepare('SELECT card_number,loyalty_level_floor FROM ifzi_season_profiles LIMIT 0').all();
     await c.env.DB.prepare('SELECT user_id,balance_raw,verified_at FROM ifzi_season_balance_cache LIMIT 0').all();
+    await c.env.DB.prepare('SELECT key,value,updated_at FROM ifzi_runtime_config LIMIT 0').all();
     await c.env.DB.prepare('SELECT user_id,balls_remaining,next_refill_at,best_score,updated_at FROM arcade_players LIMIT 0').all();
     await c.env.DB.prepare('SELECT id,user_id,shots_used,knocked_ids,shots_json,reward_raw,reserved_raw,status,last_shot_no,last_result,expires_at,created_at,completed_at FROM arcade_rounds LIMIT 0').all();
     await c.env.DB.prepare('SELECT fee_raw,payout_raw FROM withdrawals LIMIT 0').all();
@@ -197,13 +198,18 @@ function parseAmount(value:unknown):bigint {
 }
 function fmt(raw:string|bigint){const n=BigInt(raw);return (Number(n)/1e9).toLocaleString('en-US',{maximumFractionDigits:9});}
 function nowSec(){return Math.floor(Date.now()/1000);}
+async function getBoostRewardTokens(c:any,paidAt:number):Promise<number>{
+ const row=await c.env.DB.prepare("SELECT value FROM ifzi_runtime_config WHERE key='boost_task_reward_effective_at'").first() as any;
+ const effectiveAt=Number(row?.value||BOOST_REWARD_EFFECTIVE_AT);
+ return paidAt<effectiveAt?2500:5000;
+}
 
 const ARCADE_MAX_BALLS=7;
 const ARCADE_REFILL_SECONDS=3*60*60;
 const ARCADE_ROUND_RESERVE=2350n*UNIT;
 const ARCADE_CAN_LAYOUT=[
- {id:0,x:224,y:429,w:34,h:45},{id:1,x:269,y:429,w:34,h:45},{id:2,x:314,y:429,w:34,h:45},{id:3,x:359,y:429,w:34,h:45},
- {id:4,x:269,y:381,w:34,h:45},{id:5,x:314,y:381,w:34,h:45},{id:6,x:291.5,y:333,w:34,h:45}
+ {id:0,x:207.5,y:429,w:34,h:45},{id:1,x:252.5,y:429,w:34,h:45},{id:2,x:297.5,y:429,w:34,h:45},{id:3,x:342.5,y:429,w:34,h:45},
+ {id:4,x:252.5,y:381,w:34,h:45},{id:5,x:297.5,y:381,w:34,h:45},{id:6,x:275,y:333,w:34,h:45}
 ];
 function simulateArcadeShot(dx:number,dy:number,already:number[]){
  const len=Math.hypot(dx,dy),pull=Math.max(0,Math.min(1,len/112));
@@ -1268,7 +1274,7 @@ app.post('/api/admin/boost/reconcile-hash',async c=>{
   if(Number(tx.utime||0)<Number(user.created_at||0))return jsonError(c,'Payment predates this IFZI account registration.',403);
   const prior=await c.env.DB.prepare("SELECT id,status FROM ton_boost_payments WHERE tx_hash=? OR (user_id=? AND status IN ('pending_manual','paid','verified')) LIMIT 1").bind(hash,user.id).first() as any;
   if(prior)return c.json({ok:true,status:'already_credited_or_registered',telegram_id:user.telegram_id,telegram_username:user.telegram_username,reward:'0',message:'This transaction or mandatory task is already registered; no duplicate reward was issued.'});
-  const rewardTokens=paidAt<BOOST_REWARD_EFFECTIVE_AT?2500:5000,reward=BigInt(rewardTokens)*UNIT,now=nowSec(),paymentId=crypto.randomUUID();
+  const rewardTokens=await getBoostRewardTokens(c,paidAt),reward=BigInt(rewardTokens)*UNIT,now=nowSec(),paymentId=crypto.randomUUID();
   const results=await c.env.DB.batch([
     c.env.DB.prepare("INSERT INTO ton_boost_payments(id,user_id,tx_hash,sender_raw,destination_raw,amount_nano,network,status,verified_at,created_at) SELECT ?,?,?,?,?,?,'-239','verified',?,? WHERE NOT EXISTS(SELECT 1 FROM ton_boost_payments WHERE tx_hash=?) AND NOT EXISTS(SELECT 1 FROM ton_boost_payments WHERE user_id=? AND status IN ('pending_manual','paid','verified')) AND EXISTS(SELECT 1 FROM pool_state WHERE id=1 AND CAST(total_raw AS NUMERIC)-CAST(distributed_raw AS NUMERIC)-CAST(reserved_raw AS NUMERIC)>=?)").bind(paymentId,user.id,hash,sender,expected,'50000000',now,now,hash,user.id,reward.toString()),
     c.env.DB.prepare("UPDATE pool_state SET distributed_raw=(CAST(distributed_raw AS NUMERIC)+?)::text WHERE id=1 AND changes()=1 AND CAST(total_raw AS NUMERIC)-CAST(distributed_raw AS NUMERIC)-CAST(reserved_raw AS NUMERIC)>=? AND EXISTS(SELECT 1 FROM ton_boost_payments WHERE id=? AND status='verified')").bind(reward.toString(),reward.toString(),paymentId),
@@ -2086,7 +2092,7 @@ app.post('/api/boost/verify-boc',async c=>{
   if(!txHash)return jsonError(c,'The confirmed TON transaction has no verifiable hash.',503);
   const prior=await c.env.DB.prepare("SELECT id FROM ton_boost_payments WHERE tx_hash=? OR (user_id=? AND status IN ('pending_manual','paid','verified')) LIMIT 1").bind(txHash,user.id).first() as any;
   if(prior)return c.json({ok:true,status:'already_claimed',reward:'0',message:'This transaction or mandatory task was already registered; no duplicate reward was issued.'});
-  const rewardTokens=Number(tx.utime||0)<BOOST_REWARD_EFFECTIVE_AT?2500:5000,reward=BigInt(rewardTokens)*UNIT,now=nowSec(),paymentId=crypto.randomUUID();
+  const rewardTokens=await getBoostRewardTokens(c,Number(tx.utime||0)),reward=BigInt(rewardTokens)*UNIT,now=nowSec(),paymentId=crypto.randomUUID();
   const results=await c.env.DB.batch([
     c.env.DB.prepare("INSERT INTO ton_boost_payments(id,user_id,tx_hash,sender_raw,destination_raw,amount_nano,network,status,verified_at,created_at) SELECT ?,?,?,?,?,?,'-239','verified',?,? WHERE NOT EXISTS(SELECT 1 FROM ton_boost_payments WHERE tx_hash=?) AND NOT EXISTS(SELECT 1 FROM ton_boost_payments WHERE user_id=? AND status IN ('pending_manual','paid','verified')) AND EXISTS(SELECT 1 FROM pool_state WHERE id=1 AND CAST(total_raw AS NUMERIC)-CAST(distributed_raw AS NUMERIC)-CAST(reserved_raw AS NUMERIC)>=?)").bind(paymentId,user.id,txHash,wallet,expected,'50000000',now,now,txHash,user.id,reward.toString()),
     c.env.DB.prepare("UPDATE pool_state SET distributed_raw=(CAST(distributed_raw AS NUMERIC)+?)::text WHERE id=1 AND changes()=1 AND CAST(total_raw AS NUMERIC)-CAST(distributed_raw AS NUMERIC)-CAST(reserved_raw AS NUMERIC)>=? AND EXISTS(SELECT 1 FROM ton_boost_payments WHERE id=? AND status='verified')").bind(reward.toString(),reward.toString(),paymentId),
@@ -2125,7 +2131,7 @@ async function autoCreditLegacyPendingBoost(c:any,user:any,payment:any):Promise<
   const registered=await c.env.DB.prepare('SELECT created_at,wallet_verified_at FROM users WHERE id=?').bind(user.id).first() as any;
   const paidAt=Number(tx.utime||0),earliestEligibleAt=Math.max(Number(registered?.wallet_verified_at||registered?.created_at||0),1795132800);
   if(!paidAt||paidAt<earliestEligibleAt||paidAt>nowSec()+60)return jsonError(c,'This payment is outside the eligible IFZI task period or predates this wallet registration.',403);
-  const rewardTokens=paidAt<BOOST_REWARD_EFFECTIVE_AT?2500:5000,reward=BigInt(rewardTokens)*UNIT,now=nowSec(),paymentId=String(payment.id);
+  const rewardTokens=await getBoostRewardTokens(c,paidAt),reward=BigInt(rewardTokens)*UNIT,now=nowSec(),paymentId=String(payment.id);
   const results=await c.env.DB.batch([
     c.env.DB.prepare("UPDATE ton_boost_payments SET status='verified',verified_at=? WHERE id=? AND user_id=? AND status='pending_manual'").bind(now,paymentId,user.id),
     c.env.DB.prepare("UPDATE pool_state SET distributed_raw=(CAST(distributed_raw AS NUMERIC)+?)::text WHERE id=1 AND changes()=1 AND CAST(total_raw AS NUMERIC)-CAST(distributed_raw AS NUMERIC)-CAST(reserved_raw AS NUMERIC)>=? AND EXISTS(SELECT 1 FROM ton_boost_payments WHERE id=? AND status='verified')").bind(reward.toString(),reward.toString(),paymentId),
@@ -2195,7 +2201,7 @@ app.post('/api/boost/verify-recent',async c=>{
   if(!match)return c.json({ok:true,status:'not_found',message:'No confirmed exact 0.05 TON outgoing payment from this connected wallet to the official IFZI receiver was found yet.'});
   const txHash=String(match.tx.hash||match.tx.transaction_id?.hash||'');
   if(!txHash)return jsonError(c,'The confirmed TON transaction has no verifiable hash.',503);
-  const rewardTokens=Number(match.tx.utime||0)<BOOST_REWARD_EFFECTIVE_AT?2500:5000,reward=BigInt(rewardTokens)*UNIT,now=nowSec(),paymentId=crypto.randomUUID();
+  const rewardTokens=await getBoostRewardTokens(c,Number(match.tx.utime||0)),reward=BigInt(rewardTokens)*UNIT,now=nowSec(),paymentId=crypto.randomUUID();
   const results=await c.env.DB.batch([
     c.env.DB.prepare("INSERT INTO ton_boost_payments(id,user_id,tx_hash,sender_raw,destination_raw,amount_nano,network,status,verified_at,created_at) SELECT ?,?,?,?,?,?,'-239','verified',?,? WHERE NOT EXISTS(SELECT 1 FROM ton_boost_payments WHERE user_id=? AND status IN ('pending_manual','paid','verified')) AND NOT EXISTS(SELECT 1 FROM ton_boost_payments WHERE tx_hash=?) AND EXISTS(SELECT 1 FROM pool_state WHERE id=1 AND CAST(total_raw AS NUMERIC)-CAST(distributed_raw AS NUMERIC)-CAST(reserved_raw AS NUMERIC)>=?)").bind(paymentId,user.id,txHash,wallet,expected,requiredAmount.toString(),now,now,user.id,txHash,reward.toString()),
     c.env.DB.prepare("UPDATE pool_state SET distributed_raw=(CAST(distributed_raw AS NUMERIC)+?)::text WHERE id=1 AND changes()=1 AND CAST(total_raw AS NUMERIC)-CAST(distributed_raw AS NUMERIC)-CAST(reserved_raw AS NUMERIC)>=? AND EXISTS(SELECT 1 FROM ton_boost_payments WHERE id=? AND status='verified')").bind(reward.toString(),reward.toString(),paymentId),
