@@ -4793,8 +4793,16 @@ html,body{background:#07121d!important;color:#edf5fb!important}body{isolation:is
   if(shotPending||balls.length||anim)return;
   if(roundCompletePending){
    roundOver=true;roundCompletePending=false;
-   $('canSmashHint').textContent=roundCleared?'PERFECT CLEAR · BONUS CREDITED':'ROUND COMPLETE';
-   setResult(roundCleared?'ALL 7 CANS DOWN · +'+lastRewardDelta.toLocaleString()+' IFZI credited this shot · '+lastRewardTotal.toLocaleString()+' IFZI total · '+ballsLeft+' throws remain':'Round saved on the server · '+ballsLeft+' throws remain');
+   if(roundCleared){
+    $('canSmashHint').textContent='PERFECT CLEAR · BONUS CREDITED';
+    setResult('ALL 7 CANS DOWN · +'+lastRewardDelta.toLocaleString()+' IFZI credited this shot · '+lastRewardTotal.toLocaleString()+' IFZI total'+(ballsLeft>0?' · '+ballsLeft+' throws remain':' · next 7 throws in '+formatTimer(Math.max(0,nextRefill-Date.now()))));
+   }else if(ballsLeft===0){
+    $('canSmashHint').textContent='NO BALLS LEFT';
+    setResult('Round saved on the server. Your next 7 throws arrive in '+formatTimer(Math.max(0,nextRefill-Date.now()))+'.');
+   }else{
+    $('canSmashHint').textContent='ROUND COMPLETE';
+    setResult('Round saved on the server · '+ballsLeft+' throws remain');
+   }
    if(ballsLeft>0)setTimeout(()=>{if(roundOver&&!roundSyncBusy)syncRound()},1100);
   }else if(ballsLeft===0){
    roundOver=true;$('canSmashHint').textContent='NO BALLS LEFT';
