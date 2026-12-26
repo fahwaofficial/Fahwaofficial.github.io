@@ -4716,21 +4716,17 @@ html,body{background:#07121d!important;color:#edf5fb!important}body{isolation:is
  const ctx=canvas.getContext('2d',{alpha:false});if(!ctx)return;
  const W=720,H=600,ground=474,origin={x:604,y:455},REFILL=3*60*60*1000,MAX_BALLS=7;
  const $=id=>document.getElementById(id);
- const tgId=String(window.Telegram?.WebApp?.initDataUnsafe?.user?.id||'guest');
- const storeKey='ifzi_can_knockdown_v1_'+tgId;
- let cans=[],balls=[],score=0,down=0,stage=1,drag=null,anim=0,last=0,sound=false,audio=null,roundOver=false,ballsLeft=MAX_BALLS,nextRefill=0,shotKnocked=0,best=0;
+ let cans=[],balls=[],score=0,down=0,stage=1,drag=null,anim=0,last=0,sound=false,audio=null,roundOver=true,ballsLeft=0,nextRefill=0,shotKnocked=0,best=0;
+ let roundId='',shotsUsed=0,serverDown=0,serverKnocked=[],shotPending=false,roundCompletePending=false,roundCleared=false,gameReady=false,roundSyncBusy=false;
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
- const loadAmmo=()=>{try{const d=JSON.parse(localStorage.getItem(storeKey)||'{}');ballsLeft=Number.isFinite(d.balls)?clamp(Math.floor(d.balls),0,MAX_BALLS):MAX_BALLS;nextRefill=Number.isFinite(d.next)?d.next:0;if(nextRefill&&Date.now()>=nextRefill){ballsLeft=MAX_BALLS;nextRefill=0;saveAmmo()}}catch{ballsLeft=MAX_BALLS;nextRefill=0}};
- const saveAmmo=()=>{try{localStorage.setItem(storeKey,JSON.stringify({balls:ballsLeft,next:nextRefill}))}catch{}};
- try{best=Number(localStorage.getItem('ifzi_can_knockdown_best')||0)}catch{}
  const updateAmmo=()=>{
   const q=$('canSmashBallQueue');if(q)q.innerHTML=Array.from({length:MAX_BALLS},(_,i)=>'<i class="arcade-ball-dot'+(i>=ballsLeft?' spent':'')+'" aria-hidden="true"></i>').join('');
-  const t=$('canSmashAmmoText');if(t){if(ballsLeft>0)t.textContent=ballsLeft+' throws left · refresh every 3 hours';else t.textContent='Next 7 balls in '+formatTimer(Math.max(0,nextRefill-Date.now()))}
+  const t=$('canSmashAmmoText');if(t){if(ballsLeft>0)t.textContent=ballsLeft+' server-saved throws · refill every 3 hours';else t.textContent='Next 7 balls in '+formatTimer(Math.max(0,nextRefill-Date.now()))}
  };
  const formatTimer=ms=>{const sec=Math.max(0,Math.ceil(ms/1000)),h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;return [h,m,s].map(v=>String(v).padStart(2,'0')).join(':')};
  const makeCans=()=>{
-  const rows=stage===1?[4,3,2,1]:stage===2?[5,4,3,2,1]:[5,4,3,2,1,1],out=[];let id=0;
-  rows.forEach((count,row)=>{const spacing=stage===1?43:stage===2?39:36,base=292,startX=base-(count-1)*spacing/2;for(let i=0;i<count;i++){const w=34,h=45;out.push({x:startX+i*spacing-w/2,y:ground-45-row*48,w,h,alive:true,knocked:false,vx:0,vy:0,angle:0,omega:0,id:id++})}});
+  const rows=[4,2,1],out=[];let id=0;
+  rows.forEach((count,row)=>{const spacing=45,base=292,startX=base-(count-1)*spacing/2;for(let i=0;i<count;i++){const w=34,h=45;out.push({x:startX+i*spacing-w/2,y:ground-45-row*48,w,h,alive:true,knocked:false,vx:0,vy:0,angle:0,omega:0,id:id++})}});
   return out;
  };
  const rounded=(x,y,w,h,r)=>{ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,r):(ctx.rect(x,y,w,h));ctx.fill()};
@@ -4776,46 +4772,61 @@ html,body{background:#07121d!important;color:#edf5fb!important}body{isolation:is
   ctx.save();ctx.globalAlpha=.22;ctx.fillStyle='#d7edff';ctx.font='900 16px Space Grotesk,Arial';ctx.textAlign='center';ctx.fillText('IFZI · PIXELHELL ARCADE',360,ground+53);ctx.restore();
  }
  function beep(freq=420,dur=.08){if(!sound)return;try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();const o=audio.createOscillator(),gain=audio.createGain();o.frequency.value=freq;gain.gain.value=.035;o.connect(gain);gain.connect(audio.destination);o.start();gain.gain.exponentialRampToValueAtTime(.001,audio.currentTime+dur);o.stop(audio.currentTime+dur)}catch{}}
- function updateScore(){const s=$('canSmashScore'),d=$('canSmashDown'),l=$('canSmashLevel');if(s)s.textContent=String(score);if(d)d.textContent=down+' / '+cans.length;if(l)l.textContent=String(stage);if(score>best){best=score;try{localStorage.setItem('ifzi_can_knockdown_best',String(best))}catch{}const e=$('canSmashBest');if(e)e.textContent=String(best)}}
+ function updateScore(){const s=$('canSmashScore'),d=$('canSmashDown'),l=$('canSmashLevel');if(s)s.textContent=String(score);if(d)d.textContent=down+' / '+cans.length;if(l)l.textContent=String(stage);const e=$('canSmashBest');if(e)e.textContent=String(best)}
  function setResult(text){const e=$('canSmashResult');if(e)e.textContent=text}
  function resetStack(){
-  cancelAnimationFrame(anim);anim=0;balls=[];drag=null;cans=makeCans();down=0;shotKnocked=0;roundOver=false;last=0;updateScore();$('canSmashHint').textContent='DRAG THE TENNIS BALL BACK · AIM AT THE CANS · RELEASE';setResult('Level '+stage+' · Find the weak point and topple the whole stack.');draw();
+  cancelAnimationFrame(anim);anim=0;balls=[];drag=null;cans=makeCans();down=serverDown;score=serverDown;shotKnocked=0;roundOver=!gameReady;last=0;
+  for(const c of cans){if(serverKnocked.includes(c.id)){c.knocked=true;c.angle=1.15;c.x+=c.id%2?7:-7;c.y=ground-c.h}}
+  updateScore();$('canSmashHint').textContent=gameReady?'DRAG THE BALL BACK · AIM CAREFULLY · RELEASE':'CONNECT YOUR ACCOUNT TO PLAY';setResult(gameReady?'Server-verified round · 7 cans · each can 50 IFZI · perfect clear +2,000 IFZI':'Connect your Telegram account and TON wallet to load your saved game.');draw();
  }
  function knock(c,forceX,forceY){
-  if(c.knocked)return;c.knocked=true;down++;score+=1;shotKnocked++;c.vx+=clamp(forceX,-360,360);c.vy+=clamp(forceY,-330,90);c.omega+=(forceX>=0?1:-1)*(.9+Math.random()*.65);beep(470+down*18,.055);
-  // Neighboring cans transfer momentum, creating skill-based chain reactions.
-  for(const other of cans){if(other===c||other.knocked)continue;const ax=(other.x+other.w/2)-(c.x+c.w/2),ay=(other.y+other.h/2)-(c.y+c.h/2),dist=Math.hypot(ax,ay);if(dist<52){const push=(52-dist)/52;other.vx+=Math.sign(ax||-1)*Math.abs(forceX)*push*.52;other.vy-=Math.abs(forceX)*push*.11;other.omega+=Math.sign(ax||-1)*push*.7;if(Math.abs(other.vx)>26)knock(other,other.vx*.12,-Math.abs(other.vx)*.04)}}
-  updateScore();
+  if(c.knocked)return;c.knocked=true;down++;score=down;shotKnocked++;c.vx+=clamp(forceX,-360,360);c.vy+=clamp(forceY,-330,90);c.omega+=(forceX>=0?1:-1)*1.05;beep(470+down*18,.055);updateScore();
+ }
+ function applyServerHits(ids,forceX,forceY){
+  for(const id of ids){const c=cans.find(x=>x.id===Number(id));if(c&&!c.knocked)knock(c,forceX,forceY)}
+  down=serverDown;score=serverDown;updateScore();
+  if(ids.length&&!anim){last=0;anim=requestAnimationFrame(frame)}
  }
  function hitCan(c,b){const dx=b.x-(c.x+c.w/2),dy=b.y-(c.y+c.h/2),co=Math.cos(c.angle),si=Math.sin(c.angle),lx=dx*co+dy*si,ly=-dx*si+dy*co;return Math.abs(lx)<=c.w/2+b.r*.72&&Math.abs(ly)<=c.h/2+b.r*.72}
- function canSettle(c){const grounded=c.y+c.h>=ground-1;if(grounded){c.y=ground-c.h;if(Math.abs(c.vy)>65)c.vy=-c.vy*.16;else c.vy=0;c.vx*=.88;c.omega*=.84}else c.vy+=760/60;c.x+=c.vx/60;c.y+=c.vy/60;c.angle+=c.omega/60;c.vx*=.99;c.omega*=.97;if(Math.abs(c.vx)<3)c.vx=0;if(Math.abs(c.vy)<3)c.vy=0;if(Math.abs(c.omega)<.025)c.omega=0;if(c.x<-90||c.x>W+90||Math.abs(c.angle)>1.05){if(!c.knocked)knock(c,c.vx||-35,-12);c.x=clamp(c.x,-90,W+90)}}
- function frame(ts){
-  const dt=Math.min(.034,(ts-(last||ts))/1000);last=ts;let moving=false;
-  balls.forEach(b=>{b.vy+=720*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.vx*=Math.pow(.999,dt*60);b.vy*=Math.pow(.999,dt*60);
-   for(const c of cans){if(!c.knocked&&hitCan(c,b)){knock(c,b.vx*.13,-Math.max(28,Math.abs(b.vy)*.06));b.vx*=.86;b.vy-=22}}
-   if(b.x>-40&&b.x<W+50&&b.y<H+40)moving=true;
-  });
-  balls=balls.filter(b=>b.x>-60&&b.x<W+60&&b.y<H+50);
-  cans.forEach(c=>{if(c.knocked){canSettle(c);if(Math.abs(c.vx)>3||Math.abs(c.vy)>3||Math.abs(c.omega)>.025)moving=true}});
-  // Falling cans can knock adjacent cans after the initial impact.
-  for(let i=0;i<cans.length;i++){const a=cans[i];if(!a.knocked)continue;for(let j=0;j<cans.length;j++){const b=cans[j];if(b.knocked)continue;const dx=(a.x+a.w/2)-(b.x+b.w/2),dy=(a.y+a.h/2)-(b.y+b.h/2);if(Math.hypot(dx,dy)<34&&Math.abs(a.vx)+Math.abs(a.omega)*20>8)knock(b,a.vx*.2,-10)}}
-  draw();if(balls.length||moving){anim=requestAnimationFrame(frame);return}
-  last=0;anim=0;draw();
-  if(down===cans.length){stage++;score+=shotKnocked>1?(shotKnocked-1)*2:0;updateScore();if(ballsLeft>0){setResult('PERFECT CLEAR! '+shotKnocked+' cans fell in that shot. Bonus points awarded. Next stack is harder.');$('canSmashHint').textContent='STACK CLEARED · LEVEL '+stage;setTimeout(()=>{if(!roundOver&&ballsLeft>0)resetStack()},950)}else{roundOver=true;$('canSmashHint').textContent='STACK CLEARED · REFILL WAIT';setResult('Perfect clear! Your next 7 balls arrive in '+formatTimer(Math.max(0,nextRefill-Date.now()))+'.')}}
-  else if(ballsLeft===0){roundOver=true;$('canSmashHint').textContent='NO BALLS LEFT';setResult('Great run! You knocked down '+down+' cans. Your next 7 balls arrive in '+formatTimer(Math.max(0,nextRefill-Date.now()))+'.')}
-  else{$('canSmashHint').textContent='AIM YOUR NEXT SHOT';setResult(shotKnocked>1?'CHAIN REACTION! '+shotKnocked+' cans fell. Keep going!':'Shot complete · '+down+' cans down. '+ballsLeft+' balls remain.')}
+ function canSettle(c){const grounded=c.y+c.h>=ground-1;if(grounded){c.y=ground-c.h;if(Math.abs(c.vy)>65)c.vy=-c.vy*.16;else c.vy=0;c.vx*=.88;c.omega*=.84}else c.vy+=760/60;c.x+=c.vx/60;c.y+=c.vy/60;c.angle+=c.omega/60;c.vx*=.99;c.omega*=.97;if(Math.abs(c.vx)<3)c.vx=0;if(Math.abs(c.vy)<3)c.vy=0;if(Math.abs(c.omega)<.025)c.omega=0;if(c.x<-90||c.x>W+90||Math.abs(c.angle)>1.05)c.x=clamp(c.x,-90,W+90)}
+ function finishShot(){
+  if(shotPending||balls.length||anim)return;
+  if(roundCompletePending){
+   roundOver=true;roundCompletePending=false;
+   $('canSmashHint').textContent=roundCleared?'PERFECT CLEAR · BONUS CREDITED':'ROUND COMPLETE';
+   setResult(roundCleared?'ALL 7 CANS DOWN · +2,000 IFZI CLEAR BONUS · '+ballsLeft+' throws remain':'Round saved on the server · '+ballsLeft+' throws remain');
+   if(ballsLeft>0)setTimeout(()=>{if(roundOver&&!roundSyncBusy)syncRound()},1100);
+  }else if(ballsLeft===0){
+   roundOver=true;$('canSmashHint').textContent='NO BALLS LEFT';
+   setResult('Your next 7 balls arrive in '+formatTimer(Math.max(0,nextRefill-Date.now()))+'.');
+  }else{
+   $('canSmashHint').textContent='AIM YOUR NEXT SHOT';
+   setResult(shotKnocked?'Nice hit · '+down+' / 7 cans down · reward verified by server':'Shot complete · '+down+' / 7 cans down · '+ballsLeft+' throws remain');
+  }
   updateAmmo();
  }
+ function frame(ts){
+  const dt=Math.min(.034,(ts-(last||ts))/1000);last=ts;let moving=false;
+  balls.forEach(b=>{b.vy+=720*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.vx*=Math.pow(.999,dt*60);b.vy*=Math.pow(.999,dt*60);if(b.x>-40&&b.x<W+50&&b.y<H+40)moving=true});
+  balls=balls.filter(b=>b.x>-60&&b.x<W+60&&b.y<H+50);
+  cans.forEach(c=>{if(c.knocked){canSettle(c);if(Math.abs(c.vx)>3||Math.abs(c.vy)>3||Math.abs(c.omega)>.025)moving=true}});
+  draw();if(balls.length||moving){anim=requestAnimationFrame(frame);return}
+  last=0;anim=0;draw();finishShot();
+ }
  function pointerPos(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}
- canvas.addEventListener('pointerdown',e=>{if(roundOver||ballsLeft<=0||balls.length||anim)return;const p=pointerPos(e);if(Math.hypot(p.x-origin.x,p.y-origin.y)>76)return;drag={x:origin.x,y:origin.y};try{canvas.setPointerCapture(e.pointerId)}catch{}draw()});
+ canvas.addEventListener('pointerdown',e=>{if(!gameReady||!roundId||roundOver||shotPending||ballsLeft<=0||balls.length||anim)return;const p=pointerPos(e);if(Math.hypot(p.x-origin.x,p.y-origin.y)>76)return;drag={x:origin.x,y:origin.y};try{canvas.setPointerCapture(e.pointerId)}catch{}draw()});
  canvas.addEventListener('pointermove',e=>{if(!drag)return;const p=pointerPos(e),dx=p.x-origin.x,dy=p.y-origin.y,len=Math.hypot(dx,dy),k=len>112?112/len:1;drag={x:origin.x+dx*k,y:origin.y+dy*k};draw()});
- function release(){if(!drag)return;const dx=drag.x-origin.x,dy=drag.y-origin.y;drag=null;const len=Math.hypot(dx,dy);if(len<13){draw();return}if(!nextRefill)nextRefill=Date.now()+REFILL;ballsLeft=Math.max(0,ballsLeft-1);saveAmmo();shotKnocked=0;const pull=clamp(len/112,0,1),speed=95+Math.pow(pull,1.55)*405,ux=dx/(len||1),uy=dy/(len||1);balls.push({x:origin.x,y:origin.y,r:14,vx:-ux*speed,vy:-uy*speed});updateAmmo();$('canSmashHint').textContent='NICE SHOT!';beep(330,.07);last=0;cancelAnimationFrame(anim);anim=requestAnimationFrame(frame);draw()}
+ async function release(){if(!drag||shotPending||!gameReady||!roundId)return;const dx=drag.x-origin.x,dy=drag.y-origin.y;drag=null;const len=Math.hypot(dx,dy);if(len<13){draw();return}shotPending=true;shotKnocked=0;const shotNo=shotsUsed+1,pull=clamp(len/112,0,1),speed=95+Math.pow(pull,1.55)*405,ux=dx/(len||1),uy=dy/(len||1);const ball={x:origin.x,y:origin.y,r:14,vx:-ux*speed,vy:-uy*speed};balls.push(ball);$('canSmashHint').textContent='SHOT SENT FOR SERVER VALIDATION';beep(330,.07);last=0;cancelAnimationFrame(anim);anim=requestAnimationFrame(frame);draw();
+  try{const result=await api('/api/arcade/shot','POST',{roundId,shotNo,dx,dy});shotsUsed=result.shots_used;serverDown=result.cans_down;serverKnocked=result.knocked_ids||[];ballsLeft=result.balls_remaining;nextRefill=Number(result.next_refill_at||0)*1000;best=result.best_score||best;roundCompletePending=!!result.completed;roundCleared=!!result.cleared;applyServerHits(result.newly_knocked||[],ball.vx*.62,ball.vy*.34-58);shotPending=false;updateAmmo();if(!anim&&!balls.length)finishShot();}
+  catch(error){shotPending=false;setResult('Could not confirm this shot. Reloading the saved server round…');await syncRound();}
+ }
  canvas.addEventListener('pointerup',release);canvas.addEventListener('pointercancel',()=>{drag=null;draw()});
- $('canSmashReset').addEventListener('click',()=>{if(ballsLeft<=0){setResult('Your next 7 balls arrive in '+formatTimer(Math.max(0,nextRefill-Date.now()))+'.');return}resetStack()});
+ $('canSmashReset').addEventListener('click',()=>{if(shotPending||roundSyncBusy)return;setResult('Your progress is saved on the server. Reloading the current round…');syncRound()});
  $('canSmashSound').addEventListener('click',()=>{sound=!sound;$('canSmashSound').textContent=sound?'♪ SOUND ON':'♪ SOUND OFF';$('canSmashSound').setAttribute('aria-pressed',String(sound));if(sound)beep(520)});
- const bestEl=$('canSmashBest');if(bestEl)bestEl.textContent=String(best);
- loadAmmo();updateAmmo();resetStack();
- setInterval(()=>{if(nextRefill&&Date.now()>=nextRefill){ballsLeft=MAX_BALLS;nextRefill=0;saveAmmo();if(roundOver){roundOver=false;resetStack()}updateAmmo()}else updateAmmo()},1000);
+ const bestEl=$('canSmashBest');if(bestEl)bestEl.textContent='—';
+ async function syncRound(){if(roundSyncBusy)return;roundSyncBusy=true;try{const d=await api('/api/arcade/start','POST',{});roundId=d.round_id||'';shotsUsed=Number(d.shots_used||0);serverDown=Number(d.cans_down||0);serverKnocked=d.knocked_ids||[];ballsLeft=Number(d.balls_remaining||0);nextRefill=Number(d.next_refill_at||0)*1000;best=Number(d.best_score||0);gameReady=!!roundId&&d.status==='active';if(!roundId&&d.status==='ready')gameReady=false;if(d.status==='empty'){gameReady=false;roundOver=true;setResult('Your 7 server-tracked throws will refresh in '+formatTimer(Math.max(0,nextRefill-Date.now()))+'.')}else if(!roundId){gameReady=false;roundOver=true;setResult('Arcade round is not available. Please reconnect and try again.')}else{roundCompletePending=false;roundCleared=false;resetStack()}}catch(error){gameReady=false;roundOver=true;roundId='';setResult('Connect your Telegram account and TON wallet to play. '+(error?.message||''))}finally{roundSyncBusy=false;updateAmmo();const el=$('canSmashBest');if(el)el.textContent=String(best);draw()}}
+ updateAmmo();resetStack();syncRound();
+ setInterval(()=>{if(nextRefill&&Date.now()>=nextRefill&&!roundSyncBusy){nextRefill=0;syncRound()}else updateAmmo()},1000);
  document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(anim);anim=0;last=0}else if(balls.length){last=0;anim=requestAnimationFrame(frame)}});
 })();
 </script>
