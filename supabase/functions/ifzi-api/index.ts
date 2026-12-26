@@ -238,7 +238,7 @@ function simulateArcadeShot(dx:number,dy:number,already:number[],previousStates:
   const saved=prior.get(layout.id);
   return {id:layout.id,w:layout.w,h:layout.h,x:Number(saved?.x??(layout.x+layout.w/2)),y:Number(saved?.y??(layout.y+layout.h/2)),vx:Number(saved?.vx||0),vy:Number(saved?.vy||0),angle:Number(saved?.angle||0),omega:Number(saved?.omega||0),knocked:already.includes(layout.id)||!!saved?.knocked};
  });
- const knocked=new Set<number>(already),newly:number[]=[],canImpulses:any[]=[],hitThisShot=new Set<number>();
+ const knocked=new Set<number>(already),newly:number[]=[],canImpulses:any[]=[],hitThisShot=new Set<number>(),contactedPairs=new Set<string>();
  let bx=604,by=455,bvx=-dx/(len||1)*speed,bvy=-dy/(len||1)*speed;
  const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
  const updateImpulse=(c:any,time:number)=>{const event=canImpulses.find((e:any)=>e.id===c.id);if(event){event.vx=Math.round(c.vx*100)/100;event.vy=Math.round(c.vy*100)/100;event.omega=Math.round(c.omega*1000)/1000;event.angle=Math.round(c.angle*1000)/1000;event.t=Math.round(time*1000)/1000}};
@@ -286,20 +286,21 @@ function simulateArcadeShot(dx:number,dy:number,already:number[],previousStates:
    const overlapX=ax+bxh-Math.abs(dxPair),overlapY=ay+byh-Math.abs(dyPair);
    if(overlapX<=0||overlapY<=0)continue;
    const horizontal=overlapX<overlapY,nx=horizontal?(dxPair>=0?1:-1):0,ny=horizontal?0:(dyPair>=0?1:-1);
-   const closing=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;
+   const closing=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny,pairKey=a.id+':'+b.id,firstContact=!contactedPairs.has(pairKey);
    const driveA=horizontal&&a.angle*nx>.28?Math.abs(a.omega)*18+Math.abs(a.vx)*.28:0;
    const driveB=horizontal&&b.angle*nx<-.28?Math.abs(b.omega)*18+Math.abs(b.vx)*.28:0;
-   const impulse=Math.max(closing<0?-closing*.72:0,driveA,driveB);
+   const impulse=firstContact?Math.max(closing<0?-closing*.72:0,driveA,driveB):0;
    const penetration=horizontal?overlapX:overlapY;
    if(penetration>0){const shift=penetration*.51;if(horizontal){a.x-=nx*shift;b.x+=nx*shift}else{a.y-=ny*shift;b.y+=ny*shift}}
    if(impulse>8){
+    contactedPairs.add(pairKey);
     if(driveA>=driveB&&driveA>0){
      b.vx+=nx*impulse/1.25;b.vy+=ny*impulse/1.25;b.omega=clamp(b.omega+nx*impulse*.009,-6,6);
-     a.vx-=nx*impulse*.16;a.vy-=ny*impulse*.16;
+     a.vx-=nx*impulse*.16;a.vy-=ny*impulse*.16;updateImpulse(a,time);
      if(impulse>19)mark(b,time);
     }else if(driveB>0){
      a.vx-=nx*impulse/1.25;a.vy-=ny*impulse/1.25;a.omega=clamp(a.omega-nx*impulse*.009,-6,6);
-     b.vx+=nx*impulse*.16;b.vy+=ny*impulse*.16;
+     b.vx+=nx*impulse*.16;b.vy+=ny*impulse*.16;updateImpulse(b,time);
      if(impulse>19)mark(a,time);
     }else{
      a.vx-=nx*impulse*.48;a.vy-=ny*impulse*.48;b.vx+=nx*impulse*.48;b.vy+=ny*impulse*.48;
