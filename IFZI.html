@@ -1914,16 +1914,16 @@ body{background-color:#07111d!important}
 <section class="panel screen-hidden" data-screen="more"><h2>10 / Token contract</h2><div class="row"><span>Jetton master</span><b style="font-size:10px">EQB9KGhnd0PA00ml_eXZoVrQKWrcxRv3NN3LNWoQp_RqDaA0</b></div><div class="row"><span>Decimals</span><b>9</b></div><div class="row"><span>Network</span><b>TON Mainnet</b></div></section>
 <footer class="foot">IFZI COMMUNITY MINING · Built on TON · Never share your seed phrase or private key.<div style="margin-top:7px;font-size:10px;opacity:.62"><a href="https://polymart.app/airdrop" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;text-underline-offset:3px">Crypto Airdrops Directory</a></div></footer>
 
-<section class="panel screen-hidden" id="pixelhellArcade" data-screen="game" aria-label="PixelHell Can Smash arcade">
- <div class="screen-toolbar"><span>IFZI · PIXELHELL ARCADE</span><button type="button" data-back-to-mining>← BACK TO MINING</button></div>
- <div class="arcade-head"><div><div class="eyebrow">RETRO SKILL GAME · SEASON 01</div><h2>CAN SMASHER <span>✦</span></h2><p class="muted">Pull back, aim, release. Knock down every can with three throws.</p></div><div style="display:grid;justify-items:end;gap:8px"><div class="arcade-brand-mark">IFZI</div><button class="btn" type="button" id="canSmashExpand">⛶ EXPAND GAME</button></div></div>
- <div class="arcade-token-strip" aria-label="Supported ecosystem tokens"><span><b class="arcade-token-ifzi">I</b> IFZI</span><span><b class="arcade-token-gram">G</b> GRM</span><span><b class="arcade-token-ton">◇</b> TON</span><span><b class="arcade-token-ston">S</b> STON.fi</span></div>
- <div class="arcade-scorebar"><div><small>ROUND SCORE</small><strong id="canSmashScore">0</strong></div><div><small>CANS DOWN</small><strong id="canSmashDown">0 / 6</strong></div><div><small>THROWS LEFT</small><strong id="canSmashThrows">3</strong></div><div><small>LEVEL</small><strong id="canSmashLevel">1 / 3</strong></div></div>
- <div class="arcade-stage-wrap"><canvas id="canSmashCanvas" width="720" height="520" aria-label="Drag the ball backwards to aim, then release to throw"></canvas><div class="arcade-stage-hint" id="canSmashHint">DRAG BACK TO AIM · RELEASE TO THROW</div></div>
- <div class="arcade-actions"><button class="btn primary" id="canSmashReset" type="button">↻ NEW ROUND</button><button class="btn" id="canSmashSound" type="button" aria-pressed="false">♪ SOUND OFF</button></div>
- <div class="arcade-result" id="canSmashResult" role="status">Knock down the PixelHell cans and beat your best score.</div>
- <div class="arcade-foot"><span>PERSONAL BEST <b id="canSmashBest">0</b></span><span>PIXELHELL · ARCADE EDITION</span></div>
- <div class="arcade-reward-note"><b>ARCADE BETA</b><span>Game scores are recorded locally during this preview. IFZI token rewards will only be enabled after server-side score validation and anti-cheat testing; no tokens are being credited by this preview.</span></div>
+<section class="panel screen-hidden" id="pixelhellArcade" data-screen="game" aria-label="IFZI Can Knockdown arcade">
+ <div class="screen-toolbar"><span>IFZI · CAN KNOCKDOWN</span><button type="button" data-back-to-mining>← BACK TO MINING</button></div>
+ <div class="arcade-head"><div><div class="eyebrow">IFZI ARCADE · SKILL CHALLENGE</div><h2>CAN KNOCKDOWN <span>✦</span></h2><p class="muted">Pull back, aim carefully, then release. Chain reactions earn bonus points.</p></div><div class="arcade-brand-mark">IFZI</div></div>
+ <div class="arcade-scorebar"><div><small>YOUR SCORE</small><strong id="canSmashScore">0</strong></div><div><small>CANS DOWN</small><strong id="canSmashDown">0 / 10</strong></div><div><small>LEVEL</small><strong id="canSmashLevel">1</strong></div></div>
+ <div class="arcade-ammo"><div class="arcade-ammo-label"><b>YOUR TENNIS BALLS</b><small id="canSmashAmmoText">7 throws · refresh every 3 hours</small></div><div class="arcade-ball-queue" id="canSmashBallQueue" aria-label="Seven tennis balls"></div></div>
+ <div class="arcade-stage-wrap"><canvas id="canSmashCanvas" width="720" height="600" aria-label="Drag a tennis ball backwards from the lower right, aim at the cans, and release to throw"></canvas><div class="arcade-stage-hint" id="canSmashHint">DRAG THE BALL BACK · AIM · RELEASE TO SHOOT</div></div>
+ <div class="arcade-actions"><button class="btn primary" id="canSmashReset" type="button">↻ RESET STACK</button><button class="btn" id="canSmashSound" type="button" aria-pressed="false">♪ SOUND OFF</button></div>
+ <div class="arcade-result" id="canSmashResult" role="status">Knock down the cans. Every can is worth 1 point; a clean chain reaction earns extra points.</div>
+ <div class="arcade-foot"><span>PERSONAL BEST <b id="canSmashBest">0</b></span><span>7 BALLS · EVERY 3 HOURS</span></div>
+ <div class="arcade-reward-note"><b>ARCADE PREVIEW</b><span>Scores and ball limits are stored on this device for gameplay. This game does not credit IFZI tokens or alter mining, wallet, or withdrawal balances.</span></div>
 </section>
 \n<nav class="app-nav" aria-label="IFZI app navigation"><button type="button" data-screen-nav="mine" aria-label="Mining"><span class="nav-symbol">◈</span><span>MINING</span></button><button type="button" data-screen-nav="tasks" aria-label="Tasks"><span class="nav-symbol">✓</span><span>TASKS</span></button><button type="button" data-screen-nav="wallet" aria-label="Wallet"><span class="nav-symbol">▣</span><span>WALLET</span></button><button type="button" data-screen-nav="game" aria-label="Arcade"><span class="nav-symbol">◉</span><span>ARCADE</span></button><button type="button" data-screen-nav="more" aria-label="More"><span class="nav-symbol">◇</span><span>MORE</span></button><button type="button" data-screen-nav="leaderboard" aria-label="Leaderboard"><span class="nav-symbol rank-mark">R</span><span>LEADERBOARD</span></button></nav>
 </div>
@@ -3596,7 +3596,7 @@ function initBottomNavigation(){
  window.IFZI_NAV=show;
  nav.addEventListener('click',event=>{const b=event.target.closest('button[data-screen-nav]');if(b)show(b.dataset.screenNav)});
  document.querySelectorAll('[data-back-to-mining]').forEach(b=>b.addEventListener('click',()=>show('mine')));
- show('mine');
+ show('game');
 }
 initBottomNavigation();
 setInterval(()=>{if(token)void loadNotifications()},20000);
@@ -4644,16 +4644,21 @@ html,body{background:#07121d!important;color:#edf5fb!important}body{isolation:is
 #dailyCheck:not(:disabled){background:linear-gradient(135deg,#12618d,#0c3554)!important;border-color:rgba(60,174,230,.5)!important;color:#e5f6ff!important}
 #dailyCheck:disabled{background:#171b20!important;border-color:#444b53!important;color:#8e98a3!important;opacity:.72!important;cursor:not-allowed!important}
 
-/* PixelHell Can Smasher — lightweight canvas arcade */
+/* IFZI Can Knockdown — full-screen, touch-first arcade */
 .app-nav{grid-template-columns:repeat(6,minmax(0,1fr))!important;width:min(720px,calc(100% - 14px))!important}
 .app-nav button{font-size:9px!important;letter-spacing:.035em!important}
-#pixelhellArcade{background:linear-gradient(145deg,rgba(37,43,50,.78),rgba(7,9,12,.94))!important;border:1px solid rgba(226,235,243,.15)!important;box-shadow:0 20px 55px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.07)!important;overflow:hidden}
-.arcade-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.arcade-head h2{margin:4px 0;font:900 clamp(24px,6vw,34px) 'Space Grotesk',sans-serif;letter-spacing:-.04em}.arcade-head h2 span{color:#c6a9ff}.arcade-brand-mark{display:grid;place-items:center;width:54px;height:54px;flex:0 0 54px;border-radius:17px;border:1px solid #ffffff25;background:linear-gradient(145deg,#282d34,#101317);font:900 15px 'Space Grotesk',sans-serif;color:#f5f7fa;box-shadow:inset 0 1px #ffffff18,0 8px 20px #0008}
-.arcade-token-strip{display:flex;gap:7px;flex-wrap:wrap;margin:15px 0}.arcade-token-strip span{display:flex;align-items:center;gap:6px;padding:6px 9px;border-radius:99px;background:rgba(255,255,255,.045);border:1px solid #ffffff17;color:#c5cbd2;font-size:9px;font-weight:800;letter-spacing:.05em}.arcade-token-strip b{display:grid;place-items:center;width:18px;height:18px;border-radius:50%;font-size:10px;color:#0b0d10;background:#e4e8ec}.arcade-token-strip .arcade-token-ifzi{background:#9cd8ee}.arcade-token-strip .arcade-token-gram{background:#b4a1f2}.arcade-token-strip .arcade-token-ton{background:#85baff}.arcade-token-strip .arcade-token-ston{background:#a5d6c3}
-.arcade-scorebar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}.arcade-scorebar>div{padding:10px 12px;border:1px solid #ffffff17;border-radius:13px;background:rgba(255,255,255,.035);min-width:0}.arcade-scorebar small{display:block;color:#8f9aa5;font-size:8px;font-weight:900;letter-spacing:.1em}.arcade-scorebar strong{display:block;margin-top:3px;color:#f0f3f6;font:800 21px 'Space Grotesk',sans-serif;font-variant-numeric:tabular-nums}
-.arcade-stage-wrap{position:relative;overflow:hidden;border:1px solid rgba(226,235,243,.18);border-radius:18px;background:#090e15;box-shadow:inset 0 0 55px #000b}.arcade-stage-wrap canvas{display:block;width:100%;height:auto;aspect-ratio:720/520;touch-action:none;cursor:crosshair}.arcade-stage-hint{position:absolute;left:50%;bottom:9px;transform:translateX(-50%);white-space:nowrap;max-width:95%;padding:6px 10px;border-radius:99px;background:rgba(6,10,15,.72);border:1px solid #ffffff1c;color:#d2dae2;font-size:8px;font-weight:900;letter-spacing:.09em;pointer-events:none}
-.arcade-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 0}.arcade-actions .btn{min-height:44px}.arcade-result{min-height:40px;padding:11px 13px;border:1px solid #ffffff16;border-radius:13px;background:rgba(255,255,255,.035);color:#c6cdd5;font-size:11px;line-height:1.55}.arcade-foot{display:flex;justify-content:space-between;gap:10px;margin:12px 2px 3px;color:#7f8994;font-size:8px;font-weight:900;letter-spacing:.08em}.arcade-foot b{color:#eef2f6;font-size:11px;margin-left:5px}.arcade-reward-note{display:grid;gap:4px;margin-top:12px;padding:10px 12px;border:1px solid rgba(197,169,255,.18);border-radius:12px;background:rgba(151,119,205,.055);font-size:9px;line-height:1.6;color:#9da6b0}.arcade-reward-note b{color:#c6a9ff;font-size:8px;letter-spacing:.12em}
-@media(max-width:420px){.app-nav{gap:3px!important;padding:6px!important}.app-nav button{font-size:8px!important;min-height:54px!important;padding:8px 2px!important}.app-nav button .nav-symbol{font-size:16px!important}.arcade-scorebar>div{padding:8px}.arcade-scorebar strong{font-size:18px}.arcade-stage-hint{font-size:7px}}
+.ifzi-screen-game .app-nav{display:none!important}
+.ifzi-screen-game{overflow:hidden!important;background:#050914!important}
+#pixelhellArcade{position:fixed!important;inset:0!important;z-index:1200!important;width:100%!important;height:100dvh!important;max-height:100dvh!important;overflow-y:auto!important;overscroll-behavior:contain!important;margin:0!important;padding:clamp(10px,2.4vw,22px)!important;border:0!important;border-radius:0!important;background:radial-gradient(ellipse at 50% -10%,#1d3153 0%,#09111f 55%,#04070d 100%)!important;box-shadow:none!important}
+#pixelhellArcade .screen-toolbar{position:sticky;top:0;z-index:3;margin:-2px 0 8px;padding:8px 0;background:linear-gradient(180deg,#09111ff2,#09111f00);backdrop-filter:blur(8px)}
+.arcade-head{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:980px;margin:0 auto 10px}.arcade-head h2{margin:2px 0;font:900 clamp(23px,5vw,36px) 'Space Grotesk',sans-serif;letter-spacing:-.045em}.arcade-head h2 span{color:#b7a0ff}.arcade-head p{margin:2px 0;font-size:11px}.arcade-brand-mark{display:grid;place-items:center;width:48px;height:48px;flex:0 0 48px;border-radius:16px;border:1px solid #9de8ff55;background:radial-gradient(circle at 30% 20%,#496b83,#111b2b 68%);font:900 14px 'Space Grotesk',sans-serif;color:#f5fbff;box-shadow:0 0 22px #55c8e733,inset 0 1px #ffffff38}
+.arcade-scorebar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;max-width:980px;margin:8px auto}.arcade-scorebar>div{padding:8px 11px;border:1px solid #a6c9e72b;border-radius:13px;background:linear-gradient(145deg,#17263ac9,#09111edb);backdrop-filter:blur(12px);min-width:0}.arcade-scorebar small{display:block;color:#a6bad0;font-size:8px;font-weight:900;letter-spacing:.1em}.arcade-scorebar strong{display:block;margin-top:1px;color:#f4f8ff;font:800 21px 'Space Grotesk',sans-serif;font-variant-numeric:tabular-nums}
+.arcade-ammo{display:flex;align-items:center;justify-content:space-between;gap:8px;max-width:980px;margin:8px auto;padding:8px 11px;border:1px solid #a6c9e72b;border-radius:13px;background:#0b1524d9}.arcade-ammo-label{display:grid;gap:1px}.arcade-ammo-label b{font-size:9px;letter-spacing:.1em;color:#e8f4ff}.arcade-ammo-label small{font-size:8px;color:#91a7bd}.arcade-ball-queue{display:flex;align-items:center;justify-content:flex-end;gap:6px;min-width:0}.arcade-ball-dot{width:17px;height:17px;flex:0 0 17px;border-radius:50%;background:radial-gradient(circle at 32% 26%,#f8ffb8 0 12%,#b4e83a 30%,#659c19 75%,#36570f);border:1px solid #e8ff8d99;box-shadow:0 0 9px #b5ec4266;position:relative}.arcade-ball-dot:after{content:"";position:absolute;inset:3px 6px;border-left:1px solid #f4ffc8aa;border-radius:50%;transform:rotate(28deg)}.arcade-ball-dot.spent{opacity:.16;filter:grayscale(1);box-shadow:none}
+.arcade-stage-wrap{position:relative;overflow:hidden;width:min(980px,100%);margin:8px auto;border:1px solid #a8d7f044;border-radius:20px;background:#07101d;box-shadow:0 16px 55px #0009,inset 0 0 45px #0009}.arcade-stage-wrap canvas{display:block;width:100%;height:auto;aspect-ratio:720/600;max-height:calc(100dvh - 260px);object-fit:contain;touch-action:none;cursor:crosshair}
+.arcade-stage-hint{position:absolute;left:50%;bottom:9px;transform:translateX(-50%);white-space:nowrap;max-width:94%;padding:7px 12px;border-radius:99px;background:#06101bd9;border:1px solid #b9e8ff45;color:#e5f7ff;font-size:8px;font-weight:900;letter-spacing:.08em;pointer-events:none;box-shadow:0 4px 18px #0008}
+.arcade-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;width:min(980px,100%);margin:9px auto}.arcade-actions .btn{min-height:43px}.arcade-result{width:min(980px,100%);min-height:38px;margin:8px auto;padding:10px 13px;border:1px solid #9edbff2c;border-radius:13px;background:linear-gradient(145deg,#14243ac9,#08111edb);color:#d8eaff;font-size:10px;line-height:1.55}.arcade-foot{display:flex;justify-content:space-between;gap:10px;width:min(980px,100%);margin:9px auto 2px;color:#91a5b8;font-size:8px;font-weight:900;letter-spacing:.08em}.arcade-foot b{color:#eff9ff;font-size:11px;margin-left:5px}.arcade-reward-note{width:min(980px,100%);display:grid;gap:4px;margin:8px auto 18px;padding:9px 12px;border:1px solid #c5a9ff2b;border-radius:12px;background:#9777cd0d;font-size:9px;line-height:1.6;color:#aebdcd}.arcade-reward-note b{color:#c6a9ff;font-size:8px;letter-spacing:.12em}
+@media(min-width:760px){.arcade-stage-wrap canvas{max-height:calc(100dvh - 250px)}}
+@media(max-width:520px){#pixelhellArcade{padding:8px 9px calc(10px + env(safe-area-inset-bottom))!important}.arcade-head{gap:7px}.arcade-head p{font-size:9px}.arcade-brand-mark{width:39px;height:39px;flex-basis:39px;border-radius:13px}.arcade-scorebar>div{padding:7px 8px}.arcade-scorebar strong{font-size:18px}.arcade-ball-dot{width:14px;height:14px;flex-basis:14px}.arcade-ball-queue{gap:4px}.arcade-stage-wrap{border-radius:14px}.arcade-stage-wrap canvas{max-height:calc(100dvh - 248px)}.arcade-stage-hint{font-size:7px;padding:6px 9px}.arcade-actions .btn{font-size:10px;padding:9px 7px}}
 /* Wallet shell: dark obsidian portfolio hierarchy */
 #walletPanel{background:linear-gradient(150deg,rgba(37,42,49,.78),rgba(7,9,12,.94))!important;border:1px solid rgba(226,235,243,.15)!important;box-shadow:0 22px 58px #0008,inset 0 1px #ffffff0d!important}
 #walletPanel .wallet-main-balance{background:linear-gradient(145deg,rgba(52,58,66,.72),rgba(13,16,20,.92))!important;border:1px solid #ffffff22!important;box-shadow:inset 0 1px #ffffff10,0 16px 36px #0008!important}
@@ -4688,67 +4693,109 @@ html,body{background:#07121d!important;color:#edf5fb!important}body{isolation:is
 
 <script id="ifzi-pixelhell-cansmasher-v1">
 (()=> {
- const canvas=document.getElementById('canSmashCanvas');if(!canvas)return;
+ const canvas=document.getElementById('canSmashCanvas');if(!canvas||canvas.dataset.ready==='1')return;canvas.dataset.ready='1';
  const ctx=canvas.getContext('2d',{alpha:false});if(!ctx)return;
- const W=720,H=520,ground=435,origin={x:125,y:393};
- const $id=id=>document.getElementById(id);
- let cans=[],balls=[],score=0,throws=3,down=0,stage=1,drag=null,active=false,anim=0,last=0,sound=false,audio=null,roundOver=false;
- let best=0;try{best=Number(localStorage.getItem('ifzi_can_smasher_best')||0)}catch{}
- const colors=['#d9e0e6','#8d9aa6','#d6c6a0','#b3c2ce','#a6b0ba','#d8dfe5'];
+ const W=720,H=600,ground=474,origin={x:604,y:455},REFILL=3*60*60*1000,MAX_BALLS=7;
+ const $=id=>document.getElementById(id);
+ const tgId=String(window.Telegram?.WebApp?.initDataUnsafe?.user?.id||'guest');
+ const storeKey='ifzi_can_knockdown_v1_'+tgId;
+ let cans=[],balls=[],score=0,down=0,stage=1,drag=null,anim=0,last=0,sound=false,audio=null,roundOver=false,ballsLeft=MAX_BALLS,nextRefill=0,shotKnocked=0,best=0;
+ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+ const loadAmmo=()=>{try{const d=JSON.parse(localStorage.getItem(storeKey)||'{}');ballsLeft=Number.isFinite(d.balls)?clamp(Math.floor(d.balls),0,MAX_BALLS):MAX_BALLS;nextRefill=Number.isFinite(d.next)?d.next:0;if(nextRefill&&Date.now()>=nextRefill){ballsLeft=MAX_BALLS;nextRefill=0;saveAmmo()}}catch{ballsLeft=MAX_BALLS;nextRefill=0}};
+ const saveAmmo=()=>{try{localStorage.setItem(storeKey,JSON.stringify({balls:ballsLeft,next:nextRefill}))}catch{}};
+ try{best=Number(localStorage.getItem('ifzi_can_knockdown_best')||0)}catch{}
+ const updateAmmo=()=>{
+  const q=$('canSmashBallQueue');if(q)q.innerHTML=Array.from({length:MAX_BALLS},(_,i)=>'<i class="arcade-ball-dot'+(i>=ballsLeft?' spent':'')+'" aria-hidden="true"></i>').join('');
+  const t=$('canSmashAmmoText');if(t){if(ballsLeft>0)t.textContent=ballsLeft+' throws left · refresh every 3 hours';else t.textContent='Next 7 balls in '+formatTimer(Math.max(0,nextRefill-Date.now()))}
+ };
+ const formatTimer=ms=>{const sec=Math.max(0,Math.ceil(ms/1000)),h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;return [h,m,s].map(v=>String(v).padStart(2,'0')).join(':')};
  const makeCans=()=>{
-  const rows=stage===1?[3,2,1]:stage===2?[4,3,1]:[4,3,2,1],out=[];let id=0;
-  rows.forEach((count,row)=>{const y=ground-48-row*50,startX=534-(count-1)*18;for(let i=0;i<count;i++)out.push({x:startX+i*36,y,w:34,h:48,c:colors[id++%colors.length],alive:true,vx:0,vy:0,rot:0,vr:0,id:id-1})});
+  const rows=stage===1?[4,3,2,1]:stage===2?[5,4,3,2,1]:[5,4,3,2,1,1],out=[];let id=0;
+  rows.forEach((count,row)=>{const spacing=stage===1?43:stage===2?39:36,base=292,startX=base-(count-1)*spacing/2;for(let i=0;i<count;i++){const w=34,h=45;out.push({x:startX+i*spacing-w/2,y:ground-45-row*48,w,h,alive:true,knocked:false,vx:0,vy:0,angle:0,omega:0,id:id++})}});
   return out;
  };
- function reset(){
-  stage=1;cans=makeCans();balls=[];score=0;throws=3;down=0;drag=null;roundOver=false;active=true;last=0;
-  $id('canSmashScore').textContent='0';$id('canSmashDown').textContent='0 / '+cans.length;$id('canSmashThrows').textContent='3';$id('canSmashLevel').textContent='1 / 3';$id('canSmashHint').textContent='DRAG BACK TO AIM · RELEASE TO THROW';$id('canSmashResult').textContent='Level 1 · Knock down every IFZI can with three throws.';draw(0);
+ const rounded=(x,y,w,h,r)=>{ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,r):(ctx.rect(x,y,w,h));ctx.fill()};
+ function drawBackground(){
+  const sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#07152b');sky.addColorStop(.52,'#101d38');sky.addColorStop(1,'#080d18');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+  const glow=ctx.createRadialGradient(250,190,20,250,190,420);glow.addColorStop(0,'#21618b55');glow.addColorStop(1,'#0b132000');ctx.fillStyle=glow;ctx.fillRect(0,0,W,500);
+  // distant stars and aurora
+  for(let i=0;i<64;i++){const x=(i*127+37)%W,y=(i*71+19)%390;ctx.fillStyle=i%4===0?'#b9e9ff99':'#b8cce955';ctx.fillRect(x,y,i%4===0?2:1,i%4===0?2:1)}
+  ctx.save();ctx.globalAlpha=.18;ctx.strokeStyle='#7edcff';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(335,170,290,92,-.13,Math.PI,Math.PI*2);ctx.stroke();ctx.restore();
+  // ornate open cage silhouette
+  ctx.save();ctx.translate(70,80);ctx.globalAlpha=.88;const metal=ctx.createLinearGradient(0,0,100,0);metal.addColorStop(0,'#6b3f1b');metal.addColorStop(.35,'#ffd77b');metal.addColorStop(.65,'#8a571e');metal.addColorStop(1,'#f4cb70');ctx.strokeStyle=metal;ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-44,270);ctx.lineTo(-38,115);ctx.quadraticCurveTo(-34,4,0,-12);ctx.quadraticCurveTo(36,4,42,115);ctx.lineTo(46,270);ctx.stroke();ctx.beginPath();ctx.ellipse(0,270,54,12,0,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.moveTo(-37,112);ctx.quadraticCurveTo(0,86,40,112);ctx.stroke();for(let x=-32;x<=36;x+=17){ctx.beginPath();ctx.moveTo(x,110);ctx.quadraticCurveTo(x-3,185,x,267);ctx.stroke()}ctx.beginPath();ctx.moveTo(-44,270);ctx.quadraticCurveTo(0,292,46,270);ctx.stroke();ctx.beginPath();ctx.moveTo(42,112);ctx.lineTo(95,150);ctx.lineTo(95,245);ctx.stroke();ctx.restore();
+  // freed bird, custom luminous silhouette
+  ctx.save();ctx.translate(140,126);ctx.rotate(-.16);ctx.shadowColor='#65d9ff';ctx.shadowBlur=22;ctx.fillStyle='#39b9ed';ctx.beginPath();ctx.ellipse(0,0,36,19,-.12,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.moveTo(-3,-3);ctx.quadraticCurveTo(-45,-76,-8,-82);ctx.quadraticCurveTo(10,-48,14,-10);ctx.fill();ctx.beginPath();ctx.moveTo(12,2);ctx.quadraticCurveTo(54,-18,65,-5);ctx.lineTo(35,12);ctx.fill();ctx.fillStyle='#ffd56f';ctx.beginPath();ctx.moveTo(30,-3);ctx.lineTo(52,1);ctx.lineTo(30,7);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(20,-7,3,0,Math.PI*2);ctx.fill();ctx.restore();
+  // IFZI crest watermark
+  ctx.save();ctx.translate(440,145);ctx.globalAlpha=.11;ctx.strokeStyle='#c2dfff';ctx.lineWidth=5;ctx.beginPath();ctx.arc(0,0,92,0,Math.PI*2);ctx.stroke();ctx.font='900 48px Space Grotesk,Arial';ctx.textAlign='center';ctx.fillStyle='#e7f6ff';ctx.fillText('IFZI',0,14);ctx.restore();
+  // distant battlements
+  ctx.fillStyle='#182842';ctx.fillRect(0,390,W,84);ctx.fillStyle='#263a56';for(let x=0;x<W;x+=70){ctx.fillRect(x,370,42,30);ctx.fillRect(x+12,350,18,22)}
+  // platform
+  const floor=ctx.createLinearGradient(0,ground,0,H);floor.addColorStop(0,'#33445a');floor.addColorStop(.2,'#1b2b40');floor.addColorStop(1,'#0a111d');ctx.fillStyle=floor;ctx.fillRect(0,ground,W,H-ground);ctx.fillStyle='#9dc5e7';ctx.fillRect(0,ground,W,3);ctx.globalAlpha=.18;ctx.strokeStyle='#b8d7ef';for(let x=0;x<W;x+=52){ctx.beginPath();ctx.moveTo(x,ground+4);ctx.lineTo(x-24,H);ctx.stroke()}ctx.globalAlpha=1;
+  // target plinth
+  ctx.fillStyle='#1c2b42';rounded(150,ground-9,270,13,5);ctx.fillStyle='#b4d5ef';ctx.fillRect(164,ground-9,242,2);
  }
- function rounded(x,y,w,h,r){const rr=Math.min(r,w/2,h/2);ctx.beginPath();ctx.moveTo(x+rr,y);ctx.arcTo(x+w,y,x+w,y+h,rr);ctx.arcTo(x+w,y+h,x,y+h,rr);ctx.arcTo(x,y+h,x,y,rr);ctx.arcTo(x,y,x+w,y,rr);ctx.closePath();ctx.fill()}
- function draw(t){
-  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#111a27');g.addColorStop(.7,'#0b1119');g.addColorStop(1,'#080b10');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
-  ctx.save();ctx.globalAlpha=.13;ctx.fillStyle='#a7c7dc';for(let i=0;i<32;i++){const x=(i*97+23)%W,y=(i*61+17)%340;ctx.fillRect(x,y,2,2)}ctx.restore();
-  ctx.save();ctx.globalAlpha=.08;ctx.fillStyle='#d8e2eb';ctx.font='900 72px Arial';ctx.translate(380,210);ctx.rotate(-.16);ctx.fillText('IFZI',0,0);ctx.restore();
-  ctx.fillStyle='#1b2632';ctx.fillRect(0,ground,W,H-ground);ctx.fillStyle='#65717c';ctx.fillRect(0,ground,W,3);ctx.fillStyle='#26313b';for(let x=0;x<W;x+=42)ctx.fillRect(x,ground+19,22,2);
-  // target platform
-  ctx.fillStyle='#303943';rounded(454,ground-8,150,10,4);ctx.fillStyle='#84909b';ctx.fillRect(465,ground-8,130,2);
-  cans.forEach(c=>{if(c.removed)return;ctx.save();ctx.translate(c.x+c.w/2,c.y+c.h/2);ctx.rotate(c.rot);const grad=ctx.createLinearGradient(-c.w/2,0,c.w/2,0);grad.addColorStop(0,'#65717c');grad.addColorStop(.22,c.c);grad.addColorStop(.75,'#eef2f5');grad.addColorStop(1,'#65717c');ctx.fillStyle=grad;rounded(-c.w/2,-c.h/2,c.w,c.h,5);ctx.fillStyle='rgba(15,20,26,.76)';ctx.fillRect(-c.w/2+2,-c.h/2+7,c.w-4,2);ctx.fillRect(-c.w/2+2,c.h/2-9,c.w-4,2);ctx.fillStyle='#202a34';ctx.font='900 9px Arial';ctx.textAlign='center';ctx.fillText('IFZI',0,4);ctx.restore()});
-  // launcher
-  ctx.fillStyle='#303944';ctx.beginPath();ctx.arc(origin.x,origin.y,24,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#c2ccd5';ctx.lineWidth=3;ctx.stroke();ctx.fillStyle='#8fd7ef';ctx.beginPath();ctx.arc(origin.x,origin.y,13,0,Math.PI*2);ctx.fill();ctx.fillStyle='#f6fbff';ctx.beginPath();ctx.arc(origin.x-4,origin.y-5,4,0,Math.PI*2);ctx.fill();
-  balls.forEach(b=>{ctx.save();ctx.shadowColor='#9eddf4';ctx.shadowBlur=14;const gr=ctx.createRadialGradient(b.x-4,b.y-5,2,b.x,b.y,13);gr.addColorStop(0,'#fff');gr.addColorStop(.3,'#c7e8f4');gr.addColorStop(1,'#5d8198');ctx.fillStyle=gr;ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.fill();ctx.restore()});
-  if(drag&&!roundOver){const dx=drag.x-origin.x,dy=drag.y-origin.y;const len=Math.hypot(dx,dy),ux=dx/(len||1),uy=dy/(len||1);ctx.save();ctx.setLineDash([8,8]);ctx.strokeStyle='rgba(174,222,244,.8)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(origin.x,origin.y);ctx.lineTo(origin.x+ux*Math.min(len*2.8,245),origin.y+uy*Math.min(len*2.8,245));ctx.stroke();ctx.setLineDash([]);ctx.restore()}
-  // ecosystem glyphs, subtle
-  ctx.globalAlpha=.42;ctx.font='800 11px Arial';ctx.fillStyle='#a8b8c6';ctx.fillText('GRAM',22,35);ctx.fillText('STON.fi',620,35);ctx.globalAlpha=1;
+ function drawCan(c){
+  ctx.save();ctx.translate(c.x+c.w/2,c.y+c.h/2);ctx.rotate(c.angle);
+  const metal=ctx.createLinearGradient(-c.w/2,0,c.w/2,0);metal.addColorStop(0,'#657487');metal.addColorStop(.18,'#d7e4ee');metal.addColorStop(.42,'#8797a8');metal.addColorStop(.7,'#eff7fc');metal.addColorStop(1,'#536477');
+  ctx.shadowColor='#0009';ctx.shadowBlur=9;ctx.shadowOffsetY=4;ctx.fillStyle=metal;rounded(-c.w/2,-c.h/2,c.w,c.h,6);ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+  ctx.fillStyle='#0c243b';ctx.fillRect(-c.w/2+2,-c.h/2+9,c.w-4,2);ctx.fillRect(-c.w/2+2,c.h/2-9,c.w-4,2);
+  ctx.fillStyle='#1a3b5c';rounded(-c.w/2+4,-8,c.w-8,17,4);ctx.fillStyle='#e9f7ff';ctx.font='900 8px Arial';ctx.textAlign='center';ctx.fillText('IFZI',0,3);
+  ctx.fillStyle='#d5e0e8';ctx.fillRect(-c.w/2+4,-c.h/2+3,c.w-8,2);ctx.restore();
  }
- function beep(freq=420,dur=.07){if(!sound)return;try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();const o=audio.createOscillator(),gain=audio.createGain();o.frequency.value=freq;gain.gain.value=.035;o.connect(gain);gain.connect(audio.destination);o.start();gain.gain.exponentialRampToValueAtTime(.001,audio.currentTime+dur);o.stop(audio.currentTime+dur)}catch{}}
- function hit(c,b){return b.x+b.r>c.x&&b.x-b.r<c.x+c.w&&b.y+b.r>c.y&&b.y-b.r<c.y+c.h}
- function finishIfDone(){
-  if(down>=cans.length&&!balls.length){
-   if(stage<3){stage++;active=false;cans=makeCans();balls=[];throws=3;down=0;last=0;$id('canSmashDown').textContent='0 / '+cans.length;$id('canSmashThrows').textContent='3';$id('canSmashLevel').textContent=stage+' / 3';$id('canSmashHint').textContent='LEVEL CLEAR · NEXT STACK';$id('canSmashResult').textContent='LEVEL CLEAR! The next stack is harder. Level '+stage+' begins now.';draw(0);beep(760,.18)}
-   else{roundOver=true;active=false;$id('canSmashHint').textContent='PIXELHELL CHAMPION';$id('canSmashResult').textContent='ARCADE CHAMPION · All three levels cleared!';if(score>best){best=score;bestEl.textContent=String(best);try{localStorage.setItem('ifzi_can_smasher_best',String(best))}catch{}}beep(880,.22)}
-  }else if(throws===0&&!balls.length){roundOver=true;active=false;$id('canSmashHint').textContent='ROUND COMPLETE';$id('canSmashResult').textContent='ROUND OVER · '+down+' of '+cans.length+' cans knocked down. Try again.';if(score>best){best=score;bestEl.textContent=String(best);try{localStorage.setItem('ifzi_can_smasher_best',String(best))}catch{}}beep(240,.18)}
+ function drawBall(b){
+  ctx.save();ctx.shadowColor='#c7f54c';ctx.shadowBlur=16;const g=ctx.createRadialGradient(b.x-5,b.y-6,1,b.x,b.y,b.r);g.addColorStop(0,'#fbffd7');g.addColorStop(.38,'#d6f45a');g.addColorStop(1,'#6b9f1d');ctx.fillStyle=g;ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle='#f6ffc5';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(b.x,b.y,b.r*.72,-1.05,.95);ctx.stroke();ctx.restore();
  }
- function frame(ts){if(!active)return;const dt=Math.min(.032,(ts-(last||ts))/1000);last=ts;
-  balls.forEach(b=>{b.vy+=640*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.vx*=Math.pow(.996,dt*60);b.vy*=Math.pow(.999,dt*60);
-   cans.forEach(c=>{if(!c.alive)return;if(hit(c,b)){c.alive=false;c.vx=b.vx*.12;c.vy=-Math.abs(b.vy)*.18;c.rot=(b.y-(c.y+c.h/2))*.006;c.vr=(b.vx*.0008)||.04;down++;score+=100;$id('canSmashDown').textContent=down+' / '+cans.length;$id('canSmashScore').textContent=score;beep(540+down*55)}});
+ function draw(){
+  drawBackground();cans.forEach(c=>drawCan(c));
+  // launcher base and ball queue stack at the lower-right
+  ctx.save();ctx.translate(origin.x,origin.y);ctx.fillStyle='#263d55';ctx.beginPath();ctx.arc(0,0,30,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#a8d9f3';ctx.lineWidth=3;ctx.stroke();ctx.fillStyle='#456b87';ctx.beginPath();ctx.arc(0,0,19,0,Math.PI*2);ctx.fill();ctx.restore();
+  balls.forEach(drawBall);
+  if(drag){const dx=origin.x-drag.x,dy=origin.y-drag.y,len=Math.hypot(dx,dy),ux=dx/(len||1),uy=dy/(len||1);ctx.save();ctx.setLineDash([8,7]);ctx.strokeStyle='#d9f8ff';ctx.lineWidth=3;ctx.shadowColor='#6edaff';ctx.shadowBlur=8;ctx.beginPath();ctx.moveTo(origin.x,origin.y);ctx.lineTo(origin.x+ux*Math.min(len*2.5,280),origin.y+uy*Math.min(len*2.5,280));ctx.stroke();ctx.restore()}
+  // subtle IFZI wordmark on the floor
+  ctx.save();ctx.globalAlpha=.22;ctx.fillStyle='#d7edff';ctx.font='900 16px Space Grotesk,Arial';ctx.textAlign='center';ctx.fillText('IFZI · PIXELHELL ARCADE',360,ground+53);ctx.restore();
+ }
+ function beep(freq=420,dur=.08){if(!sound)return;try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();const o=audio.createOscillator(),gain=audio.createGain();o.frequency.value=freq;gain.gain.value=.035;o.connect(gain);gain.connect(audio.destination);o.start();gain.gain.exponentialRampToValueAtTime(.001,audio.currentTime+dur);o.stop(audio.currentTime+dur)}catch{}}
+ function updateScore(){const s=$('canSmashScore'),d=$('canSmashDown'),l=$('canSmashLevel');if(s)s.textContent=String(score);if(d)d.textContent=down+' / '+cans.length;if(l)l.textContent=String(stage)}
+ function setResult(text){const e=$('canSmashResult');if(e)e.textContent=text}
+ function resetStack(){
+  cancelAnimationFrame(anim);balls=[];drag=null;cans=makeCans();down=0;shotKnocked=0;roundOver=false;last=0;updateScore();$('canSmashHint').textContent='DRAG THE BALL BACK · AIM · RELEASE TO SHOOT';setResult('Level '+stage+' · Find the weak point and topple the whole stack.');draw();
+ }
+ function knock(c,forceX,forceY){
+  if(c.knocked)return;c.knocked=true;down++;score+=1;shotKnocked++;c.vx+=forceX;c.vy+=forceY;c.omega+=(forceX>=0?1:-1)*(.7+Math.random()*.55);beep(470+down*18,.055);
+  // Neighboring cans transfer momentum, creating skill-based chain reactions.
+  for(const other of cans){if(other===c||other.knocked)continue;const ax=(other.x+other.w/2)-(c.x+c.w/2),ay=(other.y+other.h/2)-(c.y+c.h/2),dist=Math.hypot(ax,ay);if(dist<52){const push=(52-dist)/52;other.vx+=Math.sign(ax||-1)*Math.abs(forceX)*push*.52;other.vy-=Math.abs(forceX)*push*.11;other.omega+=Math.sign(ax||-1)*push*.7;if(Math.abs(other.vx)>26)knock(other,other.vx*.12,-Math.abs(other.vx)*.04)}}
+  updateScore();
+ }
+ function hitCan(c,b){return b.x+b.r>c.x&&b.x-b.r<c.x+c.w&&b.y+b.r>c.y&&b.y-b.r<c.y+c.h}
+ function canSettle(c){if(c.y+c.h>=ground){c.y=ground-c.h;if(Math.abs(c.vy)>30)c.vy*=-.2;else c.vy=0;c.vx*=.82;c.omega*=.82}c.vy+=760/60;c.x+=c.vx/60;c.y+=c.vy/60;c.angle+=c.omega/60;c.vx*=.992;c.omega*=.99;if(c.x<-90||c.x>W+90||Math.abs(c.angle)>1.05){if(!c.knocked)knock(c,c.vx||-35,-12);c.x=clamp(c.x,-90,W+90)}}
+ function frame(ts){
+  const dt=Math.min(.034,(ts-(last||ts))/1000);last=ts;let moving=false;
+  balls.forEach(b=>{b.vy+=720*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.vx*=Math.pow(.999,dt*60);b.vy*=Math.pow(.999,dt*60);
+   for(const c of cans){if(!c.knocked&&hitCan(c,b)){knock(c,b.vx*.13,-Math.max(28,Math.abs(b.vy)*.06));b.vx*=.86;b.vy-=22}}
+   if(b.x>-40&&b.x<W+50&&b.y<H+40)moving=true;
   });
-  balls=balls.filter(b=>b.x<W+80&&b.y<H+80);
-  cans.forEach(c=>{if(c.alive)return;c.x+=c.vx*dt;c.y+=c.vy*dt;c.vy+=720*dt;c.rot+=c.vr*dt;if(c.y+c.h>ground){c.y=ground-c.h;c.vy=0;c.vx*=.8}});
-  if(!balls.length&&throws<3)finishIfDone();
-  if(!balls.length&&!roundOver)active=false;
-  draw(ts);if(active)anim=requestAnimationFrame(frame);
+  balls=balls.filter(b=>b.x>-60&&b.x<W+60&&b.y<H+50);
+  cans.forEach(c=>{if(c.knocked){canSettle(c);if(Math.abs(c.vx)>1||Math.abs(c.vy)>2||Math.abs(c.omega)>.03)moving=true}});
+  // Falling cans can knock adjacent cans after the initial impact.
+  for(let i=0;i<cans.length;i++){const a=cans[i];if(!a.knocked)continue;for(let j=0;j<cans.length;j++){const b=cans[j];if(b.knocked)continue;const dx=(a.x+a.w/2)-(b.x+b.w/2),dy=(a.y+a.h/2)-(b.y+b.h/2);if(Math.hypot(dx,dy)<34&&Math.abs(a.vx)+Math.abs(a.omega)*20>8)knock(b,a.vx*.2,-10)}}
+  if(balls.length||moving){anim=requestAnimationFrame(frame);return}
+  last=0;draw();
+  if(down===cans.length){stage++;score+=shotKnocked>1?(shotKnocked-1)*2:0;updateScore();setResult('PERFECT CLEAR! '+shotKnocked+' cans fell in that shot. Bonus points awarded. Next stack is harder.');$('canSmashHint').textContent='STACK CLEARED · LEVEL '+stage;setTimeout(()=>{if(!roundOver&&ballsLeft>0)resetStack()},950)}
+  else if(ballsLeft===0){roundOver=true;$('canSmashHint').textContent='NO BALLS LEFT';setResult('Great run! You knocked down '+down+' cans. Your next 7 balls arrive in '+formatTimer(Math.max(0,nextRefill-Date.now()))+'.')}
+  else{$('canSmashHint').textContent='AIM YOUR NEXT SHOT';setResult(shotKnocked>1?'CHAIN REACTION! '+shotKnocked+' cans fell. Keep going!':'Shot complete · '+down+' cans down. '+ballsLeft+' balls remain.')}
+  updateAmmo();
  }
  function pointerPos(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}
- canvas.addEventListener('pointerdown',e=>{if(roundOver||throws<=0||balls.length)return;const p=pointerPos(e);if(Math.hypot(p.x-origin.x,p.y-origin.y)>70)return;drag=p;canvas.setPointerCapture?.(e.pointerId);draw(0)});
- canvas.addEventListener('pointermove',e=>{if(!drag)return;const p=pointerPos(e);const dx=p.x-origin.x,dy=p.y-origin.y;const l=Math.hypot(dx,dy),k=l>95?95/l:1;drag={x:origin.x+dx*k,y:origin.y+dy*k};draw(0)});
- function release(){if(!drag)return;const dx=origin.x-drag.x,dy=drag.y-origin.y;drag=null;const l=Math.hypot(dx,dy);if(l<12){draw(0);return}const scale=Math.min(1.7,l/95);balls.push({x:origin.x,y:origin.y,r:13,vx:dx*4.6*scale,vy:dy*4.6*scale});throws--; $id('canSmashThrows').textContent=throws;$id('canSmashHint').textContent='NICE SHOT!';beep(320,.09);if(!active){active=true;last=0}cancelAnimationFrame(anim);anim=requestAnimationFrame(frame)}
- canvas.addEventListener('pointerup',release);canvas.addEventListener('pointercancel',()=>{drag=null;draw(0)});
- $id('canSmashReset').addEventListener('click',()=>{cancelAnimationFrame(anim);reset()});
- $id('canSmashSound').addEventListener('click',()=>{sound=!sound;$id('canSmashSound').textContent=sound?'♪ SOUND ON':'♪ SOUND OFF';$id('canSmashSound').setAttribute('aria-pressed',String(sound));if(sound)beep(520)});
- const bestEl=$id('canSmashBest');if(bestEl)bestEl.textContent=String(best);
- document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(anim);active=false}else if(!roundOver&&throws<3&&balls.length){active=true;last=0;anim=requestAnimationFrame(frame)}});
- reset();
- 
+ canvas.addEventListener('pointerdown',e=>{if(roundOver||ballsLeft<=0||balls.length||anim)return;const p=pointerPos(e);if(Math.hypot(p.x-origin.x,p.y-origin.y)>62)return;drag={x:p.x,y:p.y};try{canvas.setPointerCapture(e.pointerId)}catch{}draw()});
+ canvas.addEventListener('pointermove',e=>{if(!drag)return;const p=pointerPos(e),dx=p.x-origin.x,dy=p.y-origin.y,len=Math.hypot(dx,dy),k=len>112?112/len:1;drag={x:origin.x+dx*k,y:origin.y+dy*k};draw()});
+ function release(){if(!drag)return;const dx=drag.x-origin.x,dy=drag.y-origin.y;drag=null;const len=Math.hypot(dx,dy);if(len<13){draw();return}if(!nextRefill)nextRefill=Date.now()+REFILL;ballsLeft=Math.max(0,ballsLeft-1);saveAmmo();shotKnocked=0;balls.push({x:origin.x,y:origin.y,r:14,vx:-dx*4.25,vy:-dy*4.25});updateAmmo();$('canSmashThrows')?.remove();$('canSmashHint').textContent='NICE SHOT!';beep(330,.07);last=0;cancelAnimationFrame(anim);anim=requestAnimationFrame(frame);draw()}
+ canvas.addEventListener('pointerup',release);canvas.addEventListener('pointercancel',()=>{drag=null;draw()});
+ $('canSmashReset').addEventListener('click',()=>{if(ballsLeft<=0){setResult('Your next 7 balls arrive in '+formatTimer(Math.max(0,nextRefill-Date.now()))+'.');return}resetStack()});
+ $('canSmashSound').addEventListener('click',()=>{sound=!sound;$('canSmashSound').textContent=sound?'♪ SOUND ON':'♪ SOUND OFF';$('canSmashSound').setAttribute('aria-pressed',String(sound));if(sound)beep(520)});
+ const bestEl=$('canSmashBest');if(bestEl)bestEl.textContent=String(best);
+ loadAmmo();updateAmmo();resetStack();
+ setInterval(()=>{if(nextRefill&&Date.now()>=nextRefill){ballsLeft=MAX_BALLS;nextRefill=0;saveAmmo();if(roundOver){roundOver=false;resetStack()}updateAmmo()}else updateAmmo()},1000);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(anim);anim=0;last=0}else if(balls.length){last=0;anim=requestAnimationFrame(frame)}});
 })();
 </script>
 <script id="ifzi-wallet-navigation-v1">
