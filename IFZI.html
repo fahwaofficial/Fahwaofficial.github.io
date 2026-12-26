@@ -1588,7 +1588,64 @@ body{background-color:#07111d!important}
 .ifzi-global-back{position:fixed;z-index:1100;top:max(12px,env(safe-area-inset-top));left:12px;display:inline-flex;align-items:center;gap:7px;min-height:42px;padding:7px 12px;border:1px solid #ffffff35;border-radius:13px;background:rgba(13,16,20,.94);color:#f4f6f8;font:900 10px Manrope,sans-serif;letter-spacing:.06em;box-shadow:0 8px 26px #0009;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
 .ifzi-global-back[hidden]{display:none!important}.ifzi-global-back span:first-child{font-size:21px;line-height:1}
 @media(max-width:760px){.header-wallet-actions{width:100%;justify-content:center}.header-support{padding:7px 8px!important}.ifzi-global-back{top:max(10px,env(safe-area-inset-top));left:10px;min-height:40px}}
-</style></head><body><div id="ifziBootScreen" role="status" aria-live="polite">
+</style>
+<style id="ifzi-mobile-header-layout-v2">
+@media(max-width:760px){
+ .wrap{padding-top:8px!important}
+ header.top{
+  display:grid!important;
+  grid-template-columns:32px minmax(0,1fr) 34px 34px minmax(98px,112px)!important;
+  grid-template-rows:auto auto;
+  grid-template-areas:"logo protocol protocol protocol protocol" "globe . support wallet wallet";
+  align-items:center!important;justify-content:stretch!important;
+  column-gap:6px!important;row-gap:7px!important;
+  width:100%;padding:7px 0 12px!important;margin:0 0 8px!important;
+ }
+ header.top .brand{display:contents!important}
+ header.top .brand>img{grid-area:logo;width:30px!important;height:30px!important;border-radius:10px!important;object-fit:cover}
+ header.top .brand>span{
+  grid-area:protocol;justify-self:start;align-self:center;
+  display:inline-flex;align-items:center;min-height:27px;
+  margin:0!important;padding:4px 9px;border:1px solid #ffffff20;border-radius:10px;
+  background:linear-gradient(145deg,rgba(30,34,39,.76),rgba(8,10,12,.84));
+  box-shadow:inset 0 1px #ffffff10,0 5px 16px #0005;
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  font-size:9px!important;line-height:1.1;letter-spacing:.13em!important;
+ }
+ header.top .language-control{grid-area:globe;width:32px!important;height:32px!important;margin:0!important}
+ header.top .language-control .language-globe{width:30px!important;height:30px!important}
+ header.top .nav{display:none!important}
+ header.top .header-wallet-actions{display:contents!important}
+ header.top .header-support{
+  grid-area:support;justify-self:center;align-self:center;
+  display:inline-flex!important;align-items:center;justify-content:center;
+  width:32px!important;min-width:32px!important;height:32px!important;min-height:32px!important;
+  margin:0!important;padding:0!important;border-radius:11px!important;font-size:0!important;
+ }
+ header.top .header-support svg{width:18px!important;height:18px!important}
+ header.top .header-support span{display:none!important}
+ header.top .header-wallet{
+  grid-area:wallet;justify-self:end;align-self:center;
+  width:100%!important;min-width:0!important;max-width:112px!important;
+  height:32px!important;min-height:32px!important;margin:0!important;padding:4px 7px!important;
+  border-radius:11px!important;font-size:8px!important;letter-spacing:.045em!important;
+  white-space:nowrap!important;
+ }
+ header.top .header-wallet-disconnect.visible{grid-column:4/6;grid-row:3;justify-self:end;min-height:30px!important}
+ .ifzi-global-back{
+  top:auto!important;left:50%!important;right:auto!important;
+  bottom:calc(82px + env(safe-area-inset-bottom))!important;
+  transform:translateX(-50%);min-width:145px;justify-content:center;
+  min-height:36px!important;padding:6px 12px!important;border-radius:12px!important;
+ }
+}
+@media(max-width:380px){
+ header.top{grid-template-columns:30px minmax(0,1fr) 32px 32px minmax(88px,100px)!important;column-gap:5px!important}
+ header.top .brand>span{font-size:8px!important;padding:4px 7px}
+ header.top .header-wallet{max-width:100px!important;font-size:7.5px!important}
+}
+</style>
+</head><body><div id="ifziBootScreen" role="status" aria-live="polite">
  <div class="boot-watermark" aria-hidden="true"></div>
  <div class="boot-nft-field" aria-hidden="true">
   <div class="boot-nft-card nft-one"><span>GENESIS</span><img src="https://fahwaofficial.github.io/images/photo3.jpg" alt=""><b>IFZI / 001</b></div>
@@ -1941,7 +1998,7 @@ body{background-color:#07111d!important}
  <div class="arcade-reward-note"><b id="gameRewardTitle">SERVER-VALIDATED ARCADE REWARDS</b><span id="gameRewardText">Each of the 7 cans awards 50 IFZI when the server confirms the hit. Clearing all 7 adds a 2,000 IFZI bonus. Ball limits, round progress and rewards are stored server-side; the game saves only compact round and shot records, never animation frames.</span></div>
 </section>
 \n<nav class="app-nav" aria-label="IFZI app navigation"><button type="button" data-screen-nav="mine" aria-label="Mining"><span class="nav-symbol">◈</span><span>MINING</span></button><button type="button" data-screen-nav="tasks" aria-label="Tasks"><span class="nav-symbol">✓</span><span>TASKS</span></button><button type="button" data-screen-nav="wallet" aria-label="Wallet"><span class="nav-symbol">▣</span><span>WALLET</span></button><button type="button" data-screen-nav="game" aria-label="Arcade"><span class="nav-symbol">◉</span><span>ARCADE</span></button><button type="button" data-screen-nav="more" aria-label="More"><span class="nav-symbol">◇</span><span>MORE</span></button><button type="button" data-screen-nav="leaderboard" aria-label="Leaderboard"><span class="nav-symbol rank-mark">R</span><span>LEADERBOARD</span></button></nav>
-<button id="ifziGlobalBack" class="ifzi-global-back" type="button" aria-label="Back to mining" hidden><span aria-hidden="true">←</span><span>BACK</span></button>
+<button id="ifziGlobalBack" class="ifzi-global-back" type="button" aria-label="Back to mining" hidden><span aria-hidden="true">←</span><span>BACK TO MINING</span></button>
 </div>
 <script>
 const API='https://ujaohrvinlqyicnkqjwi.supabase.co/functions/v1/ifzi-api',MASTER='EQB9KGhnd0PA00ml_eXZoVrQKWrcxRv3NN3LNWoQp_RqDaA0',TONAPI='https://tonapi.io/v2';
@@ -3619,7 +3676,7 @@ function initBottomNavigation(){
  window.IFZI_NAV=show;
  nav.addEventListener('click',event=>{const b=event.target.closest('button[data-screen-nav]');if(b)show(b.dataset.screenNav)});
  document.querySelectorAll('[data-back-to-mining]').forEach(b=>b.addEventListener('click',()=>show('mine')));
- show('game');
+ show('mine');
 }
 initBottomNavigation();
 setInterval(()=>{if(token)void loadNotifications()},20000);
