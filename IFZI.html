@@ -3185,9 +3185,10 @@ async function loadWithdrawalHistory(){
    const status=document.createElement('span');status.className='ifzi-transaction-status '+(x.status==='paid'?'success':x.status==='rejected'?'rejected':x.status==='approved'?'approved':'pending');
    status.textContent=x.status==='paid'?'SUCCESS · SENT':x.status==='rejected'?'REJECTED':x.status==='approved'?'APPROVED · PROCESSING':'UNDER REVIEW';
    head.append(title,status);
-   const amount=document.createElement('strong');amount.textContent=x.amount+' IFZI';
+   const amount=document.createElement('strong');amount.textContent=(x.payout||x.amount)+' IFZI NET';
+   const feeLine=document.createElement('small');feeLine.textContent='Gross request · '+x.amount+' IFZI'+(x.fee?' · 5% treasury fee · '+x.fee+' IFZI':' · legacy request · no fee applied');
    const date=document.createElement('small');date.textContent='Requested · '+new Date(x.created_at*1000).toLocaleString();
-   card.append(head,amount,date);
+   card.append(head,amount,feeLine,date);
    if(x.status==='paid'&&x.tx_hash){const tx=document.createElement('div');tx.className='ifzi-transaction-hash';tx.textContent='TON transaction hash · '+x.tx_hash;card.append(tx)}
    else if(x.status!=='rejected'){const note=document.createElement('small');note.textContent=x.status==='pending'?'Your request is waiting for admin review.':x.status==='approved'?'Approved by admin; payout is awaiting transfer confirmation.':'Payout status is being updated.';card.append(note)}
    if(x.review_note){const note=document.createElement('small');note.textContent='Review note · '+x.review_note;card.append(note)}
