@@ -1763,7 +1763,7 @@ body{background-color:#07111d!important}
 <div class="grid"><main>
 
 
-<details class="support-drawer screen-hidden" data-screen="mine"><summary>✦ IFZI SUPPORT · پشتیبانی مستقیم</summary><p>برای راهنمایی، گزارش مشکل یا پیگیری پرداخت، مستقیم با پشتیبانی رسمی پروژه در تلگرام در ارتباط باشید.</p><a href="https://t.me/fahwaam" target="_blank" rel="noopener noreferrer" aria-label="Open direct Telegram private chat with IFZI support">OPEN SUPPORT · @fahwaam ↗</a></details>
+<details class="support-drawer screen-hidden" data-screen="mine"><summary>✦ IFZI SUPPORT · پشتیبانی مستقیم</summary><p>برای راهنمایی، گزارش مشکل یا پیگیری پرداخت، مستقیم با پشتیبانی رسمی پروژه در تلگرام در ارتباط باشید.</p><a href="https://t.me/fahwaam" target="_blank" rel="noopener noreferrer" aria-label="Open direct Telegram private chat with IFZI support">OPEN SUPPORT ↗</a></details>
 
 <details class="ifzi-guide ifzi-help-drawer screen-hidden" data-screen="mine" aria-label="Quick start guide">
  <summary><span class="ifzi-help-icon">?</span> QUICK START · YOUR FIRST MINING CYCLE</summary><div class="ifzi-help-content">
@@ -3372,10 +3372,12 @@ const IFZI_RUNTIME_TEXT={
  zh:{boostPay:'支付 0.05 TON · 领取 5,000 IFZI',boostVerify:'检查之前的 TON 付款',boostVerifyAction:"验证并领取 5,000 IFZI",boostNotFound:'暂未找到已确认的 0.05 TON 付款。如果已经付款，请等待 TON 索引更新后再次验证。请勿重复付款。',boostPending:'已检测到付款，正在等待 TON 主网确认；应用会自动再次检查。',boostCredited:'0.05 TON 已确认 · 5,000 IFZI 已加入应用余额。提现条件已完成。',boostAlready:'此一次性付款任务此前已完成。',boostDone:'✓ 付款已确认 · 已发放 5,000 IFZI',withdrawTasks:'提现必需任务',complete:'已完成',missing:'未完成',allComplete:'全部完成',shareText:'加入 IFZI 开始挖矿。我的邀请码：{code} · 邀请链接：{link}',taskComplete:'任务已完成 · 1,000 IFZI',taskWait:'{n} 秒后领取',taskClaim:'领取 1,000 IFZI',taskOpenFirst:'请先打开官方页面'},
  tr:{boostPay:'0,05 TON ÖDE · 5.000 IFZI AL',boostVerify:'ÖNCEKİ TON ÖDEMESİNİ DOĞRULA',boostVerifyAction:"DOĞRULA VE 5.000 IFZI AL",boostNotFound:'Henüz onaylanmış 0,05 TON ödemesi bulunamadı. Ödeme yaptıysan TON indekslemesini bekle ve tekrar doğrula. İkinci kez ödeme gönderme.',boostPending:'Ödeme bulundu. TON Mainnet onayı bekleniyor; uygulama otomatik olarak tekrar kontrol edecek.',boostCredited:'0,05 TON onaylandı · 5.000 IFZI uygulama bakiyene eklendi. Çekim koşulu tamamlandı.',boostAlready:'Bu tek seferlik ödeme görevi zaten tamamlandı.',boostDone:'✓ ÖDEME ONAYLANDI · 5.000 IFZI EKLENDİ',withdrawTasks:'Çekim için zorunlu görevler',complete:'tamamlandı',missing:'Eksik',allComplete:'Hepsi tamamlandı',shareText:'IFZI’ye katıl ve madenciliğe başla. Davet kodum: {code} · Bağlantı: {link}',taskComplete:'GÖREV TAMAMLANDI · 1.000 IFZI',taskWait:'{n}s SONRA AL',taskClaim:'1.000 IFZI AL',taskOpenFirst:'ÖNCE RESMÎ SAYFAYI AÇ'}
 };
+window.IFZI_RUNTIME_TEXT=IFZI_RUNTIME_TEXT;
 function ifziRuntimeText(key){
  const lang=document.documentElement.lang||'en';
  return (IFZI_RUNTIME_TEXT[lang]&&IFZI_RUNTIME_TEXT[lang][key])||IFZI_RUNTIME_TEXT.en[key]||key;
 }
+window.IFZI_FEATURE_TEXT=IFZI_FEATURE_TEXT;
 function applyIfziFeatureLanguage(lang){
  const d=IFZI_FEATURE_TEXT[lang]||IFZI_FEATURE_TEXT.en;
  document.querySelectorAll('[data-feature-i18n]').forEach(el=>{
@@ -3813,6 +3815,7 @@ setInterval(()=>{if(token)void loadNotifications()},20000);
   '.task-link[href^="https://www.youtube.com/"]':'youtube',
   '.task-link[href^="https://x.com/"]':'x'
  };
+window.IFZI_DICTIONARIES=dictionaries;
 const IFZI_GAME_I18N={
 en:{gameToolbar:'IFZI · CAN KNOCKDOWN',gameEyebrow:'IFZI ARCADE · SKILL CHALLENGE',gameTitle:'CAN KNOCKDOWN',gameIntro:'Pull back, aim carefully, then release. Chain reactions earn bonus points.',score:'YOUR SCORE',cansDown:'CANS DOWN',level:'LEVEL',ammo:'YOUR TENNIS BALLS',dragHint:'PULL DOWN-RIGHT · AIM · RELEASE TO SHOOT',reset:'↻ RESET STACK',soundOn:'♪ SOUND ON',soundOff:'♪ SOUND OFF',best:'PERSONAL BEST',refill:'7 BALLS · EVERY 3 HOURS',checkinButton:'CHECK IN TODAY',checkinDone:'TODAY · COMPLETED',checkinChecking:'CHECKING…',checkinConnect:'CONNECT WALLET TO CHECK IN',checkinUnavailable:'CHECK-IN STATUS UNAVAILABLE',daysLeft:'{n} days left',weeklyCredited:'3,500 IFZI credited',streakGuideDone:'7/7 · 3,500 IFZI reward recorded.',streakGuide:'Check in every day; day 7 earns 3,500 IFZI.',consecutive:'CONSECUTIVE DAYS',untilWeekly:'UNTIL WEEKLY REWARD',weeklyBonus:'WEEKLY BONUS · IFZI',ballsRemain:'{n} server-saved throws remain · refill every 3 hours',nextBalls:'Your next 7 balls arrive in {time}.',shotSent:'SHOT SENT FOR SERVER VALIDATION',aimNext:'AIM YOUR NEXT SHOT',noBalls:'NO BALLS LEFT',roundComplete:'ROUND COMPLETE',perfectClear:'PERFECT CLEAR · BONUS CREDITED',roundSaved:'Round saved on the server · {n} throws remain',perfectClearResult:'ALL 7 CANS DOWN · +{delta} IFZI this shot · {total} IFZI total · {extra}',shotHit:'Nice hit · +{reward} IFZI credited · {down} / 7 cans down',shotMiss:'Shot complete · {down} / 7 cans down · {balls} throws remain',connectGame:'Connect your Telegram account and TON wallet to load your saved game.',serverVerified:'Server-verified round · each can 50 IFZI · perfect clear +2,000 IFZI',roundUnavailable:'Arcade round unavailable. Please reconnect and try again.'},
 fa:{gameToolbar:'IFZI · بازی قوطی‌زنی',gameEyebrow:'آرکید IFZI · چالش مهارت',gameTitle:'قوطی‌زنی',gameIntro:'توپ را به عقب بکش، نشانه بگیر و رها کن. افتادن زنجیره‌ای قوطی‌ها امتیاز اضافه دارد.',score:'امتیاز شما',cansDown:'قوطی‌های افتاده',level:'مرحله',ammo:'توپ‌های تنیس شما',dragHint:'به پایین و راست بکش · نشانه بگیر · رها کن',reset:'↻ چیدمان دوباره',soundOn:'♪ صدا روشن',soundOff:'♪ صدا خاموش',best:'بهترین رکورد',refill:'۷ توپ · هر ۳ ساعت',checkinButton:'ثبت حضور امروز',checkinDone:'امروز ثبت شد',checkinChecking:'در حال بررسی…',checkinConnect:'برای ثبت حضور کیف پول را متصل کن',checkinUnavailable:'وضعیت حضور فعلاً در دسترس نیست',daysLeft:'{n} روز باقی مانده',weeklyCredited:'۳٬۵۰۰ IFZI واریز شد',streakGuideDone:'۷ از ۷ · پاداش ۳٬۵۰۰ IFZI ثبت شد.',streakGuide:'هر روز حضور را ثبت کن؛ روز هفتم ۳٬۵۰۰ IFZI پاداش دارد.',consecutive:'روزهای پیاپی',untilWeekly:'تا پاداش هفتگی',weeklyBonus:'پاداش هفتگی · IFZI',ballsRemain:'{n} پرتاب ذخیره‌شده باقی مانده · شارژ هر ۳ ساعت',nextBalls:'۷ توپ بعدی تا {time} می‌رسند.',shotSent:'پرتاب برای تأیید سرور ارسال شد',aimNext:'برای پرتاب بعدی نشانه بگیر',noBalls:'توپی باقی نمانده',roundComplete:'دور بازی تمام شد',perfectClear:'همه قوطی‌ها افتادند · جایزه ثبت شد',roundSaved:'دور در سرور ذخیره شد · {n} پرتاب باقی مانده',perfectClearResult:'هر ۷ قوطی افتاد · +{delta} IFZI در این پرتاب · مجموع {total} IFZI · {extra}',shotHit:'برخورد موفق · +{reward} IFZI واریز شد · {down} از ۷ قوطی',shotMiss:'پرتاب تمام شد · {down} از ۷ قوطی · {balls} توپ باقی مانده',connectGame:'برای بارگذاری بازی ذخیره‌شده، حساب تلگرام و کیف پول TON را متصل کن.',serverVerified:'دور تأییدشده توسط سرور · هر قوطی ۵۰ IFZI · جایزه تکمیل کامل ۲٬۰۰۰ IFZI',roundUnavailable:'دور بازی در دسترس نیست. دوباره متصل شو و تلاش کن.'},
@@ -3859,6 +3862,8 @@ function applyIfziGameLanguage(lang){
 }
 window.IFZI_GAME_TEXT=ifziGameText;
 window.IFZI_APPLY_GAME_LANGUAGE=applyIfziGameLanguage;
+window.IFZI_GAME_I18N=IFZI_GAME_I18N;
+window.IFZI_GAME_EXTRA_I18N=IFZI_GAME_EXTRA_I18N;
 
  const navLabels={en:['MINING','TASKS','WALLET','MORE','RANKS'],fa:['استخراج','وظایف','کیف پول','بیشتر','رتبه'],ar:['التعدين','المهام','المحفظة','المزيد','الترتيب'],ru:['МАЙНИНГ','ЗАДАНИЯ','КОШЕЛЁК','ЕЩЁ','РЕЙТИНГ'],es:['MINERÍA','TAREAS','BILLETERA','MÁS','RANGOS'],fr:['MINAGE','TÂCHES','PORTEFEUILLE','PLUS','CLASSEMENT'],de:['MINING','AUFGABEN','WALLET','MEHR','RANGLISTE'],zh:['挖矿','任务','钱包','更多','排名'],tr:['MADENCİLİK','GÖREVLER','CÜZDAN','DAHA FAZLA','SIRALAMA']};
  function apply(lang){
@@ -3878,9 +3883,9 @@ window.IFZI_APPLY_GAME_LANGUAGE=applyIfziGameLanguage;
  // Set English as the default once for all existing and new users.
  // After this first visit, a user's manual language selection is preserved.
  let initial='en';try{
-  if(localStorage.getItem('ifzi_language_default_v2')!=='1'){
+  if(localStorage.getItem('ifzi_language_default_v3')!=='1'){
    localStorage.setItem('ifzi_language','en');
-   localStorage.setItem('ifzi_language_default_v2','1');
+   localStorage.setItem('ifzi_language_default_v3','1');
   }
   initial=localStorage.getItem('ifzi_language')||'en';
  }catch(e){}
@@ -4908,4 +4913,86 @@ html,body{background:#07121d!important;color:#edf5fb!important}body{isolation:is
 .wrap #tasks #dailyCheck:disabled,.wrap #tasks #dailyCheck.task-completed{background:linear-gradient(145deg,#20252b,#101317)!important;color:#8f99a3!important;border:1px solid #444b53!important;box-shadow:inset 0 1px #ffffff08!important;opacity:1!important;filter:grayscale(1)!important;cursor:not-allowed!important}
 #pixelhellArcade .arcade-stage-wrap canvas{touch-action:none!important;user-select:none!important;-webkit-user-select:none!important}
 </style>
+
+<script id="ifzi-global-i18n-v1">
+(()=> {
+ const main=window.IFZI_DICTIONARIES||{},feature=window.IFZI_FEATURE_TEXT||{},runtime=window.IFZI_RUNTIME_TEXT||{},game=window.IFZI_GAME_I18N||{},extra=window.IFZI_GAME_EXTRA_I18N||{};
+ const records=new WeakMap(),attributeRecords=new WeakMap(),maps=new Map(),reverseMaps=new Map();
+ let currentLanguage=document.getElementById('languageSelect')?.value||document.documentElement.lang||'en';
+ function buildMap(lang){
+  if(maps.has(lang))return maps.get(lang);
+  const map=new Map();
+  const add=(base,target)=>{
+   if(!base||!target)return;
+   for(const [key,source] of Object.entries(base)){
+    const translated=target[key];
+    if(typeof source==='string'&&typeof translated==='string'&&source.trim()&&translated.trim()&&source!==translated)map.set(source,translated);
+   }
+  };
+  add(main.en,main[lang]);add(feature.en,feature[lang]);add(runtime.en,runtime[lang]);add(game.en,game[lang]);add(extra.en,extra[lang]);
+  maps.set(lang,map);return map;
+ }
+ function translateNode(node,lang,map){
+  const parent=node.parentElement;
+  if(!parent||parent.closest('script,style,noscript,textarea,input,option,pre,code,svg'))return;
+  const current=node.nodeValue||'';
+  let record=records.get(node);
+  if(!record){record={source:current,last:current};records.set(node,record)}
+  else if(current!==record.last)record.source=englishSource(current,currentLanguage);
+  const source=record.source,leading=(source.match(/^\s*/)||[''])[0],trailing=(source.match(/\s*$/)||[''])[0];
+  const core=source.slice(leading.length,source.length-trailing.length);
+  const translated=map.get(core);
+  const next=translated?leading+translated+trailing:source;
+  if(current!==next){record.last=next;node.nodeValue=next}else record.last=current;
+ }
+ function translateAttributes(el,lang,map){
+  if(!(el instanceof Element)||el.closest('script,style,noscript'))return;
+  let saved=attributeRecords.get(el);if(!saved){saved={};attributeRecords.set(el,saved)}
+  for(const attr of ['placeholder','aria-label','title','alt']){
+   const current=el.getAttribute(attr);if(current===null)continue;
+   let rec=saved[attr];if(!rec){rec={source:current,last:current};saved[attr]=rec}else if(current!==rec.last)rec.source=englishSource(current,currentLanguage);
+   const next=map.get(rec.source)||rec.source;
+   if(current!==next){rec.last=next;el.setAttribute(attr,next)}else rec.last=current;
+  }
+ }
+ function scan(root,lang,map){
+  if(!root)return;
+  if(root.nodeType===3){translateNode(root,lang,map);return}
+  if(root.nodeType===1)translateAttributes(root,lang,map);
+  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+  let node;while((node=walker.nextNode()))translateNode(node,lang,map);
+  if(root.querySelectorAll)root.querySelectorAll('[placeholder],[aria-label],[title],[alt]').forEach(el=>translateAttributes(el,lang,map));
+ }
+ function englishSource(value,lang){
+  if(!reverseMaps.has(lang)){
+   const reverse=new Map();
+   const add=(base,target)=>{if(!base||!target)return;for(const [key,source] of Object.entries(base)){const translated=target[key];if(typeof source==='string'&&typeof translated==='string'&&translated!==source)reverse.set(translated,source)}};
+   add(main.en,main[lang]);add(feature.en,feature[lang]);add(runtime.en,runtime[lang]);add(game.en,game[lang]);add(extra.en,extra[lang]);reverseMaps.set(lang,reverse);
+  }
+  return reverseMaps.get(lang).get(value)||value;
+ }
+ function apply(lang){
+  currentLanguage=main[lang]?lang:'en';
+  scan(document.body,currentLanguage,buildMap(currentLanguage));
+ }
+ window.IFZI_APPLY_STATIC_TEXT=apply;
+ const prior=window.IFZI_SET_LANGUAGE;
+ if(prior&&!prior.__ifziGlobalI18n){
+  const wrapped=function(lang){prior(lang);apply(lang)};
+  wrapped.__ifziGlobalI18n=true;window.IFZI_SET_LANGUAGE=wrapped;
+ }
+ const select=document.getElementById('languageSelect');
+ if(select)select.addEventListener('change',()=>apply(select.value));
+ const observer=new MutationObserver(changes=>{
+  const map=buildMap(currentLanguage);
+  for(const change of changes){
+   if(change.type==='characterData')translateNode(change.target,currentLanguage,map);
+   else if(change.type==='attributes')translateAttributes(change.target,currentLanguage,map);
+   else for(const node of change.addedNodes)scan(node,currentLanguage,map);
+  }
+ });
+ if(document.body)observer.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['placeholder','aria-label','title','alt']});
+ apply(currentLanguage);
+})();
+</script>
 </body></html>
