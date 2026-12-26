@@ -1206,9 +1206,9 @@ app.get('/api/admin/withdrawals',async c=>{
 });
 app.get('/api/admin/withdrawal-fees',async c=>{
  if(!await requireAdmin(c))return jsonError(c,'Admin unauthorized',401);
- const summary=await c.env.DB.prepare("SELECT COALESCE(SUM(CAST(fee_raw AS NUMERIC)),0)::text AS total_raw,COUNT(*) AS entries FROM withdrawal_fee_ledger WHERE status='available'").first() as any;
- const rows=await c.env.DB.prepare("SELECT f.id,f.withdrawal_id,f.user_id,f.fee_raw,f.payout_raw,f.status,f.created_at,f.updated_at,f.distribution_tx_hash,u.telegram_id,u.telegram_username,w.wallet_raw FROM withdrawal_fee_ledger f JOIN users u ON u.id=f.user_id JOIN withdrawals w ON w.id=f.withdrawal_id WHERE f.status IN ('available','pending') ORDER BY f.created_at DESC LIMIT 500").all();
- return c.json({total:fmt(summary?.total_raw||'0'),total_raw:String(summary?.total_raw||'0'),entries:Number(summary?.entries||0),items:(rows.results||[]).map((x:any)=>({...x,fee:fmt(x.fee_raw),payout:fmt(x.payout_raw)}))});
+ const summary=await c.env.DB.prepare("SELECT COALESCE(SUM(CASE WHEN status='available' THEN CAST(fee_raw AS NUMERIC) ELSE 0 END),0)::text AS available_raw,COALESCE(SUM(CASE WHEN status='pending' THEN CAST(fee_raw AS NUMERIC) ELSE 0 END),0)::text AS pending_raw,COALESCE(SUM(CASE WHEN status='transferred' THEN CAST(fee_raw AS NUMERIC) ELSE 0 END),0)::text AS transferred_raw,COUNT(*) AS entries FROM withdrawal_fee_ledger").first() as any;
+ const rows=await c.env.DB.prepare("SELECT f.id,f.withdrawal_id,f.user_id,f.fee_raw,f.payout_raw,f.status,f.created_at,f.updated_at,f.distribution_tx_hash,u.telegram_id,u.telegram_username,w.wallet_raw FROM withdrawal_fee_ledger f JOIN users u ON u.id=f.user_id JOIN withdrawals w ON w.id=f.withdrawal_id ORDER BY f.created_at DESC LIMIT 500").all();
+ return c.json({available:fmt(summary?.available_raw||'0'),pending:fmt(summary?.pending_raw||'0'),transferred:fmt(summary?.transferred_raw||'0'),available_raw:String(summary?.available_raw||'0'),pending_raw:String(summary?.pending_raw||'0'),transferred_raw:String(summary?.transferred_raw||'0'),entries:Number(summary?.entries||0),items:(rows.results||[]).map((x:any)=>({...x,fee:fmt(x.fee_raw),payout:fmt(x.payout_raw)}))});
 });
 app.post('/api/admin/withdrawal-fees/:id/transferred',async c=>{
  if(!await requireAdmin(c))return jsonError(c,'Admin unauthorized',401);
