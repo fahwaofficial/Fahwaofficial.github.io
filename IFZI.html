@@ -4827,7 +4827,7 @@ html,body{background:#07121d!important;color:#edf5fb!important}body{isolation:is
  async function syncRound(){if(roundSyncBusy)return;roundSyncBusy=true;try{const d=await api('/api/arcade/start','POST',{});roundId=d.round_id||'';shotsUsed=Number(d.shots_used||0);serverDown=Number(d.cans_down||0);serverKnocked=d.knocked_ids||[];ballsLeft=Number(d.balls_remaining||0);nextRefill=Number(d.next_refill_at||0)*1000;best=Number(d.best_score||0);gameReady=!!roundId&&d.status==='active';if(!roundId&&d.status==='ready')gameReady=false;if(d.status==='empty'){gameReady=false;roundOver=true;setResult('Your 7 server-tracked throws will refresh in '+formatTimer(Math.max(0,nextRefill-Date.now()))+'.')}else if(!roundId){gameReady=false;roundOver=true;setResult('Arcade round is not available. Please reconnect and try again.')}else{roundCompletePending=false;roundCleared=false;resetStack()}}catch(error){gameReady=false;roundOver=true;roundId='';setResult('Connect your Telegram account and TON wallet to play. '+(error?.message||''))}finally{roundSyncBusy=false;updateAmmo();const el=$('canSmashBest');if(el)el.textContent=String(best);draw()}}
  updateAmmo();resetStack();
  document.querySelector('[data-screen-nav="game"]')?.addEventListener('click',()=>{if(!shotPending&&!roundSyncBusy)syncRound()});
- setInterval(()=>{if(gameReady&&nextRefill&&Date.now()>=nextRefill&&!roundSyncBusy){nextRefill=0;syncRound()}else updateAmmo()},1000);
+ setInterval(()=>{if(nextRefill&&Date.now()>=nextRefill&&!roundSyncBusy){nextRefill=0;syncRound()}else updateAmmo()},1000);
  document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(anim);anim=0;last=0}else if(balls.length){last=0;anim=requestAnimationFrame(frame)}});
 })();
 </script>
