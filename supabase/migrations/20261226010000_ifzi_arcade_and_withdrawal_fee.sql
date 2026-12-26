@@ -65,8 +65,8 @@ ALTER TABLE public.withdrawal_fee_ledger ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.arcade_players ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.arcade_rounds ENABLE ROW LEVEL SECURITY;
 
--- Effective time is stamped when this additive migration is applied. Payments
--- before it retain the former reward; confirmations from then on receive 5,000.
+-- Keep the reward cutover disabled until the new API is deployed. At activation,
+-- set this value to the exact deployment epoch so earlier payments retain 2,500.
 CREATE TABLE IF NOT EXISTS public.ifzi_runtime_config (
   key text PRIMARY KEY,
   value text NOT NULL,
@@ -74,7 +74,7 @@ CREATE TABLE IF NOT EXISTS public.ifzi_runtime_config (
 );
 INSERT INTO public.ifzi_runtime_config(key,value,updated_at)
 VALUES ('boost_task_reward_effective_at',
-        floor(extract(epoch from now()))::bigint::text,
+        '9999999999',
         floor(extract(epoch from now()))::bigint)
 ON CONFLICT (key) DO NOTHING;
 ALTER TABLE public.ifzi_runtime_config ENABLE ROW LEVEL SECURITY;
