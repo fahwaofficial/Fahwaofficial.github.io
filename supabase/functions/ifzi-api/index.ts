@@ -110,6 +110,8 @@ app.onError((error,c)=>{
 const DAY = 86400;
 const DECIMALS = 9;
 const UNIT = 10n ** 9n;
+// Historical 0.05 TON payments retain '+rewardTokens+' IFZI; new confirmations receive 5,000.
+const BOOST_REWARD_EFFECTIVE_AT = 9999999999;
 
 // Daily rewards are intentionally stepped to make higher balance tiers meaningfully attractive.
 const levels = [
@@ -161,6 +163,11 @@ app.get('/health/ready',async c=>{
     await c.env.DB.prepare('SELECT cycle_id,user_id,original_gross_raw,expected_gross_raw,adjustment_raw,created_at FROM mining_rate_adjustments LIMIT 0').all();
     await c.env.DB.prepare('SELECT card_number,loyalty_level_floor FROM ifzi_season_profiles LIMIT 0').all();
     await c.env.DB.prepare('SELECT user_id,balance_raw,verified_at FROM ifzi_season_balance_cache LIMIT 0').all();
+    await c.env.DB.prepare('SELECT key,value,updated_at FROM ifzi_runtime_config LIMIT 0').all();
+    await c.env.DB.prepare('SELECT user_id,balls_remaining,next_refill_at,best_score,updated_at FROM arcade_players LIMIT 0').all();
+    await c.env.DB.prepare('SELECT id,user_id,shots_used,knocked_ids,shots_json,reward_raw,reserved_raw,status,last_shot_no,last_result,expires_at,created_at,completed_at FROM arcade_rounds LIMIT 0').all();
+    await c.env.DB.prepare('SELECT fee_raw,payout_raw FROM withdrawals LIMIT 0').all();
+    await c.env.DB.prepare('SELECT id,withdrawal_id,user_id,fee_raw,payout_raw,status,distribution_tx_hash,created_at,updated_at FROM withdrawal_fee_ledger LIMIT 0').all();
     const jwtSecretConfigured=!!c.env.JWT_SECRET&&c.env.JWT_SECRET.length>=32;
     const adminSecretConfigured=!!c.env.ADMIN_SECRET&&c.env.ADMIN_SECRET.length>=32;
     let boostReceiverConfigured=false;
@@ -191,6 +198,138 @@ function parseAmount(value:unknown):bigint {
 }
 function fmt(raw:string|bigint){const n=BigInt(raw);return (Number(n)/1e9).toLocaleString('en-US',{maximumFractionDigits:9});}
 function nowSec(){return Math.floor(Date.now()/1000);}
+async function getBoostRewardTokens(c:any,paidAt:number):Promise<number>{
+ const row=await c.env.DB.prepare("SELECT value FROM ifzi_runtime_config WHERE key='boost_task_reward_effective_at'").first() as any;
+ const effectiveAt=Number(row?.value||BOOST_REWARD_EFFECTIVE_AT);
+ return paidAt<effectiveAt?2500:5000;
+}
+
+const ARCADE_MAX_BALLS=7;
+const ARCADE_REFILL_SECONDS=3*60*60;
+const ARCADE_ROUND_TTL_SECONDS=24*60*60;
+const ARCADE_ROUND_RESERVE=2350n*UNIT;
+const ARCADE_CAN_LAYOUT=[
+ {id:0,x:207.5,y:429,w:34,h:45},{id:1,x:252.5,y:429,w:34,h:45},{id:2,x:297.5,y:429,w:34,h:45},{id:3,x:342.5,y:429,w:34,h:45},
+ {id:4,x:252.5,y:381,w:34,h:45},{id:5,x:297.5,y:381,w:34,h:45},{id:6,x:275,y:333,w:34,h:45}
+];
+function simulateArcadeShot(dx:number,dy:number,already:number[]){
+ const len=Math.hypot(dx,dy),pull=Math.max(0,Math.min(1,len/112));
+ const speed=95+Math.pow(pull,1.55)*405;
+ let x=604,y=455,vx=-dx/(len||1)*speed,vy=-dy/(len||1)*speed;
+ const knocked=new Set<number>(already),newly:number[]=[];
+ for(let frame=0;frame<360;frame++){
+  vy+=690/60;x+=vx/60;y+=vy/60;
+  for(const can of ARCADE_CAN_LAYOUT){
+   if(knocked.has(can.id))continue;
+   if(x+14>can.x&&x-14<can.x+can.w&&y+14>can.y&&y-14<can.y+can.h){knocked.add(can.id);newly.push(can.id);vx*=.65;vy*=.65;}
+  }
+  if(x<-30||x>760||y>640||y<-40)break;
+ }
+ // At most one deterministic neighboring can can topple from a strong impact.
+ if(newly.length&&speed*.72>=330){
+  const source=ARCADE_CAN_LAYOUT[newly[0]];
+  for(const other of ARCADE_CAN_LAYOUT){
+   if(knocked.has(other.id))continue;
+   const dx2=(other.x+other.w/2)-(source.x+source.w/2),dy2=(other.y+other.h/2)-(source.y+source.h/2);
+   if(Math.hypot(dx2,dy2)<=48){knocked.add(other.id);newly.push(other.id);break;}
+  }
+ }
+ return {newly_knocked:newly,knocked_ids:[...knocked].sort((a,b)=>a-b),speed};
+}
+function arcadeStatePayload(round:any,player:any){
+ const knocked=Array.isArray(round?.knocked_ids)?round.knocked_ids:[];
+ return {ok:true,status:round?'active':Number(player?.balls_remaining||0)>0?'ready':'empty',round_id:round?.id||null,shots_used:Number(round?.shots_used||0),cans_down:knocked.length,knocked_ids:knocked,reward_total:round?.reward_raw?fmt(round.reward_raw):'0',reward_total_raw:(BigInt(round?.reward_raw||'0')/UNIT).toString(),balls_remaining:Number(player?.balls_remaining??ARCADE_MAX_BALLS),next_refill_at:Number(player?.next_refill_at||0),best_score:Number(player?.best_score||0),expires_at:Number(round?.expires_at||0)};
+}
+async function expireArcadeRound(c:any,round:any,now:number){
+ const reserve=BigInt(round.reserved_raw||'0');
+ const results=await c.env.DB.batch([
+  c.env.DB.prepare("UPDATE arcade_rounds SET status='expired',reserved_raw='0',completed_at=? WHERE id=? AND status='active' AND expires_at<=?").bind(now,round.id,now),
+  c.env.DB.prepare("UPDATE pool_state SET reserved_raw=GREATEST(0,CAST(reserved_raw AS NUMERIC)-CAST(? AS NUMERIC))::text WHERE id=1 AND changes()=1").bind(reserve.toString())
+ ]);return results[0]?.meta?.changes===1;
+}
+async function expireOldArcadeRounds(c:any,now:number){
+ await c.env.DB.prepare("WITH expired AS (SELECT COALESCE(SUM(CAST(reserved_raw AS NUMERIC)),0) AS reserve_raw FROM arcade_rounds WHERE status='active' AND expires_at<=?), marked AS (UPDATE arcade_rounds SET status='expired',reserved_raw='0',completed_at=? WHERE status='active' AND expires_at<=? RETURNING id) UPDATE pool_state SET reserved_raw=GREATEST(0,CAST(reserved_raw AS NUMERIC)-(SELECT reserve_raw FROM expired))::text WHERE id=1 AND EXISTS(SELECT 1 FROM marked)").bind(now,now,now).run();
+ // Keep only 30 days of round telemetry. Reward balances and the permanent pool ledger remain untouched.
+ await c.env.DB.prepare("DELETE FROM arcade_rounds WHERE status IN ('completed','expired') AND created_at<?").bind(now-30*DAY).run();
+}
+app.get('/api/arcade/state',async c=>{
+ const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);const now=nowSec();
+ const [player,round]=await Promise.all([
+  c.env.DB.prepare('SELECT balls_remaining,next_refill_at,best_score FROM arcade_players WHERE user_id=?').bind(user.id).first() as Promise<any>,
+  c.env.DB.prepare("SELECT id,shots_used,knocked_ids,reward_raw,reserved_raw,status,last_shot_no,last_result,expires_at FROM arcade_rounds WHERE user_id=? AND status='active' ORDER BY created_at DESC LIMIT 1").bind(user.id).first() as Promise<any>
+ ]);
+ if(round&&Number(round.expires_at)<=now){await expireArcadeRound(c,round,now);return c.json(arcadeStatePayload(null,player));}
+ return c.json(arcadeStatePayload(round,player));
+});
+app.post('/api/arcade/start',async c=>{
+ const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);const now=nowSec();
+ await expireOldArcadeRounds(c,now);
+ await c.env.DB.prepare("INSERT INTO arcade_players(user_id,balls_remaining,next_refill_at,best_score,updated_at) VALUES(?,7,0,0,?) ON CONFLICT(user_id) DO NOTHING").bind(user.id,now).run();
+ let player=await c.env.DB.prepare('SELECT balls_remaining,next_refill_at,best_score FROM arcade_players WHERE user_id=?').bind(user.id).first() as any;
+ if(Number(player?.balls_remaining||0)===0&&Number(player?.next_refill_at||0)>0&&Number(player.next_refill_at)<=now){
+  await c.env.DB.prepare('UPDATE arcade_players SET balls_remaining=7,next_refill_at=0,updated_at=? WHERE user_id=? AND balls_remaining=0 AND next_refill_at<=?').bind(now,user.id,now).run();
+  player=await c.env.DB.prepare('SELECT balls_remaining,next_refill_at,best_score FROM arcade_players WHERE user_id=?').bind(user.id).first() as any;
+ }
+ let round=await c.env.DB.prepare("SELECT id,shots_used,knocked_ids,reward_raw,reserved_raw,status,last_shot_no,last_result,expires_at FROM arcade_rounds WHERE user_id=? AND status='active' ORDER BY created_at DESC LIMIT 1").bind(user.id).first() as any;
+ if(round&&Number(round.expires_at)<=now){await expireArcadeRound(c,round,now);round=null;}
+ if(round)return c.json(arcadeStatePayload(round,player));
+ if(Number(player?.balls_remaining||0)<=0)return c.json(arcadeStatePayload(null,player));
+ const id=crypto.randomUUID(),expires=now+ARCADE_ROUND_TTL_SECONDS;
+ try{
+  const results=await c.env.DB.batch([
+   c.env.DB.prepare("UPDATE pool_state SET reserved_raw=(CAST(reserved_raw AS NUMERIC)+?)::text WHERE id=1 AND CAST(total_raw AS NUMERIC)-CAST(distributed_raw AS NUMERIC)-CAST(reserved_raw AS NUMERIC)>=?").bind(ARCADE_ROUND_RESERVE.toString(),ARCADE_ROUND_RESERVE.toString()),
+   c.env.DB.prepare("INSERT INTO arcade_rounds(id,user_id,shots_used,knocked_ids,shots_json,reward_raw,reserved_raw,status,expires_at,created_at) SELECT ?,?,0,ARRAY[]::integer[],'[]'::jsonb,'0',?,'active',?,? WHERE changes()=1").bind(id,user.id,ARCADE_ROUND_RESERVE.toString(),expires,now)
+  ]);
+  if(results[0]?.meta?.changes!==1||results[1]?.meta?.changes!==1)return jsonError(c,'Arcade rewards are temporarily unavailable. Please try again later.',503);
+ }catch(error){
+  const raced=await c.env.DB.prepare("SELECT id,shots_used,knocked_ids,reward_raw,reserved_raw,status,last_shot_no,last_result,expires_at FROM arcade_rounds WHERE user_id=? AND status='active' ORDER BY created_at DESC LIMIT 1").bind(user.id).first() as any;
+  if(raced)return c.json(arcadeStatePayload(raced,player));console.error('IFZI arcade round creation failed',error);return jsonError(c,'Could not safely start an arcade round. Please retry.',503);
+ }
+ round=await c.env.DB.prepare("SELECT id,shots_used,knocked_ids,reward_raw,reserved_raw,status,last_shot_no,last_result,expires_at FROM arcade_rounds WHERE id=? AND user_id=?").bind(id,user.id).first() as any;
+ return c.json(arcadeStatePayload(round,player));
+});
+app.post('/api/arcade/shot',async c=>{
+ const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);const body=await c.req.json().catch(()=>({}));
+ const roundId=String(body.roundId||''),shotNo=Number(body.shotNo),dx0=Number(body.dx),dy0=Number(body.dy);
+ if(!roundId||roundId.length>80||!Number.isInteger(shotNo)||shotNo<1||shotNo>ARCADE_MAX_BALLS||!Number.isFinite(dx0)||!Number.isFinite(dy0))return jsonError(c,'Invalid arcade shot.',400);
+ const rawLen=Math.hypot(dx0,dy0),scale=rawLen>112?112/rawLen:1,dx=dx0*scale,dy=dy0*scale,len=Math.hypot(dx,dy);if(len<13)return jsonError(c,'Pull the ball farther back before releasing.',400);
+ const round=await c.env.DB.prepare('SELECT * FROM arcade_rounds WHERE id=? AND user_id=?').bind(roundId,user.id).first() as any;
+ if(!round)return jsonError(c,'Arcade round not found. Start a new round.',404);
+ if(Number(round.last_shot_no||0)===shotNo&&round.last_result)return c.json({...round.last_result,replayed:true});
+ if(round.status!=='active'||Number(round.expires_at)<=nowSec())return jsonError(c,'This arcade round has expired. Start a new round.',409);
+ if(shotNo!==Number(round.shots_used||0)+1)return jsonError(c,'Shot number is out of date. Refresh the game state before continuing.',409);
+ const player=await c.env.DB.prepare('SELECT balls_remaining,next_refill_at,best_score FROM arcade_players WHERE user_id=?').bind(user.id).first() as any;
+ if(!player||Number(player.balls_remaining)<=0)return jsonError(c,'No arcade balls remain. Wait for the next refill.',409);
+ const previous=Array.isArray(round.knocked_ids)?round.knocked_ids.map(Number):[],sim=simulateArcadeShot(dx,dy,previous),allDown=sim.knocked_ids.length===ARCADE_CAN_LAYOUT.length;
+ const ballsRemaining=Math.max(0,Number(player.balls_remaining)-1),completed=allDown||shotNo>=ARCADE_MAX_BALLS||ballsRemaining===0;
+ const rewardDelta=BigInt(sim.newly_knocked.length*50+(allDown?2000:0))*UNIT,oldReserve=BigInt(round.reserved_raw||'0');
+ if(rewardDelta>oldReserve)return jsonError(c,'Arcade reward reservation is inconsistent. Contact support; no duplicate reward was issued.',409);
+ const release=completed?oldReserve-rewardDelta:0n,reserveDecrease=rewardDelta+release,rewardTotal=BigInt(round.reward_raw||'0')+rewardDelta;
+ const down=sim.knocked_ids.length,nextRefill=ballsRemaining===0?(Number(player.next_refill_at)||nowSec()+ARCADE_REFILL_SECONDS):Number(player.next_refill_at||0);
+ let shotHistory:any[]=[];try{shotHistory=Array.isArray(round.shots_json)?round.shots_json:JSON.parse(String(round.shots_json||'[]'));}catch{}
+ shotHistory.push({n:shotNo,dx:Math.round(dx*100)/100,dy:Math.round(dy*100)/100,hits:sim.newly_knocked,t:nowSec()});
+ const resultPayload={ok:true,round_id:roundId,shot_no:shotNo,newly_knocked:sim.newly_knocked,knocked_ids:sim.knocked_ids,cans_down:down,balls_remaining:ballsRemaining,next_refill_at:nextRefill,best_score:Math.max(Number(player.best_score||0),down),reward_delta:fmt(rewardDelta),reward_total:fmt(rewardTotal),reward_delta_raw:(rewardDelta/UNIT).toString(),reward_total_raw:(rewardTotal/UNIT).toString(),completed,cleared:allDown,shots_used:shotNo};
+ const statements=[
+  c.env.DB.prepare("SELECT id FROM arcade_rounds WHERE id=? AND user_id=? AND status='active' AND shots_used=? FOR UPDATE").bind(roundId,user.id,shotNo-1),
+  c.env.DB.prepare("SELECT user_id FROM arcade_players WHERE user_id=? AND balls_remaining>0 FOR UPDATE").bind(user.id),
+  c.env.DB.prepare("UPDATE arcade_rounds SET shots_used=?,knocked_ids=ARRAY(SELECT jsonb_array_elements_text(?::jsonb)::integer),shots_json=?::jsonb,reward_raw=(CAST(reward_raw AS NUMERIC)+CAST(? AS NUMERIC))::text,reserved_raw=(CAST(reserved_raw AS NUMERIC)-CAST(? AS NUMERIC))::text,status=?,last_shot_no=?,last_result=?::jsonb,expires_at=?,completed_at=? WHERE id=? AND user_id=? AND status='active' AND shots_used=? AND changes()=1")
+   .bind(shotNo,JSON.stringify(sim.knocked_ids),JSON.stringify(shotHistory),rewardDelta.toString(),reserveDecrease.toString(),completed?'completed':'active',shotNo,JSON.stringify(resultPayload),nowSec()+ARCADE_ROUND_TTL_SECONDS,completed?nowSec():null,roundId,user.id,shotNo-1),
+  c.env.DB.prepare("UPDATE arcade_players SET balls_remaining=balls_remaining-1,next_refill_at=CASE WHEN balls_remaining=1 THEN ? ELSE next_refill_at END,best_score=GREATEST(best_score,?),updated_at=? WHERE user_id=? AND balls_remaining>0 AND changes()=1").bind(nextRefill,down,nowSec(),user.id),
+  c.env.DB.prepare("UPDATE pool_state SET distributed_raw=(CAST(distributed_raw AS NUMERIC)+CAST(? AS NUMERIC))::text,reserved_raw=GREATEST(0,CAST(reserved_raw AS NUMERIC)-CAST(? AS NUMERIC))::text WHERE id=1 AND changes()=1 AND CAST(reserved_raw AS NUMERIC)>=CAST(? AS NUMERIC)").bind(rewardDelta.toString(),reserveDecrease.toString(),reserveDecrease.toString())
+ ];
+ if(rewardDelta>0n){
+  statements.push(c.env.DB.prepare("INSERT INTO pool_ledger(id,event_type,user_id,amount_raw,reference_id,created_at) SELECT ?,'arcade_reward',?,?,?,? WHERE changes()=1").bind(crypto.randomUUID(),user.id,rewardDelta.toString(),roundId+':'+shotNo,nowSec()));
+  statements.push(c.env.DB.prepare("INSERT INTO reward_balances(user_id,available_raw,total_earned_raw,total_referral_raw) SELECT ?,?,?,'0' WHERE changes()=1 AND EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='arcade_reward' AND reference_id=?) ON CONFLICT(user_id) DO UPDATE SET available_raw=(CAST(reward_balances.available_raw AS NUMERIC)+CAST(EXCLUDED.available_raw AS NUMERIC))::text,total_earned_raw=(CAST(reward_balances.total_earned_raw AS NUMERIC)+CAST(EXCLUDED.total_earned_raw AS NUMERIC))::text").bind(user.id,rewardDelta.toString(),rewardDelta.toString(),roundId+':'+shotNo));
+ }
+ const results=await c.env.DB.batch(statements);
+ if(results[0]?.meta?.changes!==1||results[1]?.meta?.changes!==1||results[2]?.meta?.changes!==1||results[3]?.meta?.changes!==1||results[4]?.meta?.changes!==1||(rewardDelta>0n&&(results[5]?.meta?.changes!==1||results[6]?.meta?.changes!==1))){
+  const latest=await c.env.DB.prepare('SELECT last_shot_no,last_result FROM arcade_rounds WHERE id=? AND user_id=?').bind(roundId,user.id).first() as any;
+  if(Number(latest?.last_shot_no||0)===shotNo&&latest?.last_result)return c.json({...latest.last_result,replayed:true});
+  return jsonError(c,'The shot was not committed. Refresh the arcade state before trying again.',409);
+ }
+ return c.json(resultPayload);
+});
+
 app.post('/api/session/refresh',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Session expired; reconnect the TON wallet to continue',401);
   return c.json({ok:true,token:await issueJWT(c.env,user),wallet_address:user.wallet_raw,wallet_status:user.wallet_status,expires_in:30*DAY});
@@ -271,11 +410,15 @@ async function getMiningBalanceSnapshot(c:any,user:User){
   return {chainBalanceRaw,siteBalanceRaw,levelBalanceRaw:chainBalanceRaw>siteBalanceRaw?chainBalanceRaw:siteBalanceRaw,balanceVerified,cacheUsed};
 }
 function getWithdrawalPolicy(miningLevel:number,walletBalanceRaw:bigint){
- const whole=walletBalanceRaw/UNIT;let walletLevel=1;
- for(let i=0;i<levels.length;i++){if(whole>=levels[i][0])walletLevel=i+1}
- const level=Math.max(1,Math.min(11,Number(miningLevel||1),walletLevel));
- const minimumTokens=10_000+(level-1)*9_000,maximumTokens=Math.min(100_000,minimumTokens+5_000);
- return {level,walletLevel,minimum:BigInt(minimumTokens)*UNIT,maximum:BigInt(maximumTokens)*UNIT,minimumTokens,maximumTokens};
+ const whole=walletBalanceRaw/UNIT;let walletLevel=whole===0n?0:1;
+ for(let i=1;i<levels.length;i++){if(whole>=levels[i][0])walletLevel=i+1}
+ const level=whole===0n?0:Math.max(1,Math.min(11,Number(miningLevel||1),walletLevel));
+ const minimumTokens=10_000;
+ const baseMaximumTokens=level===0?10_000:level<=2?20_000:level*10_000;
+ const extraHolding=whole>2_000_000n?whole-2_000_000n:0n;
+ const holdingBonus=level>=11?extraHolding/100_000n:0n;
+ const maximumTokens=Number(BigInt(baseMaximumTokens)*(100n+holdingBonus)/100n);
+ return {level,walletLevel,minimum:BigInt(minimumTokens)*UNIT,maximum:BigInt(maximumTokens)*UNIT,minimumTokens,maximumTokens,holding_bonus_percent:Number(holdingBonus)};
 }
 async function ensureCycleHoldingSnapshot(c:any,user:User,cycle:any){
   if(cycle.status!=='running'||Number(cycle.level)<11||Number(cycle.started_at)<MINING_RATE_EFFECTIVE_AT||Number(cycle.holding_snapshot_at||0)>0)return cycle;
@@ -963,6 +1106,7 @@ app.post('/api/withdrawals/request',async c=>{
  let walletBalanceRaw:bigint;try{walletBalanceRaw=await getVerifiedIfziBalanceRaw(c.env,user.wallet_raw)}
  catch(error){console.warn('IFZI withdrawal wallet balance verification failed',error);return jsonError(c,'Could not verify IFZI in your connected TON wallet. Please retry; no request was created.',503)}
  const p=getWithdrawalPolicy(miningLevel,walletBalanceRaw);
+ const fee=amount/20n,payout=amount-fee;
  if(amount<p.minimum)return jsonError(c,'Minimum for Level '+p.level+' is '+p.minimumTokens.toLocaleString('en-US')+' IFZI.');
  if(amount>p.maximum)return jsonError(c,'Maximum for Level '+p.level+' is '+p.maximumTokens.toLocaleString('en-US')+' IFZI.');
  const pending=await c.env.DB.prepare("SELECT id FROM withdrawals WHERE user_id=? AND status IN ('pending','approved') LIMIT 1").bind(user.id).first() as any;
@@ -973,13 +1117,16 @@ app.post('/api/withdrawals/request',async c=>{
  const bal=await c.env.DB.prepare('SELECT available_raw FROM reward_balances WHERE user_id=?').bind(user.id).first() as any;
  if(!bal||BigInt(bal.available_raw)<amount)return jsonError(c,'Insufficient available IFZI rewards balance.',409);
  const id=crypto.randomUUID();
- const q=['WITH reserved AS (','UPDATE reward_balances SET available_raw=(CAST(available_raw AS NUMERIC)-CAST(? AS NUMERIC))::text','WHERE user_id=? AND CAST(available_raw AS NUMERIC)>=CAST(? AS NUMERIC)',"AND NOT EXISTS(SELECT 1 FROM withdrawals WHERE user_id=? AND status IN ('pending','approved'))",'RETURNING user_id)',"INSERT INTO withdrawals(id,user_id,wallet_raw,amount_raw,status,request_level,wallet_ifzi_balance_raw,created_at,updated_at)","SELECT ?,reserved.user_id,?,?, 'pending',?,?,?,? FROM reserved RETURNING id"].join(' ');
- const reserved=await c.env.DB.prepare(q).bind(amount.toString(),user.id,amount.toString(),user.id,id,user.wallet_raw,amount.toString(),p.level,walletBalanceRaw.toString(),now,now).run();
- if(reserved.meta.changes!==1)return jsonError(c,'Withdrawal request changed or balance insufficient; refresh and retry.',409);
+ const q=['WITH reserved AS (','UPDATE reward_balances SET available_raw=(CAST(available_raw AS NUMERIC)-CAST(? AS NUMERIC))::text','WHERE user_id=? AND CAST(available_raw AS NUMERIC)>=CAST(? AS NUMERIC)',"AND NOT EXISTS(SELECT 1 FROM withdrawals WHERE user_id=? AND status IN ('pending','approved'))",'RETURNING user_id)',"INSERT INTO withdrawals(id,user_id,wallet_raw,amount_raw,status,request_level,wallet_ifzi_balance_raw,fee_raw,payout_raw,created_at,updated_at)","SELECT ?,reserved.user_id,?,?, 'pending',?,?,?,?,?,? FROM reserved RETURNING id"].join(' ');
+ const reserved=await c.env.DB.batch([
+  c.env.DB.prepare(q).bind(amount.toString(),user.id,amount.toString(),user.id,id,user.wallet_raw,amount.toString(),p.level,walletBalanceRaw.toString(),fee.toString(),payout.toString(),now,now),
+  c.env.DB.prepare("INSERT INTO withdrawal_fee_ledger(id,withdrawal_id,user_id,fee_raw,payout_raw,status,created_at,updated_at) SELECT ?,?,?,?,?, 'pending',?,? WHERE changes()=1").bind(crypto.randomUUID(),id,user.id,fee.toString(),payout.toString(),now,now)
+ ]);
+ if(reserved[0]?.meta?.changes!==1||reserved[1]?.meta?.changes!==1)return jsonError(c,'Withdrawal request changed or balance insufficient; refresh and retry.',409);
  const fullName=[profile?.telegram_first_name,profile?.telegram_last_name].filter(Boolean).join(' ')||'Not available';
  const username=profile?.telegram_username?'@'+profile?.telegram_username:'Not available';
  const friendly=(()=>{try{return Address.parse(user.wallet_raw).toString({urlSafe:true,bounceable:true,testOnly:false})}catch{return user.wallet_raw}})();
- const emailNotified=await sendPresaleEmail(c.env,'New IFZI withdrawal request · '+fmt(amount)+' IFZI','<h2>New IFZI withdrawal request</h2><p><b>Request:</b> '+id+'</p><p><b>Amount:</b> '+fmt(amount)+' IFZI</p><p><b>Level:</b> '+p.level+'</p><p><b>Wallet IFZI holdings:</b> '+fmt(walletBalanceRaw)+'</p><p><b>Name:</b> '+fullName+'</p><p><b>Username:</b> '+username+'</p><p><b>Telegram ID:</b> '+(profile?.telegram_id||'—')+'</p><p><b>Internal ID:</b> '+user.id+'</p><p><b>TON wallet:</b> '+friendly+'</p><p><a href="https://fahwaofficial.github.io/Admin.html">Admin panel</a></p>');
+ const emailNotified=await sendPresaleEmail(c.env,'New IFZI withdrawal request · '+fmt(payout)+' IFZI net','<h2>New IFZI withdrawal request</h2><p><b>Requested gross:</b> '+fmt(amount)+' IFZI</p><p><b>5% treasury fee:</b> '+fmt(fee)+' IFZI</p><p><b>Net amount to send:</b> '+fmt(payout)+' IFZI</p><p><b>Request:</b> '+id+'</p><p><b>Level:</b> '+p.level+'</p><p><b>Wallet IFZI holdings:</b> '+fmt(walletBalanceRaw)+'</p><p><b>Name:</b> '+fullName+'</p><p><b>Username:</b> '+username+'</p><p><b>Telegram ID:</b> '+(profile?.telegram_id||'—')+'</p><p><b>Internal ID:</b> '+user.id+'</p><p><b>TON wallet:</b> '+friendly+'</p><p><a href="https://fahwaofficial.github.io/Admin.html">Admin panel</a></p>');
  const bot=normalizeTelegramBotToken(c.env.TELEGRAM_BOT_TOKEN||'');
  if(bot){
   const owner=await c.env.DB.prepare("SELECT telegram_id FROM users WHERE lower(telegram_username)='fahwaam' AND telegram_id IS NOT NULL ORDER BY created_at ASC LIMIT 1").first() as any;
@@ -988,7 +1135,7 @@ app.post('/api/withdrawals/request',async c=>{
   else console.warn('IFZI admin Telegram ID for @fahwaam was not found.');
   if(profile?.telegram_id)await sendIfziTelegramMessage(bot,String(profile?.telegram_id),'📩 Your IFZI withdrawal request has been received.\n\nAmount: '+fmt(amount)+' IFZI\nRequest ID: '+id+'\nStatus: UNDER REVIEW\n\nYour request is waiting for admin review. We will notify you after payout confirmation.');
  }
- return c.json({ok:true,id,amount:fmt(amount),status:'pending',level:p.level,minimum:p.minimumTokens,maximum:p.maximumTokens,wallet_ifzi_balance:fmt(walletBalanceRaw),cooldown_seconds:DAY,email_notified:emailNotified});
+ return c.json({ok:true,id,amount:fmt(amount),gross_amount:fmt(amount),fee:fmt(fee),fee_percent:5,payout:fmt(payout),status:'pending',level:p.level,minimum:p.minimumTokens,maximum:p.maximumTokens,holding_bonus_percent:p.holding_bonus_percent,wallet_ifzi_balance:fmt(walletBalanceRaw),cooldown_seconds:DAY,email_notified:emailNotified});
 });
 app.get('/api/withdrawals/eligibility',async c=>{
  const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
@@ -1033,12 +1180,12 @@ app.get('/api/withdrawals/eligibility',async c=>{
  const available=BigInt(b?.available_raw||'0'),pending=await c.env.DB.prepare("SELECT id FROM withdrawals WHERE user_id=? AND status IN ('pending','approved') LIMIT 1").bind(user.id).first() as any;
  const can=walletBalanceSource!=='stale_cache'&&user.wallet_status==='approved'&&!pending&&completed===3&&remaining===0&&available>=p.minimum;
  const missing=[!tg1?'telegram_fahwa':null,!tg2?'telegram_ifzi':null,!boost?'ton_payment':null].filter(Boolean);
- return c.json({ok:true,tasks,completed,required:3,missing,mining_level:miningLevel,wallet_level:p.walletLevel,level:p.level,tier:p.level>=9?'GOLD':p.level>=5?'SILVER':'BRONZE',minimum:p.minimumTokens,maximum:p.maximumTokens,daily_cap:p.maximumTokens,cooldown_seconds:DAY,cooldown_remaining_seconds:remaining,available:fmt(available),wallet_ifzi_balance:fmt(walletBalanceRaw),wallet_balance_source:walletBalanceSource,wallet_status:user.wallet_status,pending_withdrawal:!!pending,can_withdraw:can});
+ return c.json({ok:true,tasks,completed,required:3,missing,mining_level:miningLevel,wallet_level:p.walletLevel,level:p.level,tier:p.level>=9?'GOLD':p.level>=5?'SILVER':'BRONZE',minimum:p.minimumTokens,maximum:p.maximumTokens,daily_cap:p.maximumTokens,fee_percent:5,holding_bonus_percent:p.holding_bonus_percent,cooldown_seconds:DAY,cooldown_remaining_seconds:remaining,available:fmt(available),wallet_ifzi_balance:fmt(walletBalanceRaw),wallet_balance_source:walletBalanceSource,wallet_status:user.wallet_status,pending_withdrawal:!!pending,can_withdraw:can});
 });
 app.get('/api/withdrawals/history',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
-  const rows=await c.env.DB.prepare('SELECT id,amount_raw,status,tx_hash,created_at,updated_at FROM withdrawals WHERE user_id=? ORDER BY created_at DESC LIMIT 100').bind(user.id).all();
-  return c.json({items:(rows.results||[]).map((x:any)=>{let wallet_friendly=x.wallet_raw;try{wallet_friendly=Address.parse(x.wallet_raw).toString({urlSafe:true,bounceable:true,testOnly:false});}catch{}return {...x,wallet_friendly,amount:fmt(x.amount_raw)};})});
+  const rows=await c.env.DB.prepare('SELECT id,wallet_raw,amount_raw,fee_raw,payout_raw,status,tx_hash,created_at,updated_at,review_note FROM withdrawals WHERE user_id=? ORDER BY created_at DESC LIMIT 100').bind(user.id).all();
+  return c.json({items:(rows.results||[]).map((x:any)=>{let wallet_friendly=x.wallet_raw;try{wallet_friendly=Address.parse(x.wallet_raw).toString({urlSafe:true,bounceable:true,testOnly:false});}catch{}return {...x,wallet_friendly,amount:fmt(x.amount_raw),fee:x.fee_raw?fmt(x.fee_raw):null,payout:x.payout_raw?fmt(x.payout_raw):fmt(x.amount_raw)};})});
 });
 async function requireAdmin(c:any){return !!c.env.ADMIN_SECRET && c.req.header('x-admin-secret')===c.env.ADMIN_SECRET;}
 app.get('/api/admin/withdrawal-readiness',async c=>{
@@ -1057,8 +1204,23 @@ app.get('/api/admin/withdrawal-readiness',async c=>{
 });
 app.get('/api/admin/withdrawals',async c=>{
   if(!await requireAdmin(c))return jsonError(c,'Admin unauthorized',401);
-  const rows=await c.env.DB.prepare("SELECT w.id,w.user_id,w.wallet_raw,w.amount_raw,w.status,w.tx_hash,w.request_level,w.wallet_ifzi_balance_raw,w.created_at,w.updated_at,w.review_note,u.telegram_id,u.telegram_username,u.telegram_first_name,u.telegram_last_name FROM withdrawals w LEFT JOIN users u ON u.id=w.user_id ORDER BY w.created_at DESC LIMIT 500").all();
-  return c.json({items:(rows.results||[]).map((x:any)=>({...x,amount:fmt(x.amount_raw),wallet_ifzi_balance:x.wallet_ifzi_balance_raw?fmt(x.wallet_ifzi_balance_raw):null}))});
+  const rows=await c.env.DB.prepare("SELECT w.id,w.user_id,w.wallet_raw,w.amount_raw,w.fee_raw,w.payout_raw,w.status,w.tx_hash,w.request_level,w.wallet_ifzi_balance_raw,w.created_at,w.updated_at,w.review_note,u.telegram_id,u.telegram_username,u.telegram_first_name,u.telegram_last_name FROM withdrawals w LEFT JOIN users u ON u.id=w.user_id ORDER BY w.created_at DESC LIMIT 500").all();
+  return c.json({items:(rows.results||[]).map((x:any)=>({...x,amount:fmt(x.amount_raw),fee:x.fee_raw?fmt(x.fee_raw):null,payout:x.payout_raw?fmt(x.payout_raw):fmt(x.amount_raw),wallet_ifzi_balance:x.wallet_ifzi_balance_raw?fmt(x.wallet_ifzi_balance_raw):null}))});
+});
+app.get('/api/admin/withdrawal-fees',async c=>{
+ if(!await requireAdmin(c))return jsonError(c,'Admin unauthorized',401);
+ const summary=await c.env.DB.prepare("SELECT COALESCE(SUM(CASE WHEN status='available' THEN CAST(fee_raw AS NUMERIC) ELSE 0 END),0)::text AS available_raw,COALESCE(SUM(CASE WHEN status='pending' THEN CAST(fee_raw AS NUMERIC) ELSE 0 END),0)::text AS pending_raw,COALESCE(SUM(CASE WHEN status='transferred' THEN CAST(fee_raw AS NUMERIC) ELSE 0 END),0)::text AS transferred_raw,COUNT(*) AS entries FROM withdrawal_fee_ledger").first() as any;
+ const rows=await c.env.DB.prepare("SELECT f.id,f.withdrawal_id,f.user_id,f.fee_raw,f.payout_raw,f.status,f.created_at,f.updated_at,f.distribution_tx_hash,u.telegram_id,u.telegram_username,w.wallet_raw FROM withdrawal_fee_ledger f JOIN users u ON u.id=f.user_id JOIN withdrawals w ON w.id=f.withdrawal_id ORDER BY f.created_at DESC LIMIT 500").all();
+ return c.json({available:fmt(summary?.available_raw||'0'),pending:fmt(summary?.pending_raw||'0'),transferred:fmt(summary?.transferred_raw||'0'),available_raw:String(summary?.available_raw||'0'),pending_raw:String(summary?.pending_raw||'0'),transferred_raw:String(summary?.transferred_raw||'0'),entries:Number(summary?.entries||0),items:(rows.results||[]).map((x:any)=>({...x,fee:fmt(x.fee_raw),payout:fmt(x.payout_raw)}))});
+});
+app.post('/api/admin/withdrawal-fees/:id/transferred',async c=>{
+ if(!await requireAdmin(c))return jsonError(c,'Admin unauthorized',401);
+ const id=c.req.param('id'),body=await c.req.json().catch(()=>({})),hash=String(body.txHash||'').trim();
+ if(!/^[0-9a-fA-F]{64}$/.test(hash))return jsonError(c,'Enter the complete 64-character TON transaction hash for the treasury-to-airdrop transfer.');
+ const result=await c.env.DB.prepare("UPDATE withdrawal_fee_ledger SET status='transferred',distribution_tx_hash=?,updated_at=? WHERE id=? AND status='available'").bind(hash,nowSec(),id).run();
+ if(result.meta.changes!==1)return jsonError(c,'Fee record is not available or has already been transferred.',409);
+ await c.env.DB.prepare("INSERT INTO admin_audit(id,action,target_type,target_id,details,created_at) VALUES(?,'withdrawal_fee_transferred','withdrawal_fee',?,?,?)").bind(crypto.randomUUID(),id,'distribution_tx='+hash,nowSec()).run();
+ return c.json({ok:true,status:'transferred'});
 });
 app.post('/api/admin/withdrawals/:id/:action',async c=>{
   if(!await requireAdmin(c))return jsonError(c,'Admin unauthorized',401);
@@ -1074,7 +1236,8 @@ app.post('/api/admin/withdrawals/:id/:action',async c=>{
     const results=await c.env.DB.batch([
       c.env.DB.prepare("UPDATE withdrawals SET status='rejected',updated_at=? WHERE id=? AND status IN ('pending','approved')").bind(now,id),
       c.env.DB.prepare("INSERT INTO pool_ledger(id,event_type,user_id,amount_raw,reference_id,created_at) SELECT ?,'withdrawal_refund',?,?,?,? WHERE changes()=1").bind(crypto.randomUUID(),w.user_id,w.amount_raw,id,now),
-      c.env.DB.prepare("UPDATE reward_balances SET available_raw=CAST(available_raw AS INTEGER)+? WHERE user_id=? AND changes()=1 AND EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='withdrawal_refund' AND reference_id=?)").bind(w.amount_raw,w.user_id,id)
+      c.env.DB.prepare("UPDATE reward_balances SET available_raw=(CAST(available_raw AS NUMERIC)+CAST(? AS NUMERIC))::text WHERE user_id=? AND changes()=1 AND EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='withdrawal_refund' AND reference_id=?)").bind(w.amount_raw,w.user_id,id),
+      c.env.DB.prepare("UPDATE withdrawal_fee_ledger SET status='reversed',updated_at=? WHERE withdrawal_id=? AND status='pending'").bind(now,id)
     ]);
     if(results[0]?.meta?.changes!==1||results[1]?.meta?.changes!==1||results[2]?.meta?.changes!==1)return jsonError(c,'Withdrawal was already reviewed or refund could not be completed',409);
   }else if(action==='paid'){
@@ -1083,7 +1246,8 @@ app.post('/api/admin/withdrawals/:id/:action',async c=>{
     if(typeof body.txHash!=='string'||body.txHash.length<20||body.txHash.length>160)return jsonError(c,'Valid transaction hash required');
     const results=await c.env.DB.batch([
       c.env.DB.prepare("UPDATE withdrawals SET status='paid',tx_hash=?,updated_at=? WHERE id=? AND status='approved'").bind(body.txHash,now,id),
-      c.env.DB.prepare("INSERT INTO pool_ledger(id,event_type,user_id,amount_raw,reference_id,created_at) SELECT ?, 'withdrawal_paid', ?, ?, ?, ? WHERE changes()=1").bind(crypto.randomUUID(),w.user_id,w.amount_raw,id,now)
+      c.env.DB.prepare("INSERT INTO pool_ledger(id,event_type,user_id,amount_raw,reference_id,created_at) SELECT ?, 'withdrawal_paid', ?, ?, ?, ? WHERE changes()=1").bind(crypto.randomUUID(),w.user_id,w.payout_raw||w.amount_raw,id,now),
+      c.env.DB.prepare("UPDATE withdrawal_fee_ledger SET status='available',updated_at=? WHERE withdrawal_id=? AND status='pending'").bind(now,id)
     ]);
     if(results[0]?.meta?.changes!==1||results[1]?.meta?.changes!==1)return jsonError(c,'Withdrawal was already paid or its ledger record could not be created',409);
   }else return jsonError(c,'Unknown action');
@@ -1093,10 +1257,10 @@ app.post('/api/admin/withdrawals/:id/:action',async c=>{
     if(bot&&profile?.telegram_id){
       const name=[profile.telegram_first_name,profile.telegram_last_name].filter(Boolean).join(' ')||'there';
       let text='';
-      if(action==='approve')text='🟡 IFZI withdrawal approved\n\nHello '+name+', your request for '+fmt(w.amount_raw)+' IFZI has been approved and is awaiting payout.\nRequest ID: '+id;
+      if(action==='approve')text='🟡 IFZI withdrawal approved\n\nHello '+name+', your request for '+fmt(w.amount_raw)+' IFZI (net payout '+fmt(w.payout_raw||w.amount_raw)+' IFZI) has been approved and is awaiting payout.\nRequest ID: '+id;
       if(action==='paid'){
         const tx=(await c.env.DB.prepare('SELECT tx_hash FROM withdrawals WHERE id=?').bind(id).first() as any)?.tx_hash||'recorded';
-        text='✅ IFZI withdrawal successful\n\nHello '+name+', your withdrawal of '+fmt(w.amount_raw)+' IFZI has been paid.\nRequest ID: '+id+'\nTON transaction: '+tx+'\nThank you for being part of IFZI.';
+        text='✅ IFZI withdrawal successful\n\nHello '+name+', your withdrawal of '+fmt(w.payout_raw||w.amount_raw)+' IFZI has been paid.\nRequest ID: '+id+'\nTON transaction: '+tx+'\nThank you for being part of IFZI.';
       }
       if(action==='reject')text='⚠️ IFZI withdrawal request rejected\n\nYour request '+id+' was rejected and the reserved IFZI rewards balance has been returned to your account.';
       if(text)await sendIfziTelegramMessage(bot,String(profile.telegram_id),text);
@@ -1134,16 +1298,16 @@ app.post('/api/admin/boost/reconcile-hash',async c=>{
   if(Number(tx.utime||0)<Number(user.created_at||0))return jsonError(c,'Payment predates this IFZI account registration.',403);
   const prior=await c.env.DB.prepare("SELECT id,status FROM ton_boost_payments WHERE tx_hash=? OR (user_id=? AND status IN ('pending_manual','paid','verified')) LIMIT 1").bind(hash,user.id).first() as any;
   if(prior)return c.json({ok:true,status:'already_credited_or_registered',telegram_id:user.telegram_id,telegram_username:user.telegram_username,reward:'0',message:'This transaction or mandatory task is already registered; no duplicate reward was issued.'});
-  const reward=2500n*UNIT,now=nowSec(),paymentId=crypto.randomUUID();
+  const rewardTokens=await getBoostRewardTokens(c,Number(tx.utime||0)),reward=BigInt(rewardTokens)*UNIT,now=nowSec(),paymentId=crypto.randomUUID();
   const results=await c.env.DB.batch([
     c.env.DB.prepare("INSERT INTO ton_boost_payments(id,user_id,tx_hash,sender_raw,destination_raw,amount_nano,network,status,verified_at,created_at) SELECT ?,?,?,?,?,?,'-239','verified',?,? WHERE NOT EXISTS(SELECT 1 FROM ton_boost_payments WHERE tx_hash=?) AND NOT EXISTS(SELECT 1 FROM ton_boost_payments WHERE user_id=? AND status IN ('pending_manual','paid','verified')) AND EXISTS(SELECT 1 FROM pool_state WHERE id=1 AND CAST(total_raw AS NUMERIC)-CAST(distributed_raw AS NUMERIC)-CAST(reserved_raw AS NUMERIC)>=?)").bind(paymentId,user.id,hash,sender,expected,'50000000',now,now,hash,user.id,reward.toString()),
     c.env.DB.prepare("UPDATE pool_state SET distributed_raw=(CAST(distributed_raw AS NUMERIC)+?)::text WHERE id=1 AND changes()=1 AND CAST(total_raw AS NUMERIC)-CAST(distributed_raw AS NUMERIC)-CAST(reserved_raw AS NUMERIC)>=? AND EXISTS(SELECT 1 FROM ton_boost_payments WHERE id=? AND status='verified')").bind(reward.toString(),reward.toString(),paymentId),
     c.env.DB.prepare("INSERT INTO pool_ledger(id,event_type,user_id,amount_raw,reference_id,created_at) SELECT ?,'boost_task',?,?,?,? WHERE changes()=1 AND EXISTS(SELECT 1 FROM ton_boost_payments WHERE id=? AND status='verified') AND NOT EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='boost_task' AND reference_id=?)").bind(crypto.randomUUID(),user.id,reward.toString(),paymentId,now,paymentId,paymentId),
     c.env.DB.prepare("INSERT INTO reward_balances(user_id,available_raw,total_earned_raw,total_referral_raw) SELECT ?,?,?,'0' WHERE changes()=1 AND EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='boost_task' AND reference_id=?) ON CONFLICT(user_id) DO UPDATE SET available_raw=(CAST(reward_balances.available_raw AS NUMERIC)+CAST(EXCLUDED.available_raw AS NUMERIC))::text,total_earned_raw=(CAST(reward_balances.total_earned_raw AS NUMERIC)+CAST(EXCLUDED.total_earned_raw AS NUMERIC))::text").bind(user.id,reward.toString(),reward.toString(),paymentId),
-    c.env.DB.prepare("INSERT INTO admin_audit(id,action,target_type,target_id,details,created_at) SELECT ?,'mandatory_boost_recovered','boost_payment',?,?,? WHERE EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='boost_task' AND reference_id=?)").bind(crypto.randomUUID(),paymentId,'reward_ifzi=2500;tx='+hash,now,paymentId)
+    c.env.DB.prepare("INSERT INTO admin_audit(id,action,target_type,target_id,details,created_at) SELECT ?,'mandatory_boost_recovered','boost_payment',?,?,? WHERE EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='boost_task' AND reference_id=?)").bind(crypto.randomUUID(),paymentId,'reward_ifzi='+rewardTokens+';tx='+hash,now,paymentId)
   ]);
   if(results.some((r:any)=>r?.meta?.changes!==1))return jsonError(c,'Payment verified but reward credit did not complete. Check the admin payment queue before retrying.',409);
-  return c.json({ok:true,status:'credited',telegram_id:user.telegram_id,telegram_username:user.telegram_username,wallet_raw:user.wallet_raw,reward:'2500',tx_hash:hash});
+  return c.json({ok:true,status:'credited',telegram_id:user.telegram_id,telegram_username:user.telegram_username,wallet_raw:user.wallet_raw,reward:String(rewardTokens),tx_hash:hash});
 });
 app.get('/api/admin/boost-payments',async c=>{
   if(!await requireAdmin(c))return jsonError(c,'Admin unauthorized',401);
@@ -1903,7 +2067,7 @@ app.get('/api/boost/config',async c=>{
   const existing=await c.env.DB.prepare("SELECT id,status FROM ton_boost_payments WHERE user_id=? AND status IN ('pending_manual','paid','verified') LIMIT 1").bind(user.id).first() as any;
   const ledger=await c.env.DB.prepare("SELECT id FROM pool_ledger WHERE event_type='boost_task' AND user_id=? LIMIT 1").bind(user.id).first();
   const credited=existing?.status==='paid'||existing?.status==='verified'||!!ledger;
-  return c.json({receiver,amountNano:'50000000',reward:'2500',network:'TON Mainnet',mandatory_for_withdrawal:true,claimed:!!credited,pendingVerification:existing?.status==='pending_manual'});
+  return c.json({receiver,amountNano:'50000000',reward:'5000',network:'TON Mainnet',mandatory_for_withdrawal:true,claimed:!!credited,pendingVerification:existing?.status==='pending_manual'});
 });
 app.post('/api/boost/verify-boc',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
@@ -1952,21 +2116,21 @@ app.post('/api/boost/verify-boc',async c=>{
   if(!txHash)return jsonError(c,'The confirmed TON transaction has no verifiable hash.',503);
   const prior=await c.env.DB.prepare("SELECT id FROM ton_boost_payments WHERE tx_hash=? OR (user_id=? AND status IN ('pending_manual','paid','verified')) LIMIT 1").bind(txHash,user.id).first() as any;
   if(prior)return c.json({ok:true,status:'already_claimed',reward:'0',message:'This transaction or mandatory task was already registered; no duplicate reward was issued.'});
-  const reward=2500n*UNIT,now=nowSec(),paymentId=crypto.randomUUID();
+  const rewardTokens=await getBoostRewardTokens(c,Number(tx.utime||0)),reward=BigInt(rewardTokens)*UNIT,now=nowSec(),paymentId=crypto.randomUUID();
   const results=await c.env.DB.batch([
     c.env.DB.prepare("INSERT INTO ton_boost_payments(id,user_id,tx_hash,sender_raw,destination_raw,amount_nano,network,status,verified_at,created_at) SELECT ?,?,?,?,?,?,'-239','verified',?,? WHERE NOT EXISTS(SELECT 1 FROM ton_boost_payments WHERE tx_hash=?) AND NOT EXISTS(SELECT 1 FROM ton_boost_payments WHERE user_id=? AND status IN ('pending_manual','paid','verified')) AND EXISTS(SELECT 1 FROM pool_state WHERE id=1 AND CAST(total_raw AS NUMERIC)-CAST(distributed_raw AS NUMERIC)-CAST(reserved_raw AS NUMERIC)>=?)").bind(paymentId,user.id,txHash,wallet,expected,'50000000',now,now,txHash,user.id,reward.toString()),
     c.env.DB.prepare("UPDATE pool_state SET distributed_raw=(CAST(distributed_raw AS NUMERIC)+?)::text WHERE id=1 AND changes()=1 AND CAST(total_raw AS NUMERIC)-CAST(distributed_raw AS NUMERIC)-CAST(reserved_raw AS NUMERIC)>=? AND EXISTS(SELECT 1 FROM ton_boost_payments WHERE id=? AND status='verified')").bind(reward.toString(),reward.toString(),paymentId),
     c.env.DB.prepare("INSERT INTO pool_ledger(id,event_type,user_id,amount_raw,reference_id,created_at) SELECT ?,'boost_task',?,?,?,? WHERE changes()=1 AND EXISTS(SELECT 1 FROM ton_boost_payments WHERE id=? AND status='verified') AND NOT EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='boost_task' AND reference_id=?)").bind(crypto.randomUUID(),user.id,reward.toString(),paymentId,now,paymentId,paymentId),
     c.env.DB.prepare("INSERT INTO reward_balances(user_id,available_raw,total_earned_raw,total_referral_raw) SELECT ?,?,?,'0' WHERE changes()=1 AND EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='boost_task' AND reference_id=?) ON CONFLICT(user_id) DO UPDATE SET available_raw=(CAST(reward_balances.available_raw AS NUMERIC)+CAST(EXCLUDED.available_raw AS NUMERIC))::text,total_earned_raw=(CAST(reward_balances.total_earned_raw AS NUMERIC)+CAST(EXCLUDED.total_earned_raw AS NUMERIC))::text").bind(user.id,reward.toString(),reward.toString(),paymentId),
-    c.env.DB.prepare("INSERT INTO admin_audit(id,action,target_type,target_id,details,created_at) SELECT ?,'mandatory_boost_verified','boost_payment',?,?,? WHERE changes()=1 AND EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='boost_task' AND reference_id=?)").bind(crypto.randomUUID(),paymentId,'reward_ifzi=2500;tx='+txHash,now,paymentId)
+    c.env.DB.prepare("INSERT INTO admin_audit(id,action,target_type,target_id,details,created_at) SELECT ?,'mandatory_boost_verified','boost_payment',?,?,? WHERE changes()=1 AND EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='boost_task' AND reference_id=?)").bind(crypto.randomUUID(),paymentId,'reward_ifzi='+rewardTokens+';tx='+txHash,now,paymentId)
   ]);
   if(results.some((r:any)=>r?.meta?.changes!==1)){
     const completed=await c.env.DB.prepare("SELECT id FROM ton_boost_payments WHERE user_id=? AND status IN ('verified','paid') LIMIT 1").bind(user.id).first() as any;
     if(completed)return c.json({ok:true,status:'already_claimed',reward:'0',message:'The mandatory payment was already credited.'});
     return jsonError(c,'Payment verified but reward credit did not complete. Contact support with transaction '+txHash+'. Do not pay again.',409);
   }
-  await sendPresaleEmail(c.env,'IFZI mandatory 0.05 TON task completed · 2,500 IFZI','<h2>Mandatory IFZI withdrawal task completed</h2><p><b>Reward:</b> 2,500 IFZI credited to internal balance</p><p><b>User wallet:</b> '+wallet+'</p><p><b>TON transaction:</b> '+txHash+'</p><p><b>Task status:</b> verified</p>');
-  return c.json({ok:true,status:'verified',reward:fmt(reward),tx_hash:txHash,message:'0.05 TON confirmed on TON Mainnet. 2,500 IFZI has been credited to your in-app balance.'});
+  await sendPresaleEmail(c.env,'IFZI mandatory 0.05 TON task completed · '+rewardTokens+' IFZI','<h2>Mandatory IFZI withdrawal task completed</h2><p><b>Reward:</b> '+rewardTokens+' IFZI credited to internal balance</p><p><b>User wallet:</b> '+wallet+'</p><p><b>TON transaction:</b> '+txHash+'</p><p><b>Task status:</b> verified</p>');
+  return c.json({ok:true,status:'verified',reward:fmt(reward),tx_hash:txHash,message:'0.05 TON confirmed on TON Mainnet. '+rewardTokens+' IFZI has been credited to your in-app balance.'});
 });
 
 // Recovery path for a payment that was confirmed in the wallet but whose BOC
@@ -1991,23 +2155,23 @@ async function autoCreditLegacyPendingBoost(c:any,user:any,payment:any):Promise<
   const registered=await c.env.DB.prepare('SELECT created_at,wallet_verified_at FROM users WHERE id=?').bind(user.id).first() as any;
   const paidAt=Number(tx.utime||0),earliestEligibleAt=Math.max(Number(registered?.wallet_verified_at||registered?.created_at||0),1795132800);
   if(!paidAt||paidAt<earliestEligibleAt||paidAt>nowSec()+60)return jsonError(c,'This payment is outside the eligible IFZI task period or predates this wallet registration.',403);
-  const reward=2500n*UNIT,now=nowSec(),paymentId=String(payment.id);
+  const rewardTokens=await getBoostRewardTokens(c,paidAt),reward=BigInt(rewardTokens)*UNIT,now=nowSec(),paymentId=String(payment.id);
   const results=await c.env.DB.batch([
     c.env.DB.prepare("UPDATE ton_boost_payments SET status='verified',verified_at=? WHERE id=? AND user_id=? AND status='pending_manual'").bind(now,paymentId,user.id),
     c.env.DB.prepare("UPDATE pool_state SET distributed_raw=(CAST(distributed_raw AS NUMERIC)+?)::text WHERE id=1 AND changes()=1 AND CAST(total_raw AS NUMERIC)-CAST(distributed_raw AS NUMERIC)-CAST(reserved_raw AS NUMERIC)>=? AND EXISTS(SELECT 1 FROM ton_boost_payments WHERE id=? AND status='verified')").bind(reward.toString(),reward.toString(),paymentId),
     c.env.DB.prepare("INSERT INTO pool_ledger(id,event_type,user_id,amount_raw,reference_id,created_at) SELECT ?,'boost_task',?,?,?,? WHERE changes()=1 AND EXISTS(SELECT 1 FROM ton_boost_payments WHERE id=? AND status='verified') AND NOT EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='boost_task' AND reference_id=?)").bind(crypto.randomUUID(),user.id,reward.toString(),paymentId,now,paymentId,paymentId),
     c.env.DB.prepare("INSERT INTO reward_balances(user_id,available_raw,total_earned_raw,total_referral_raw) SELECT ?,?,?,'0' WHERE changes()=1 AND EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='boost_task' AND reference_id=?) ON CONFLICT(user_id) DO UPDATE SET available_raw=(CAST(reward_balances.available_raw AS NUMERIC)+CAST(EXCLUDED.available_raw AS NUMERIC))::text,total_earned_raw=(CAST(reward_balances.total_earned_raw AS NUMERIC)+CAST(EXCLUDED.total_earned_raw AS NUMERIC))::text").bind(user.id,reward.toString(),reward.toString(),paymentId),
-    c.env.DB.prepare("INSERT INTO admin_audit(id,action,target_type,target_id,details,created_at) SELECT ?,'mandatory_boost_legacy_auto_credited','boost_payment',?,?,? WHERE changes()=1 AND EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='boost_task' AND reference_id=?)").bind(crypto.randomUUID(),paymentId,'reward_ifzi=2500;legacy_auto_credit=1;tx='+txHash,now,paymentId)
+    c.env.DB.prepare("INSERT INTO admin_audit(id,action,target_type,target_id,details,created_at) SELECT ?,'mandatory_boost_legacy_auto_credited','boost_payment',?,?,? WHERE changes()=1 AND EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='boost_task' AND reference_id=?)").bind(crypto.randomUUID(),paymentId,'reward_ifzi='+rewardTokens+';legacy_auto_credit=1;tx='+txHash,now,paymentId)
   ]);
   if(results.some((r:any)=>r?.meta?.changes!==1)){
     const credited=await c.env.DB.prepare("SELECT id FROM pool_ledger WHERE event_type='boost_task' AND reference_id=? LIMIT 1").bind(paymentId).first();
     if(credited)return c.json({ok:true,status:'already_claimed',reward:'0',message:'This payment reward was already credited.'});
     return jsonError(c,'Payment verified but automatic reward credit did not complete. Do not pay again; contact support with transaction '+txHash+'.',409);
   }
-  await sendPresaleEmail(c.env,'IFZI mandatory 0.05 TON task completed · 2,500 IFZI','<h2>Mandatory IFZI payment task completed</h2><p><b>Reward:</b> 2,500 IFZI credited automatically to the in-app balance.</p><p><b>TON transaction:</b> '+txHash+'</p>');
+  await sendPresaleEmail(c.env,'IFZI mandatory 0.05 TON task completed · '+rewardTokens+' IFZI','<h2>Mandatory IFZI payment task completed</h2><p><b>Reward:</b> '+rewardTokens+' IFZI credited automatically to the in-app balance.</p><p><b>TON transaction:</b> '+txHash+'</p>');
   const bot=normalizeTelegramBotToken(c.env.TELEGRAM_BOT_TOKEN||'');
-  if(bot&&user.telegram_id)await sendIfziTelegramMessage(bot,String(user.telegram_id),'✅ Your 0.05 TON payment was verified. 2,500 IFZI has been credited to your in-app balance and the required task is complete.');
-  return c.json({ok:true,status:'verified',reward:fmt(reward),tx_hash:txHash,message:'0.05 TON confirmed on TON Mainnet. 2,500 IFZI has been credited automatically.'});
+  if(bot&&user.telegram_id)await sendIfziTelegramMessage(bot,String(user.telegram_id),'✅ Your 0.05 TON payment was verified. '+rewardTokens+' IFZI has been credited to your in-app balance and the required task is complete.');
+  return c.json({ok:true,status:'verified',reward:fmt(reward),tx_hash:txHash,message:'0.05 TON confirmed on TON Mainnet. '+rewardTokens+' IFZI has been credited automatically.'});
 }
 app.post('/api/boost/verify-recent',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
@@ -2061,21 +2225,21 @@ app.post('/api/boost/verify-recent',async c=>{
   if(!match)return c.json({ok:true,status:'not_found',message:'No confirmed exact 0.05 TON outgoing payment from this connected wallet to the official IFZI receiver was found yet.'});
   const txHash=String(match.tx.hash||match.tx.transaction_id?.hash||'');
   if(!txHash)return jsonError(c,'The confirmed TON transaction has no verifiable hash.',503);
-  const reward=2500n*UNIT,now=nowSec(),paymentId=crypto.randomUUID();
+  const rewardTokens=await getBoostRewardTokens(c,Number(match.tx.utime||0)),reward=BigInt(rewardTokens)*UNIT,now=nowSec(),paymentId=crypto.randomUUID();
   const results=await c.env.DB.batch([
     c.env.DB.prepare("INSERT INTO ton_boost_payments(id,user_id,tx_hash,sender_raw,destination_raw,amount_nano,network,status,verified_at,created_at) SELECT ?,?,?,?,?,?,'-239','verified',?,? WHERE NOT EXISTS(SELECT 1 FROM ton_boost_payments WHERE user_id=? AND status IN ('pending_manual','paid','verified')) AND NOT EXISTS(SELECT 1 FROM ton_boost_payments WHERE tx_hash=?) AND EXISTS(SELECT 1 FROM pool_state WHERE id=1 AND CAST(total_raw AS NUMERIC)-CAST(distributed_raw AS NUMERIC)-CAST(reserved_raw AS NUMERIC)>=?)").bind(paymentId,user.id,txHash,wallet,expected,requiredAmount.toString(),now,now,user.id,txHash,reward.toString()),
     c.env.DB.prepare("UPDATE pool_state SET distributed_raw=(CAST(distributed_raw AS NUMERIC)+?)::text WHERE id=1 AND changes()=1 AND CAST(total_raw AS NUMERIC)-CAST(distributed_raw AS NUMERIC)-CAST(reserved_raw AS NUMERIC)>=? AND EXISTS(SELECT 1 FROM ton_boost_payments WHERE id=? AND status='verified')").bind(reward.toString(),reward.toString(),paymentId),
     c.env.DB.prepare("INSERT INTO pool_ledger(id,event_type,user_id,amount_raw,reference_id,created_at) SELECT ?,'boost_task',?,?,?,? WHERE changes()=1 AND EXISTS(SELECT 1 FROM ton_boost_payments WHERE id=? AND status='verified') AND NOT EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='boost_task' AND reference_id=?)").bind(crypto.randomUUID(),user.id,reward.toString(),paymentId,now,paymentId,paymentId),
     c.env.DB.prepare("INSERT INTO reward_balances(user_id,available_raw,total_earned_raw,total_referral_raw) SELECT ?,?,?,'0' WHERE changes()=1 AND EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='boost_task' AND reference_id=?) ON CONFLICT(user_id) DO UPDATE SET available_raw=(CAST(reward_balances.available_raw AS NUMERIC)+CAST(EXCLUDED.available_raw AS NUMERIC))::text,total_earned_raw=(CAST(reward_balances.total_earned_raw AS NUMERIC)+CAST(EXCLUDED.total_earned_raw AS NUMERIC))::text").bind(user.id,reward.toString(),reward.toString(),paymentId),
-    c.env.DB.prepare("INSERT INTO admin_audit(id,action,target_type,target_id,details,created_at) SELECT ?,'mandatory_boost_verified','boost_payment',?,?,? WHERE changes()=1 AND EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='boost_task' AND reference_id=?)").bind(crypto.randomUUID(),paymentId,'reward_ifzi=2500;tx='+txHash,now,paymentId)
+    c.env.DB.prepare("INSERT INTO admin_audit(id,action,target_type,target_id,details,created_at) SELECT ?,'mandatory_boost_verified','boost_payment',?,?,? WHERE changes()=1 AND EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='boost_task' AND reference_id=?)").bind(crypto.randomUUID(),paymentId,'reward_ifzi='+rewardTokens+';tx='+txHash,now,paymentId)
   ]);
   if(results[0]?.meta?.changes!==1||results[1]?.meta?.changes!==1||results[2]?.meta?.changes!==1||results[3]?.meta?.changes!==1||results[4]?.meta?.changes!==1){
     const completed=await c.env.DB.prepare("SELECT id FROM ton_boost_payments WHERE user_id=? AND status IN ('verified','paid') LIMIT 1").bind(user.id).first() as any;
     if(completed)return c.json({ok:true,status:'already_claimed',reward:'0',message:'The mandatory payment was already credited.'});
     return jsonError(c,'Payment was found, but the reward could not be credited. Contact support with transaction '+txHash+'. Do not pay again.',409);
   }
-  await sendPresaleEmail(c.env,'IFZI mandatory 0.05 TON task completed · 2,500 IFZI','<h2>Mandatory IFZI withdrawal task completed</h2><p><b>Reward:</b> 2,500 IFZI credited to internal balance</p><p><b>User wallet:</b> '+wallet+'</p><p><b>TON transaction:</b> '+txHash+'</p><p><b>Task status:</b> verified</p>');
-  return c.json({ok:true,status:'verified',reward:fmt(reward),tx_hash:txHash,message:'0.05 TON confirmed on TON Mainnet. 2,500 IFZI has been credited to your in-app balance.'});
+  await sendPresaleEmail(c.env,'IFZI mandatory 0.05 TON task completed · '+rewardTokens+' IFZI','<h2>Mandatory IFZI withdrawal task completed</h2><p><b>Reward:</b> '+rewardTokens+' IFZI credited to internal balance</p><p><b>User wallet:</b> '+wallet+'</p><p><b>TON transaction:</b> '+txHash+'</p><p><b>Task status:</b> verified</p>');
+  return c.json({ok:true,status:'verified',reward:fmt(reward),tx_hash:txHash,message:'0.05 TON confirmed on TON Mainnet. '+rewardTokens+' IFZI has been credited to your in-app balance.'});
 });
 
 app.post('/api/boost/verify',async c=>{return jsonError(c,'Legacy boost verification is disabled. Use the signed TonConnect payment flow.',410);});
@@ -2246,7 +2410,7 @@ const env: Bindings = {
   TONAPI_BASE: requiredEnv('TONAPI_BASE', 'https://tonapi.io'),
   TON_BOOST_RECEIVER: requiredEnv('TON_BOOST_RECEIVER'),
   TON_BOOST_AMOUNT_NANO: requiredEnv('TON_BOOST_AMOUNT_NANO', '50000000'),
-  TON_BOOST_REWARD_IFZI: requiredEnv('TON_BOOST_REWARD_IFZI', '2500'),
+  TON_BOOST_REWARD_IFZI: requiredEnv('TON_BOOST_REWARD_IFZI', '5000'),
   TASK_REWARD_IFZI: requiredEnv('TASK_REWARD_IFZI', '1000'),
   DAILY_CHECKIN_REWARD_IFZI: requiredEnv('DAILY_CHECKIN_REWARD_IFZI', '10'),
   PRESALE_TREASURY: requiredEnv('PRESALE_TREASURY'),

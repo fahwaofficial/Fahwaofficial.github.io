@@ -1579,6 +1579,15 @@ body{background-color:#07111d!important}
  .app-nav{bottom:calc(max(10px,env(safe-area-inset-bottom)) + 24px)!important}
  #pixelhellArcade>.screen-toolbar{margin-top:12px!important}
 }
+
+/* Clear support entry points and one consistent back-to-mining control. */
+.header-wallet-actions{display:flex;align-items:center;gap:7px;flex-wrap:nowrap}
+.header-support{min-width:42px;min-height:44px;padding:8px 10px!important;display:inline-flex;align-items:center;gap:6px;color:#e8edf2!important;font-size:10px!important}
+.header-support svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ifzi-footer-support{display:inline-flex;align-items:center;gap:7px;margin-top:12px;padding:9px 13px;border:1px solid #ffffff24;border-radius:12px;background:#ffffff09;color:#eef3f8;font-weight:800;letter-spacing:.04em}
+.ifzi-global-back{position:fixed;z-index:1100;top:max(12px,env(safe-area-inset-top));left:12px;display:inline-flex;align-items:center;gap:7px;min-height:42px;padding:7px 12px;border:1px solid #ffffff35;border-radius:13px;background:rgba(13,16,20,.94);color:#f4f6f8;font:900 10px Manrope,sans-serif;letter-spacing:.06em;box-shadow:0 8px 26px #0009;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.ifzi-global-back[hidden]{display:none!important}.ifzi-global-back span:first-child{font-size:21px;line-height:1}
+@media(max-width:760px){.header-wallet-actions{width:100%;justify-content:center}.header-support{padding:7px 8px!important}.ifzi-global-back{top:max(10px,env(safe-area-inset-top));left:10px;min-height:40px}}
 </style></head><body><div id="ifziBootScreen" role="status" aria-live="polite">
  <div class="boot-watermark" aria-hidden="true"></div>
  <div class="boot-nft-field" aria-hidden="true">
@@ -1589,7 +1598,7 @@ body{background-color:#07111d!important}
  <div class="boot-core"><span class="boot-logo-frame" aria-hidden="true"><img class="boot-logo" src="https://fahwaofficial.github.io/images/photo3.jpg" alt="IFZI token"></span><div class="boot-name">IFZI PROTOCOL</div><div class="boot-sub">SECURE COMMUNITY MINING</div><div class="boot-track"><div class="boot-fill" id="ifziBootFill"></div></div><div class="boot-percent" id="ifziBootPercent">0%</div></div>
  </div><script>(function(){var s=document.getElementById("ifziBootScreen"),fill=document.getElementById("ifziBootFill"),pct=document.getElementById("ifziBootPercent"),frame=s&&s.querySelector(".boot-logo-frame");if(!s||!fill||!pct)return;var start=Date.now(),ready=document.readyState==="complete",done=false,burstStarted=false;window.addEventListener("load",function(){ready=true},{once:true});function tick(){if(done||burstStarted)return;var elapsed=Date.now()-start,progress=Math.min(100,Math.round(elapsed/3900*100));fill.style.width=progress+"%";pct.textContent=progress+"%";if((ready&&progress>=100)||elapsed>=6500){burstStarted=true;fill.style.width="100%";pct.textContent="100%";if(frame)frame.classList.add("burst");s.classList.add("boot-burst");setTimeout(function(){done=true;s.classList.add("hide")},620);return}requestAnimationFrame(tick)}requestAnimationFrame(tick)})();</script>
 <div class="wrap">
-<header class="top"><div class="brand"><img src="https://fahwaofficial.github.io/images/photo3.jpg" alt="IFZI"><span>IFZI PROTOCOL</span><span class="language-globe" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3c2.7 2.5 4 5.5 4 9s-1.3 6.5-4 9c-2.7-2.5-4-5.5-4-9s1.3-6.5 4-9z"></path></svg></span><select id="languageSelect" class="language-switch" aria-label="Choose language"><option value="en">EN</option><option value="fa">فارسی</option><option value="ar">العربية</option><option value="ru">РУС</option><option value="es">ES</option><option value="fr">FR</option><option value="de">DE</option><option value="zh">中文</option><option value="tr">TR</option></select></div><nav class="nav" aria-label="Main navigation"><a class="btn" href="#mine">MINING</a><a class="btn" href="#tasks">TASKS</a><a class="btn" href="#withdrawalHistoryPanel">WALLET</a><a class="btn" href="#buy">MORE</a></nav><div class="header-wallet-actions"><button class="btn primary header-wallet" id="connectWalletBtn" type="button" aria-label="Connect TON wallet">CONNECT WALLET</button><button class="btn header-wallet-disconnect" id="topDisconnectWalletBtn" type="button" aria-label="Disconnect wallet">DISCONNECT</button></div></header>
+<header class="top"><div class="brand"><img src="https://fahwaofficial.github.io/images/photo3.jpg" alt="IFZI"><span>IFZI PROTOCOL</span><span class="language-globe" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3c2.7 2.5 4 5.5 4 9s-1.3 6.5-4 9c-2.7-2.5-4-5.5-4-9s1.3-6.5 4-9z"></path></svg></span><select id="languageSelect" class="language-switch" aria-label="Choose language"><option value="en">EN</option><option value="fa">فارسی</option><option value="ar">العربية</option><option value="ru">РУС</option><option value="es">ES</option><option value="fr">FR</option><option value="de">DE</option><option value="zh">中文</option><option value="tr">TR</option></select></div><nav class="nav" aria-label="Main navigation"><a class="btn" href="#mine">MINING</a><a class="btn" href="#tasks">TASKS</a><a class="btn" href="#withdrawalHistoryPanel">WALLET</a><a class="btn" href="#buy">MORE</a></nav><div class="header-wallet-actions"><a class="btn header-support" href="https://t.me/fahwaam" target="_blank" rel="noopener noreferrer" aria-label="Open IFZI support on Telegram" title="IFZI Support"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="12" width="4" height="8" rx="2"/><rect x="17" y="12" width="4" height="8" rx="2"/><path d="M17 20c-1 1-2.2 1.5-4 1.5h-1"/></svg><span>SUPPORT</span></a><button class="btn primary header-wallet" id="connectWalletBtn" type="button" aria-label="Connect TON wallet">CONNECT WALLET</button><button class="btn header-wallet-disconnect" id="topDisconnectWalletBtn" type="button" aria-label="Disconnect wallet">DISCONNECT</button></div></header>
 <section class="panel mining" id="mine" data-screen="mine"><h2>01 / Mining terminal</h2><div class="eyebrow">IFZI MINER · 24 HOUR CYCLE</div><button class="mine-orb" id="mineActionBtn" type="button" aria-label="Connect wallet, start mining or claim reward"><span class="mine-ring-wrap"><svg class="mine-ring" viewBox="0 0 180 180" aria-hidden="true"><circle class="mine-ring-track" cx="90" cy="90" r="84"></circle><circle class="mine-ring-progress" id="mineProgressRing" cx="90" cy="90" r="84"></circle></svg><img src="https://fahwaofficial.github.io/images/photo3.jpg" alt="IFZI token logo"></span><span id="mineActionLabel">CONNECT WALLET TO START</span></button><div class="row"><span>Mining level</span><b id="mineLevel" class="level-chip level-1">—</b></div><div class="row"><span>Daily rate</span><b id="dailyRate">—</b></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 18px"><button class="btn primary" id="startBtn" disabled>START MINING</button><button class="btn green" id="claimBtn" disabled>CLAIM REWARD</button></div><div class="bigtime" id="timer">--:--:--</div><div class="cycle-progress"><div class="cycle-progress-top"><span>24H CYCLE PROGRESS</span><b id="cycleProgressLabel">0% elapsed</b></div><div class="cycle-progress-track"><i class="cycle-progress-fill" id="cycleProgressFill"></i></div></div>
 <div class="ifzi-wheel-gap"></div>
 <div class="ifzi-wheel-panel" id="ifziWheelPanel">
@@ -1720,7 +1729,7 @@ body{background-color:#07111d!important}
   </details>
   <details class="ifzi-info-drawer"><summary>SEASON SCORING · DETAILS</summary><p class="pixelhell-note">Your level is driven by IFZI holdings (75%), verified delivered purchases (20%), approved tasks (2.5%) and active referrals (2.5%). Holdings and purchases are checked against server-side records; unverified transfers are not counted as purchases. Current balance snapshots refresh when a player opens this profile. Your card is an in-app profile, not an on-chain NFT until minted. NFT eligibility is limited to the top 33 in each league plus the reserved Founder card.</p></details>
  </section>
- <section class="panel wallet-withdraw-card" id="withdrawPanel"><h2>WITHDRAW IFZI</h2><label class="muted" for="withdrawAmount">Amount to withdraw (IFZI)</label><input class="input" id="withdrawAmount" type="number" min="10000" max="15000" step="0.000000001" placeholder="Level 1 · 10,000–15,000 IFZI"><button class="btn primary" id="withdrawBtn" style="width:100%" disabled>COMPLETE 3 REQUIRED TASKS</button><div id="withdrawEligibility" class="withdraw-eligibility" aria-live="polite">برای فعال‌شدن برداشت، دو کانال تلگرام و پرداخت ۰٫۰۵ TON را کامل کن.</div><details class="ifzi-info-drawer"><summary>ⓘ WITHDRAWAL GUIDE · LEVEL & WALLET LIMITS</summary><div class="muted"><p><b>1. Your level sets your withdrawal range.</b> Level 1 starts at 10,000–15,000 IFZI. Each level adds 9,000 IFZI to the minimum and the maximum is 5,000 IFZI above it, capped at 100,000 IFZI.</p><p><b>2. Both level and wallet holdings are checked.</b> The system uses the lower of your current mining level and the level supported by IFZI in your connected TON wallet. Wallet holding thresholds follow mining levels: 10K, 25K, 50K, 100K, 200K, 350K, 500K, 750K, 1M and 2M IFZI for Levels 2–11.</p><p><b>3. What balance is withdrawn?</b> The requested amount is deducted from your available IFZI rewards balance in this app. IFZI held in your connected wallet qualifies your level; it is not transferred or deducted by a withdrawal request.</p><p><b>4. When does the button unlock?</b> As soon as your available rewards balance reaches the current level minimum, your wallet is verified, your wallet is approved, all 3 mandatory tasks are complete, and there is no open request or 24-hour paid-withdrawal cooldown.</p><p><b>5. Review and payment.</b> Only one request can be open at a time. The requested rewards are reserved immediately. You receive an “Under review” message; after admin approval the request remains processing until the payout transaction is recorded. You are notified when it is marked successful. If rejected, the reserved rewards are returned.</p><p><b>6. Daily limit.</b> One successful withdrawal is allowed per 24 hours. An open request must be reviewed before another can be submitted.</p></div></details><div id="withdrawMsg"></div></section>
+ <section class="panel wallet-withdraw-card" id="withdrawPanel"><h2>WITHDRAW IFZI</h2><label class="muted" for="withdrawAmount">Amount to withdraw (IFZI)</label><input class="input" id="withdrawAmount" type="number" min="10000" max="110000" step="0.000000001" placeholder="Level limits · 10,000–110,000 IFZI"><button class="btn primary" id="withdrawBtn" style="width:100%" disabled>COMPLETE 3 REQUIRED TASKS</button><div id="withdrawEligibility" class="withdraw-eligibility" aria-live="polite">برای فعال‌شدن برداشت، دو کانال تلگرام و پرداخت ۰٫۰۵ TON را کامل کن.</div><details class="ifzi-info-drawer"><summary>ⓘ WITHDRAWAL GUIDE · LEVEL & WALLET LIMITS</summary><div class="muted"><p><b>1. Withdrawal limits.</b> Minimum withdrawal is 10,000 IFZI at every level. Level 0 (no IFZI holding required) can withdraw up to 10,000 IFZI; Levels 1 and 2 up to 20,000; Levels 3–10 up to 30,000–100,000; Level 11 up to 110,000 IFZI.</p><p><b>2. Extra holding bonus.</b> Above 2,000,000 IFZI held, Level 11's maximum increases by 1% for each additional 100,000 IFZI held above 2,000,000 IFZI.</p><p><b>3. Treasury fee.</b> A 5% fee is deducted from each successful withdrawal request; the recipient receives the remaining 95%. The fee is tracked separately in the admin treasury ledger.</p><p><b>2. Both level and wallet holdings are checked.</b> The system uses the lower of your current mining level and the level supported by IFZI in your connected TON wallet. Wallet holding thresholds follow mining levels: 10K, 25K, 50K, 100K, 200K, 350K, 500K, 750K, 1M and 2M IFZI for Levels 2–11.</p><p><b>3. What balance is withdrawn?</b> The requested amount is deducted from your available IFZI rewards balance in this app. IFZI held in your connected wallet qualifies your level; it is not transferred or deducted by a withdrawal request.</p><p><b>4. When does the button unlock?</b> As soon as your available rewards balance reaches the current level minimum, your wallet is verified, your wallet is approved, all 3 mandatory tasks are complete, and there is no open request or 24-hour paid-withdrawal cooldown.</p><p><b>5. Review and payment.</b> Only one request can be open at a time. The requested rewards are reserved immediately. You receive an “Under review” message; after admin approval the request remains processing until the payout transaction is recorded. You are notified when it is marked successful. If rejected, the reserved rewards are returned.</p><p><b>6. Daily limit.</b> One successful withdrawal is allowed per 24 hours. An open request must be reviewed before another can be submitted.</p></div></details><div id="withdrawMsg"></div></section>
 
  <details class="ifzi-info-drawer wallet-deposit-note"><summary>DEPOSIT SAFETY · READ BEFORE SENDING</summary><p class="muted">Receive deposits directly to your connected self-custody address. Deposits to the in-app IFZI rewards balance are not enabled; do not send tokens expecting an automatic credit to mining rewards.</p></details>
  <div class="wallet-mini-charts"><div class="wallet-mini-chart"><div class="mini-chart-head"><span>TON / USD</span><b id="tonChartPrice">—</b></div><svg id="tonMiniChart" viewBox="0 0 320 88" role="img" aria-label="TON price over the last 24 hours"><polyline points="0,70 40,55 80,62 120,35 160,47 200,26 240,38 280,18 320,24" fill="none" stroke="#83e8d2" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><small>24-hour trend · CoinGecko</small></div><div class="wallet-mini-chart"><div class="mini-chart-head"><span>IFZI / USD</span><b id="ifziChartPrice">—</b></div><svg id="ifziMiniChart" viewBox="0 0 320 88" role="img" aria-label="IFZI price over the last 24 hours"><polyline points="0,70 40,55 80,62 120,35 160,47 200,26 240,38 280,18 320,24" fill="none" stroke="#9bb8ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><small>24-hour pool trend · GeckoTerminal</small><div class="wallet-chart-holding"><span>YOUR WALLET · TOTAL IFZI VALUE</span><b id="ifziChartWalletValue">— USD</b></div></div></div>
@@ -1729,7 +1738,7 @@ body{background-color:#07111d!important}
   <div class="wallet-asset"><div class="wallet-asset-top"><span class="wallet-coin-icon ifzi-icon">I</span><span class="wallet-asset-name">IFZI <small>TON Jetton</small></span><span class="wallet-live-dot"></span></div><strong id="chainBalance">— IFZI</strong><small class="wallet-price" id="ifziLivePrice">Unit price loading…</small><div class="wallet-holding-value"><span>Total value of your IFZI holdings</span><strong id="ifziWalletValue">— USD</strong></div></div>
  </div>
  <div class="wallet-actions"><button class="btn primary" id="walletConnectAction" type="button">CONNECT WALLET</button><button class="btn" id="walletCopyAddress" type="button">↓ RECEIVE · COPY ADDRESS</button><button class="btn" id="disconnectWalletBtn" type="button" aria-label="Disconnect current TON wallet and choose another">DISCONNECT WALLET</button></div>
- <div class="wallet-info-card"><div class="eyebrow">CONNECTED WALLET</div><div class="row"><span>Address</span><b id="wallet">Not connected</b></div><div class="row"><span>Network</span><b id="network">—</b></div><div class="row"><span>Connection mode</span><b id="approval">—</b></div><div class="row"><span id="profileTelegramIdLabel">Telegram account ID</span><b id="profileTelegramId">—</b></div><div class="row"><span id="profileLevelLabel">Current mining level</span><b id="profileLevel" class="level-chip level-1">—</b></div><div class="row"><span>Total IFZI rewards earned</span><b id="lifetime">—</b></div><div id="walletMsg"></div><p class="muted">TON (Toncoin, formerly Gram) and IFZI stay in your connected self-custody wallet. In-app mining rewards are separate. Never share your seed phrase or private key.</p></div>
+ <div class="wallet-info-card"><div class="eyebrow">CONNECTED WALLET</div><div class="row"><span>Address</span><b id="wallet">Not connected</b></div><div class="row"><span>Network</span><b id="network">—</b></div><div class="row"><span>Connection mode</span><b id="approval">—</b></div><div class="row"><span id="profileTelegramIdLabel">Telegram username</span><b id="profileTelegramId">—</b></div><div class="row"><span id="profileLevelLabel">Current mining level</span><b id="profileLevel" class="level-chip level-1">—</b></div><div class="row"><span>Total IFZI rewards earned</span><b id="lifetime">—</b></div><div id="walletMsg"></div><p class="muted">TON (Toncoin, formerly Gram) and IFZI stay in your connected self-custody wallet. In-app mining rewards are separate. Never share your seed phrase or private key.</p></div>
  <section class="panel wallet-history-panel" id="withdrawalHistoryPanel"><h2>IFZI TRANSACTIONS · LIFETIME HISTORY</h2><p class="muted">Every withdrawal request stays in this permanent record. Success appears only after payout confirmation.</p><button class="btn" id="loadWithdrawalHistory" type="button" style="width:100%">REFRESH MY WITHDRAWALS</button><div id="withdrawalHistory" class="rows" style="margin-top:12px"><p class="muted">Connect your wallet, then refresh to view your requests.</p></div></section>
  <section class="panel wallet-swap-terminal ifzi-custom-swap" id="swap">
  <div class="ifzi-swap-brand"><span class="ifzi-swap-brand-mark"><img src="https://fahwaofficial.github.io/images/photo3.jpg" alt="IFZI token logo"></span><span><b>IFZI SWAP</b><small>NON-CUSTODIAL · POWERED BY OMNISTON</small></span><span class="ifzi-swap-watermark" aria-hidden="true">IFZI · PIXELHELL</span></div>
@@ -1863,9 +1872,9 @@ body{background-color:#07111d!important}
 </div>
 <div class="task-item optional-task" id="requiredX"><div class="row"><a id="taskTitleX" class="task-title-link" href="https://x.com/fahwaofficial" target="_blank" rel="noopener">X / Twitter ↗</a><b>OPTIONAL · 1,000 IFZI</b></div><a class="task-link" id="openXTask" href="https://x.com/fahwaofficial" target="_blank" rel="noopener" style="width:100%">OPEN OFFICIAL X ↗</a><details class="ifzi-help-drawer task-inline-help"><summary><span class="ifzi-help-icon">?</span> HOW TO COMPLETE</summary><div class="ifzi-help-content"><ol><li>Follow <b>@fahwaofficial</b> on X.</li><li>Enter your X username or profile URL.</li><li>Submit and wait for manual approval.</li></ol></div></details><input id="xAccountInput" type="text" maxlength="100" placeholder="Your X username or profile URL" style="width:100%;margin:7px 0;padding:12px;border-radius:10px;background:#111519;color:#fff;border:1px solid #ffffff30"><button class="btn green" id="verifyXTask" type="button" style="width:100%">SUBMIT FOR ADMIN REVIEW · 1,000 IFZI</button><div id="xTaskStatus" class="muted" aria-live="polite"></div></div>
 <div class="task-item mandatory-boost-task required-withdrawal-task" id="mandatoryBoostTask">
- <div class="row"><b>03 · 0.05 TON PAYMENT</b><b>REQUIRED · +2,500 IFZI</b></div>
- <details class="ifzi-help-drawer task-inline-help" id="boostTaskHelp"><summary><span class="ifzi-help-icon">?</span> PAYMENT STEPS</summary><div class="ifzi-help-content"><ol><li>Send exactly <b>0.05 TON</b> from your connected wallet to the official IFZI address shown by the payment button.</li><li>Return here and tap <b>ALREADY PAID? VERIFY ON TON</b>.</li><li>After on-chain confirmation, <b>2,500 IFZI</b> is credited once.</li></ol><p>Do not pay twice. This task is required for withdrawals only; mining continues normally.</p></div></details>
- <button class="btn primary" id="boostPay" type="button" style="width:100%">PAY 0.05 TON · GET 2,500 IFZI</button><button class="btn" id="boostVerifyRecent" type="button" style="width:100%;margin-top:7px">ALREADY PAID? VERIFY ON TON</button><div id="boostMsg" aria-live="polite"></div>
+ <div class="row"><b>03 · 0.05 TON PAYMENT</b><b>REQUIRED · +5,000 IFZI</b></div>
+ <details class="ifzi-help-drawer task-inline-help" id="boostTaskHelp"><summary><span class="ifzi-help-icon">?</span> PAYMENT STEPS</summary><div class="ifzi-help-content"><ol><li>Send exactly <b>0.05 TON</b> from your connected wallet to the official IFZI address shown by the payment button.</li><li>Return here and tap <b>ALREADY PAID? VERIFY ON TON</b>.</li><li>After on-chain confirmation, <b>5,000 IFZI</b> is credited once.</li></ol><p>Do not pay twice. This task is required for withdrawals only; mining continues normally.</p></div></details>
+ <button class="btn primary" id="boostPay" type="button" style="width:100%">PAY 0.05 TON · GET 5,000 IFZI</button><button class="btn" id="boostVerifyRecent" type="button" style="width:100%;margin-top:7px">ALREADY PAID? VERIFY ON TON</button><div id="boostMsg" aria-live="polite"></div>
 </div>
 <div class="social-links"><a href="https://t.me/fahwaofficial" target="_blank" rel="noopener">TELEGRAM</a><a href="https://youtube.com/channel/UCqLJehqjOYOh9NVv5Ducj_Q" target="_blank" rel="noopener">YOUTUBE</a><a href="https://x.com/intent/follow?screen_name=fahwaofficial" target="_blank" rel="noopener">X / TWITTER</a><a href="https://instagram.com/fahwaofficial" target="_blank" rel="noopener">INSTAGRAM</a><a href="https://tiktok.com/@fahwaofficial" target="_blank" rel="noopener">TIKTOK</a></div>
 
@@ -1918,7 +1927,7 @@ body{background-color:#07111d!important}
 </div></section><section class="panel screen-hidden" data-screen="more"><h2>08 / Partner advertising</h2><div class="ad">AD SPACE AVAILABLE · Official project and TON ecosystem partners<br><span>Advertising integrations will be enabled after review.</span></div></section>
 <section class="panel screen-hidden" data-screen="more"><h2>09 / Two-year roadmap</h2><div class="roadmap"><div class="phase"><b>MONTHS 1–6 · COMMUNITY</b><p>Community growth, platform reliability, product improvements and the initial mining phase.</p></div><div class="phase"><b>MONTHS 7–12 · BUILD</b><p>Product development, utility design, integrations and technical infrastructure.</p></div><div class="phase"><b>MONTHS 13–18 · PARTNERSHIPS</b><p>Explore partnerships and potential investment with established projects and companies.</p></div><div class="phase"><b>MONTHS 19–24 · EXPANSION</b><p>Evaluate staking, revenue features and a gradual, transparent release of remaining allocations.</p></div></div><p class="muted">Roadmap items are goals, not guarantees. Timing depends on resources, security reviews and market conditions.</p></section>
 <section class="panel screen-hidden" data-screen="more"><h2>10 / Token contract</h2><div class="row"><span>Jetton master</span><b style="font-size:10px">EQB9KGhnd0PA00ml_eXZoVrQKWrcxRv3NN3LNWoQp_RqDaA0</b></div><div class="row"><span>Decimals</span><b>9</b></div><div class="row"><span>Network</span><b>TON Mainnet</b></div></section>
-<footer class="foot">IFZI COMMUNITY MINING · Built on TON · Never share your seed phrase or private key.<div style="margin-top:7px;font-size:10px;opacity:.62"><a href="https://polymart.app/airdrop" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;text-underline-offset:3px">Crypto Airdrops Directory</a></div></footer>
+<footer class="foot">IFZI COMMUNITY MINING · Built on TON · Never share your seed phrase or private key.<div style="margin-top:7px;font-size:10px;opacity:.62"><a href="https://polymart.app/airdrop" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;text-underline-offset:3px">Crypto Airdrops Directory</a></div><a class="ifzi-footer-support" href="https://t.me/fahwaam" target="_blank" rel="noopener noreferrer">🎧 IFZI SUPPORT · @fahwaam</a></footer>
 
 <section class="panel screen-hidden" id="pixelhellArcade" data-screen="game" aria-label="IFZI Can Knockdown arcade">
  <div class="screen-toolbar"><span>IFZI · CAN KNOCKDOWN</span><button type="button" data-back-to-mining>← BACK TO MINING</button></div>
@@ -1929,9 +1938,10 @@ body{background-color:#07111d!important}
  <div class="arcade-actions"><button class="btn primary" id="canSmashReset" type="button">↻ RESET STACK</button><button class="btn" id="canSmashSound" type="button" aria-pressed="false">♪ SOUND OFF</button></div>
  <div class="arcade-result" id="canSmashResult" role="status">Knock down the cans. Every can is worth 1 point; a clean chain reaction earns extra points.</div>
  <div class="arcade-foot"><span>PERSONAL BEST <b id="canSmashBest">0</b></span><span>7 BALLS · EVERY 3 HOURS</span></div>
- <div class="arcade-reward-note"><b>ARCADE PREVIEW</b><span>Scores and ball limits are stored on this device for gameplay. This game does not credit IFZI tokens or alter mining, wallet, or withdrawal balances.</span></div>
+ <div class="arcade-reward-note"><b>SERVER-VALIDATED ARCADE REWARDS</b><span>Each of the 7 cans awards 50 IFZI when the server confirms the hit. Clearing all 7 adds a 2,000 IFZI bonus. Ball limits, round progress and rewards are stored server-side; the game saves only compact round and shot records, never animation frames.</span></div>
 </section>
 \n<nav class="app-nav" aria-label="IFZI app navigation"><button type="button" data-screen-nav="mine" aria-label="Mining"><span class="nav-symbol">◈</span><span>MINING</span></button><button type="button" data-screen-nav="tasks" aria-label="Tasks"><span class="nav-symbol">✓</span><span>TASKS</span></button><button type="button" data-screen-nav="wallet" aria-label="Wallet"><span class="nav-symbol">▣</span><span>WALLET</span></button><button type="button" data-screen-nav="game" aria-label="Arcade"><span class="nav-symbol">◉</span><span>ARCADE</span></button><button type="button" data-screen-nav="more" aria-label="More"><span class="nav-symbol">◇</span><span>MORE</span></button><button type="button" data-screen-nav="leaderboard" aria-label="Leaderboard"><span class="nav-symbol rank-mark">R</span><span>LEADERBOARD</span></button></nav>
+<button id="ifziGlobalBack" class="ifzi-global-back" type="button" aria-label="Back to mining" hidden><span aria-hidden="true">←</span><span>BACK</span></button>
 </div>
 <script>
 const API='https://ujaohrvinlqyicnkqjwi.supabase.co/functions/v1/ifzi-api',MASTER='EQB9KGhnd0PA00ml_eXZoVrQKWrcxRv3NN3LNWoQp_RqDaA0',TONAPI='https://tonapi.io/v2';
@@ -2277,7 +2287,7 @@ async function refresh(){
   $('refLink').placeholder='Open IFZI from @ifzi_bot to generate your numeric Telegram referral link';
  }
 
- $('profileTelegramId').textContent=telegramId||'—';
+ $('profileTelegramId').textContent=u.telegram_username?'@'+String(u.telegram_username).replace(/^@/,''):'Not set';
  $('availableVault').textContent=(u.available_rewards||'0')+' IFZI';
  $('lifetime').textContent=(u.lifetime_mined||'0')+' IFZI';
  $('withdrawBtn').disabled=true;
@@ -2472,7 +2482,7 @@ $('withdrawBtn').onclick=async()=>{
  button.disabled=true;button.textContent='SUBMITTING REQUEST…';
  try{
   const d=await api('/api/withdrawals/request','POST',{amount});
-  msg('withdrawMsg','ok','Request '+d.id+' submitted for '+d.amount+' IFZI. Status: UNDER REVIEW.');
+  msg('withdrawMsg','ok','Request '+d.id+' submitted. Gross: '+d.amount+' IFZI · 5% fee: '+(d.fee||'0')+' IFZI · Net payout: '+(d.payout||d.amount)+' IFZI. Status: UNDER REVIEW.');
   $('withdrawAmount').value='';
   await loadWithdrawalHistory();
   await loadWithdrawalEligibility();
@@ -2731,7 +2741,7 @@ async function loadWithdrawalEligibility(){
   const labels=[['telegram_fahwa','@fahwaofficial'],['telegram_ifzi','@IFZI_Token'],['ton_payment','0.05 TON']];
   const missing=labels.filter(([key])=>!d.tasks?.[key]).map(([,label])=>label);
   const host=$('withdrawEligibility');
-  if(host)host.textContent=ifziRuntimeText('withdrawTasks')+': '+d.completed+'/3 '+ifziRuntimeText('complete')+(missing.length?' · '+ifziRuntimeText('missing')+': '+missing.join(', '):' · '+ifziRuntimeText('allComplete'))+' · Level '+d.level+' · Wallet '+Number(d.wallet_ifzi_balance||0).toLocaleString()+' IFZI · Range '+Number(d.minimum||0).toLocaleString()+'–'+Number(d.maximum||0).toLocaleString()+' IFZI · Available rewards '+Number(d.available||0).toLocaleString()+' IFZI'+(d.cooldown_remaining_seconds>0?' · Cooldown '+formatIfziCountdown(d.cooldown_remaining_seconds):'')+(d.wallet_balance_source==='stale_cache'?' · LIVE TON CHECK TEMPORARILY UNAVAILABLE — showing last verified balance; withdrawals stay locked until live verification succeeds.':'');
+  if(host)host.textContent=ifziRuntimeText('withdrawTasks')+': '+d.completed+'/3 '+ifziRuntimeText('complete')+(missing.length?' · '+ifziRuntimeText('missing')+': '+missing.join(', '):' · '+ifziRuntimeText('allComplete'))+' · Level '+d.level+' · Wallet '+Number(d.wallet_ifzi_balance||0).toLocaleString()+' IFZI · Range '+Number(d.minimum||0).toLocaleString()+'–'+Number(d.maximum||0).toLocaleString()+' IFZI · 5% treasury fee on paid withdrawals · Available rewards '+Number(d.available||0).toLocaleString()+' IFZI'+(d.holding_bonus_percent>0?' · Holding bonus +'+d.holding_bonus_percent+'%':'')+(d.cooldown_remaining_seconds>0?' · Cooldown '+formatIfziCountdown(d.cooldown_remaining_seconds):'')+(d.wallet_balance_source==='stale_cache'?' · LIVE TON CHECK TEMPORARILY UNAVAILABLE — showing last verified balance; withdrawals stay locked until live verification succeeds.':'');
   const taskElements=[
    ['telegram_fahwa','requiredTelegramFahwa'],['telegram_ifzi','requiredTelegramIfzi'],
    ['youtube','requiredYoutube'],['x','requiredX'],['ton_payment','mandatoryBoostTask']
@@ -2758,7 +2768,7 @@ async function loadWithdrawalEligibility(){
   const verifyPrevious=$('boostVerifyRecent');if(verifyPrevious){verifyPrevious.disabled=!!d.tasks?.ton_payment;verifyPrevious.textContent=ifziRuntimeText('boostVerifyAction')}
   const can=!!d.can_withdraw;
   $('withdrawBtn').disabled=!can;
-  $('withdrawAmount').min=String(d.minimum||10000);$('withdrawAmount').max=String(d.maximum||15000);$('withdrawAmount').placeholder='Level '+d.level+' · '+Number(d.minimum||0).toLocaleString()+'–'+Number(d.maximum||0).toLocaleString()+' IFZI';
+  $('withdrawAmount').min=String(d.minimum||10000);$('withdrawAmount').max=String(d.maximum||110000);$('withdrawAmount').placeholder='Level '+d.level+' · '+Number(d.minimum||0).toLocaleString()+'–'+Number(d.maximum||0).toLocaleString()+' IFZI';
   $('withdrawBtn').textContent=can?'REQUEST WITHDRAWAL':d.wallet_balance_source==='stale_cache'?'LIVE WALLET CHECK UNAVAILABLE':d.wallet_status!=='approved'?'WALLET APPROVAL REQUIRED':d.pending_withdrawal?'WITHDRAWAL UNDER REVIEW':missing.length?'COMPLETE REQUIRED TASKS ('+d.completed+'/3)':d.cooldown_remaining_seconds>0?'WITHDRAWAL COOLDOWN':'NEED '+Number(d.minimum||0).toLocaleString()+' IFZI';
  }catch(e){$('withdrawBtn').disabled=true;const host=$('withdrawEligibility');if(host)host.textContent='Withdrawal eligibility could not be refreshed. The server will still verify every requirement before accepting a request.'}
 }
@@ -2854,7 +2864,7 @@ async function handleVerifiedBoost(result,automatic=false){
  clearPendingBoost();
  const already=result.status==='already_claimed';
  msg('boostMsg','ok',already?ifziRuntimeText('boostAlready'):ifziRuntimeText('boostCredited'));
- if(!already)showRewardCelebration(result.reward||2500,'Mandatory TON task completed');
+ if(!already)showRewardCelebration(result.reward||5000,'Mandatory TON task completed');
  await refresh();
  await loadWithdrawalEligibility();
 }
@@ -3175,9 +3185,10 @@ async function loadWithdrawalHistory(){
    const status=document.createElement('span');status.className='ifzi-transaction-status '+(x.status==='paid'?'success':x.status==='rejected'?'rejected':x.status==='approved'?'approved':'pending');
    status.textContent=x.status==='paid'?'SUCCESS · SENT':x.status==='rejected'?'REJECTED':x.status==='approved'?'APPROVED · PROCESSING':'UNDER REVIEW';
    head.append(title,status);
-   const amount=document.createElement('strong');amount.textContent=x.amount+' IFZI';
+   const amount=document.createElement('strong');amount.textContent=(x.payout||x.amount)+' IFZI NET';
+   const feeLine=document.createElement('small');feeLine.textContent='Gross request · '+x.amount+' IFZI'+(x.fee?' · 5% treasury fee · '+x.fee+' IFZI':' · legacy request · no fee applied');
    const date=document.createElement('small');date.textContent='Requested · '+new Date(x.created_at*1000).toLocaleString();
-   card.append(head,amount,date);
+   card.append(head,amount,feeLine,date);
    if(x.status==='paid'&&x.tx_hash){const tx=document.createElement('div');tx.className='ifzi-transaction-hash';tx.textContent='TON transaction hash · '+x.tx_hash;card.append(tx)}
    else if(x.status!=='rejected'){const note=document.createElement('small');note.textContent=x.status==='pending'?'Your request is waiting for admin review.':x.status==='approved'?'Approved by admin; payout is awaiting transfer confirmation.':'Payout status is being updated.';card.append(note)}
    if(x.review_note){const note=document.createElement('small');note.textContent='Review note · '+x.review_note;card.append(note)}
@@ -3350,15 +3361,15 @@ function ifziFeatureText(key){
  return (IFZI_FEATURE_TEXT[lang]&&IFZI_FEATURE_TEXT[lang][key])||IFZI_FEATURE_TEXT.en[key]||key;
 }
 const IFZI_RUNTIME_TEXT={
- en:{boostPay:'PAY 0.05 TON · GET 2,500 IFZI',boostVerify:'VERIFY PREVIOUS TON PAYMENT',boostVerifyAction:"VERIFY & CLAIM 2,500 IFZI",boostNotFound:'No confirmed 0.05 TON payment found yet. If you already paid, wait for TON indexing and verify again. Do not send a second payment.',boostPending:'Payment detected. Waiting for TON Mainnet confirmation; the app will check again automatically.',boostCredited:'0.05 TON confirmed · 2,500 IFZI credited to your in-app balance. Withdrawal requirement completed.',boostAlready:'This one-time mandatory payment task was already completed.',boostDone:'✓ PAYMENT VERIFIED · 2,500 IFZI CREDITED',withdrawTasks:'Mandatory withdrawal tasks',complete:'complete',missing:'Missing',allComplete:'All complete',shareText:'Join IFZI, start mining and earn rewards. My invite code: {code} · Personal invite link: {link}',taskComplete:'TASK COMPLETED · 1,000 IFZI',taskWait:'CLAIM IN {n}s',taskClaim:'CLAIM 1,000 IFZI',taskOpenFirst:'OPEN THE OFFICIAL PAGE FIRST'},
- fa:{boostPay:'پرداخت ۰٫۰۵ TON · دریافت ۱۵٬۰۰۰ IFZI',boostVerify:'بررسی پرداخت قبلی TON',boostVerifyAction:"بررسی و دریافت ۱۵٬۰۰۰ IFZI",boostNotFound:'هنوز پرداخت تأییدشدهٔ ۰٫۰۵ TON پیدا نشد. اگر پرداخت کردی، برای ثبت در شبکه کمی صبر کن و دوباره بررسی کن؛ دوباره پرداخت نکن.',boostPending:'پرداخت پیدا شد؛ منتظر تأیید شبکه TON هستیم و برنامه خودکار دوباره بررسی می‌کند.',boostCredited:'۰٫۰۵ TON تأیید شد · ۱۵٬۰۰۰ IFZI به موجودی داخلی اضافه شد. شرط برداشت تکمیل شد.',boostAlready:'این تسک پرداخت یک‌باره قبلاً تکمیل شده است.',boostDone:'✓ پرداخت تأیید شد · ۱۵٬۰۰۰ IFZI واریز شد',withdrawTasks:'تسک‌های اجباری برداشت',complete:'تکمیل‌شده',missing:'باقی‌مانده',allComplete:'همه تکمیل شدند',shareText:'به IFZI بپیوند و استخراج کن. کد دعوت من: {code} · لینک دعوت: {link}',taskComplete:'تسک تکمیل شد · ۱٬۰۰۰ IFZI',taskWait:'دریافت پس از {n} ثانیه',taskClaim:'دریافت ۱٬۰۰۰ IFZI',taskOpenFirst:'ابتدا صفحه رسمی را باز کن'},
- ar:{boostPay:'ادفع 0.05 TON · استلم 2,500 IFZI',boostVerify:'تحقق من الدفعة السابقة',boostVerifyAction:"تحقق واستلام 2,500 IFZI",boostNotFound:'لم يتم العثور على دفعة مؤكدة بقيمة 0.05 TON بعد. إذا دفعت، انتظر فهرسة الشبكة ثم أعد التحقق. لا ترسل دفعة ثانية.',boostPending:'تم العثور على الدفعة. ننتظر تأكيد شبكة TON وسيعيد التطبيق التحقق تلقائياً.',boostCredited:'تم تأكيد 0.05 TON · أضيفت 2,500 IFZI إلى رصيدك الداخلي. اكتمل شرط السحب.',boostAlready:'تم إكمال مهمة الدفع لمرة واحدة مسبقاً.',boostDone:'✓ تم تأكيد الدفع · تمت إضافة 2,500 IFZI',withdrawTasks:'مهام السحب الإلزامية',complete:'مكتمل',missing:'المتبقي',allComplete:'اكتملت جميع المهام',shareText:'انضم إلى IFZI وابدأ التعدين. رمز دعوتي: {code} · رابط الدعوة: {link}',taskComplete:'اكتملت المهمة · 1,000 IFZI',taskWait:'استلام بعد {n} ثانية',taskClaim:'استلم 1,000 IFZI',taskOpenFirst:'افتح الصفحة الرسمية أولاً'},
- ru:{boostPay:'ОПЛАТИТЬ 0,05 TON · ПОЛУЧИТЬ 2 500 IFZI',boostVerify:'ПРОВЕРИТЬ ПРЕДЫДУЩИЙ ПЛАТЁЖ',boostVerifyAction:"ПРОВЕРИТЬ И ПОЛУЧИТЬ 2 500 IFZI",boostNotFound:'Подтверждённый платёж 0,05 TON пока не найден. Если вы уже оплатили, дождитесь индексации TON и проверьте снова. Не отправляйте платёж повторно.',boostPending:'Платёж найден. Ожидаем подтверждения TON Mainnet; приложение проверит снова автоматически.',boostCredited:'0,05 TON подтверждены · 2 500 IFZI зачислены на внутренний баланс. Условие вывода выполнено.',boostAlready:'Это одноразовое обязательное задание уже выполнено.',boostDone:'✓ ПЛАТЁЖ ПОДТВЕРЖДЁН · 2 500 IFZI ЗАЧИСЛЕНО',withdrawTasks:'Обязательные задания для вывода',complete:'выполнено',missing:'Не выполнено',allComplete:'Все задания выполнены',shareText:'Присоединяйся к IFZI и майни. Мой код приглашения: {code} · Ссылка: {link}',taskComplete:'ЗАДАНИЕ ВЫПОЛНЕНО · 1 000 IFZI',taskWait:'ПОЛУЧИТЬ ЧЕРЕЗ {n} СЕК.',taskClaim:'ПОЛУЧИТЬ 1 000 IFZI',taskOpenFirst:'СНАЧАЛА ОТКРОЙ ОФИЦИАЛЬНУЮ СТРАНИЦУ'},
- es:{boostPay:'PAGAR 0,05 TON · RECIBIR 2.500 IFZI',boostVerify:'VERIFICAR PAGO ANTERIOR',boostVerifyAction:"VERIFICAR Y RECLAMAR 2.500 IFZI",boostNotFound:'Aún no se encuentra un pago confirmado de 0,05 TON. Si ya pagaste, espera la indexación de TON y vuelve a verificar. No pagues otra vez.',boostPending:'Pago detectado. Esperando la confirmación de TON Mainnet; la app volverá a comprobarlo automáticamente.',boostCredited:'0,05 TON confirmado · 2.500 IFZI añadidos a tu saldo interno. Requisito de retiro completado.',boostAlready:'Esta tarea de pago único ya se completó.',boostDone:'✓ PAGO VERIFICADO · 2.500 IFZI ACREDITADOS',withdrawTasks:'Tareas obligatorias para retirar',complete:'completadas',missing:'Faltan',allComplete:'Todas completadas',shareText:'Únete a IFZI y empieza a minar. Mi código de invitación: {code} · Enlace: {link}',taskComplete:'TAREA COMPLETADA · 1.000 IFZI',taskWait:'RECLAMAR EN {n}s',taskClaim:'RECIBIR 1.000 IFZI',taskOpenFirst:'ABRE PRIMERO LA PÁGINA OFICIAL'},
- fr:{boostPay:'PAYER 0,05 TON · RECEVOIR 2 500 IFZI',boostVerify:'VÉRIFIER LE PAIEMENT PRÉCÉDENT',boostVerifyAction:"VÉRIFIER ET RECEVOIR 2 500 IFZI",boostNotFound:'Aucun paiement confirmé de 0,05 TON pour le moment. Si tu as déjà payé, attends l’indexation TON puis vérifie à nouveau. Ne paie pas une seconde fois.',boostPending:'Paiement détecté. En attente de confirmation TON Mainnet ; l’application vérifiera à nouveau automatiquement.',boostCredited:'0,05 TON confirmé · 2 500 IFZI ajoutés à ton solde interne. Condition de retrait remplie.',boostAlready:'Cette tâche de paiement unique est déjà terminée.',boostDone:'✓ PAIEMENT CONFIRMÉ · 2 500 IFZI CRÉDITÉS',withdrawTasks:'Tâches obligatoires pour le retrait',complete:'terminées',missing:'Manquantes',allComplete:'Toutes terminées',shareText:'Rejoins IFZI et commence à miner. Mon code d’invitation : {code} · Lien : {link}',taskComplete:'TÂCHE TERMINÉE · 1 000 IFZI',taskWait:'RÉCLAMER DANS {n}s',taskClaim:'RECEVOIR 1 000 IFZI',taskOpenFirst:'OUVRE D’ABORD LA PAGE OFFICIELLE'},
- de:{boostPay:'0,05 TON ZAHLEN · 2.500 IFZI ERHALTEN',boostVerify:'VORHERIGE TON-ZAHLUNG PRÜFEN',boostVerifyAction:"PRÜFEN & 2.500 IFZI ERHALTEN",boostNotFound:'Noch keine bestätigte Zahlung von 0,05 TON gefunden. Wenn du bereits bezahlt hast, warte auf die TON-Indizierung und prüfe erneut. Bitte nicht erneut zahlen.',boostPending:'Zahlung erkannt. Wir warten auf die Bestätigung im TON Mainnet; die App prüft automatisch erneut.',boostCredited:'0,05 TON bestätigt · 2.500 IFZI deinem internen Guthaben gutgeschrieben. Auszahlungsvoraussetzung erfüllt.',boostAlready:'Diese einmalige Zahlungsaufgabe wurde bereits abgeschlossen.',boostDone:'✓ ZAHLUNG BESTÄTIGT · 2.500 IFZI GUTGESCHRIEBEN',withdrawTasks:'Pflichtaufgaben für Auszahlungen',complete:'abgeschlossen',missing:'Fehlt',allComplete:'Alle abgeschlossen',shareText:'Tritt IFZI bei und starte das Mining. Mein Einladungscode: {code} · Link: {link}',taskComplete:'AUFGABE ABGESCHLOSSEN · 1.000 IFZI',taskWait:'IN {n}s ABHOLEN',taskClaim:'1.000 IFZI ABHOLEN',taskOpenFirst:'ZUERST DIE OFFIZIELLE SEITE ÖFFNEN'},
- zh:{boostPay:'支付 0.05 TON · 领取 2,500 IFZI',boostVerify:'检查之前的 TON 付款',boostVerifyAction:"验证并领取 2,500 IFZI",boostNotFound:'暂未找到已确认的 0.05 TON 付款。如果已经付款，请等待 TON 索引更新后再次验证。请勿重复付款。',boostPending:'已检测到付款，正在等待 TON 主网确认；应用会自动再次检查。',boostCredited:'0.05 TON 已确认 · 2,500 IFZI 已加入应用余额。提现条件已完成。',boostAlready:'此一次性付款任务此前已完成。',boostDone:'✓ 付款已确认 · 已发放 2,500 IFZI',withdrawTasks:'提现必需任务',complete:'已完成',missing:'未完成',allComplete:'全部完成',shareText:'加入 IFZI 开始挖矿。我的邀请码：{code} · 邀请链接：{link}',taskComplete:'任务已完成 · 1,000 IFZI',taskWait:'{n} 秒后领取',taskClaim:'领取 1,000 IFZI',taskOpenFirst:'请先打开官方页面'},
- tr:{boostPay:'0,05 TON ÖDE · 2.500 IFZI AL',boostVerify:'ÖNCEKİ TON ÖDEMESİNİ DOĞRULA',boostVerifyAction:"DOĞRULA VE 2.500 IFZI AL",boostNotFound:'Henüz onaylanmış 0,05 TON ödemesi bulunamadı. Ödeme yaptıysan TON indekslemesini bekle ve tekrar doğrula. İkinci kez ödeme gönderme.',boostPending:'Ödeme bulundu. TON Mainnet onayı bekleniyor; uygulama otomatik olarak tekrar kontrol edecek.',boostCredited:'0,05 TON onaylandı · 2.500 IFZI uygulama bakiyene eklendi. Çekim koşulu tamamlandı.',boostAlready:'Bu tek seferlik ödeme görevi zaten tamamlandı.',boostDone:'✓ ÖDEME ONAYLANDI · 2.500 IFZI EKLENDİ',withdrawTasks:'Çekim için zorunlu görevler',complete:'tamamlandı',missing:'Eksik',allComplete:'Hepsi tamamlandı',shareText:'IFZI’ye katıl ve madenciliğe başla. Davet kodum: {code} · Bağlantı: {link}',taskComplete:'GÖREV TAMAMLANDI · 1.000 IFZI',taskWait:'{n}s SONRA AL',taskClaim:'1.000 IFZI AL',taskOpenFirst:'ÖNCE RESMÎ SAYFAYI AÇ'}
+ en:{boostPay:'PAY 0.05 TON · GET 5,000 IFZI',boostVerify:'VERIFY PREVIOUS TON PAYMENT',boostVerifyAction:"VERIFY & CLAIM 5,000 IFZI",boostNotFound:'No confirmed 0.05 TON payment found yet. If you already paid, wait for TON indexing and verify again. Do not send a second payment.',boostPending:'Payment detected. Waiting for TON Mainnet confirmation; the app will check again automatically.',boostCredited:'0.05 TON confirmed · 5,000 IFZI credited to your in-app balance. Withdrawal requirement completed.',boostAlready:'This one-time mandatory payment task was already completed.',boostDone:'✓ PAYMENT VERIFIED · 5,000 IFZI CREDITED',withdrawTasks:'Mandatory withdrawal tasks',complete:'complete',missing:'Missing',allComplete:'All complete',shareText:'Join IFZI, start mining and earn rewards. My invite code: {code} · Personal invite link: {link}',taskComplete:'TASK COMPLETED · 1,000 IFZI',taskWait:'CLAIM IN {n}s',taskClaim:'CLAIM 1,000 IFZI',taskOpenFirst:'OPEN THE OFFICIAL PAGE FIRST'},
+ fa:{boostPay:'پرداخت ۰٫۰۵ TON · دریافت ۵٬۰۰۰ IFZI',boostVerify:'بررسی پرداخت قبلی TON',boostVerifyAction:"بررسی و دریافت ۵٬۰۰۰ IFZI",boostNotFound:'هنوز پرداخت تأییدشدهٔ ۰٫۰۵ TON پیدا نشد. اگر پرداخت کردی، برای ثبت در شبکه کمی صبر کن و دوباره بررسی کن؛ دوباره پرداخت نکن.',boostPending:'پرداخت پیدا شد؛ منتظر تأیید شبکه TON هستیم و برنامه خودکار دوباره بررسی می‌کند.',boostCredited:'۰٫۰۵ TON تأیید شد · ۵٬۰۰۰ IFZI به موجودی داخلی اضافه شد. شرط برداشت تکمیل شد.',boostAlready:'این تسک پرداخت یک‌باره قبلاً تکمیل شده است.',boostDone:'✓ پرداخت تأیید شد · ۵٬۰۰۰ IFZI واریز شد',withdrawTasks:'تسک‌های اجباری برداشت',complete:'تکمیل‌شده',missing:'باقی‌مانده',allComplete:'همه تکمیل شدند',shareText:'به IFZI بپیوند و استخراج کن. کد دعوت من: {code} · لینک دعوت: {link}',taskComplete:'تسک تکمیل شد · ۱٬۰۰۰ IFZI',taskWait:'دریافت پس از {n} ثانیه',taskClaim:'دریافت ۱٬۰۰۰ IFZI',taskOpenFirst:'ابتدا صفحه رسمی را باز کن'},
+ ar:{boostPay:'ادفع 0.05 TON · استلم 5,000 IFZI',boostVerify:'تحقق من الدفعة السابقة',boostVerifyAction:"تحقق واستلام 5,000 IFZI",boostNotFound:'لم يتم العثور على دفعة مؤكدة بقيمة 0.05 TON بعد. إذا دفعت، انتظر فهرسة الشبكة ثم أعد التحقق. لا ترسل دفعة ثانية.',boostPending:'تم العثور على الدفعة. ننتظر تأكيد شبكة TON وسيعيد التطبيق التحقق تلقائياً.',boostCredited:'تم تأكيد 0.05 TON · أضيفت 5,000 IFZI إلى رصيدك الداخلي. اكتمل شرط السحب.',boostAlready:'تم إكمال مهمة الدفع لمرة واحدة مسبقاً.',boostDone:'✓ تم تأكيد الدفع · تمت إضافة 5,000 IFZI',withdrawTasks:'مهام السحب الإلزامية',complete:'مكتمل',missing:'المتبقي',allComplete:'اكتملت جميع المهام',shareText:'انضم إلى IFZI وابدأ التعدين. رمز دعوتي: {code} · رابط الدعوة: {link}',taskComplete:'اكتملت المهمة · 1,000 IFZI',taskWait:'استلام بعد {n} ثانية',taskClaim:'استلم 1,000 IFZI',taskOpenFirst:'افتح الصفحة الرسمية أولاً'},
+ ru:{boostPay:'ОПЛАТИТЬ 0,05 TON · ПОЛУЧИТЬ 5 000 IFZI',boostVerify:'ПРОВЕРИТЬ ПРЕДЫДУЩИЙ ПЛАТЁЖ',boostVerifyAction:"ПРОВЕРИТЬ И ПОЛУЧИТЬ 5 000 IFZI",boostNotFound:'Подтверждённый платёж 0,05 TON пока не найден. Если вы уже оплатили, дождитесь индексации TON и проверьте снова. Не отправляйте платёж повторно.',boostPending:'Платёж найден. Ожидаем подтверждения TON Mainnet; приложение проверит снова автоматически.',boostCredited:'0,05 TON подтверждены · 5 000 IFZI зачислены на внутренний баланс. Условие вывода выполнено.',boostAlready:'Это одноразовое обязательное задание уже выполнено.',boostDone:'✓ ПЛАТЁЖ ПОДТВЕРЖДЁН · 5 000 IFZI ЗАЧИСЛЕНО',withdrawTasks:'Обязательные задания для вывода',complete:'выполнено',missing:'Не выполнено',allComplete:'Все задания выполнены',shareText:'Присоединяйся к IFZI и майни. Мой код приглашения: {code} · Ссылка: {link}',taskComplete:'ЗАДАНИЕ ВЫПОЛНЕНО · 1 000 IFZI',taskWait:'ПОЛУЧИТЬ ЧЕРЕЗ {n} СЕК.',taskClaim:'ПОЛУЧИТЬ 1 000 IFZI',taskOpenFirst:'СНАЧАЛА ОТКРОЙ ОФИЦИАЛЬНУЮ СТРАНИЦУ'},
+ es:{boostPay:'PAGAR 0,05 TON · RECIBIR 5.000 IFZI',boostVerify:'VERIFICAR PAGO ANTERIOR',boostVerifyAction:"VERIFICAR Y RECLAMAR 5.000 IFZI",boostNotFound:'Aún no se encuentra un pago confirmado de 0,05 TON. Si ya pagaste, espera la indexación de TON y vuelve a verificar. No pagues otra vez.',boostPending:'Pago detectado. Esperando la confirmación de TON Mainnet; la app volverá a comprobarlo automáticamente.',boostCredited:'0,05 TON confirmado · 5.000 IFZI añadidos a tu saldo interno. Requisito de retiro completado.',boostAlready:'Esta tarea de pago único ya se completó.',boostDone:'✓ PAGO VERIFICADO · 5.000 IFZI ACREDITADOS',withdrawTasks:'Tareas obligatorias para retirar',complete:'completadas',missing:'Faltan',allComplete:'Todas completadas',shareText:'Únete a IFZI y empieza a minar. Mi código de invitación: {code} · Enlace: {link}',taskComplete:'TAREA COMPLETADA · 1.000 IFZI',taskWait:'RECLAMAR EN {n}s',taskClaim:'RECIBIR 1.000 IFZI',taskOpenFirst:'ABRE PRIMERO LA PÁGINA OFICIAL'},
+ fr:{boostPay:'PAYER 0,05 TON · RECEVOIR 5 000 IFZI',boostVerify:'VÉRIFIER LE PAIEMENT PRÉCÉDENT',boostVerifyAction:"VÉRIFIER ET RECEVOIR 5 000 IFZI",boostNotFound:'Aucun paiement confirmé de 0,05 TON pour le moment. Si tu as déjà payé, attends l’indexation TON puis vérifie à nouveau. Ne paie pas une seconde fois.',boostPending:'Paiement détecté. En attente de confirmation TON Mainnet ; l’application vérifiera à nouveau automatiquement.',boostCredited:'0,05 TON confirmé · 5 000 IFZI ajoutés à ton solde interne. Condition de retrait remplie.',boostAlready:'Cette tâche de paiement unique est déjà terminée.',boostDone:'✓ PAIEMENT CONFIRMÉ · 5 000 IFZI CRÉDITÉS',withdrawTasks:'Tâches obligatoires pour le retrait',complete:'terminées',missing:'Manquantes',allComplete:'Toutes terminées',shareText:'Rejoins IFZI et commence à miner. Mon code d’invitation : {code} · Lien : {link}',taskComplete:'TÂCHE TERMINÉE · 1 000 IFZI',taskWait:'RÉCLAMER DANS {n}s',taskClaim:'RECEVOIR 1 000 IFZI',taskOpenFirst:'OUVRE D’ABORD LA PAGE OFFICIELLE'},
+ de:{boostPay:'0,05 TON ZAHLEN · 5.000 IFZI ERHALTEN',boostVerify:'VORHERIGE TON-ZAHLUNG PRÜFEN',boostVerifyAction:"PRÜFEN & 5.000 IFZI ERHALTEN",boostNotFound:'Noch keine bestätigte Zahlung von 0,05 TON gefunden. Wenn du bereits bezahlt hast, warte auf die TON-Indizierung und prüfe erneut. Bitte nicht erneut zahlen.',boostPending:'Zahlung erkannt. Wir warten auf die Bestätigung im TON Mainnet; die App prüft automatisch erneut.',boostCredited:'0,05 TON bestätigt · 5.000 IFZI deinem internen Guthaben gutgeschrieben. Auszahlungsvoraussetzung erfüllt.',boostAlready:'Diese einmalige Zahlungsaufgabe wurde bereits abgeschlossen.',boostDone:'✓ ZAHLUNG BESTÄTIGT · 5.000 IFZI GUTGESCHRIEBEN',withdrawTasks:'Pflichtaufgaben für Auszahlungen',complete:'abgeschlossen',missing:'Fehlt',allComplete:'Alle abgeschlossen',shareText:'Tritt IFZI bei und starte das Mining. Mein Einladungscode: {code} · Link: {link}',taskComplete:'AUFGABE ABGESCHLOSSEN · 1.000 IFZI',taskWait:'IN {n}s ABHOLEN',taskClaim:'1.000 IFZI ABHOLEN',taskOpenFirst:'ZUERST DIE OFFIZIELLE SEITE ÖFFNEN'},
+ zh:{boostPay:'支付 0.05 TON · 领取 5,000 IFZI',boostVerify:'检查之前的 TON 付款',boostVerifyAction:"验证并领取 5,000 IFZI",boostNotFound:'暂未找到已确认的 0.05 TON 付款。如果已经付款，请等待 TON 索引更新后再次验证。请勿重复付款。',boostPending:'已检测到付款，正在等待 TON 主网确认；应用会自动再次检查。',boostCredited:'0.05 TON 已确认 · 5,000 IFZI 已加入应用余额。提现条件已完成。',boostAlready:'此一次性付款任务此前已完成。',boostDone:'✓ 付款已确认 · 已发放 5,000 IFZI',withdrawTasks:'提现必需任务',complete:'已完成',missing:'未完成',allComplete:'全部完成',shareText:'加入 IFZI 开始挖矿。我的邀请码：{code} · 邀请链接：{link}',taskComplete:'任务已完成 · 1,000 IFZI',taskWait:'{n} 秒后领取',taskClaim:'领取 1,000 IFZI',taskOpenFirst:'请先打开官方页面'},
+ tr:{boostPay:'0,05 TON ÖDE · 5.000 IFZI AL',boostVerify:'ÖNCEKİ TON ÖDEMESİNİ DOĞRULA',boostVerifyAction:"DOĞRULA VE 5.000 IFZI AL",boostNotFound:'Henüz onaylanmış 0,05 TON ödemesi bulunamadı. Ödeme yaptıysan TON indekslemesini bekle ve tekrar doğrula. İkinci kez ödeme gönderme.',boostPending:'Ödeme bulundu. TON Mainnet onayı bekleniyor; uygulama otomatik olarak tekrar kontrol edecek.',boostCredited:'0,05 TON onaylandı · 5.000 IFZI uygulama bakiyene eklendi. Çekim koşulu tamamlandı.',boostAlready:'Bu tek seferlik ödeme görevi zaten tamamlandı.',boostDone:'✓ ÖDEME ONAYLANDI · 5.000 IFZI EKLENDİ',withdrawTasks:'Çekim için zorunlu görevler',complete:'tamamlandı',missing:'Eksik',allComplete:'Hepsi tamamlandı',shareText:'IFZI’ye katıl ve madenciliğe başla. Davet kodum: {code} · Bağlantı: {link}',taskComplete:'GÖREV TAMAMLANDI · 1.000 IFZI',taskWait:'{n}s SONRA AL',taskClaim:'1.000 IFZI AL',taskOpenFirst:'ÖNCE RESMÎ SAYFAYI AÇ'}
 };
 function ifziRuntimeText(key){
  const lang=document.documentElement.lang||'en';
@@ -3587,6 +3598,7 @@ function initBottomNavigation(){
  const nav=document.querySelector('.app-nav');if(!nav)return;
  const show=(screen)=>{
   if(!screenGroups[screen])screen='mine';
+  const globalBack=document.getElementById("ifziGlobalBack");if(globalBack){globalBack.hidden=screen==="mine";globalBack.setAttribute("aria-hidden",String(screen==="mine"));}
   document.body.classList.remove('ifzi-screen-mine','ifzi-screen-tasks','ifzi-screen-wallet','ifzi-screen-game','ifzi-screen-more','ifzi-screen-leaderboard');
   document.body.classList.add('ifzi-screen-'+screen);
   document.querySelectorAll('[data-screen]').forEach(el=>{const visible=el.dataset.screen===screen;el.classList.toggle('screen-hidden',!visible);if(visible){el.classList.remove('screen-enter');void el.offsetWidth;el.classList.add('screen-enter')}});
@@ -3599,6 +3611,8 @@ function initBottomNavigation(){
    showSectionGuide(screen);
   if(screen==='more'){const vote=document.querySelector('.vote-frame[data-src]');if(vote){vote.src=vote.dataset.src;delete vote.dataset.src;}}
  };
+ const globalBack=document.getElementById("ifziGlobalBack");
+ if(globalBack)globalBack.addEventListener("click",()=>show("mine"));
  window.IFZI_NAV=show;
  nav.addEventListener('click',event=>{const b=event.target.closest('button[data-screen-nav]');if(b)show(b.dataset.screenNav)});
  document.querySelectorAll('[data-back-to-mining]').forEach(b=>b.addEventListener('click',()=>show('mine')));
@@ -3633,7 +3647,7 @@ setInterval(()=>{if(token)void loadNotifications()},20000);
    walletJump:'GO TO WITHDRAWAL',disconnect:'DISCONNECT WALLET',copyRef:'COPY REFERRAL LINK',withdraw:'REQUEST WITHDRAWAL',
    telegram:'JOIN OFFICIAL TELEGRAM ↗',youtube:'OPEN OFFICIAL YOUTUBE ↗',x:'OPEN OFFICIAL X PROFILE ↗',
    submitTelegram:'VERIFY TELEGRAM & CLAIM 1,000 IFZI',submitYoutube:'CLAIM 1,000 IFZI',submitX:'CLAIM 1,000 IFZI',
-   daily:'CLAIM DAILY CHECK-IN',weekly:'2,500 IFZI · COMPLETE 7 DAYS',boost:'PAY 0.05 TON · GET 15,000 IFZI',
+   daily:'CLAIM DAILY CHECK-IN',weekly:'2,500 IFZI · COMPLETE 7 DAYS',boost:'PAY 0.05 TON · GET 5,000 IFZI',
    loadSwap:'LOAD SECURE SWAP WIDGET',loadHistory:'REFRESH MY WITHDRAWALS',
    taskHelp:'Open the official platform, complete the task, return here and tap Verify. Rewards are credited only after the platform confirms the action. Daily check-in is available once per day.',
    taskFree:'Ordinary social tasks are free. Clicking an official link does not award points. Submit proof and wait for administrator approval. No TON payment is required for Telegram, YouTube, X or Daily Check-in.',
@@ -3648,7 +3662,7 @@ setInterval(()=>{if(token)void loadNotifications()},20000);
    walletJump:'رفتن به بخش برداشت',disconnect:'قطع اتصال کیف پول',copyRef:'کپی لینک دعوت',withdraw:'ثبت درخواست برداشت',
    telegram:'باز کردن تلگرام رسمی ↗',youtube:'باز کردن یوتیوب رسمی ↗',x:'باز کردن صفحه رسمی X ↗',
    submitTelegram:'تأیید تلگرام و دریافت ۱٬۰۰۰ IFZI',submitYoutube:'دریافت ۱٬۰۰۰ IFZI',submitX:'دریافت ۱٬۰۰۰ IFZI',
-   daily:'دریافت پاداش روزانه',weekly:'۲٬۵۰۰ IFZI · تکمیل ۷ روز',boost:'پرداخت ۰٫۰۵ TON · دریافت ۱۵٬۰۰۰ IFZI',
+   daily:'دریافت پاداش روزانه',weekly:'۲٬۵۰۰ IFZI · تکمیل ۷ روز',boost:'پرداخت ۰٫۰۵ TON · دریافت ۵٬۰۰۰ IFZI',
    loadSwap:'بارگذاری صرافی امن',loadHistory:'به‌روزرسانی تاریخچه برداشت',
    taskHelp:'صفحه رسمی پلتفرم را باز کن، عضویت یا دنبال‌کردن را انجام بده و به اینجا برگرد؛ سپس دکمه تأیید را بزن. پاداش فقط پس از تأیید خود پلتفرم واریز می‌شود. ورود روزانه روزی یک‌بار فعال است.',
    taskFree:'وظایف عادی اجتماعی رایگان هستند. صرفاً کلیک روی لینک رسمی امتیاز نمی‌دهد. مدرک را ارسال کن و منتظر تأیید مدیر بمان. برای وظایف تلگرام، یوتیوب، X و ورود روزانه نیازی به پرداخت TON نیست.',
@@ -3663,7 +3677,7 @@ setInterval(()=>{if(token)void loadNotifications()},20000);
    walletJump:'الانتقال إلى السحب',disconnect:'فصل المحفظة',copyRef:'نسخ رابط الدعوة',withdraw:'طلب السحب',
    telegram:'فتح تيليجرام الرسمي ↗',youtube:'فتح يوتيوب الرسمي ↗',x:'فتح حساب X الرسمي ↗',
    submitTelegram:'تحقق تيليجرام واستلم ١٬٠٠٠ IFZI',submitYoutube:'استلم ١٬٠٠٠ IFZI',submitX:'استلم ١٬٠٠٠ IFZI',
-   daily:'استلام مكافأة الحضور اليومية',weekly:'٢٬٥٠٠ IFZI · أكمل ٧ أيام',boost:'ادفع 0.05 TON واستلم 15,000 IFZI',
+   daily:'استلام مكافأة الحضور اليومية',weekly:'٢٬٥٠٠ IFZI · أكمل ٧ أيام',boost:'ادفع 0.05 TON واستلم 5,000 IFZI',
    loadSwap:'تحميل منصة المبادلة الآمنة',loadHistory:'تحديث سجل السحوبات',
    taskHelp:'افتح المنصة الرسمية ونفّذ المطلوب، ثم عُد إلى هنا واضغط تحقق. تُضاف المكافأة بعد تأكيد المنصة. تسجيل الحضور اليومي متاح مرة واحدة يومياً.',
    taskFree:'المهام الاجتماعية العادية مجانية. الضغط على الرابط وحده لا يمنح نقاطاً. أرسل الإثبات وانتظر موافقة المدير. لا يلزم دفع TON لمهام تيليجرام أو يوتيوب أو X أو الحضور اليومي.',
@@ -3678,7 +3692,7 @@ setInterval(()=>{if(token)void loadNotifications()},20000);
    walletJump:'ПЕРЕЙТИ К ВЫВОДУ',disconnect:'ОТКЛЮЧИТЬ КОШЕЛЁК',copyRef:'КОПИРОВАТЬ ССЫЛКУ',withdraw:'ЗАПРОСИТЬ ВЫВОД',
    telegram:'ОТКРЫТЬ TELEGRAM ↗',youtube:'ОТКРЫТЬ YOUTUBE ↗',x:'ОТКРЫТЬ ПРОФИЛЬ X ↗',
    submitTelegram:'ПРОВЕРИТЬ TELEGRAM И ПОЛУЧИТЬ 1 000 IFZI',submitYoutube:'НУЖНА НАСТРОЙКА GOOGLE',submitX:'НУЖНА НАСТРОЙКА X',
-   daily:'ПОЛУЧИТЬ ЕЖЕДНЕВНУЮ НАГРАДУ',weekly:'2 500 IFZI · 7 ДНЕЙ',boost:'ОПЛАТИТЬ 0,05 TON · ПОЛУЧИТЬ 15 000 IFZI',
+   daily:'ПОЛУЧИТЬ ЕЖЕДНЕВНУЮ НАГРАДУ',weekly:'2 500 IFZI · 7 ДНЕЙ',boost:'ОПЛАТИТЬ 0,05 TON · ПОЛУЧИТЬ 5 000 IFZI',
    loadSwap:'ЗАГРУЗИТЬ БЕЗОПАСНЫЙ ОБМЕН',loadHistory:'ОБНОВИТЬ ИСТОРИЮ ВЫВОДОВ',
    taskHelp:'Открой официальную платформу, выполни действие, вернись сюда и нажми «Проверить». Награда начисляется только после подтверждения платформой. Ежедневная отметка доступна раз в день.',
    taskFree:'Обычные социальные задания бесплатны. Один клик по ссылке не даёт баллы. Отправь подтверждение и дождись одобрения администратора. Для Telegram, YouTube, X и ежедневной отметки TON не нужен.',
@@ -3693,7 +3707,7 @@ setInterval(()=>{if(token)void loadNotifications()},20000);
    walletJump:'IR A RETIRAR',disconnect:'DESCONECTAR BILLETERA',copyRef:'COPIAR ENLACE DE INVITACIÓN',withdraw:'SOLICITAR RETIRO',
    telegram:'ABRIR TELEGRAM OFICIAL ↗',youtube:'ABRIR YOUTUBE OFICIAL ↗',x:'ABRIR PERFIL OFICIAL DE X ↗',
    submitTelegram:'VERIFICAR TELEGRAM Y RECIBIR 1.000 IFZI',submitYoutube:'RECIBIR 1.000 IFZI',submitX:'RECIBIR 1.000 IFZI',
-   daily:'RECLAMAR BONO DIARIO',weekly:'2.500 IFZI · COMPLETAR 7 DÍAS',boost:'PAGAR 0,05 TON · RECIBIR 15.000 IFZI',
+   daily:'RECLAMAR BONO DIARIO',weekly:'2.500 IFZI · COMPLETAR 7 DÍAS',boost:'PAGAR 0,05 TON · RECIBIR 5.000 IFZI',
    loadSwap:'CARGAR INTERCAMBIO SEGURO',loadHistory:'ACTUALIZAR HISTORIAL DE RETIROS',
    taskHelp:'Abre la plataforma oficial, completa la tarea, vuelve aquí y pulsa Verificar. Las recompensas se acreditan después de la comprobación correspondiente. El registro diario está disponible una vez al día.',
    taskFree:'Las tareas sociales normales son gratuitas. Abrir un enlace por sí solo no otorga puntos. Envía una prueba y espera la aprobación del administrador. El pago de 0,05 TON es una condición independiente para retirar.',
@@ -3711,7 +3725,7 @@ setInterval(()=>{if(token)void loadNotifications()},20000);
    walletJump:'ALLER AU RETRAIT',disconnect:'DÉCONNECTER LE PORTEFEUILLE',copyRef:'COPIER LE LIEN D’INVITATION',withdraw:'DEMANDER UN RETRAIT',
    telegram:'OUVRIR LE TELEGRAM OFFICIEL ↗',youtube:'OUVRIR LE YOUTUBE OFFICIEL ↗',x:'OUVRIR LE PROFIL X OFFICIEL ↗',
    submitTelegram:'VÉRIFIER TELEGRAM ET RECEVOIR 1 000 IFZI',submitYoutube:'RECEVOIR 1 000 IFZI',submitX:'RECEVOIR 1 000 IFZI',
-   daily:'RÉCLAMER LE BONUS QUOTIDIEN',weekly:'2 500 IFZI · TERMINER 7 JOURS',boost:'PAYER 0,05 TON · RECEVOIR 15 000 IFZI',
+   daily:'RÉCLAMER LE BONUS QUOTIDIEN',weekly:'2 500 IFZI · TERMINER 7 JOURS',boost:'PAYER 0,05 TON · RECEVOIR 5 000 IFZI',
    loadSwap:'CHARGER L’ÉCHANGE SÉCURISÉ',loadHistory:'ACTUALISER L’HISTORIQUE DES RETRAITS',
    taskHelp:'Ouvre la plateforme officielle, effectue la tâche, reviens ici et appuie sur Vérifier. Les récompenses sont créditées après vérification. Le pointage quotidien est disponible une fois par jour.',
    taskFree:'Les tâches sociales ordinaires sont gratuites. Un simple clic ne donne aucun point. Envoie une preuve et attends la validation de l’administrateur. Le paiement de 0,05 TON est une condition distincte pour les retraits.',
@@ -3729,7 +3743,7 @@ setInterval(()=>{if(token)void loadNotifications()},20000);
    walletJump:'ZUR AUSZAHLUNG',disconnect:'WALLET TRENNEN',copyRef:'EINLADUNGSLINK KOPIEREN',withdraw:'AUSZAHLUNG ANFORDERN',
    telegram:'OFFIZIELLES TELEGRAM ÖFFNEN ↗',youtube:'OFFIZIELLES YOUTUBE ÖFFNEN ↗',x:'OFFIZIELLES X-PROFIL ÖFFNEN ↗',
    submitTelegram:'TELEGRAM PRÜFEN UND 1.000 IFZI ERHALTEN',submitYoutube:'1.000 IFZI ERHALTEN',submitX:'1.000 IFZI ERHALTEN',
-   daily:'TÄGLICHE PRÄMIE ABHOLEN',weekly:'2.500 IFZI · 7 TAGE ABSCHLIESSEN',boost:'0,05 TON ZAHLEN · 15.000 IFZI ERHALTEN',
+   daily:'TÄGLICHE PRÄMIE ABHOLEN',weekly:'2.500 IFZI · 7 TAGE ABSCHLIESSEN',boost:'0,05 TON ZAHLEN · 5.000 IFZI ERHALTEN',
    loadSwap:'SICHEREN TAUSCH LADEN',loadHistory:'AUSZAHLUNGSVERLAUF AKTUALISIEREN',
    taskHelp:'Öffne die offizielle Plattform, erledige die Aufgabe, kehre hierher zurück und tippe auf Prüfen. Prämien werden nach der entsprechenden Prüfung gutgeschrieben. Der tägliche Check-in ist einmal pro Tag möglich.',
    taskFree:'Normale Social-Aufgaben sind kostenlos. Ein Klick auf einen Link bringt keine Punkte. Sende einen Nachweis und warte auf die Freigabe durch den Administrator. Die Zahlung von 0,05 TON ist eine separate Voraussetzung für Auszahlungen.',
@@ -3747,7 +3761,7 @@ setInterval(()=>{if(token)void loadNotifications()},20000);
    walletJump:'前往提现',disconnect:'断开钱包',copyRef:'复制邀请链接',withdraw:'申请提现',
    telegram:'打开官方 Telegram ↗',youtube:'打开官方 YouTube ↗',x:'打开官方 X 主页 ↗',
    submitTelegram:'验证 Telegram 并领取 1,000 IFZI',submitYoutube:'领取 1,000 IFZI',submitX:'领取 1,000 IFZI',
-   daily:'领取每日奖励',weekly:'2,500 IFZI · 完成连续 7 天',boost:'支付 0.05 TON · 领取 15,000 IFZI',
+   daily:'领取每日奖励',weekly:'2,500 IFZI · 完成连续 7 天',boost:'支付 0.05 TON · 领取 5,000 IFZI',
    loadSwap:'加载安全兑换组件',loadHistory:'刷新提现记录',
    taskHelp:'打开官方平台并完成任务，然后返回此处点击验证。奖励将在相应验证后发放。每日签到每天可进行一次。',
    taskFree:'普通社交任务免费。仅点击链接不会获得积分。请提交证明并等待管理员审核。0.05 TON 付款是独立的提现条件。',
@@ -3765,7 +3779,7 @@ setInterval(()=>{if(token)void loadNotifications()},20000);
    walletJump:'ÇEKİME GİT',disconnect:'CÜZDANI AYIR',copyRef:'DAVET LİNKİNİ KOPYALA',withdraw:'ÇEKİM TALEP ET',
    telegram:'RESMİ TELEGRAM’I AÇ ↗',youtube:'RESMİ YOUTUBE’U AÇ ↗',x:'RESMİ X PROFİLİNİ AÇ ↗',
    submitTelegram:'TELEGRAM’I DOĞRULA VE 1.000 IFZI AL',submitYoutube:'1.000 IFZI AL',submitX:'1.000 IFZI AL',
-   daily:'GÜNLÜK ÖDÜLÜ AL',weekly:'2.500 IFZI · 7 GÜNÜ TAMAMLA',boost:'0,05 TON ÖDE · 15.000 IFZI AL',
+   daily:'GÜNLÜK ÖDÜLÜ AL',weekly:'2.500 IFZI · 7 GÜNÜ TAMAMLA',boost:'0,05 TON ÖDE · 5.000 IFZI AL',
    loadSwap:'GÜVENLİ TAKASI YÜKLE',loadHistory:'ÇEKİM GEÇMİŞİNİ YENİLE',
    taskHelp:'Resmî platformu aç, görevi tamamla, buraya dön ve Doğrula’ya bas. Ödüller ilgili kontrol tamamlandıktan sonra eklenir. Günlük giriş günde bir kez yapılabilir.',
    taskFree:'Normal sosyal görevler ücretsizdir. Yalnızca bağlantıya tıklamak puan kazandırmaz. Kanıt gönder ve yönetici onayını bekle. 0,05 TON ödemesi çekim için ayrı bir koşuldur.',
@@ -4068,7 +4082,7 @@ body{background:
    bodies:{
     task:'Open the official platform, complete the requested action, then return to IFZI. Telegram membership is checked automatically. YouTube and X are optional and require admin approval after you submit your account ID.',
     withdraw:'To unlock withdrawals, join @fahwaofficial and @IFZI_Token, then complete the confirmed 0.05 TON payment task. YouTube and X are optional and do not block withdrawals.',
-    payment:'Send exactly 0.05 TON using the payment button from your connected wallet. Return and verify the transaction. After network confirmation, 15,000 IFZI is credited once. Never pay twice.',
+    payment:'Send exactly 0.05 TON using the payment button from your connected wallet. Return and verify the transaction. After network confirmation, 5,000 IFZI is credited once. Never pay twice.',
     invite:'Share your personal Telegram invite link. Valid referrals add bonus wheel spins and the existing referral mining share. Rewards and invite status are tracked by your Telegram account.',
     campaign:'Create a sponsored mission, set its reward and participant limit, and reserve its budget from your IFZI in-app balance. Telegram membership can be checked automatically; other proof submissions require admin review.',
     mining:'IFZI uses server-accounted 24-hour reward cycles. This is not proof-of-work mining. Connect your TON wallet, let the cycle complete, and claim the available reward.',
@@ -4079,7 +4093,7 @@ body{background:
    bodies:{
     task:'صفحه رسمی را باز کن و کار خواسته‌شده را انجام بده، سپس به IFZI برگرد. عضویت تلگرام خودکار بررسی می‌شود. یوتیوب و X اختیاری هستند و پس از ارسال شناسه حساب، توسط مدیر بررسی می‌شوند.',
     withdraw:'برای فعال شدن برداشت، عضو @fahwaofficial و @IFZI_Token شو و تسک پرداخت تأییدشده ۰٫۰۵ TON را تکمیل کن. یوتیوب و X اختیاری‌اند و مانع برداشت نیستند.',
-    payment:'دقیقاً ۰٫۰۵ TON را با دکمه پرداخت و از کیف پول متصل‌شده ارسال کن. برگرد و تراکنش را بررسی کن. پس از تأیید شبکه، ۱۵٬۰۰۰ IFZI فقط یک‌بار واریز می‌شود. دوباره پرداخت نکن.',
+    payment:'دقیقاً ۰٫۰۵ TON را با دکمه پرداخت و از کیف پول متصل‌شده ارسال کن. برگرد و تراکنش را بررسی کن. پس از تأیید شبکه، ۵٬۰۰۰ IFZI فقط یک‌بار واریز می‌شود. دوباره پرداخت نکن.',
     invite:'لینک دعوت اختصاصی تلگرام را به اشتراک بگذار. دعوت‌های معتبر، چرخش هدیه گردونه و سهم استخراج دعوت را طبق قوانین فعلی فعال می‌کنند. وضعیت دعوت با شناسه تلگرام ثبت می‌شود.',
     campaign:'یک مأموریت تبلیغاتی بساز، پاداش و ظرفیت را تعیین کن و بودجه را از موجودی داخلی IFZI رزرو کن. عضویت تلگرام خودکار بررسی می‌شود؛ سایر مدارک به تأیید مدیر نیاز دارند.',
     mining:'پاداش IFZI در چرخه‌های ۲۴ ساعته و با محاسبه سرور ثبت می‌شود؛ این فرایند استخراج اثبات کار نیست. کیف پول TON را وصل کن، چرخه را کامل کن و پاداش را دریافت کن.',
@@ -4090,7 +4104,7 @@ body{background:
    bodies:{
     task:'افتح المنصة الرسمية ونفّذ المطلوب ثم عُد إلى IFZI. يتم التحقق من عضوية تيليجرام تلقائياً. يوتيوب وX اختياريان ويتطلبان مراجعة المدير بعد إرسال معرّف الحساب.',
     withdraw:'لفتح السحب، انضم إلى @fahwaofficial و@IFZI_Token وأكمل مهمة دفع 0.05 TON المؤكدة. يوتيوب وX اختياريان ولا يمنعان السحب.',
-    payment:'أرسل 0.05 TON بالضبط عبر زر الدفع من محفظتك المتصلة. عُد وتحقق من المعاملة. بعد تأكيد الشبكة تُضاف 15,000 IFZI مرة واحدة. لا تدفع مرتين.',
+    payment:'أرسل 0.05 TON بالضبط عبر زر الدفع من محفظتك المتصلة. عُد وتحقق من المعاملة. بعد تأكيد الشبكة تُضاف 5,000 IFZI مرة واحدة. لا تدفع مرتين.',
     invite:'شارك رابط دعوتك الشخصي على تيليجرام. الدعوات الصحيحة تمنح دورات إضافية ومكافأة الإحالة وفق القواعد الحالية.',
     campaign:'أنشئ مهمة ممولة وحدد المكافأة وعدد المشاركين واحجز الميزانية من رصيد IFZI داخل التطبيق. يتم فحص عضوية تيليجرام تلقائياً وتحتاج الأدلة الأخرى إلى موافقة المدير.',
     mining:'تُحتسب مكافآت IFZI عبر دورات مدتها 24 ساعة على الخادم؛ وهذا ليس تعدين إثبات العمل. اربط محفظة TON وأكمل الدورة ثم استلم المكافأة.',
@@ -4101,7 +4115,7 @@ body{background:
    bodies:{
     task:'Откройте официальную платформу, выполните действие и вернитесь в IFZI. Подписка на Telegram проверяется автоматически. YouTube и X необязательны и требуют проверки администратором после отправки ID аккаунта.',
     withdraw:'Для вывода подпишитесь на @fahwaofficial и @IFZI_Token и подтвердите платёж 0,05 TON. YouTube и X необязательны и не блокируют вывод.',
-    payment:'Отправьте ровно 0,05 TON кнопкой оплаты с подключённого кошелька. Вернитесь и проверьте транзакцию. После подтверждения сети начисляется 15 000 IFZI один раз. Не платите повторно.',
+    payment:'Отправьте ровно 0,05 TON кнопкой оплаты с подключённого кошелька. Вернитесь и проверьте транзакцию. После подтверждения сети начисляется 5 000 IFZI один раз. Не платите повторно.',
     invite:'Поделитесь личной ссылкой Telegram. Действительные приглашения дают бонусные вращения и реферальную долю согласно текущим правилам.',
     campaign:'Создайте рекламную миссию, задайте награду и лимит участников и зарезервируйте бюджет из внутреннего баланса IFZI. Другие доказательства проверяет администратор.',
     mining:'Награды IFZI рассчитываются сервером в 24-часовых циклах. Это не майнинг Proof-of-Work. Подключите TON-кошелёк, завершите цикл и заберите награду.',
@@ -4112,7 +4126,7 @@ body{background:
    bodies:{
     task:'Abre la plataforma oficial, completa la acción y vuelve a IFZI. La membresía de Telegram se verifica automáticamente. YouTube y X son opcionales y requieren aprobación del administrador tras enviar tu ID.',
     withdraw:'Para habilitar retiros, únete a @fahwaofficial y @IFZI_Token y confirma el pago de 0,05 TON. YouTube y X son opcionales y no bloquean los retiros.',
-    payment:'Envía exactamente 0,05 TON con el botón de pago desde tu billetera conectada. Vuelve y verifica la transacción. Tras la confirmación de la red se acreditan 15.000 IFZI una sola vez. No pagues dos veces.',
+    payment:'Envía exactamente 0,05 TON con el botón de pago desde tu billetera conectada. Vuelve y verifica la transacción. Tras la confirmación de la red se acreditan 5.000 IFZI una sola vez. No pagues dos veces.',
     invite:'Comparte tu enlace personal de Telegram. Las invitaciones válidas pueden añadir giros extra y la participación de referidos según las reglas actuales.',
     campaign:'Crea una misión patrocinada, define la recompensa y el límite y reserva el presupuesto desde tu saldo IFZI en la app. Las demás pruebas requieren revisión del administrador.',
     mining:'Las recompensas IFZI se calculan en ciclos de 24 horas en el servidor; no es minería Proof-of-Work. Conecta tu billetera TON, completa el ciclo y reclama la recompensa.',
@@ -4123,7 +4137,7 @@ body{background:
    bodies:{
     task:'Ouvre la plateforme officielle, effectue l’action demandée puis reviens sur IFZI. L’adhésion Telegram est vérifiée automatiquement. YouTube et X sont facultatifs et nécessitent une validation admin après l’envoi de ton identifiant.',
     withdraw:'Pour débloquer les retraits, rejoins @fahwaofficial et @IFZI_Token puis confirme le paiement de 0,05 TON. YouTube et X sont facultatifs et ne bloquent pas les retraits.',
-    payment:'Envoie exactement 0,05 TON avec le bouton de paiement depuis ton portefeuille connecté. Reviens vérifier la transaction. Après confirmation réseau, 15 000 IFZI sont crédités une seule fois. Ne paie pas deux fois.',
+    payment:'Envoie exactement 0,05 TON avec le bouton de paiement depuis ton portefeuille connecté. Reviens vérifier la transaction. Après confirmation réseau, 5 000 IFZI sont crédités une seule fois. Ne paie pas deux fois.',
     invite:'Partage ton lien Telegram personnel. Les invitations valides peuvent ajouter des tours bonus et la part de parrainage selon les règles actuelles.',
     campaign:'Crée une mission sponsorisée, définis la récompense et la limite puis réserve le budget depuis ton solde IFZI dans l’application. Les autres preuves nécessitent une validation admin.',
     mining:'Les récompenses IFZI sont calculées par le serveur sur des cycles de 24 heures ; ce n’est pas du Proof-of-Work. Connecte ton portefeuille TON, termine le cycle et réclame la récompense.',
@@ -4134,7 +4148,7 @@ body{background:
    bodies:{
     task:'Öffne die offizielle Plattform, erledige die Aufgabe und kehre zu IFZI zurück. Telegram-Mitgliedschaften werden automatisch geprüft. YouTube und X sind optional und benötigen nach Übermittlung deiner Konto-ID eine Admin-Freigabe.',
     withdraw:'Für Auszahlungen musst du @fahwaofficial und @IFZI_Token beitreten und die bestätigte Zahlung von 0,05 TON abschließen. YouTube und X sind optional und blockieren Auszahlungen nicht.',
-    payment:'Sende genau 0,05 TON über die Zahlungsschaltfläche aus deiner verbundenen Wallet. Kehre zurück und prüfe die Transaktion. Nach Netzwerkbestätigung werden 15.000 IFZI einmalig gutgeschrieben. Nicht erneut zahlen.',
+    payment:'Sende genau 0,05 TON über die Zahlungsschaltfläche aus deiner verbundenen Wallet. Kehre zurück und prüfe die Transaktion. Nach Netzwerkbestätigung werden 5.000 IFZI einmalig gutgeschrieben. Nicht erneut zahlen.',
     invite:'Teile deinen persönlichen Telegram-Einladungslink. Gültige Einladungen können Bonus-Drehungen und den bestehenden Empfehlungsanteil hinzufügen.',
     campaign:'Erstelle eine gesponserte Mission, lege Belohnung und Teilnehmerlimit fest und reserviere das Budget aus deinem IFZI-App-Guthaben. Andere Nachweise benötigen eine Admin-Prüfung.',
     mining:'IFZI-Belohnungen werden serverseitig in 24-Stunden-Zyklen berechnet; es ist kein Proof-of-Work-Mining. Verbinde deine TON-Wallet, beende den Zyklus und fordere die Belohnung an.',
@@ -4145,7 +4159,7 @@ body{background:
    bodies:{
     task:'打开官方平台并完成要求的操作，然后返回 IFZI。Telegram 成员资格会自动验证。YouTube 和 X 为可选任务，提交账户 ID 后由管理员审核。',
     withdraw:'要启用提现，请加入 @fahwaofficial 和 @IFZI_Token，并完成已确认的 0.05 TON 付款任务。YouTube 和 X 为可选任务，不会阻止提现。',
-    payment:'使用已连接钱包通过付款按钮准确发送 0.05 TON。返回并验证交易。网络确认后一次性发放 15,000 IFZI。请勿重复付款。',
+    payment:'使用已连接钱包通过付款按钮准确发送 0.05 TON。返回并验证交易。网络确认后一次性发放 5,000 IFZI。请勿重复付款。',
     invite:'分享你的 Telegram 专属邀请链接。有效邀请可根据现行规则增加转盘奖励次数和推荐奖励。',
     campaign:'创建赞助任务，设置奖励和参与人数上限，并从 IFZI 应用余额预留预算。其他证明需要管理员审核。',
     mining:'IFZI 奖励由服务器按 24 小时周期计算；这不是工作量证明挖矿。连接 TON 钱包，完成周期后领取奖励。',
@@ -4156,7 +4170,7 @@ body{background:
    bodies:{
     task:'Resmî platformu aç, istenen işlemi tamamla ve IFZI’ye dön. Telegram üyeliği otomatik kontrol edilir. YouTube ve X isteğe bağlıdır; hesap kimliğini gönderdikten sonra yönetici onayı gerekir.',
     withdraw:'Çekimleri açmak için @fahwaofficial ve @IFZI_Token kanallarına katıl ve onaylanmış 0,05 TON ödeme görevini tamamla. YouTube ve X isteğe bağlıdır ve çekimi engellemez.',
-    payment:'Bağlı cüzdanından ödeme düğmesiyle tam 0,05 TON gönder. Geri dön ve işlemi doğrula. Ağ onayından sonra 15.000 IFZI yalnızca bir kez eklenir. İkinci kez ödeme yapma.',
+    payment:'Bağlı cüzdanından ödeme düğmesiyle tam 0,05 TON gönder. Geri dön ve işlemi doğrula. Ağ onayından sonra 5.000 IFZI yalnızca bir kez eklenir. İkinci kez ödeme yapma.',
     invite:'Kişisel Telegram davet bağlantını paylaş. Geçerli davetler mevcut kurallara göre bonus çark dönüşleri ve referans payı sağlayabilir.',
     campaign:'Sponsorlu görev oluştur, ödülü ve katılımcı sınırını belirle, bütçeyi IFZI uygulama bakiyenden ayır. Diğer kanıtlar yönetici incelemesi gerektirir.',
     mining:'IFZI ödülleri sunucuda 24 saatlik döngülerle hesaplanır; bu Proof-of-Work madenciliği değildir. TON cüzdanını bağla, döngüyü tamamla ve ödülü al.',
@@ -4703,21 +4717,17 @@ html,body{background:#07121d!important;color:#edf5fb!important}body{isolation:is
  const ctx=canvas.getContext('2d',{alpha:false});if(!ctx)return;
  const W=720,H=600,ground=474,origin={x:604,y:455},REFILL=3*60*60*1000,MAX_BALLS=7;
  const $=id=>document.getElementById(id);
- const tgId=String(window.Telegram?.WebApp?.initDataUnsafe?.user?.id||'guest');
- const storeKey='ifzi_can_knockdown_v1_'+tgId;
- let cans=[],balls=[],score=0,down=0,stage=1,drag=null,anim=0,last=0,sound=false,audio=null,roundOver=false,ballsLeft=MAX_BALLS,nextRefill=0,shotKnocked=0,best=0;
+ let cans=[],balls=[],score=0,down=0,stage=1,drag=null,anim=0,last=0,sound=false,audio=null,roundOver=true,ballsLeft=0,nextRefill=0,shotKnocked=0,best=0;
+ let roundId='',shotsUsed=0,serverDown=0,serverKnocked=[],shotPending=false,roundCompletePending=false,roundCleared=false,gameReady=false,roundSyncBusy=false,lastRewardDelta=0,lastRewardTotal=0;
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
- const loadAmmo=()=>{try{const d=JSON.parse(localStorage.getItem(storeKey)||'{}');ballsLeft=Number.isFinite(d.balls)?clamp(Math.floor(d.balls),0,MAX_BALLS):MAX_BALLS;nextRefill=Number.isFinite(d.next)?d.next:0;if(nextRefill&&Date.now()>=nextRefill){ballsLeft=MAX_BALLS;nextRefill=0;saveAmmo()}}catch{ballsLeft=MAX_BALLS;nextRefill=0}};
- const saveAmmo=()=>{try{localStorage.setItem(storeKey,JSON.stringify({balls:ballsLeft,next:nextRefill}))}catch{}};
- try{best=Number(localStorage.getItem('ifzi_can_knockdown_best')||0)}catch{}
  const updateAmmo=()=>{
   const q=$('canSmashBallQueue');if(q)q.innerHTML=Array.from({length:MAX_BALLS},(_,i)=>'<i class="arcade-ball-dot'+(i>=ballsLeft?' spent':'')+'" aria-hidden="true"></i>').join('');
-  const t=$('canSmashAmmoText');if(t){if(ballsLeft>0)t.textContent=ballsLeft+' throws left · refresh every 3 hours';else t.textContent='Next 7 balls in '+formatTimer(Math.max(0,nextRefill-Date.now()))}
+  const t=$('canSmashAmmoText');if(t){if(ballsLeft>0)t.textContent=ballsLeft+' server-saved throws · refill every 3 hours';else t.textContent='Next 7 balls in '+formatTimer(Math.max(0,nextRefill-Date.now()))}
  };
  const formatTimer=ms=>{const sec=Math.max(0,Math.ceil(ms/1000)),h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;return [h,m,s].map(v=>String(v).padStart(2,'0')).join(':')};
  const makeCans=()=>{
-  const rows=stage===1?[4,3,2,1]:stage===2?[5,4,3,2,1]:[5,4,3,2,1,1],out=[];let id=0;
-  rows.forEach((count,row)=>{const spacing=stage===1?43:stage===2?39:36,base=292,startX=base-(count-1)*spacing/2;for(let i=0;i<count;i++){const w=34,h=45;out.push({x:startX+i*spacing-w/2,y:ground-45-row*48,w,h,alive:true,knocked:false,vx:0,vy:0,angle:0,omega:0,id:id++})}});
+  const rows=[4,2,1],out=[];let id=0;
+  rows.forEach((count,row)=>{const spacing=45,base=292,startX=base-(count-1)*spacing/2;for(let i=0;i<count;i++){const w=34,h=45;out.push({x:startX+i*spacing-w/2,y:ground-45-row*48,w,h,alive:true,knocked:false,vx:0,vy:0,angle:0,omega:0,id:id++})}});
   return out;
  };
  const rounded=(x,y,w,h,r)=>{ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,r):(ctx.rect(x,y,w,h));ctx.fill()};
@@ -4763,46 +4773,69 @@ html,body{background:#07121d!important;color:#edf5fb!important}body{isolation:is
   ctx.save();ctx.globalAlpha=.22;ctx.fillStyle='#d7edff';ctx.font='900 16px Space Grotesk,Arial';ctx.textAlign='center';ctx.fillText('IFZI · PIXELHELL ARCADE',360,ground+53);ctx.restore();
  }
  function beep(freq=420,dur=.08){if(!sound)return;try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();const o=audio.createOscillator(),gain=audio.createGain();o.frequency.value=freq;gain.gain.value=.035;o.connect(gain);gain.connect(audio.destination);o.start();gain.gain.exponentialRampToValueAtTime(.001,audio.currentTime+dur);o.stop(audio.currentTime+dur)}catch{}}
- function updateScore(){const s=$('canSmashScore'),d=$('canSmashDown'),l=$('canSmashLevel');if(s)s.textContent=String(score);if(d)d.textContent=down+' / '+cans.length;if(l)l.textContent=String(stage);if(score>best){best=score;try{localStorage.setItem('ifzi_can_knockdown_best',String(best))}catch{}const e=$('canSmashBest');if(e)e.textContent=String(best)}}
+ function updateScore(){const s=$('canSmashScore'),d=$('canSmashDown'),l=$('canSmashLevel');if(s)s.textContent=String(score);if(d)d.textContent=down+' / '+cans.length;if(l)l.textContent=String(stage);const e=$('canSmashBest');if(e)e.textContent=String(best)}
  function setResult(text){const e=$('canSmashResult');if(e)e.textContent=text}
  function resetStack(){
-  cancelAnimationFrame(anim);anim=0;balls=[];drag=null;cans=makeCans();down=0;shotKnocked=0;roundOver=false;last=0;updateScore();$('canSmashHint').textContent='DRAG THE TENNIS BALL BACK · AIM AT THE CANS · RELEASE';setResult('Level '+stage+' · Find the weak point and topple the whole stack.');draw();
+  cancelAnimationFrame(anim);anim=0;balls=[];drag=null;cans=makeCans();down=serverDown;score=serverDown;shotKnocked=0;roundOver=!gameReady;last=0;
+  for(const c of cans){if(serverKnocked.includes(c.id)){c.knocked=true;c.angle=1.15;c.x+=c.id%2?7:-7;c.y=ground-c.h}}
+  updateScore();$('canSmashHint').textContent=gameReady?'DRAG THE BALL BACK · AIM CAREFULLY · RELEASE':'CONNECT YOUR ACCOUNT TO PLAY';setResult(gameReady?'Server-verified round · 7 cans · each can 50 IFZI · perfect clear +2,000 IFZI':'Connect your Telegram account and TON wallet to load your saved game.');draw();
  }
  function knock(c,forceX,forceY){
-  if(c.knocked)return;c.knocked=true;down++;score+=1;shotKnocked++;c.vx+=forceX;c.vy+=forceY;c.omega+=(forceX>=0?1:-1)*(.7+Math.random()*.55);beep(470+down*18,.055);
-  // Neighboring cans transfer momentum, creating skill-based chain reactions.
-  for(const other of cans){if(other===c||other.knocked)continue;const ax=(other.x+other.w/2)-(c.x+c.w/2),ay=(other.y+other.h/2)-(c.y+c.h/2),dist=Math.hypot(ax,ay);if(dist<52){const push=(52-dist)/52;other.vx+=Math.sign(ax||-1)*Math.abs(forceX)*push*.52;other.vy-=Math.abs(forceX)*push*.11;other.omega+=Math.sign(ax||-1)*push*.7;if(Math.abs(other.vx)>26)knock(other,other.vx*.12,-Math.abs(other.vx)*.04)}}
-  updateScore();
+  if(c.knocked)return;c.knocked=true;down++;score=down;shotKnocked++;c.vx+=clamp(forceX,-360,360);c.vy+=clamp(forceY,-330,90);c.omega+=(forceX>=0?1:-1)*1.05;beep(470+down*18,.055);updateScore();
  }
- function hitCan(c,b){return b.x+b.r>c.x&&b.x-b.r<c.x+c.w&&b.y+b.r>c.y&&b.y-b.r<c.y+c.h}
- function canSettle(c){const grounded=c.y+c.h>=ground-1;if(grounded){c.y=ground-c.h;if(Math.abs(c.vy)>65)c.vy=-c.vy*.16;else c.vy=0;c.vx*=.88;c.omega*=.84}else c.vy+=760/60;c.x+=c.vx/60;c.y+=c.vy/60;c.angle+=c.omega/60;c.vx*=.99;c.omega*=.97;if(Math.abs(c.vx)<3)c.vx=0;if(Math.abs(c.vy)<3)c.vy=0;if(Math.abs(c.omega)<.025)c.omega=0;if(c.x<-90||c.x>W+90||Math.abs(c.angle)>1.05){if(!c.knocked)knock(c,c.vx||-35,-12);c.x=clamp(c.x,-90,W+90)}}
- function frame(ts){
-  const dt=Math.min(.034,(ts-(last||ts))/1000);last=ts;let moving=false;
-  balls.forEach(b=>{b.vy+=720*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.vx*=Math.pow(.999,dt*60);b.vy*=Math.pow(.999,dt*60);
-   for(const c of cans){if(!c.knocked&&hitCan(c,b)){knock(c,b.vx*.13,-Math.max(28,Math.abs(b.vy)*.06));b.vx*=.86;b.vy-=22}}
-   if(b.x>-40&&b.x<W+50&&b.y<H+40)moving=true;
-  });
-  balls=balls.filter(b=>b.x>-60&&b.x<W+60&&b.y<H+50);
-  cans.forEach(c=>{if(c.knocked){canSettle(c);if(Math.abs(c.vx)>3||Math.abs(c.vy)>3||Math.abs(c.omega)>.025)moving=true}});
-  // Falling cans can knock adjacent cans after the initial impact.
-  for(let i=0;i<cans.length;i++){const a=cans[i];if(!a.knocked)continue;for(let j=0;j<cans.length;j++){const b=cans[j];if(b.knocked)continue;const dx=(a.x+a.w/2)-(b.x+b.w/2),dy=(a.y+a.h/2)-(b.y+b.h/2);if(Math.hypot(dx,dy)<34&&Math.abs(a.vx)+Math.abs(a.omega)*20>8)knock(b,a.vx*.2,-10)}}
-  draw();if(balls.length||moving){anim=requestAnimationFrame(frame);return}
-  last=0;anim=0;draw();
-  if(down===cans.length){stage++;score+=shotKnocked>1?(shotKnocked-1)*2:0;updateScore();if(ballsLeft>0){setResult('PERFECT CLEAR! '+shotKnocked+' cans fell in that shot. Bonus points awarded. Next stack is harder.');$('canSmashHint').textContent='STACK CLEARED · LEVEL '+stage;setTimeout(()=>{if(!roundOver&&ballsLeft>0)resetStack()},950)}else{roundOver=true;$('canSmashHint').textContent='STACK CLEARED · REFILL WAIT';setResult('Perfect clear! Your next 7 balls arrive in '+formatTimer(Math.max(0,nextRefill-Date.now()))+'.')}}
-  else if(ballsLeft===0){roundOver=true;$('canSmashHint').textContent='NO BALLS LEFT';setResult('Great run! You knocked down '+down+' cans. Your next 7 balls arrive in '+formatTimer(Math.max(0,nextRefill-Date.now()))+'.')}
-  else{$('canSmashHint').textContent='AIM YOUR NEXT SHOT';setResult(shotKnocked>1?'CHAIN REACTION! '+shotKnocked+' cans fell. Keep going!':'Shot complete · '+down+' cans down. '+ballsLeft+' balls remain.')}
+ function applyServerHits(ids,forceX,forceY){
+  for(const id of ids){const c=cans.find(x=>x.id===Number(id));if(c&&!c.knocked)knock(c,forceX,forceY)}
+  down=serverDown;score=serverDown;updateScore();
+  if(ids.length&&!anim){last=0;anim=requestAnimationFrame(frame)}
+ }
+ function canSettle(c){const grounded=c.y+c.h>=ground-1;if(grounded){c.y=ground-c.h;if(Math.abs(c.vy)>65)c.vy=-c.vy*.16;else c.vy=0;c.vx*=.88;c.omega*=.84}else c.vy+=760/60;c.x+=c.vx/60;c.y+=c.vy/60;c.angle+=c.omega/60;c.vx*=.99;c.omega*=.97;if(Math.abs(c.vx)<3)c.vx=0;if(Math.abs(c.vy)<3)c.vy=0;if(Math.abs(c.omega)<.025)c.omega=0;if(c.x<-90||c.x>W+90||Math.abs(c.angle)>1.05)c.x=clamp(c.x,-90,W+90)}
+ function finishShot(){
+  if(shotPending||balls.length||anim)return;
+  if(roundCompletePending){
+   roundOver=true;roundCompletePending=false;
+   if(roundCleared){
+    $('canSmashHint').textContent='PERFECT CLEAR · BONUS CREDITED';
+    setResult('ALL 7 CANS DOWN · +'+lastRewardDelta.toLocaleString()+' IFZI credited this shot · '+lastRewardTotal.toLocaleString()+' IFZI total'+(ballsLeft>0?' · '+ballsLeft+' throws remain':' · next 7 throws in '+formatTimer(Math.max(0,nextRefill-Date.now()))));
+   }else if(ballsLeft===0){
+    $('canSmashHint').textContent='NO BALLS LEFT';
+    setResult('Round saved on the server. Your next 7 throws arrive in '+formatTimer(Math.max(0,nextRefill-Date.now()))+'.');
+   }else{
+    $('canSmashHint').textContent='ROUND COMPLETE';
+    setResult('Round saved on the server · '+ballsLeft+' throws remain');
+   }
+   if(ballsLeft>0)setTimeout(()=>{if(roundOver&&!roundSyncBusy)syncRound()},1100);
+  }else if(ballsLeft===0){
+   roundOver=true;$('canSmashHint').textContent='NO BALLS LEFT';
+   setResult('Your next 7 balls arrive in '+formatTimer(Math.max(0,nextRefill-Date.now()))+'.');
+  }else{
+   $('canSmashHint').textContent='AIM YOUR NEXT SHOT';
+   setResult(shotKnocked?'Nice hit · +'+lastRewardDelta.toLocaleString()+' IFZI credited · '+down+' / 7 cans down':'Shot complete · '+down+' / 7 cans down · '+ballsLeft+' throws remain');
+  }
   updateAmmo();
  }
+ function frame(ts){
+  const dt=Math.min(.034,(ts-(last||ts))/1000);last=ts;let moving=false;
+  balls.forEach(b=>{b.vy+=690*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.vx*=Math.pow(.999,dt*60);b.vy*=Math.pow(.999,dt*60);if(b.x>-40&&b.x<W+50&&b.y<H+40)moving=true});
+  balls=balls.filter(b=>b.x>-60&&b.x<W+60&&b.y<H+50);
+  cans.forEach(c=>{if(c.knocked){canSettle(c);if(Math.abs(c.vx)>3||Math.abs(c.vy)>3||Math.abs(c.omega)>.025)moving=true}});
+  draw();if(balls.length||moving){anim=requestAnimationFrame(frame);return}
+  last=0;anim=0;draw();finishShot();
+ }
  function pointerPos(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}
- canvas.addEventListener('pointerdown',e=>{if(roundOver||ballsLeft<=0||balls.length||anim)return;const p=pointerPos(e);if(Math.hypot(p.x-origin.x,p.y-origin.y)>76)return;drag={x:origin.x,y:origin.y};try{canvas.setPointerCapture(e.pointerId)}catch{}draw()});
+ canvas.addEventListener('pointerdown',e=>{if(!gameReady||!roundId||roundOver||shotPending||ballsLeft<=0||balls.length||anim)return;const p=pointerPos(e);if(Math.hypot(p.x-origin.x,p.y-origin.y)>76)return;drag={x:origin.x,y:origin.y};try{canvas.setPointerCapture(e.pointerId)}catch{}draw()});
  canvas.addEventListener('pointermove',e=>{if(!drag)return;const p=pointerPos(e),dx=p.x-origin.x,dy=p.y-origin.y,len=Math.hypot(dx,dy),k=len>112?112/len:1;drag={x:origin.x+dx*k,y:origin.y+dy*k};draw()});
- function release(){if(!drag)return;const dx=drag.x-origin.x,dy=drag.y-origin.y;drag=null;const len=Math.hypot(dx,dy);if(len<13){draw();return}if(!nextRefill)nextRefill=Date.now()+REFILL;ballsLeft=Math.max(0,ballsLeft-1);saveAmmo();shotKnocked=0;balls.push({x:origin.x,y:origin.y,r:14,vx:-dx*4.25,vy:-dy*4.25});updateAmmo();$('canSmashHint').textContent='NICE SHOT!';beep(330,.07);last=0;cancelAnimationFrame(anim);anim=requestAnimationFrame(frame);draw()}
+ async function release(){if(!drag||shotPending||!gameReady||!roundId)return;const dx=drag.x-origin.x,dy=drag.y-origin.y;drag=null;const len=Math.hypot(dx,dy);if(len<13){draw();return}shotPending=true;shotKnocked=0;const shotNo=shotsUsed+1,pull=clamp(len/112,0,1),speed=95+Math.pow(pull,1.55)*405,ux=dx/(len||1),uy=dy/(len||1);const ball={x:origin.x,y:origin.y,r:14,vx:-ux*speed,vy:-uy*speed};balls.push(ball);$('canSmashHint').textContent='SHOT SENT FOR SERVER VALIDATION';beep(330,.07);last=0;cancelAnimationFrame(anim);anim=requestAnimationFrame(frame);draw();
+  try{const result=await api('/api/arcade/shot','POST',{roundId,shotNo,dx,dy});shotsUsed=result.shots_used;serverDown=result.cans_down;serverKnocked=result.knocked_ids||[];ballsLeft=result.balls_remaining;nextRefill=Number(result.next_refill_at||0)*1000;best=result.best_score||best;lastRewardDelta=Number(result.reward_delta_raw||0);lastRewardTotal=Number(result.reward_total_raw||0);roundCompletePending=!!result.completed;roundCleared=!!result.cleared;applyServerHits(result.newly_knocked||[],ball.vx*.62,ball.vy*.34-58);shotPending=false;updateAmmo();if(!anim&&!balls.length)finishShot();}
+  catch(error){shotPending=false;setResult('Could not confirm this shot. Reloading the saved server round…');await syncRound();}
+ }
  canvas.addEventListener('pointerup',release);canvas.addEventListener('pointercancel',()=>{drag=null;draw()});
- $('canSmashReset').addEventListener('click',()=>{if(ballsLeft<=0){setResult('Your next 7 balls arrive in '+formatTimer(Math.max(0,nextRefill-Date.now()))+'.');return}resetStack()});
+ $('canSmashReset').addEventListener('click',()=>{if(shotPending||roundSyncBusy)return;setResult('Your progress is saved on the server. Reloading the current round…');syncRound()});
  $('canSmashSound').addEventListener('click',()=>{sound=!sound;$('canSmashSound').textContent=sound?'♪ SOUND ON':'♪ SOUND OFF';$('canSmashSound').setAttribute('aria-pressed',String(sound));if(sound)beep(520)});
- const bestEl=$('canSmashBest');if(bestEl)bestEl.textContent=String(best);
- loadAmmo();updateAmmo();resetStack();
- setInterval(()=>{if(nextRefill&&Date.now()>=nextRefill){ballsLeft=MAX_BALLS;nextRefill=0;saveAmmo();if(roundOver){roundOver=false;resetStack()}updateAmmo()}else updateAmmo()},1000);
+ const bestEl=$('canSmashBest');if(bestEl)bestEl.textContent='—';
+ async function syncRound(){if(roundSyncBusy)return;roundSyncBusy=true;try{const d=await api('/api/arcade/start','POST',{});roundId=d.round_id||'';shotsUsed=Number(d.shots_used||0);serverDown=Number(d.cans_down||0);serverKnocked=d.knocked_ids||[];ballsLeft=Number(d.balls_remaining||0);nextRefill=Number(d.next_refill_at||0)*1000;best=Number(d.best_score||0);gameReady=!!roundId&&d.status==='active';if(!roundId&&d.status==='ready')gameReady=false;if(d.status==='empty'){gameReady=false;roundOver=true;setResult('Your 7 server-tracked throws will refresh in '+formatTimer(Math.max(0,nextRefill-Date.now()))+'.')}else if(!roundId){gameReady=false;roundOver=true;setResult('Arcade round is not available. Please reconnect and try again.')}else{roundCompletePending=false;roundCleared=false;lastRewardDelta=0;lastRewardTotal=Number(d.reward_total_raw||0);resetStack()}}catch(error){gameReady=false;roundOver=true;roundId='';setResult('Connect your Telegram account and TON wallet to play. '+(error?.message||''))}finally{roundSyncBusy=false;updateAmmo();const el=$('canSmashBest');if(el)el.textContent=String(best);draw()}}
+ updateAmmo();resetStack();
+ document.querySelectorAll('[data-screen-nav="game"]').forEach(el=>el.addEventListener('click',()=>{if(!shotPending&&!roundSyncBusy)syncRound()}));
+ setInterval(()=>{if(nextRefill&&Date.now()>=nextRefill&&!roundSyncBusy&&document.body.classList.contains('ifzi-screen-game')){nextRefill=0;syncRound()}else updateAmmo()},1000);
  document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(anim);anim=0;last=0}else if(balls.length){last=0;anim=requestAnimationFrame(frame)}});
 })();
 </script>
