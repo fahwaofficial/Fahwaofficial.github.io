@@ -4840,7 +4840,7 @@ html,body{background:#07121d!important;color:#edf5fb!important}body{isolation:is
  const formatTimer=ms=>{const sec=Math.max(0,Math.ceil(ms/1000)),h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;return [h,m,s].map(v=>String(v).padStart(2,'0')).join(':')};
  const makeCans=()=>{
   const rows=[7],out=[];let id=0;
-  rows.forEach((count,row)=>{const spacing=42,base=300,startX=base-(count-1)*spacing/2;for(let i=0;i<count;i++){const w=34,h=45;out.push({x:startX+i*spacing-w/2,y:ground-45,w,h,alive:true,knocked:false,vx:0,vy:0,angle:0,omega:0,id:id++})}});
+  rows.forEach((count,row)=>{const spacing=42,base=300,startX=base-(count-1)*spacing/2;for(let i=0;i<count;i++){const w=34,h=45;out.push({x:startX+i*spacing-w/2,y:ground-52,w,h,alive:true,knocked:false,vx:0,vy:0,angle:0,omega:0,id:id++})}});
   return out;
  };
  const rounded=(x,y,w,h,r)=>{ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,r):(ctx.rect(x,y,w,h));ctx.fill()};
@@ -4905,7 +4905,7 @@ html,body{background:#07121d!important;color:#edf5fb!important}body{isolation:is
   const run=++canEventRun;
   hits.forEach(hit=>{const delay=clamp((Number(hit.t)||0)*360,0,760);setTimeout(()=>{if(run!==canEventRun)return;const id=typeof hit==='number'?hit:Number(hit.id),c=cans.find(x=>x.id===id);if(c&&!c.knocked){if(Number.isFinite(Number(hit.x)))c.x=Number(hit.x)-c.w/2;if(Number.isFinite(Number(hit.y)))c.y=Number(hit.y)-c.h/2;knock(c,Number(hit.vx)||0,Number(hit.vy)||0,Number(hit.omega)||0);if(Number.isFinite(Number(hit.angle)))c.angle=Number(hit.angle)}pendingCanEvents=Math.max(0,pendingCanEvents-1);if(pendingCanEvents===0){down=serverDown;score=serverDown;updateScore()}if(!anim){last=0;anim=requestAnimationFrame(frame)}},delay)});
  }
- function canSettle(c){const co=Math.abs(Math.cos(c.angle)),si=Math.abs(Math.sin(c.angle)),halfY=(c.w*si+c.h*co)/2,centerY=c.y+c.h/2,grounded=centerY+halfY>=ground-1;if(grounded){c.y=ground-halfY-c.h/2;if(Math.abs(c.vy)>65)c.vy=-c.vy*.13;else c.vy=0;c.vx*=.91;c.omega*=.86}else c.vy+=760/60;c.x+=c.vx/60;c.y+=c.vy/60;c.angle+=c.omega/60;c.vx*=.99;c.omega*=.975;if(Math.abs(c.vx)<3)c.vx=0;if(Math.abs(c.vy)<3)c.vy=0;if(Math.abs(c.omega)<.025)c.omega=0;if(c.x<-90||c.x>W+90)c.x=clamp(c.x,-90,W+90)}
+ function canSettle(c){const co=Math.abs(Math.cos(c.angle)),si=Math.abs(Math.sin(c.angle)),halfY=(c.w*si+c.h*co)/2,centerY=c.y+c.h/2,grounded=centerY+halfY>=ground-8;if(grounded){c.y=ground-7-halfY-c.h/2;if(Math.abs(c.vy)>65)c.vy=-c.vy*.13;else c.vy=0;c.vx*=.91;c.omega*=.86}else c.vy+=760/60;c.x+=c.vx/60;c.y+=c.vy/60;c.angle+=c.omega/60;c.vx*=.99;c.omega*=.975;if(Math.abs(c.vx)<3)c.vx=0;if(Math.abs(c.vy)<3)c.vy=0;if(Math.abs(c.omega)<.025)c.omega=0;if(c.x<-90||c.x>W+90)c.x=clamp(c.x,-90,W+90)}
  function finishShot(){
   if(shotPending||balls.length||anim||pendingCanEvents)return;
   if(roundCompletePending){
