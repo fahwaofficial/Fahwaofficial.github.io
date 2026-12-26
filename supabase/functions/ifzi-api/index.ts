@@ -303,7 +303,7 @@ app.post('/api/arcade/shot',async c=>{
  const completed=allDown||shotNo>=ARCADE_MAX_BALLS,rewardDelta=BigInt(sim.newly_knocked.length*50+(allDown?2000:0))*UNIT,oldReserve=BigInt(round.reserved_raw||'0');
  if(rewardDelta>oldReserve)return jsonError(c,'Arcade reward reservation is inconsistent. Contact support; no duplicate reward was issued.',409);
  const release=completed?oldReserve-rewardDelta:0n,reserveDecrease=rewardDelta+release,rewardTotal=BigInt(round.reward_raw||'0')+rewardDelta;
- const down=sim.knocked_ids.length,ballsRemaining=Math.max(0,Number(player.balls_remaining)-1),nextRefill=ballsRemaining===0?(Number(player.next_refill_at)||now+ARCADE_REFILL_SECONDS):Number(player.next_refill_at||0);
+ const down=sim.knocked_ids.length,ballsRemaining=Math.max(0,Number(player.balls_remaining)-1),nextRefill=ballsRemaining===0?(Number(player.next_refill_at)||nowSec()+ARCADE_REFILL_SECONDS):Number(player.next_refill_at||0);
  let shotHistory:any[]=[];try{shotHistory=Array.isArray(round.shots_json)?round.shots_json:JSON.parse(String(round.shots_json||'[]'));}catch{}
  shotHistory.push({n:shotNo,dx:Math.round(dx*100)/100,dy:Math.round(dy*100)/100,hits:sim.newly_knocked,t:nowSec()});
  const resultPayload={ok:true,round_id:roundId,shot_no:shotNo,newly_knocked:sim.newly_knocked,knocked_ids:sim.knocked_ids,cans_down:down,balls_remaining:ballsRemaining,next_refill_at:nextRefill,best_score:Math.max(Number(player.best_score||0),down),reward_delta:fmt(rewardDelta),reward_total:fmt(rewardTotal),completed,cleared:allDown,shots_used:shotNo};
@@ -1295,7 +1295,7 @@ app.post('/api/admin/boost/reconcile-hash',async c=>{
   if(Number(tx.utime||0)<Number(user.created_at||0))return jsonError(c,'Payment predates this IFZI account registration.',403);
   const prior=await c.env.DB.prepare("SELECT id,status FROM ton_boost_payments WHERE tx_hash=? OR (user_id=? AND status IN ('pending_manual','paid','verified')) LIMIT 1").bind(hash,user.id).first() as any;
   if(prior)return c.json({ok:true,status:'already_credited_or_registered',telegram_id:user.telegram_id,telegram_username:user.telegram_username,reward:'0',message:'This transaction or mandatory task is already registered; no duplicate reward was issued.'});
-  const rewardTokens=await getBoostRewardTokens(c,paidAt),reward=BigInt(rewardTokens)*UNIT,now=nowSec(),paymentId=crypto.randomUUID();
+  const rewardTokens=await getBoostRewardTokens(c,Number(tx.utime||0)),reward=BigInt(rewardTokens)*UNIT,now=nowSec(),paymentId=crypto.randomUUID();
   const results=await c.env.DB.batch([
     c.env.DB.prepare("INSERT INTO ton_boost_payments(id,user_id,tx_hash,sender_raw,destination_raw,amount_nano,network,status,verified_at,created_at) SELECT ?,?,?,?,?,?,'-239','verified',?,? WHERE NOT EXISTS(SELECT 1 FROM ton_boost_payments WHERE tx_hash=?) AND NOT EXISTS(SELECT 1 FROM ton_boost_payments WHERE user_id=? AND status IN ('pending_manual','paid','verified')) AND EXISTS(SELECT 1 FROM pool_state WHERE id=1 AND CAST(total_raw AS NUMERIC)-CAST(distributed_raw AS NUMERIC)-CAST(reserved_raw AS NUMERIC)>=?)").bind(paymentId,user.id,hash,sender,expected,'50000000',now,now,hash,user.id,reward.toString()),
     c.env.DB.prepare("UPDATE pool_state SET distributed_raw=(CAST(distributed_raw AS NUMERIC)+?)::text WHERE id=1 AND changes()=1 AND CAST(total_raw AS NUMERIC)-CAST(distributed_raw AS NUMERIC)-CAST(reserved_raw AS NUMERIC)>=? AND EXISTS(SELECT 1 FROM ton_boost_payments WHERE id=? AND status='verified')").bind(reward.toString(),reward.toString(),paymentId),
@@ -2064,7 +2064,7 @@ app.get('/api/boost/config',async c=>{
   const existing=await c.env.DB.prepare("SELECT id,status FROM ton_boost_payments WHERE user_id=? AND status IN ('pending_manual','paid','verified') LIMIT 1").bind(user.id).first() as any;
   const ledger=await c.env.DB.prepare("SELECT id FROM pool_ledger WHERE event_type='boost_task' AND user_id=? LIMIT 1").bind(user.id).first();
   const credited=existing?.status==='paid'||existing?.status==='verified'||!!ledger;
-  return c.json({receiver,amountNano:'50000000',reward:String(rewardTokens),network:'TON Mainnet',mandatory_for_withdrawal:true,claimed:!!credited,pendingVerification:existing?.status==='pending_manual'});
+  return c.json({receiver,amountNano:'50000000',reward:'5000',network:'TON Mainnet',mandatory_for_withdrawal:true,claimed:!!credited,pendingVerification:existing?.status==='pending_manual'});
 });
 app.post('/api/boost/verify-boc',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
