@@ -4905,7 +4905,7 @@ html,body{background:#07121d!important;color:#edf5fb!important}body{isolation:is
   down=serverDown;score=serverDown;updateScore();
   if(hits.length&&!anim){last=0;anim=requestAnimationFrame(frame)}
  }
- function canSettle(c){const co=Math.abs(Math.cos(c.angle)),si=Math.abs(Math.sin(c.angle)),halfY=(c.w*si+c.h*co)/2,grounded=c.y+halfY>=ground-1;if(grounded){c.y=ground-halfY;if(Math.abs(c.vy)>65)c.vy=-c.vy*.13;else c.vy=0;c.vx*=.91;c.omega*=.86}else c.vy+=760/60;c.x+=c.vx/60;c.y+=c.vy/60;c.angle+=c.omega/60;c.vx*=.99;c.omega*=.975;if(Math.abs(c.vx)<3)c.vx=0;if(Math.abs(c.vy)<3)c.vy=0;if(Math.abs(c.omega)<.025)c.omega=0;if(c.x<-90||c.x>W+90)c.x=clamp(c.x,-90,W+90)}
+ function canSettle(c){const co=Math.abs(Math.cos(c.angle)),si=Math.abs(Math.sin(c.angle)),halfY=(c.w*si+c.h*co)/2,centerY=c.y+c.h/2,grounded=centerY+halfY>=ground-1;if(grounded){c.y=ground-halfY-c.h/2;if(Math.abs(c.vy)>65)c.vy=-c.vy*.13;else c.vy=0;c.vx*=.91;c.omega*=.86}else c.vy+=760/60;c.x+=c.vx/60;c.y+=c.vy/60;c.angle+=c.omega/60;c.vx*=.99;c.omega*=.975;if(Math.abs(c.vx)<3)c.vx=0;if(Math.abs(c.vy)<3)c.vy=0;if(Math.abs(c.omega)<.025)c.omega=0;if(c.x<-90||c.x>W+90)c.x=clamp(c.x,-90,W+90)}
  function finishShot(){
   if(shotPending||balls.length||anim)return;
   if(roundCompletePending){
