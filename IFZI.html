@@ -4829,10 +4829,10 @@ html,body{background:#07121d!important;color:#edf5fb!important}body{isolation:is
  const W=720,H=600,ground=474,origin={x:604,y:455},REFILL=3*60*60*1000,MAX_BALLS=7;
  const $=id=>document.getElementById(id);
  let cans=[],balls=[],score=0,down=0,stage=1,drag=null,anim=0,last=0,sound=true,audio=null,roundOver=true,ballsLeft=0,nextRefill=0,shotKnocked=0,best=0,activePointerId=null;
- let roundId='',shotsUsed=0,serverDown=0,serverKnocked=[],shotPending=false,roundCompletePending=false,roundCleared=false,gameReady=false,roundSyncBusy=false,lastRewardDelta=0,lastRewardTotal=0;
+ let roundId='',shotsUsed=0,serverDown=0,serverKnocked=[],serverCanStates=[],shotPending=false,roundCompletePending=false,roundCleared=false,gameReady=false,roundSyncBusy=false,lastRewardDelta=0,lastRewardTotal=0;
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
  const gameText=(key,vars={})=>window.IFZI_GAME_TEXT?.(key,vars)||key;
- const assistAim=(rawDx,rawDy)=>{const pull=Math.min(112,Math.hypot(rawDx,rawDy));const x=Math.max(18,Math.abs(rawDx));const ratio=clamp(Math.abs(rawDy)/Math.max(18,Math.abs(rawDx)),.34,.88);const y=x*ratio;const length=Math.hypot(x,y)||1;return{dx:x*pull/length,dy:y*pull/length}};
+ const assistAim=(rawDx,rawDy)=>{const length=Math.hypot(rawDx,rawDy)||1,pull=Math.min(112,length),scale=pull/length;return{dx:rawDx*scale,dy:rawDy*scale}};
  const updateAmmo=()=>{
   const q=$('canSmashBallQueue');if(q)q.innerHTML=Array.from({length:MAX_BALLS},(_,i)=>'<i class="arcade-ball-dot'+(i>=ballsLeft?' spent':'')+'" aria-hidden="true"></i>').join('');
   const t=$('canSmashAmmoText');if(t){if(ballsLeft>0)t.textContent=gameText('ballsRemain',{n:ballsLeft});else t.textContent=gameText('nextBalls',{time:formatTimer(Math.max(0,nextRefill-Date.now()))})}
@@ -4840,7 +4840,7 @@ html,body{background:#07121d!important;color:#edf5fb!important}body{isolation:is
  const formatTimer=ms=>{const sec=Math.max(0,Math.ceil(ms/1000)),h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;return [h,m,s].map(v=>String(v).padStart(2,'0')).join(':')};
  const makeCans=()=>{
   const rows=[4,2,1],out=[];let id=0;
-  rows.forEach((count,row)=>{const spacing=45,base=292,startX=base-(count-1)*spacing/2;for(let i=0;i<count;i++){const w=34,h=45;out.push({x:startX+i*spacing-w/2,y:ground-45-row*48,w,h,alive:true,knocked:false,vx:0,vy:0,angle:0,omega:0,id:id++})}});
+  rows.forEach((count,row)=>{const spacing=44,base=275,startX=base-(count-1)*spacing/2;for(let i=0;i<count;i++){const w=34,h=45;out.push({x:startX+i*spacing-w/2,y:ground-45-row*52,w,h,alive:true,knocked:false,vx:0,vy:0,angle:0,omega:0,id:id++})}});
   return out;
  };
  const rounded=(x,y,w,h,r)=>{ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,r):(ctx.rect(x,y,w,h));ctx.fill()};
@@ -4860,8 +4860,10 @@ html,body{background:#07121d!important;color:#edf5fb!important}body{isolation:is
   ctx.fillStyle='#182842';ctx.fillRect(0,390,W,84);ctx.fillStyle='#263a56';for(let x=0;x<W;x+=70){ctx.fillRect(x,370,42,30);ctx.fillRect(x+12,350,18,22)}
   // platform
   const floor=ctx.createLinearGradient(0,ground,0,H);floor.addColorStop(0,'#33445a');floor.addColorStop(.2,'#1b2b40');floor.addColorStop(1,'#0a111d');ctx.fillStyle=floor;ctx.fillRect(0,ground,W,H-ground);ctx.fillStyle='#9dc5e7';ctx.fillRect(0,ground,W,3);ctx.globalAlpha=.18;ctx.strokeStyle='#b8d7ef';for(let x=0;x<W;x+=52){ctx.beginPath();ctx.moveTo(x,ground+4);ctx.lineTo(x-24,H);ctx.stroke()}ctx.globalAlpha=1;
-  // target plinth
-  ctx.fillStyle='#1c2b42';rounded(150,ground-9,270,13,5);ctx.fillStyle='#b4d5ef';ctx.fillRect(164,ground-9,242,2);
+  // Compact tabletop: cans stand on a visible solid surface with short legs.
+  ctx.save();const wood=ctx.createLinearGradient(0,ground-8,0,ground+20);wood.addColorStop(0,'#a8b7c5');wood.addColorStop(.18,'#53677b');wood.addColorStop(1,'#1b2a3a');ctx.fillStyle=wood;rounded(150,ground-7,270,13,5);ctx.fillStyle='#d9e5ee';ctx.globalAlpha=.72;ctx.fillRect(160,ground-7,250,2);ctx.globalAlpha=1;
+  const apron=ctx.createLinearGradient(0,ground+5,0,ground+24);apron.addColorStop(0,'#33485d');apron.addColorStop(1,'#101a27');ctx.fillStyle=apron;rounded(158,ground+5,254,17,3);ctx.fillStyle='#75899b';ctx.globalAlpha=.45;ctx.fillRect(165,ground+7,240,1);ctx.globalAlpha=1;
+  ctx.fillStyle='#27394b';rounded(170,ground+20,15,91,3);rounded(385,ground+20,15,91,3);ctx.fillStyle='#8798a8';ctx.globalAlpha=.42;ctx.fillRect(173,ground+23,2,84);ctx.fillRect(388,ground+23,2,84);ctx.restore();
  }
  function drawCan(c){
   ctx.save();ctx.translate(c.x+c.w/2,c.y+c.h/2);ctx.rotate(c.angle);
@@ -4890,18 +4892,20 @@ html,body{background:#07121d!important;color:#edf5fb!important}body{isolation:is
  function setResult(text){const e=$('canSmashResult');if(e)e.textContent=text}
  function resetStack(){
   cancelAnimationFrame(anim);anim=0;balls=[];drag=null;cans=makeCans();down=serverDown;score=serverDown;shotKnocked=0;roundOver=!gameReady;last=0;
-  for(const c of cans){if(serverKnocked.includes(c.id)){c.knocked=true;c.angle=1.15;c.x+=c.id%2?7:-7;c.y=ground-c.h}}
+  const saved=new Map((serverCanStates||[]).map(s=>[Number(s.id),s]));
+  for(const c of cans){const s=saved.get(c.id);if(s){c.x=Number(s.x)-c.w/2;c.y=Number(s.y)-c.h/2;c.angle=Number(s.angle)||0;c.knocked=!!s.knocked||serverKnocked.includes(c.id);c.vx=0;c.vy=0;c.omega=0}else if(serverKnocked.includes(c.id)){c.knocked=true;c.angle=.9;c.y=ground-c.h}}
   updateScore();$('canSmashHint').textContent=gameReady?gameText('dragHint'):gameText('connectGame');setResult(gameReady?gameText('serverVerified'):gameText('connectGame'));draw();
  }
- function knock(c,forceX,forceY){
-  if(c.knocked)return;c.knocked=true;down++;score=down;shotKnocked++;c.vx+=clamp(forceX,-360,360);c.vy+=clamp(forceY,-330,90);c.omega+=(forceX>=0?1:-1)*1.05;beep(165,.12);beep(510+down*16,.065);updateScore();
+ function knock(c,forceX,forceY,spin=0){
+  if(c.knocked)return;c.knocked=true;down++;score=down;shotKnocked++;c.vx+=clamp(forceX,-360,360);c.vy+=clamp(forceY,-330,90);c.omega+=clamp(spin,-6,6);beep(165,.12);beep(510+down*16,.065);updateScore();
  }
- function applyServerHits(ids,forceX,forceY){
-  for(const id of ids){const c=cans.find(x=>x.id===Number(id));if(c&&!c.knocked)knock(c,forceX,forceY)}
+ function applyServerHits(events){
+  const hits=Array.isArray(events)?events:[];
+  for(const hit of hits){const id=typeof hit==='number'?hit:Number(hit.id),c=cans.find(x=>x.id===id);if(!c||c.knocked)continue;knock(c,Number(hit.vx)||0,Number(hit.vy)||0,Number(hit.omega)||0);if(Number.isFinite(Number(hit.angle)))c.angle=Number(hit.angle)}
   down=serverDown;score=serverDown;updateScore();
-  if(ids.length&&!anim){last=0;anim=requestAnimationFrame(frame)}
+  if(hits.length&&!anim){last=0;anim=requestAnimationFrame(frame)}
  }
- function canSettle(c){const grounded=c.y+c.h>=ground-1;if(grounded){c.y=ground-c.h;if(Math.abs(c.vy)>65)c.vy=-c.vy*.16;else c.vy=0;c.vx*=.88;c.omega*=.84}else c.vy+=760/60;c.x+=c.vx/60;c.y+=c.vy/60;c.angle+=c.omega/60;c.vx*=.99;c.omega*=.97;if(Math.abs(c.vx)<3)c.vx=0;if(Math.abs(c.vy)<3)c.vy=0;if(Math.abs(c.omega)<.025)c.omega=0;if(c.x<-90||c.x>W+90||Math.abs(c.angle)>1.05)c.x=clamp(c.x,-90,W+90)}
+ function canSettle(c){const co=Math.abs(Math.cos(c.angle)),si=Math.abs(Math.sin(c.angle)),halfY=(c.w*si+c.h*co)/2,grounded=c.y+halfY>=ground-1;if(grounded){c.y=ground-halfY;if(Math.abs(c.vy)>65)c.vy=-c.vy*.13;else c.vy=0;c.vx*=.91;c.omega*=.86}else c.vy+=760/60;c.x+=c.vx/60;c.y+=c.vy/60;c.angle+=c.omega/60;c.vx*=.99;c.omega*=.975;if(Math.abs(c.vx)<3)c.vx=0;if(Math.abs(c.vy)<3)c.vy=0;if(Math.abs(c.omega)<.025)c.omega=0;if(c.x<-90||c.x>W+90)c.x=clamp(c.x,-90,W+90)}
  function finishShot(){
   if(shotPending||balls.length||anim)return;
   if(roundCompletePending){
@@ -4928,7 +4932,7 @@ html,body{background:#07121d!important;color:#edf5fb!important}body{isolation:is
  }
  function frame(ts){
   const dt=Math.min(.034,(ts-(last||ts))/1000);last=ts;let moving=false;
-  balls.forEach(b=>{b.vy+=690*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.vx*=Math.pow(.999,dt*60);b.vy*=Math.pow(.999,dt*60);if(b.x>-40&&b.x<W+50&&b.y<H+40)moving=true});
+  balls.forEach(b=>{b.vy+=690*dt;const px=b.x,py=b.y;b.x+=b.vx*dt;b.y+=b.vy*dt;b.vx*=Math.pow(.999,dt*60);b.vy*=Math.pow(.999,dt*60);b.hitIds=b.hitIds||new Set();for(const c of cans){if(c.knocked||b.hitIds.has(c.id))continue;const cx=c.x+c.w/2,cy=c.y+c.h/2,dx=b.x-cx,dy=b.y-cy,dist=Math.hypot(dx,dy),limit=b.r+19;if(dist<limit){const nx=dx/(dist||1),ny=dy/(dist||1),vn=b.vx*nx+b.vy*ny;if(vn<0){b.vx-=1.32*vn*nx;b.vy-=1.32*vn*ny;b.x=cx+nx*(limit+1);b.y=cy+ny*(limit+1);b.hitIds.add(c.id)}}}if(b.x>-40&&b.x<W+50&&b.y<H+40)moving=true});
   balls=balls.filter(b=>b.x>-60&&b.x<W+60&&b.y<H+50);
   cans.forEach(c=>{if(c.knocked){canSettle(c);if(Math.abs(c.vx)>3||Math.abs(c.vy)>3||Math.abs(c.omega)>.025)moving=true}});
   draw();if(balls.length||moving){anim=requestAnimationFrame(frame);return}
@@ -4938,7 +4942,7 @@ html,body{background:#07121d!important;color:#edf5fb!important}body{isolation:is
  canvas.addEventListener('pointerdown',e=>{if(!gameReady||!roundId||roundOver||shotPending||ballsLeft<=0||balls.length||anim)return;const p=pointerPos(e);if(Math.hypot(p.x-origin.x,p.y-origin.y)>76)return;if(e.cancelable)e.preventDefault();activePointerId=e.pointerId;drag={x:origin.x,y:origin.y};try{canvas.setPointerCapture(e.pointerId)}catch{}if(sound){audio=audio||new(window.AudioContext||window.webkitAudioContext)();audio?.resume?.()}draw()});
  canvas.addEventListener('pointermove',e=>{if(!drag)return;const p=pointerPos(e),dx=p.x-origin.x,dy=p.y-origin.y,len=Math.hypot(dx,dy),k=len>112?112/len:1;drag={x:origin.x+dx*k,y:origin.y+dy*k};draw()});
  async function release(){if(!drag||shotPending||!gameReady||!roundId)return;const rawDx=drag.x-origin.x,rawDy=drag.y-origin.y;drag=null;if(Math.hypot(rawDx,rawDy)<13){draw();return}const aim=assistAim(rawDx,rawDy),dx=aim.dx,dy=aim.dy,len=Math.hypot(dx,dy);shotPending=true;shotKnocked=0;const shotNo=shotsUsed+1,pull=clamp(len/112,0,1),speed=95+Math.pow(pull,1.55)*405,ux=dx/(len||1),uy=dy/(len||1);const ball={x:origin.x,y:origin.y,r:14,vx:-ux*speed,vy:-uy*speed};balls.push(ball);$('canSmashHint').textContent=gameText('shotSent');beep(330,.07);last=0;cancelAnimationFrame(anim);anim=requestAnimationFrame(frame);draw();
-  try{const result=await api('/api/arcade/shot','POST',{roundId,shotNo,dx,dy});shotsUsed=result.shots_used;serverDown=result.cans_down;serverKnocked=result.knocked_ids||[];ballsLeft=result.balls_remaining;nextRefill=Number(result.next_refill_at||0)*1000;best=result.best_score||best;lastRewardDelta=Number(result.reward_delta_raw||0);lastRewardTotal=Number(result.reward_total_raw||0);roundCompletePending=!!result.completed;roundCleared=!!result.cleared;applyServerHits(result.newly_knocked||[],ball.vx*.62,ball.vy*.34-58);shotPending=false;updateAmmo();if(!anim&&!balls.length)finishShot();}
+  try{const result=await api('/api/arcade/shot','POST',{roundId,shotNo,dx,dy});shotsUsed=result.shots_used;serverDown=result.cans_down;serverKnocked=result.knocked_ids||[];serverCanStates=result.can_states||serverCanStates;ballsLeft=result.balls_remaining;nextRefill=Number(result.next_refill_at||0)*1000;best=result.best_score||best;lastRewardDelta=Number(result.reward_delta_raw||0);lastRewardTotal=Number(result.reward_total_raw||0);roundCompletePending=!!result.completed;roundCleared=!!result.cleared;applyServerHits(result.can_impulses||result.newly_knocked||[]);shotPending=false;updateAmmo();if(!anim&&!balls.length)finishShot();}
   catch(error){shotPending=false;setResult('Could not confirm this shot. Reloading the saved server round…');await syncRound();}
  }
  const finishPointer=e=>{if(activePointerId===null||e.pointerId!==activePointerId)return;if(e.cancelable)e.preventDefault();activePointerId=null;void release()};
@@ -4946,7 +4950,7 @@ html,body{background:#07121d!important;color:#edf5fb!important}body{isolation:is
  $('canSmashReset').addEventListener('click',()=>{if(shotPending||roundSyncBusy)return;setResult('Your progress is saved on the server. Reloading the current round…');syncRound()});
  $('canSmashSound').addEventListener('click',()=>{sound=!sound;$('canSmashSound').textContent=sound?gameText('soundOn'):gameText('soundOff');$('canSmashSound').setAttribute('aria-pressed',String(sound));if(sound){audio=audio||new(window.AudioContext||window.webkitAudioContext)();audio?.resume?.();beep(520)}});
  const bestEl=$('canSmashBest');if(bestEl)bestEl.textContent='—';
- async function syncRound(){if(roundSyncBusy)return;roundSyncBusy=true;try{const d=await api('/api/arcade/start','POST',{});roundId=d.round_id||'';shotsUsed=Number(d.shots_used||0);serverDown=Number(d.cans_down||0);serverKnocked=d.knocked_ids||[];ballsLeft=Number(d.balls_remaining||0);nextRefill=Number(d.next_refill_at||0)*1000;best=Number(d.best_score||0);gameReady=!!roundId&&d.status==='active';if(!roundId&&d.status==='ready')gameReady=false;if(d.status==='empty'){gameReady=false;roundOver=true;setResult(gameText('nextBalls',{time:formatTimer(Math.max(0,nextRefill-Date.now()))}))}else if(!roundId){gameReady=false;roundOver=true;setResult(gameText('roundUnavailable'))}else{roundCompletePending=false;roundCleared=false;lastRewardDelta=0;lastRewardTotal=Number(d.reward_total_raw||0);resetStack()}}catch(error){gameReady=false;roundOver=true;roundId='';setResult(gameText('connectGame')+' '+(error?.message||''))}finally{roundSyncBusy=false;updateAmmo();const el=$('canSmashBest');if(el)el.textContent=String(best);draw()}}
+ async function syncRound(){if(roundSyncBusy)return;roundSyncBusy=true;try{const d=await api('/api/arcade/start','POST',{});roundId=d.round_id||'';shotsUsed=Number(d.shots_used||0);serverDown=Number(d.cans_down||0);serverKnocked=d.knocked_ids||[];serverCanStates=d.can_states||[];ballsLeft=Number(d.balls_remaining||0);nextRefill=Number(d.next_refill_at||0)*1000;best=Number(d.best_score||0);gameReady=!!roundId&&d.status==='active';if(!roundId&&d.status==='ready')gameReady=false;if(d.status==='empty'){gameReady=false;roundOver=true;setResult(gameText('nextBalls',{time:formatTimer(Math.max(0,nextRefill-Date.now()))}))}else if(!roundId){gameReady=false;roundOver=true;setResult(gameText('roundUnavailable'))}else{roundCompletePending=false;roundCleared=false;lastRewardDelta=0;lastRewardTotal=Number(d.reward_total_raw||0);resetStack()}}catch(error){gameReady=false;roundOver=true;roundId='';setResult(gameText('connectGame')+' '+(error?.message||''))}finally{roundSyncBusy=false;updateAmmo();const el=$('canSmashBest');if(el)el.textContent=String(best);draw()}}
  updateAmmo();resetStack();
  window.addEventListener('ifzi:session-ready',()=>{if(document.body.classList.contains('ifzi-screen-game')&&!shotPending&&!roundSyncBusy&&!balls.length&&!roundId)void syncRound()});
  if(document.body.classList.contains('ifzi-screen-game'))void syncRound();
