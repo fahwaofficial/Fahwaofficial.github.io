@@ -246,6 +246,11 @@ async function expireArcadeRound(c:any,round:any,now:number){
   c.env.DB.prepare("UPDATE pool_state SET reserved_raw=GREATEST(0,CAST(reserved_raw AS NUMERIC)-CAST(? AS NUMERIC))::text WHERE id=1 AND changes()=1").bind(reserve.toString())
  ]);return results[0]?.meta?.changes===1;
 }
+async function expireOldArcadeRounds(c:any,now:number){
+ await c.env.DB.prepare("WITH expired AS (SELECT COALESCE(SUM(CAST(reserved_raw AS NUMERIC)),0) AS reserve_raw FROM arcade_rounds WHERE status='active' AND expires_at<=?), marked AS (UPDATE arcade_rounds SET status='expired',reserved_raw='0',completed_at=? WHERE status='active' AND expires_at<=? RETURNING id) UPDATE pool_state SET reserved_raw=GREATEST(0,CAST(reserved_raw AS NUMERIC)-(SELECT reserve_raw FROM expired))::text WHERE id=1 AND EXISTS(SELECT 1 FROM marked)").bind(now,now,now).run();
+ // Keep only 30 days of round telemetry. Reward balances and the permanent pool ledger remain untouched.
+ await c.env.DB.prepare("DELETE FROM arcade_rounds WHERE status IN ('completed','expired') AND created_at<?").bind(now-30*DAY).run();
+}
 app.get('/api/arcade/state',async c=>{
  const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);const now=nowSec();
  const [player,round]=await Promise.all([
@@ -257,6 +262,7 @@ app.get('/api/arcade/state',async c=>{
 });
 app.post('/api/arcade/start',async c=>{
  const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);const now=nowSec();
+ await expireOldArcadeRounds(c,now);
  await c.env.DB.prepare("INSERT INTO arcade_players(user_id,balls_remaining,next_refill_at,best_score,updated_at) VALUES(?,7,0,0,?) ON CONFLICT(user_id) DO NOTHING").bind(user.id,now).run();
  let player=await c.env.DB.prepare('SELECT balls_remaining,next_refill_at,best_score FROM arcade_players WHERE user_id=?').bind(user.id).first() as any;
  if(Number(player?.balls_remaining||0)===0&&Number(player?.next_refill_at||0)>0&&Number(player.next_refill_at)<=now){
