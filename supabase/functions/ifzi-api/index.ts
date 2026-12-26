@@ -241,10 +241,10 @@ function simulateArcadeShot(dx:number,dy:number,already:number[],previousStates:
  const knocked=new Set<number>(already),newly:number[]=[],canImpulses:any[]=[],hitThisShot=new Set<number>(),contactedPairs=new Set<string>();
  let bx=604,by=455,bvx=-dx/(len||1)*speed,bvy=-dy/(len||1)*speed;
  const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
- const updateImpulse=(c:any,time:number)=>{const event=canImpulses.find((e:any)=>e.id===c.id);if(event){event.vx=Math.round(c.vx*100)/100;event.vy=Math.round(c.vy*100)/100;event.omega=Math.round(c.omega*1000)/1000;event.angle=Math.round(c.angle*1000)/1000;event.t=Math.round(time*1000)/1000}};
+ const updateImpulse=(c:any,time:number)=>{const event=canImpulses.find((e:any)=>e.id===c.id);if(event){event.x=Math.round(c.x*100)/100;event.y=Math.round(c.y*100)/100;event.vx=Math.round(c.vx*100)/100;event.vy=Math.round(c.vy*100)/100;event.omega=Math.round(c.omega*1000)/1000;event.angle=Math.round(c.angle*1000)/1000;event.t=Math.round(time*1000)/1000}};
  const mark=(c:any,time:number)=>{
   if(c.knocked){updateImpulse(c,time);return}c.knocked=true;knocked.add(c.id);newly.push(c.id);
-  canImpulses.push({id:c.id,vx:Math.round(c.vx*100)/100,vy:Math.round(c.vy*100)/100,omega:Math.round(c.omega*1000)/1000,angle:Math.round(c.angle*1000)/1000,t:Math.round(time*1000)/1000});
+  canImpulses.push({id:c.id,x:Math.round(c.x*100)/100,y:Math.round(c.y*100)/100,vx:Math.round(c.vx*100)/100,vy:Math.round(c.vy*100)/100,omega:Math.round(c.omega*1000)/1000,angle:Math.round(c.angle*1000)/1000,t:Math.round(time*1000)/1000});
  };
  for(let step=0;step<steps;step++){
   const time=step*dt;
