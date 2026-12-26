@@ -4828,8 +4828,8 @@ html,body{background:#07121d!important;color:#edf5fb!important}body{isolation:is
  const ctx=canvas.getContext('2d',{alpha:false});if(!ctx)return;
  const W=720,H=600,ground=474,origin={x:604,y:455},REFILL=3*60*60*1000,MAX_BALLS=7;
  const $=id=>document.getElementById(id);
- let cans=[],balls=[],score=0,down=0,stage=1,drag=null,anim=0,last=0,sound=true,audio=null,roundOver=true,ballsLeft=0,nextRefill=0,shotKnocked=0,best=0,activePointerId=null;
- let roundId='',shotsUsed=0,serverDown=0,serverKnocked=[],serverCanStates=[],shotPending=false,roundCompletePending=false,roundCleared=false,gameReady=false,roundSyncBusy=false,lastRewardDelta=0,lastRewardTotal=0;
+ let cans=[],balls=[],score=0,down=0,stage=1,drag=null,anim=0,last=0,sound=true,audio=null,roundOver=true,ballsLeft=0,nextRefill=0,shotKnocked=0,best=0,activePointerId=null,canEventRun=0;
+ let roundId='',shotsUsed=0,serverDown=0,serverKnocked=[],serverCanStates=[],shotPending=false,pendingCanEvents=0,roundCompletePending=false,roundCleared=false,gameReady=false,roundSyncBusy=false,lastRewardDelta=0,lastRewardTotal=0;
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
  const gameText=(key,vars={})=>window.IFZI_GAME_TEXT?.(key,vars)||key;
  const assistAim=(rawDx,rawDy)=>{const length=Math.hypot(rawDx,rawDy)||1,pull=Math.min(112,length),scale=pull/length;return{dx:rawDx*scale,dy:rawDy*scale}};
@@ -4891,7 +4891,7 @@ html,body{background:#07121d!important;color:#edf5fb!important}body{isolation:is
  function updateScore(){const s=$('canSmashScore'),d=$('canSmashDown'),l=$('canSmashLevel');if(s)s.textContent=String(score);if(d)d.textContent=down+' / '+cans.length;if(l)l.textContent=String(stage);const e=$('canSmashBest');if(e)e.textContent=String(best)}
  function setResult(text){const e=$('canSmashResult');if(e)e.textContent=text}
  function resetStack(){
-  cancelAnimationFrame(anim);anim=0;balls=[];drag=null;cans=makeCans();down=serverDown;score=serverDown;shotKnocked=0;roundOver=!gameReady;last=0;
+  canEventRun++;pendingCanEvents=0;cancelAnimationFrame(anim);anim=0;balls=[];drag=null;cans=makeCans();down=serverDown;score=serverDown;shotKnocked=0;roundOver=!gameReady;last=0;
   const saved=new Map((serverCanStates||[]).map(s=>[Number(s.id),s]));
   for(const c of cans){const s=saved.get(c.id);if(s){c.x=Number(s.x)-c.w/2;c.y=Number(s.y)-c.h/2;c.angle=Number(s.angle)||0;c.knocked=!!s.knocked||serverKnocked.includes(c.id);c.vx=0;c.vy=0;c.omega=0}else if(serverKnocked.includes(c.id)){c.knocked=true;c.angle=.9;c.y=ground-c.h}}
   updateScore();$('canSmashHint').textContent=gameReady?gameText('dragHint'):gameText('connectGame');setResult(gameReady?gameText('serverVerified'):gameText('connectGame'));draw();
@@ -4900,14 +4900,14 @@ html,body{background:#07121d!important;color:#edf5fb!important}body{isolation:is
   if(c.knocked)return;c.knocked=true;down++;score=down;shotKnocked++;c.vx+=clamp(forceX,-360,360);c.vy+=clamp(forceY,-330,90);c.omega+=clamp(spin,-6,6);beep(165,.12);beep(510+down*16,.065);updateScore();
  }
  function applyServerHits(events){
-  const hits=Array.isArray(events)?events:[];
-  for(const hit of hits){const id=typeof hit==='number'?hit:Number(hit.id),c=cans.find(x=>x.id===id);if(!c||c.knocked)continue;knock(c,Number(hit.vx)||0,Number(hit.vy)||0,Number(hit.omega)||0);if(Number.isFinite(Number(hit.angle)))c.angle=Number(hit.angle)}
-  down=serverDown;score=serverDown;updateScore();
-  if(hits.length&&!anim){last=0;anim=requestAnimationFrame(frame)}
+  const hits=Array.isArray(events)?events:[];pendingCanEvents=hits.length;
+  if(!hits.length){down=serverDown;score=serverDown;updateScore();return}
+  const run=++canEventRun;
+  hits.forEach(hit=>{const delay=clamp((Number(hit.t)||0)*360,0,760);setTimeout(()=>{if(run!==canEventRun)return;const id=typeof hit==='number'?hit:Number(hit.id),c=cans.find(x=>x.id===id);if(c&&!c.knocked){knock(c,Number(hit.vx)||0,Number(hit.vy)||0,Number(hit.omega)||0);if(Number.isFinite(Number(hit.angle)))c.angle=Number(hit.angle)}pendingCanEvents=Math.max(0,pendingCanEvents-1);if(pendingCanEvents===0){down=serverDown;score=serverDown;updateScore()}if(!anim){last=0;anim=requestAnimationFrame(frame)}},delay)});
  }
  function canSettle(c){const co=Math.abs(Math.cos(c.angle)),si=Math.abs(Math.sin(c.angle)),halfY=(c.w*si+c.h*co)/2,centerY=c.y+c.h/2,grounded=centerY+halfY>=ground-1;if(grounded){c.y=ground-halfY-c.h/2;if(Math.abs(c.vy)>65)c.vy=-c.vy*.13;else c.vy=0;c.vx*=.91;c.omega*=.86}else c.vy+=760/60;c.x+=c.vx/60;c.y+=c.vy/60;c.angle+=c.omega/60;c.vx*=.99;c.omega*=.975;if(Math.abs(c.vx)<3)c.vx=0;if(Math.abs(c.vy)<3)c.vy=0;if(Math.abs(c.omega)<.025)c.omega=0;if(c.x<-90||c.x>W+90)c.x=clamp(c.x,-90,W+90)}
  function finishShot(){
-  if(shotPending||balls.length||anim)return;
+  if(shotPending||balls.length||anim||pendingCanEvents)return;
   if(roundCompletePending){
    roundOver=true;roundCompletePending=false;
    if(roundCleared){
@@ -4932,10 +4932,10 @@ html,body{background:#07121d!important;color:#edf5fb!important}body{isolation:is
  }
  function frame(ts){
   const dt=Math.min(.034,(ts-(last||ts))/1000);last=ts;let moving=false;
-  balls.forEach(b=>{b.vy+=690*dt;const px=b.x,py=b.y;b.x+=b.vx*dt;b.y+=b.vy*dt;b.vx*=Math.pow(.999,dt*60);b.vy*=Math.pow(.999,dt*60);b.hitIds=b.hitIds||new Set();for(const c of cans){if(c.knocked||b.hitIds.has(c.id))continue;const cx=c.x+c.w/2,cy=c.y+c.h/2,dx=b.x-cx,dy=b.y-cy,dist=Math.hypot(dx,dy),limit=b.r+19;if(dist<limit){const nx=dx/(dist||1),ny=dy/(dist||1),vn=b.vx*nx+b.vy*ny;if(vn<0){b.vx-=1.32*vn*nx;b.vy-=1.32*vn*ny;b.x=cx+nx*(limit+1);b.y=cy+ny*(limit+1);b.hitIds.add(c.id)}}}if(b.x>-40&&b.x<W+50&&b.y<H+40)moving=true});
+  balls.forEach(b=>{b.vy+=690*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.vx*=Math.pow(.999,dt*60);b.vy*=Math.pow(.999,dt*60);b.hitIds=b.hitIds||new Set();for(const c of cans){if(c.knocked||b.hitIds.has(c.id))continue;const cx=c.x+c.w/2,cy=c.y+c.h/2,dx=b.x-cx,dy=b.y-cy,dist=Math.hypot(dx,dy),limit=b.r+19;if(dist<limit){const nx=dx/(dist||1),ny=dy/(dist||1),vn=b.vx*nx+b.vy*ny;if(vn<0){b.vx-=1.32*vn*nx;b.vy-=1.32*vn*ny;b.x=cx+nx*(limit+1);b.y=cy+ny*(limit+1);b.hitIds.add(c.id)}}}if(b.x>-40&&b.x<W+50&&b.y<H+40)moving=true});
   balls=balls.filter(b=>b.x>-60&&b.x<W+60&&b.y<H+50);
   cans.forEach(c=>{if(c.knocked){canSettle(c);if(Math.abs(c.vx)>3||Math.abs(c.vy)>3||Math.abs(c.omega)>.025)moving=true}});
-  draw();if(balls.length||moving){anim=requestAnimationFrame(frame);return}
+  draw();if(balls.length||moving||pendingCanEvents){anim=requestAnimationFrame(frame);return}
   last=0;anim=0;draw();finishShot();
  }
  function pointerPos(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}
@@ -4947,7 +4947,7 @@ html,body{background:#07121d!important;color:#edf5fb!important}body{isolation:is
  }
  const finishPointer=e=>{if(activePointerId===null||e.pointerId!==activePointerId)return;if(e.cancelable)e.preventDefault();activePointerId=null;void release()};
  canvas.addEventListener('pointerup',finishPointer);window.addEventListener('pointerup',finishPointer);canvas.addEventListener('pointercancel',finishPointer);canvas.addEventListener('lostpointercapture',finishPointer);
- $('canSmashReset').addEventListener('click',()=>{if(shotPending||roundSyncBusy)return;setResult('Your progress is saved on the server. Reloading the current round…');syncRound()});
+ $('canSmashReset').addEventListener('click',()=>{if(shotPending||roundSyncBusy||pendingCanEvents)return;setResult('Your progress is saved on the server. Reloading the current round…');syncRound()});
  $('canSmashSound').addEventListener('click',()=>{sound=!sound;$('canSmashSound').textContent=sound?gameText('soundOn'):gameText('soundOff');$('canSmashSound').setAttribute('aria-pressed',String(sound));if(sound){audio=audio||new(window.AudioContext||window.webkitAudioContext)();audio?.resume?.();beep(520)}});
  const bestEl=$('canSmashBest');if(bestEl)bestEl.textContent='—';
  async function syncRound(){if(roundSyncBusy)return;roundSyncBusy=true;try{const d=await api('/api/arcade/start','POST',{});roundId=d.round_id||'';shotsUsed=Number(d.shots_used||0);serverDown=Number(d.cans_down||0);serverKnocked=d.knocked_ids||[];serverCanStates=d.can_states||[];ballsLeft=Number(d.balls_remaining||0);nextRefill=Number(d.next_refill_at||0)*1000;best=Number(d.best_score||0);gameReady=!!roundId&&d.status==='active';if(!roundId&&d.status==='ready')gameReady=false;if(d.status==='empty'){gameReady=false;roundOver=true;setResult(gameText('nextBalls',{time:formatTimer(Math.max(0,nextRefill-Date.now()))}))}else if(!roundId){gameReady=false;roundOver=true;setResult(gameText('roundUnavailable'))}else{roundCompletePending=false;roundCleared=false;lastRewardDelta=0;lastRewardTotal=Number(d.reward_total_raw||0);resetStack()}}catch(error){gameReady=false;roundOver=true;roundId='';setResult(gameText('connectGame')+' '+(error?.message||''))}finally{roundSyncBusy=false;updateAmmo();const el=$('canSmashBest');if(el)el.textContent=String(best);draw()}}
