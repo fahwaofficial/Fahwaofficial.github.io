@@ -110,8 +110,8 @@ async function loadWithdrawalFees(){
   $('msg').textContent='Loading withdrawal treasury ledger…';
   const d=await call('/api/admin/withdrawal-fees');
   const host=$('withdrawalFeeItems');host.innerHTML='';
-  const total=document.createElement('p');total.className='status';total.textContent='Available in treasury: '+d.total+' IFZI · '+d.entries+' paid withdrawals';host.append(total);
-  if(!d.items.length){const empty=document.createElement('p');empty.className='muted';empty.textContent='No pending or available treasury fee records.';host.append(empty);$('msg').textContent='Treasury ledger is empty.';return;}
+  const total=document.createElement('p');total.className='status';total.textContent='Available: '+d.available+' IFZI · Pending: '+d.pending+' IFZI · Already transferred: '+d.transferred+' IFZI · '+d.entries+' fee records';host.append(total);
+  if(!d.items.length){const empty=document.createElement('p');empty.className='muted';empty.textContent='No withdrawal fee records have been created yet.';host.append(empty);$('msg').textContent='Treasury ledger is empty.';return;}
   for(const x of d.items){
    const card=document.createElement('div');card.className='card';
    const head=document.createElement('h3');head.textContent=x.fee+' IFZI fee · '+String(x.status).toUpperCase();
@@ -120,6 +120,7 @@ async function loadWithdrawalFees(){
    const wallet=document.createElement('p');wallet.textContent='Original recipient wallet: '+x.wallet_raw;
    card.append(head,user,details,wallet);
    if(x.status==='pending'){const pending=document.createElement('p');pending.className='muted';pending.textContent='Fee will enter the available treasury only after the withdrawal is marked paid.';card.append(pending);}
+   if(x.status==='transferred'&&x.distribution_tx_hash){const tx=document.createElement('p');tx.textContent='Recorded airdrop transfer transaction: '+x.distribution_tx_hash;card.append(tx);}
    if(x.status==='available'){
     const hash=document.createElement('input');hash.placeholder='64-character airdrop treasury outgoing TON transaction hash';hash.maxLength=64;hash.style.width='min(520px,90%)';
     const done=document.createElement('button');done.className='paid';done.textContent='Record fee transfer to airdrop';
