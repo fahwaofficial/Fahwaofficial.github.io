@@ -4718,7 +4718,7 @@ html,body{background:#07121d!important;color:#edf5fb!important}body{isolation:is
  const W=720,H=600,ground=474,origin={x:604,y:455},REFILL=3*60*60*1000,MAX_BALLS=7;
  const $=id=>document.getElementById(id);
  let cans=[],balls=[],score=0,down=0,stage=1,drag=null,anim=0,last=0,sound=false,audio=null,roundOver=true,ballsLeft=0,nextRefill=0,shotKnocked=0,best=0;
- let roundId='',shotsUsed=0,serverDown=0,serverKnocked=[],shotPending=false,roundCompletePending=false,roundCleared=false,gameReady=false,roundSyncBusy=false;
+ let roundId='',shotsUsed=0,serverDown=0,serverKnocked=[],shotPending=false,roundCompletePending=false,roundCleared=false,gameReady=false,roundSyncBusy=false,lastRewardDelta=0,lastRewardTotal=0;
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
  const updateAmmo=()=>{
   const q=$('canSmashBallQueue');if(q)q.innerHTML=Array.from({length:MAX_BALLS},(_,i)=>'<i class="arcade-ball-dot'+(i>=ballsLeft?' spent':'')+'" aria-hidden="true"></i>').join('');
@@ -4794,14 +4794,14 @@ html,body{background:#07121d!important;color:#edf5fb!important}body{isolation:is
   if(roundCompletePending){
    roundOver=true;roundCompletePending=false;
    $('canSmashHint').textContent=roundCleared?'PERFECT CLEAR · BONUS CREDITED':'ROUND COMPLETE';
-   setResult(roundCleared?'ALL 7 CANS DOWN · +2,000 IFZI CLEAR BONUS · '+ballsLeft+' throws remain':'Round saved on the server · '+ballsLeft+' throws remain');
+   setResult(roundCleared?'ALL 7 CANS DOWN · +'+lastRewardDelta.toLocaleString()+' IFZI credited this shot · '+lastRewardTotal.toLocaleString()+' IFZI total · '+ballsLeft+' throws remain':'Round saved on the server · '+ballsLeft+' throws remain');
    if(ballsLeft>0)setTimeout(()=>{if(roundOver&&!roundSyncBusy)syncRound()},1100);
   }else if(ballsLeft===0){
    roundOver=true;$('canSmashHint').textContent='NO BALLS LEFT';
    setResult('Your next 7 balls arrive in '+formatTimer(Math.max(0,nextRefill-Date.now()))+'.');
   }else{
    $('canSmashHint').textContent='AIM YOUR NEXT SHOT';
-   setResult(shotKnocked?'Nice hit · '+down+' / 7 cans down · reward verified by server':'Shot complete · '+down+' / 7 cans down · '+ballsLeft+' throws remain');
+   setResult(shotKnocked?'Nice hit · +'+lastRewardDelta.toLocaleString()+' IFZI credited · '+down+' / 7 cans down':'Shot complete · '+down+' / 7 cans down · '+ballsLeft+' throws remain');
   }
   updateAmmo();
  }
@@ -4817,14 +4817,14 @@ html,body{background:#07121d!important;color:#edf5fb!important}body{isolation:is
  canvas.addEventListener('pointerdown',e=>{if(!gameReady||!roundId||roundOver||shotPending||ballsLeft<=0||balls.length||anim)return;const p=pointerPos(e);if(Math.hypot(p.x-origin.x,p.y-origin.y)>76)return;drag={x:origin.x,y:origin.y};try{canvas.setPointerCapture(e.pointerId)}catch{}draw()});
  canvas.addEventListener('pointermove',e=>{if(!drag)return;const p=pointerPos(e),dx=p.x-origin.x,dy=p.y-origin.y,len=Math.hypot(dx,dy),k=len>112?112/len:1;drag={x:origin.x+dx*k,y:origin.y+dy*k};draw()});
  async function release(){if(!drag||shotPending||!gameReady||!roundId)return;const dx=drag.x-origin.x,dy=drag.y-origin.y;drag=null;const len=Math.hypot(dx,dy);if(len<13){draw();return}shotPending=true;shotKnocked=0;const shotNo=shotsUsed+1,pull=clamp(len/112,0,1),speed=95+Math.pow(pull,1.55)*405,ux=dx/(len||1),uy=dy/(len||1);const ball={x:origin.x,y:origin.y,r:14,vx:-ux*speed,vy:-uy*speed};balls.push(ball);$('canSmashHint').textContent='SHOT SENT FOR SERVER VALIDATION';beep(330,.07);last=0;cancelAnimationFrame(anim);anim=requestAnimationFrame(frame);draw();
-  try{const result=await api('/api/arcade/shot','POST',{roundId,shotNo,dx,dy});shotsUsed=result.shots_used;serverDown=result.cans_down;serverKnocked=result.knocked_ids||[];ballsLeft=result.balls_remaining;nextRefill=Number(result.next_refill_at||0)*1000;best=result.best_score||best;roundCompletePending=!!result.completed;roundCleared=!!result.cleared;applyServerHits(result.newly_knocked||[],ball.vx*.62,ball.vy*.34-58);shotPending=false;updateAmmo();if(!anim&&!balls.length)finishShot();}
+  try{const result=await api('/api/arcade/shot','POST',{roundId,shotNo,dx,dy});shotsUsed=result.shots_used;serverDown=result.cans_down;serverKnocked=result.knocked_ids||[];ballsLeft=result.balls_remaining;nextRefill=Number(result.next_refill_at||0)*1000;best=result.best_score||best;lastRewardDelta=Number(result.reward_delta||0);lastRewardTotal=Number(result.reward_total||0);roundCompletePending=!!result.completed;roundCleared=!!result.cleared;applyServerHits(result.newly_knocked||[],ball.vx*.62,ball.vy*.34-58);shotPending=false;updateAmmo();if(!anim&&!balls.length)finishShot();}
   catch(error){shotPending=false;setResult('Could not confirm this shot. Reloading the saved server round…');await syncRound();}
  }
  canvas.addEventListener('pointerup',release);canvas.addEventListener('pointercancel',()=>{drag=null;draw()});
  $('canSmashReset').addEventListener('click',()=>{if(shotPending||roundSyncBusy)return;setResult('Your progress is saved on the server. Reloading the current round…');syncRound()});
  $('canSmashSound').addEventListener('click',()=>{sound=!sound;$('canSmashSound').textContent=sound?'♪ SOUND ON':'♪ SOUND OFF';$('canSmashSound').setAttribute('aria-pressed',String(sound));if(sound)beep(520)});
  const bestEl=$('canSmashBest');if(bestEl)bestEl.textContent='—';
- async function syncRound(){if(roundSyncBusy)return;roundSyncBusy=true;try{const d=await api('/api/arcade/start','POST',{});roundId=d.round_id||'';shotsUsed=Number(d.shots_used||0);serverDown=Number(d.cans_down||0);serverKnocked=d.knocked_ids||[];ballsLeft=Number(d.balls_remaining||0);nextRefill=Number(d.next_refill_at||0)*1000;best=Number(d.best_score||0);gameReady=!!roundId&&d.status==='active';if(!roundId&&d.status==='ready')gameReady=false;if(d.status==='empty'){gameReady=false;roundOver=true;setResult('Your 7 server-tracked throws will refresh in '+formatTimer(Math.max(0,nextRefill-Date.now()))+'.')}else if(!roundId){gameReady=false;roundOver=true;setResult('Arcade round is not available. Please reconnect and try again.')}else{roundCompletePending=false;roundCleared=false;resetStack()}}catch(error){gameReady=false;roundOver=true;roundId='';setResult('Connect your Telegram account and TON wallet to play. '+(error?.message||''))}finally{roundSyncBusy=false;updateAmmo();const el=$('canSmashBest');if(el)el.textContent=String(best);draw()}}
+ async function syncRound(){if(roundSyncBusy)return;roundSyncBusy=true;try{const d=await api('/api/arcade/start','POST',{});roundId=d.round_id||'';shotsUsed=Number(d.shots_used||0);serverDown=Number(d.cans_down||0);serverKnocked=d.knocked_ids||[];ballsLeft=Number(d.balls_remaining||0);nextRefill=Number(d.next_refill_at||0)*1000;best=Number(d.best_score||0);gameReady=!!roundId&&d.status==='active';if(!roundId&&d.status==='ready')gameReady=false;if(d.status==='empty'){gameReady=false;roundOver=true;setResult('Your 7 server-tracked throws will refresh in '+formatTimer(Math.max(0,nextRefill-Date.now()))+'.')}else if(!roundId){gameReady=false;roundOver=true;setResult('Arcade round is not available. Please reconnect and try again.')}else{roundCompletePending=false;roundCleared=false;lastRewardDelta=0;lastRewardTotal=Number(d.reward_total||0);resetStack()}}catch(error){gameReady=false;roundOver=true;roundId='';setResult('Connect your Telegram account and TON wallet to play. '+(error?.message||''))}finally{roundSyncBusy=false;updateAmmo();const el=$('canSmashBest');if(el)el.textContent=String(best);draw()}}
  updateAmmo();resetStack();
  document.querySelector('[data-screen-nav="game"]')?.addEventListener('click',()=>{if(!shotPending&&!roundSyncBusy)syncRound()});
  setInterval(()=>{if(nextRefill&&Date.now()>=nextRefill&&!roundSyncBusy&&document.body.classList.contains('ifzi-screen-game')){nextRefill=0;syncRound()}else updateAmmo()},1000);
