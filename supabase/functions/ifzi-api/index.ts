@@ -209,8 +209,8 @@ const ARCADE_REFILL_SECONDS=3*60*60;
 const ARCADE_ROUND_TTL_SECONDS=24*60*60;
 const ARCADE_ROUND_RESERVE=2350n*UNIT;
 const ARCADE_CAN_LAYOUT=[
- {id:0,x:207.5,y:429,w:34,h:45},{id:1,x:252.5,y:429,w:34,h:45},{id:2,x:297.5,y:429,w:34,h:45},{id:3,x:342.5,y:429,w:34,h:45},
- {id:4,x:252.5,y:381,w:34,h:45},{id:5,x:297.5,y:381,w:34,h:45},{id:6,x:275,y:333,w:34,h:45}
+ {id:0,x:157,y:422,w:34,h:45},{id:1,x:199,y:422,w:34,h:45},{id:2,x:241,y:422,w:34,h:45},{id:3,x:283,y:422,w:34,h:45},
+ {id:4,x:325,y:422,w:34,h:45},{id:5,x:367,y:422,w:34,h:45},{id:6,x:409,y:422,w:34,h:45}
 ];
 function segmentHitsExpandedCan(x0:number,y0:number,x1:number,y1:number,can:any,radius=14){
  const left=can.x-radius,right=can.x+can.w+radius,top=can.y-radius,bottom=can.y+can.h+radius;
@@ -224,42 +224,99 @@ function segmentHitsExpandedCan(x0:number,y0:number,x1:number,y1:number,can:any,
  };
  return clip(-dx,x0-left)&&clip(dx,right-x0)&&clip(-dy,y0-top)&&clip(dy,bottom-y0);
 }
-function simulateArcadeShot(dx:number,dy:number,already:number[]){
+function arcadeInitialCanStates(knocked:number[]=[]){
+ return ARCADE_CAN_LAYOUT.map(can=>{const down=knocked.includes(can.id),angle=down?(can.id%2?.82:-.82):0,halfY=(can.w*Math.abs(Math.sin(angle))+can.h*Math.abs(Math.cos(angle)))/2;return{id:can.id,x:can.x+can.w/2+(down?(can.id%2?7:-7):0),y:down?467-halfY:can.y+can.h/2,vx:0,vy:0,angle,omega:0,knocked:down}});
+}
+function parseArcadeShotHistory(value:any):any[]{
+ try{const parsed=Array.isArray(value)?value:JSON.parse(String(value||'[]'));return Array.isArray(parsed)?parsed:[];}catch{return [];}
+}
+function simulateArcadeShot(dx:number,dy:number,already:number[],previousStates:any[]=[]){
  const len=Math.hypot(dx,dy),pull=Math.max(0,Math.min(1,len/112));
- const speed=95+Math.pow(pull,1.55)*405;
- let x=604,y=455,vx=-dx/(len||1)*speed,vy=-dy/(len||1)*speed;
- const knocked=new Set<number>(already),newly:number[]=[];
- for(let frame=0;frame<360;frame++){
-  const previousX=x,previousY=y;
-  vy+=690/60;x+=vx/60;y+=vy/60;
-  for(const can of ARCADE_CAN_LAYOUT){
-   if(knocked.has(can.id))continue;
-   if(segmentHitsExpandedCan(previousX,previousY,x,y,can)){
-    knocked.add(can.id);newly.push(can.id);vx*=.65;vy*=.65;
+ const speed=95+Math.pow(pull,1.55)*405,dt=1/120,steps=420;
+ const prior=new Map((Array.isArray(previousStates)?previousStates:[]).map(s=>[Number(s.id),s]));
+ const cans=ARCADE_CAN_LAYOUT.map(layout=>{
+  const saved=prior.get(layout.id);
+  return {id:layout.id,w:layout.w,h:layout.h,x:Number(saved?.x??(layout.x+layout.w/2)),y:Number(saved?.y??(layout.y+layout.h/2)),vx:Number(saved?.vx||0),vy:Number(saved?.vy||0),angle:Number(saved?.angle||0),omega:Number(saved?.omega||0),knocked:already.includes(layout.id)||!!saved?.knocked};
+ });
+ const knocked=new Set<number>(already),newly:number[]=[],canImpulses:any[]=[],hitThisShot=new Set<number>(),contactedPairs=new Set<string>();
+ let bx=604,by=455,bvx=-dx/(len||1)*speed,bvy=-dy/(len||1)*speed;
+ const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
+ const updateImpulse=(c:any,time:number)=>{const event=canImpulses.find((e:any)=>e.id===c.id);if(event){event.x=Math.round(c.x*100)/100;event.y=Math.round(c.y*100)/100;event.vx=Math.round(c.vx*100)/100;event.vy=Math.round(c.vy*100)/100;event.omega=Math.round(c.omega*1000)/1000;event.angle=Math.round(c.angle*1000)/1000;event.t=Math.round(time*1000)/1000}};
+ const mark=(c:any,time:number)=>{
+  if(c.knocked){updateImpulse(c,time);return}c.knocked=true;knocked.add(c.id);newly.push(c.id);
+  canImpulses.push({id:c.id,x:Math.round(c.x*100)/100,y:Math.round(c.y*100)/100,vx:Math.round(c.vx*100)/100,vy:Math.round(c.vy*100)/100,omega:Math.round(c.omega*1000)/1000,angle:Math.round(c.angle*1000)/1000,t:Math.round(time*1000)/1000});
+ };
+ for(let step=0;step<steps;step++){
+  const time=step*dt;
+  bvy+=690*dt;bx+=bvx*dt;by+=bvy*dt;
+  for(const c of cans){
+   c.vy+=690*dt;c.x+=c.vx*dt;c.y+=c.vy*dt;c.angle=clamp(c.angle+c.omega*dt,-1.48,1.48);
+   c.vx*=.996;c.vy*=.996;c.omega*=.994;
+   const co=Math.abs(Math.cos(c.angle)),si=Math.abs(Math.sin(c.angle));
+   const halfY=(c.w*si+c.h*co)/2;
+   if(c.y+halfY>467){
+    c.y=467-halfY;if(c.vy>0)c.vy=-c.vy*.12;else c.vy*=.18;
+    c.vx*=.965;c.omega*=.965;
+    if(Math.abs(c.vy)<8)c.vy=0;if(Math.abs(c.omega)<.025)c.omega=0;
    }
   }
-  if(x<-30||x>760||y>640||y<-40)break;
- }
- // A can that is hit topples nearby cans in the tightly stacked formation.
- // The 13px edge-gap tolerance makes adjacent cans react like a sensitive domino chain.
- const queue=[...newly];
- for(let i=0;i<queue.length;i++){
-  const source=ARCADE_CAN_LAYOUT.find(can=>can.id===queue[i]);
-  if(!source)continue;
-  for(const other of ARCADE_CAN_LAYOUT){
-   if(knocked.has(other.id))continue;
-   const gapX=Math.max(0,source.x-(other.x+other.w),other.x-(source.x+source.w));
-   const gapY=Math.max(0,source.y-(other.y+other.h),other.y-(source.y+source.h));
-   if(Math.hypot(gapX,gapY)<=13){
-    knocked.add(other.id);newly.push(other.id);queue.push(other.id);
+  // Swept-in-time ball contact. A ball can strike each can only once per throw.
+  for(const c of cans){
+   if(hitThisShot.has(c.id))continue;
+   const dxBall=bx-c.x,dyBall=by-c.y,dist=Math.hypot(dxBall,dyBall),limit=14+20;
+   if(dist>limit)continue;
+   const nx=dxBall/(dist||1),ny=dyBall/(dist||1),vn=(bvx-c.vx)*nx+(bvy-c.vy)*ny;
+   if(vn>=0)continue;
+   const impulse=Math.min(520,-vn*.76),ix=-nx*impulse,iy=-ny*impulse;
+   c.vx+=ix/1.25;c.vy+=iy/1.25;
+   const offsetY=clamp(by-c.y,-19,19);
+   c.omega=clamp(c.omega-(offsetY*ix)/820,-6,6);
+   if(impulse>22)mark(c,time);
+   bvx+=nx*impulse/.62;bvy+=ny*impulse/.62;
+   bx=c.x+nx*(limit+1);by=c.y+ny*(limit+1);hitThisShot.add(c.id);
+  }
+  // Actual can-to-can contact: rotated can footprints must overlap. A nearby can
+  // is never marked down merely because it is close; it needs a real push.
+  for(let i=0;i<cans.length;i++)for(let j=i+1;j<cans.length;j++){
+   const a=cans[i],b=cans[j],dxPair=b.x-a.x,dyPair=b.y-a.y;
+   const ax=(a.w*Math.abs(Math.cos(a.angle))+a.h*Math.abs(Math.sin(a.angle)))/2;
+   const ay=(a.w*Math.abs(Math.sin(a.angle))+a.h*Math.abs(Math.cos(a.angle)))/2;
+   const bxh=(b.w*Math.abs(Math.cos(b.angle))+b.h*Math.abs(Math.sin(b.angle)))/2;
+   const byh=(b.w*Math.abs(Math.sin(b.angle))+b.h*Math.abs(Math.cos(b.angle)))/2;
+   const overlapX=ax+bxh-Math.abs(dxPair),overlapY=ay+byh-Math.abs(dyPair);
+   if(overlapX<=0||overlapY<=0)continue;
+   const horizontal=overlapX<overlapY,nx=horizontal?(dxPair>=0?1:-1):0,ny=horizontal?0:(dyPair>=0?1:-1);
+   const closing=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny,pairKey=a.id+':'+b.id,firstContact=!contactedPairs.has(pairKey);
+   const driveA=horizontal&&a.angle*nx>.28?Math.abs(a.omega)*18+Math.abs(a.vx)*.28:0;
+   const driveB=horizontal&&b.angle*nx<-.28?Math.abs(b.omega)*18+Math.abs(b.vx)*.28:0;
+   const impulse=firstContact?Math.max(closing<0?-closing*.72:0,driveA,driveB):0;
+   const penetration=horizontal?overlapX:overlapY;
+   if(penetration>0){const shift=penetration*.51;if(horizontal){a.x-=nx*shift;b.x+=nx*shift}else{a.y-=ny*shift;b.y+=ny*shift}}
+   if(impulse>8){
+    contactedPairs.add(pairKey);
+    if(driveA>=driveB&&driveA>0){
+     b.vx+=nx*impulse/1.25;b.vy+=ny*impulse/1.25;b.omega=clamp(b.omega+nx*impulse*.009,-6,6);
+     a.vx-=nx*impulse*.16;a.vy-=ny*impulse*.16;updateImpulse(a,time);
+     if(impulse>19)mark(b,time);
+    }else if(driveB>0){
+     a.vx-=nx*impulse/1.25;a.vy-=ny*impulse/1.25;a.omega=clamp(a.omega-nx*impulse*.009,-6,6);
+     b.vx+=nx*impulse*.16;b.vy+=ny*impulse*.16;updateImpulse(b,time);
+     if(impulse>19)mark(a,time);
+    }else{
+     a.vx-=nx*impulse*.48;a.vy-=ny*impulse*.48;b.vx+=nx*impulse*.48;b.vy+=ny*impulse*.48;
+     a.omega=clamp(a.omega-nx*impulse*.012,-6,6);b.omega=clamp(b.omega+nx*impulse*.012,-6,6);
+     if(impulse>25){mark(a,time);mark(b,time)}
+    }
    }
   }
+  if(bx<-35||bx>760||by>640||by<-50)break;
  }
- return {newly_knocked:newly,knocked_ids:[...knocked].sort((a,b)=>a-b),speed};
+ const canStates=cans.map(c=>({id:c.id,x:Math.round(c.x*100)/100,y:Math.round(c.y*100)/100,vx:Math.round(c.vx*100)/100,vy:Math.round(c.vy*100)/100,angle:Math.round(c.angle*1000)/1000,omega:Math.round(c.omega*1000)/1000,knocked:c.knocked}));
+ return {newly_knocked:newly,knocked_ids:[...knocked].sort((a,b)=>a-b),can_impulses:canImpulses,can_states:canStates,speed};
 }
 function arcadeStatePayload(round:any,player:any){
- const knocked=Array.isArray(round?.knocked_ids)?round.knocked_ids:[];
- return {ok:true,status:round?'active':Number(player?.balls_remaining||0)>0?'ready':'empty',round_id:round?.id||null,shots_used:Number(round?.shots_used||0),cans_down:knocked.length,knocked_ids:knocked,reward_total:round?.reward_raw?fmt(round.reward_raw):'0',reward_total_raw:(BigInt(round?.reward_raw||'0')/UNIT).toString(),balls_remaining:Number(player?.balls_remaining??ARCADE_MAX_BALLS),next_refill_at:Number(player?.next_refill_at||0),best_score:Number(player?.best_score||0),expires_at:Number(round?.expires_at||0)};
+ const knocked=Array.isArray(round?.knocked_ids)?round.knocked_ids:[],history=parseArcadeShotHistory(round?.shots_json),lastShot=history.length?history[history.length-1]:null;
+ return {ok:true,status:round?'active':Number(player?.balls_remaining||0)>0?'ready':'empty',round_id:round?.id||null,shots_used:Number(round?.shots_used||0),cans_down:knocked.length,knocked_ids:knocked,can_states:lastShot?.can_states||arcadeInitialCanStates(knocked),reward_total:round?.reward_raw?fmt(round.reward_raw):'0',reward_total_raw:(BigInt(round?.reward_raw||'0')/UNIT).toString(),balls_remaining:Number(player?.balls_remaining??ARCADE_MAX_BALLS),next_refill_at:Number(player?.next_refill_at||0),best_score:Number(player?.best_score||0),expires_at:Number(round?.expires_at||0)};
 }
 async function expireArcadeRound(c:any,round:any,now:number){
  const reserve=BigInt(round.reserved_raw||'0');
@@ -277,7 +334,7 @@ app.get('/api/arcade/state',async c=>{
  const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);const now=nowSec();
  const [player,round]=await Promise.all([
   c.env.DB.prepare('SELECT balls_remaining,next_refill_at,best_score FROM arcade_players WHERE user_id=?').bind(user.id).first() as Promise<any>,
-  c.env.DB.prepare("SELECT id,shots_used,knocked_ids,reward_raw,reserved_raw,status,last_shot_no,last_result,expires_at FROM arcade_rounds WHERE user_id=? AND status='active' ORDER BY created_at DESC LIMIT 1").bind(user.id).first() as Promise<any>
+  c.env.DB.prepare("SELECT id,shots_used,knocked_ids,shots_json,reward_raw,reserved_raw,status,last_shot_no,last_result,expires_at FROM arcade_rounds WHERE user_id=? AND status='active' ORDER BY created_at DESC LIMIT 1").bind(user.id).first() as Promise<any>
  ]);
  if(round&&Number(round.expires_at)<=now){await expireArcadeRound(c,round,now);return c.json(arcadeStatePayload(null,player));}
  return c.json(arcadeStatePayload(round,player));
@@ -291,7 +348,7 @@ app.post('/api/arcade/start',async c=>{
   await c.env.DB.prepare('UPDATE arcade_players SET balls_remaining=7,next_refill_at=0,updated_at=? WHERE user_id=? AND balls_remaining=0 AND next_refill_at<=?').bind(now,user.id,now).run();
   player=await c.env.DB.prepare('SELECT balls_remaining,next_refill_at,best_score FROM arcade_players WHERE user_id=?').bind(user.id).first() as any;
  }
- let round=await c.env.DB.prepare("SELECT id,shots_used,knocked_ids,reward_raw,reserved_raw,status,last_shot_no,last_result,expires_at FROM arcade_rounds WHERE user_id=? AND status='active' ORDER BY created_at DESC LIMIT 1").bind(user.id).first() as any;
+ let round=await c.env.DB.prepare("SELECT id,shots_used,knocked_ids,shots_json,reward_raw,reserved_raw,status,last_shot_no,last_result,expires_at FROM arcade_rounds WHERE user_id=? AND status='active' ORDER BY created_at DESC LIMIT 1").bind(user.id).first() as any;
  if(round&&Number(round.expires_at)<=now){await expireArcadeRound(c,round,now);round=null;}
  if(round)return c.json(arcadeStatePayload(round,player));
  if(Number(player?.balls_remaining||0)<=0)return c.json(arcadeStatePayload(null,player));
@@ -303,7 +360,7 @@ app.post('/api/arcade/start',async c=>{
   ]);
   if(results[0]?.meta?.changes!==1||results[1]?.meta?.changes!==1)return jsonError(c,'Arcade rewards are temporarily unavailable. Please try again later.',503);
  }catch(error){
-  const raced=await c.env.DB.prepare("SELECT id,shots_used,knocked_ids,reward_raw,reserved_raw,status,last_shot_no,last_result,expires_at FROM arcade_rounds WHERE user_id=? AND status='active' ORDER BY created_at DESC LIMIT 1").bind(user.id).first() as any;
+  const raced=await c.env.DB.prepare("SELECT id,shots_used,knocked_ids,shots_json,reward_raw,reserved_raw,status,last_shot_no,last_result,expires_at FROM arcade_rounds WHERE user_id=? AND status='active' ORDER BY created_at DESC LIMIT 1").bind(user.id).first() as any;
   if(raced)return c.json(arcadeStatePayload(raced,player));console.error('IFZI arcade round creation failed',error);return jsonError(c,'Could not safely start an arcade round. Please retry.',503);
  }
  round=await c.env.DB.prepare("SELECT id,shots_used,knocked_ids,reward_raw,reserved_raw,status,last_shot_no,last_result,expires_at FROM arcade_rounds WHERE id=? AND user_id=?").bind(id,user.id).first() as any;
@@ -321,15 +378,15 @@ app.post('/api/arcade/shot',async c=>{
  if(shotNo!==Number(round.shots_used||0)+1)return jsonError(c,'Shot number is out of date. Refresh the game state before continuing.',409);
  const player=await c.env.DB.prepare('SELECT balls_remaining,next_refill_at,best_score FROM arcade_players WHERE user_id=?').bind(user.id).first() as any;
  if(!player||Number(player.balls_remaining)<=0)return jsonError(c,'No arcade balls remain. Wait for the next refill.',409);
- const previous=Array.isArray(round.knocked_ids)?round.knocked_ids.map(Number):[],sim=simulateArcadeShot(dx,dy,previous),allDown=sim.knocked_ids.length===ARCADE_CAN_LAYOUT.length;
+ const previous=Array.isArray(round.knocked_ids)?round.knocked_ids.map(Number):[],history=parseArcadeShotHistory(round.shots_json),previousStates=history.length?history[history.length-1]?.can_states||arcadeInitialCanStates(previous):arcadeInitialCanStates(previous),sim=simulateArcadeShot(dx,dy,previous,previousStates),allDown=sim.knocked_ids.length===ARCADE_CAN_LAYOUT.length;
  const ballsRemaining=Math.max(0,Number(player.balls_remaining)-1),completed=allDown||shotNo>=ARCADE_MAX_BALLS||ballsRemaining===0;
  const rewardDelta=BigInt(sim.newly_knocked.length*50+(allDown?2000:0))*UNIT,oldReserve=BigInt(round.reserved_raw||'0');
  if(rewardDelta>oldReserve)return jsonError(c,'Arcade reward reservation is inconsistent. Contact support; no duplicate reward was issued.',409);
  const release=completed?oldReserve-rewardDelta:0n,reserveDecrease=rewardDelta+release,rewardTotal=BigInt(round.reward_raw||'0')+rewardDelta;
  const down=sim.knocked_ids.length,nextRefill=ballsRemaining===0?(Number(player.next_refill_at)||nowSec()+ARCADE_REFILL_SECONDS):Number(player.next_refill_at||0);
  let shotHistory:any[]=[];try{shotHistory=Array.isArray(round.shots_json)?round.shots_json:JSON.parse(String(round.shots_json||'[]'));}catch{}
- shotHistory.push({n:shotNo,dx:Math.round(dx*100)/100,dy:Math.round(dy*100)/100,hits:sim.newly_knocked,t:nowSec()});
- const resultPayload={ok:true,round_id:roundId,shot_no:shotNo,newly_knocked:sim.newly_knocked,knocked_ids:sim.knocked_ids,cans_down:down,balls_remaining:ballsRemaining,next_refill_at:nextRefill,best_score:Math.max(Number(player.best_score||0),down),reward_delta:fmt(rewardDelta),reward_total:fmt(rewardTotal),reward_delta_raw:(rewardDelta/UNIT).toString(),reward_total_raw:(rewardTotal/UNIT).toString(),completed,cleared:allDown,shots_used:shotNo};
+ shotHistory.push({n:shotNo,dx:Math.round(dx*100)/100,dy:Math.round(dy*100)/100,hits:sim.newly_knocked,can_states:sim.can_states,t:nowSec()});
+ const resultPayload={ok:true,round_id:roundId,shot_no:shotNo,newly_knocked:sim.newly_knocked,can_impulses:sim.can_impulses,can_states:sim.can_states,knocked_ids:sim.knocked_ids,cans_down:down,balls_remaining:ballsRemaining,next_refill_at:nextRefill,best_score:Math.max(Number(player.best_score||0),down),reward_delta:fmt(rewardDelta),reward_total:fmt(rewardTotal),reward_delta_raw:(rewardDelta/UNIT).toString(),reward_total_raw:(rewardTotal/UNIT).toString(),completed,cleared:allDown,shots_used:shotNo};
  const statements=[
   c.env.DB.prepare("SELECT id FROM arcade_rounds WHERE id=? AND user_id=? AND status='active' AND shots_used=? FOR UPDATE").bind(roundId,user.id,shotNo-1),
   c.env.DB.prepare("SELECT user_id FROM arcade_players WHERE user_id=? AND balls_remaining>0 FOR UPDATE").bind(user.id),
