@@ -209,8 +209,8 @@ const ARCADE_REFILL_SECONDS=3*60*60;
 const ARCADE_ROUND_TTL_SECONDS=24*60*60;
 const ARCADE_ROUND_RESERVE=2350n*UNIT;
 const ARCADE_CAN_LAYOUT=[
- {id:0,x:157,y:429,w:34,h:45},{id:1,x:199,y:429,w:34,h:45},{id:2,x:241,y:429,w:34,h:45},{id:3,x:283,y:429,w:34,h:45},
- {id:4,x:325,y:429,w:34,h:45},{id:5,x:367,y:429,w:34,h:45},{id:6,x:409,y:429,w:34,h:45}
+ {id:0,x:157,y:422,w:34,h:45},{id:1,x:199,y:422,w:34,h:45},{id:2,x:241,y:422,w:34,h:45},{id:3,x:283,y:422,w:34,h:45},
+ {id:4,x:325,y:422,w:34,h:45},{id:5,x:367,y:422,w:34,h:45},{id:6,x:409,y:422,w:34,h:45}
 ];
 function segmentHitsExpandedCan(x0:number,y0:number,x1:number,y1:number,can:any,radius=14){
  const left=can.x-radius,right=can.x+can.w+radius,top=can.y-radius,bottom=can.y+can.h+radius;
@@ -254,8 +254,8 @@ function simulateArcadeShot(dx:number,dy:number,already:number[],previousStates:
    c.vx*=.996;c.vy*=.996;c.omega*=.994;
    const co=Math.abs(Math.cos(c.angle)),si=Math.abs(Math.sin(c.angle));
    const halfY=(c.w*si+c.h*co)/2;
-   if(c.y+halfY>474){
-    c.y=474-halfY;if(c.vy>0)c.vy=-c.vy*.12;else c.vy*=.18;
+   if(c.y+halfY>467){
+    c.y=467-halfY;if(c.vy>0)c.vy=-c.vy*.12;else c.vy*=.18;
     c.vx*=.965;c.omega*=.965;
     if(Math.abs(c.vy)<8)c.vy=0;if(Math.abs(c.omega)<.025)c.omega=0;
    }
