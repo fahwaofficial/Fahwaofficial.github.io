@@ -212,26 +212,47 @@ const ARCADE_CAN_LAYOUT=[
  {id:0,x:207.5,y:429,w:34,h:45},{id:1,x:252.5,y:429,w:34,h:45},{id:2,x:297.5,y:429,w:34,h:45},{id:3,x:342.5,y:429,w:34,h:45},
  {id:4,x:252.5,y:381,w:34,h:45},{id:5,x:297.5,y:381,w:34,h:45},{id:6,x:275,y:333,w:34,h:45}
 ];
+function segmentHitsExpandedCan(x0:number,y0:number,x1:number,y1:number,can:any,radius=14){
+ const left=can.x-radius,right=can.x+can.w+radius,top=can.y-radius,bottom=can.y+can.h+radius;
+ const dx=x1-x0,dy=y1-y0;let tMin=0,tMax=1;
+ const clip=(p:number,q:number)=>{
+  if(Math.abs(p)<1e-9)return q>=0;
+  const t=q/p;
+  if(p<0){if(t>tMax)return false;if(t>tMin)tMin=t;}
+  else{if(t<tMin)return false;if(t<tMax)tMax=t;}
+  return true;
+ };
+ return clip(-dx,x0-left)&&clip(dx,right-x0)&&clip(-dy,y0-top)&&clip(dy,bottom-y0);
+}
 function simulateArcadeShot(dx:number,dy:number,already:number[]){
  const len=Math.hypot(dx,dy),pull=Math.max(0,Math.min(1,len/112));
  const speed=95+Math.pow(pull,1.55)*405;
  let x=604,y=455,vx=-dx/(len||1)*speed,vy=-dy/(len||1)*speed;
  const knocked=new Set<number>(already),newly:number[]=[];
  for(let frame=0;frame<360;frame++){
+  const previousX=x,previousY=y;
   vy+=690/60;x+=vx/60;y+=vy/60;
   for(const can of ARCADE_CAN_LAYOUT){
    if(knocked.has(can.id))continue;
-   if(x+14>can.x&&x-14<can.x+can.w&&y+14>can.y&&y-14<can.y+can.h){knocked.add(can.id);newly.push(can.id);vx*=.65;vy*=.65;}
+   if(segmentHitsExpandedCan(previousX,previousY,x,y,can)){
+    knocked.add(can.id);newly.push(can.id);vx*=.65;vy*=.65;
+   }
   }
   if(x<-30||x>760||y>640||y<-40)break;
  }
- // At most one deterministic neighboring can can topple from a strong impact.
- if(newly.length&&speed*.72>=330){
-  const source=ARCADE_CAN_LAYOUT[newly[0]];
+ // A can that is hit topples nearby cans in the tightly stacked formation.
+ // The 13px edge-gap tolerance makes adjacent cans react like a sensitive domino chain.
+ const queue=[...newly];
+ for(let i=0;i<queue.length;i++){
+  const source=ARCADE_CAN_LAYOUT.find(can=>can.id===queue[i]);
+  if(!source)continue;
   for(const other of ARCADE_CAN_LAYOUT){
    if(knocked.has(other.id))continue;
-   const dx2=(other.x+other.w/2)-(source.x+source.w/2),dy2=(other.y+other.h/2)-(source.y+source.h/2);
-   if(Math.hypot(dx2,dy2)<=48){knocked.add(other.id);newly.push(other.id);break;}
+   const gapX=Math.max(0,source.x-(other.x+other.w),other.x-(source.x+source.w));
+   const gapY=Math.max(0,source.y-(other.y+other.h),other.y-(source.y+source.h));
+   if(Math.hypot(gapX,gapY)<=13){
+    knocked.add(other.id);newly.push(other.id);queue.push(other.id);
+   }
   }
  }
  return {newly_knocked:newly,knocked_ids:[...knocked].sort((a,b)=>a-b),speed};
