@@ -4937,7 +4937,7 @@ html,body{background:#07121d!important;color:#edf5fb!important}body{isolation:is
   if(!parent||parent.closest('script,style,noscript,textarea,input,option,pre,code,svg'))return;
   const current=node.nodeValue||'';
   let record=records.get(node);
-  if(!record){record={source:current,last:current};records.set(node,record)}
+  if(!record){record={source:englishSource(current,currentLanguage),last:current};records.set(node,record)}
   else if(current!==record.last)record.source=englishSource(current,currentLanguage);
   const source=record.source,leading=(source.match(/^\s*/)||[''])[0],trailing=(source.match(/\s*$/)||[''])[0];
   const core=source.slice(leading.length,source.length-trailing.length);
@@ -4950,7 +4950,7 @@ html,body{background:#07121d!important;color:#edf5fb!important}body{isolation:is
   let saved=attributeRecords.get(el);if(!saved){saved={};attributeRecords.set(el,saved)}
   for(const attr of ['placeholder','aria-label','title','alt']){
    const current=el.getAttribute(attr);if(current===null)continue;
-   let rec=saved[attr];if(!rec){rec={source:current,last:current};saved[attr]=rec}else if(current!==rec.last)rec.source=englishSource(current,currentLanguage);
+   let rec=saved[attr];if(!rec){rec={source:englishSource(current,currentLanguage),last:current};saved[attr]=rec}else if(current!==rec.last)rec.source=englishSource(current,currentLanguage);
    const next=map.get(rec.source)||rec.source;
    if(current!==next){rec.last=next;el.setAttribute(attr,next)}else rec.last=current;
   }
