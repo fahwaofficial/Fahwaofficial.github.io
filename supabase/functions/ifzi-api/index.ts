@@ -1195,8 +1195,23 @@ app.get('/api/admin/withdrawal-readiness',async c=>{
 });
 app.get('/api/admin/withdrawals',async c=>{
   if(!await requireAdmin(c))return jsonError(c,'Admin unauthorized',401);
-  const rows=await c.env.DB.prepare("SELECT w.id,w.user_id,w.wallet_raw,w.amount_raw,w.status,w.tx_hash,w.request_level,w.wallet_ifzi_balance_raw,w.created_at,w.updated_at,w.review_note,u.telegram_id,u.telegram_username,u.telegram_first_name,u.telegram_last_name FROM withdrawals w LEFT JOIN users u ON u.id=w.user_id ORDER BY w.created_at DESC LIMIT 500").all();
-  return c.json({items:(rows.results||[]).map((x:any)=>({...x,amount:fmt(x.amount_raw),wallet_ifzi_balance:x.wallet_ifzi_balance_raw?fmt(x.wallet_ifzi_balance_raw):null}))});
+  const rows=await c.env.DB.prepare("SELECT w.id,w.user_id,w.wallet_raw,w.amount_raw,w.fee_raw,w.payout_raw,w.status,w.tx_hash,w.request_level,w.wallet_ifzi_balance_raw,w.created_at,w.updated_at,w.review_note,u.telegram_id,u.telegram_username,u.telegram_first_name,u.telegram_last_name FROM withdrawals w LEFT JOIN users u ON u.id=w.user_id ORDER BY w.created_at DESC LIMIT 500").all();
+  return c.json({items:(rows.results||[]).map((x:any)=>({...x,amount:fmt(x.amount_raw),fee:x.fee_raw?fmt(x.fee_raw):null,payout:x.payout_raw?fmt(x.payout_raw):fmt(x.amount_raw),wallet_ifzi_balance:x.wallet_ifzi_balance_raw?fmt(x.wallet_ifzi_balance_raw):null}))});
+});
+app.get('/api/admin/withdrawal-fees',async c=>{
+ if(!await requireAdmin(c))return jsonError(c,'Admin unauthorized',401);
+ const summary=await c.env.DB.prepare("SELECT COALESCE(SUM(CAST(fee_raw AS NUMERIC)),0)::text AS total_raw,COUNT(*) AS entries FROM withdrawal_fee_ledger WHERE status='available'").first() as any;
+ const rows=await c.env.DB.prepare("SELECT f.id,f.withdrawal_id,f.user_id,f.fee_raw,f.payout_raw,f.status,f.created_at,f.updated_at,f.distribution_tx_hash,u.telegram_id,u.telegram_username,w.wallet_raw FROM withdrawal_fee_ledger f JOIN users u ON u.id=f.user_id JOIN withdrawals w ON w.id=f.withdrawal_id WHERE f.status IN ('available','pending') ORDER BY f.created_at DESC LIMIT 500").all();
+ return c.json({total:fmt(summary?.total_raw||'0'),total_raw:String(summary?.total_raw||'0'),entries:Number(summary?.entries||0),items:(rows.results||[]).map((x:any)=>({...x,fee:fmt(x.fee_raw),payout:fmt(x.payout_raw)}))});
+});
+app.post('/api/admin/withdrawal-fees/:id/transferred',async c=>{
+ if(!await requireAdmin(c))return jsonError(c,'Admin unauthorized',401);
+ const id=c.req.param('id'),body=await c.req.json().catch(()=>({})),hash=String(body.txHash||'').trim();
+ if(hash.length<20||hash.length>160)return jsonError(c,'Enter the outgoing transaction hash for the treasury-to-airdrop transfer.');
+ const result=await c.env.DB.prepare("UPDATE withdrawal_fee_ledger SET status='transferred',distribution_tx_hash=?,updated_at=? WHERE id=? AND status='available'").bind(hash,nowSec(),id).run();
+ if(result.meta.changes!==1)return jsonError(c,'Fee record is not available or has already been transferred.',409);
+ await c.env.DB.prepare("INSERT INTO admin_audit(id,action,target_type,target_id,details,created_at) VALUES(?,'withdrawal_fee_transferred','withdrawal_fee',?,?,?)").bind(crypto.randomUUID(),id,'distribution_tx='+hash,nowSec()).run();
+ return c.json({ok:true,status:'transferred'});
 });
 app.post('/api/admin/withdrawals/:id/:action',async c=>{
   if(!await requireAdmin(c))return jsonError(c,'Admin unauthorized',401);
