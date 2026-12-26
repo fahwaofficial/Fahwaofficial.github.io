@@ -4839,8 +4839,8 @@ html,body{background:#07121d!important;color:#edf5fb!important}body{isolation:is
  };
  const formatTimer=ms=>{const sec=Math.max(0,Math.ceil(ms/1000)),h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;return [h,m,s].map(v=>String(v).padStart(2,'0')).join(':')};
  const makeCans=()=>{
-  const rows=[4,2,1],out=[];let id=0;
-  rows.forEach((count,row)=>{const spacing=44,base=275,startX=base-(count-1)*spacing/2;for(let i=0;i<count;i++){const w=34,h=45;out.push({x:startX+i*spacing-w/2,y:ground-45-row*52,w,h,alive:true,knocked:false,vx:0,vy:0,angle:0,omega:0,id:id++})}});
+  const rows=[7],out=[];let id=0;
+  rows.forEach((count,row)=>{const spacing=42,base=300,startX=base-(count-1)*spacing/2;for(let i=0;i<count;i++){const w=34,h=45;out.push({x:startX+i*spacing-w/2,y:ground-45,w,h,alive:true,knocked:false,vx:0,vy:0,angle:0,omega:0,id:id++})}});
   return out;
  };
  const rounded=(x,y,w,h,r)=>{ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,r):(ctx.rect(x,y,w,h));ctx.fill()};
@@ -4861,9 +4861,9 @@ html,body{background:#07121d!important;color:#edf5fb!important}body{isolation:is
   // platform
   const floor=ctx.createLinearGradient(0,ground,0,H);floor.addColorStop(0,'#33445a');floor.addColorStop(.2,'#1b2b40');floor.addColorStop(1,'#0a111d');ctx.fillStyle=floor;ctx.fillRect(0,ground,W,H-ground);ctx.fillStyle='#9dc5e7';ctx.fillRect(0,ground,W,3);ctx.globalAlpha=.18;ctx.strokeStyle='#b8d7ef';for(let x=0;x<W;x+=52){ctx.beginPath();ctx.moveTo(x,ground+4);ctx.lineTo(x-24,H);ctx.stroke()}ctx.globalAlpha=1;
   // Compact tabletop: cans stand on a visible solid surface with short legs.
-  ctx.save();const wood=ctx.createLinearGradient(0,ground-8,0,ground+20);wood.addColorStop(0,'#a8b7c5');wood.addColorStop(.18,'#53677b');wood.addColorStop(1,'#1b2a3a');ctx.fillStyle=wood;rounded(150,ground-7,270,13,5);ctx.fillStyle='#d9e5ee';ctx.globalAlpha=.72;ctx.fillRect(160,ground-7,250,2);ctx.globalAlpha=1;
-  const apron=ctx.createLinearGradient(0,ground+5,0,ground+24);apron.addColorStop(0,'#33485d');apron.addColorStop(1,'#101a27');ctx.fillStyle=apron;rounded(158,ground+5,254,17,3);ctx.fillStyle='#75899b';ctx.globalAlpha=.45;ctx.fillRect(165,ground+7,240,1);ctx.globalAlpha=1;
-  ctx.fillStyle='#27394b';rounded(170,ground+20,15,91,3);rounded(385,ground+20,15,91,3);ctx.fillStyle='#8798a8';ctx.globalAlpha=.42;ctx.fillRect(173,ground+23,2,84);ctx.fillRect(388,ground+23,2,84);ctx.restore();
+  ctx.save();const wood=ctx.createLinearGradient(0,ground-8,0,ground+20);wood.addColorStop(0,'#a8b7c5');wood.addColorStop(.18,'#53677b');wood.addColorStop(1,'#1b2a3a');ctx.fillStyle=wood;rounded(140,ground-7,320,13,5);ctx.fillStyle='#d9e5ee';ctx.globalAlpha=.72;ctx.fillRect(150,ground-7,300,2);ctx.globalAlpha=1;
+  const apron=ctx.createLinearGradient(0,ground+5,0,ground+24);apron.addColorStop(0,'#33485d');apron.addColorStop(1,'#101a27');ctx.fillStyle=apron;rounded(148,ground+5,304,17,3);ctx.fillStyle='#75899b';ctx.globalAlpha=.45;ctx.fillRect(155,ground+7,290,1);ctx.globalAlpha=1;
+  ctx.fillStyle='#27394b';rounded(160,ground+20,15,91,3);rounded(425,ground+20,15,91,3);ctx.fillStyle='#8798a8';ctx.globalAlpha=.42;ctx.fillRect(163,ground+23,2,84);ctx.fillRect(428,ground+23,2,84);ctx.restore();
  }
  function drawCan(c){
   ctx.save();ctx.translate(c.x+c.w/2,c.y+c.h/2);ctx.rotate(c.angle);
