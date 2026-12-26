@@ -224,8 +224,8 @@ function segmentHitsExpandedCan(x0:number,y0:number,x1:number,y1:number,can:any,
  };
  return clip(-dx,x0-left)&&clip(dx,right-x0)&&clip(-dy,y0-top)&&clip(dy,bottom-y0);
 }
-function arcadeInitialCanStates(){
- return ARCADE_CAN_LAYOUT.map(can=>({id:can.id,x:can.x+can.w/2,y:can.y+can.h/2,vx:0,vy:0,angle:0,omega:0,knocked:false}));
+function arcadeInitialCanStates(knocked:number[]=[]){
+ return ARCADE_CAN_LAYOUT.map(can=>{const down=knocked.includes(can.id),angle=down?(can.id%2?.82:-.82):0,halfY=(can.w*Math.abs(Math.sin(angle))+can.h*Math.abs(Math.cos(angle)))/2;return{id:can.id,x:can.x+can.w/2+(down?(can.id%2?7:-7):0),y:down?467-halfY:can.y+can.h/2,vx:0,vy:0,angle,omega:0,knocked:down}});
 }
 function parseArcadeShotHistory(value:any):any[]{
  try{const parsed=Array.isArray(value)?value:JSON.parse(String(value||'[]'));return Array.isArray(parsed)?parsed:[];}catch{return [];}
@@ -316,7 +316,7 @@ function simulateArcadeShot(dx:number,dy:number,already:number[],previousStates:
 }
 function arcadeStatePayload(round:any,player:any){
  const knocked=Array.isArray(round?.knocked_ids)?round.knocked_ids:[],history=parseArcadeShotHistory(round?.shots_json),lastShot=history.length?history[history.length-1]:null;
- return {ok:true,status:round?'active':Number(player?.balls_remaining||0)>0?'ready':'empty',round_id:round?.id||null,shots_used:Number(round?.shots_used||0),cans_down:knocked.length,knocked_ids:knocked,can_states:lastShot?.can_states||arcadeInitialCanStates(),reward_total:round?.reward_raw?fmt(round.reward_raw):'0',reward_total_raw:(BigInt(round?.reward_raw||'0')/UNIT).toString(),balls_remaining:Number(player?.balls_remaining??ARCADE_MAX_BALLS),next_refill_at:Number(player?.next_refill_at||0),best_score:Number(player?.best_score||0),expires_at:Number(round?.expires_at||0)};
+ return {ok:true,status:round?'active':Number(player?.balls_remaining||0)>0?'ready':'empty',round_id:round?.id||null,shots_used:Number(round?.shots_used||0),cans_down:knocked.length,knocked_ids:knocked,can_states:lastShot?.can_states||arcadeInitialCanStates(knocked),reward_total:round?.reward_raw?fmt(round.reward_raw):'0',reward_total_raw:(BigInt(round?.reward_raw||'0')/UNIT).toString(),balls_remaining:Number(player?.balls_remaining??ARCADE_MAX_BALLS),next_refill_at:Number(player?.next_refill_at||0),best_score:Number(player?.best_score||0),expires_at:Number(round?.expires_at||0)};
 }
 async function expireArcadeRound(c:any,round:any,now:number){
  const reserve=BigInt(round.reserved_raw||'0');
@@ -378,7 +378,7 @@ app.post('/api/arcade/shot',async c=>{
  if(shotNo!==Number(round.shots_used||0)+1)return jsonError(c,'Shot number is out of date. Refresh the game state before continuing.',409);
  const player=await c.env.DB.prepare('SELECT balls_remaining,next_refill_at,best_score FROM arcade_players WHERE user_id=?').bind(user.id).first() as any;
  if(!player||Number(player.balls_remaining)<=0)return jsonError(c,'No arcade balls remain. Wait for the next refill.',409);
- const previous=Array.isArray(round.knocked_ids)?round.knocked_ids.map(Number):[],history=parseArcadeShotHistory(round.shots_json),previousStates=history.length?history[history.length-1]?.can_states||[]:arcadeInitialCanStates(),sim=simulateArcadeShot(dx,dy,previous,previousStates),allDown=sim.knocked_ids.length===ARCADE_CAN_LAYOUT.length;
+ const previous=Array.isArray(round.knocked_ids)?round.knocked_ids.map(Number):[],history=parseArcadeShotHistory(round.shots_json),previousStates=history.length?history[history.length-1]?.can_states||arcadeInitialCanStates(previous):arcadeInitialCanStates(previous),sim=simulateArcadeShot(dx,dy,previous,previousStates),allDown=sim.knocked_ids.length===ARCADE_CAN_LAYOUT.length;
  const ballsRemaining=Math.max(0,Number(player.balls_remaining)-1),completed=allDown||shotNo>=ARCADE_MAX_BALLS||ballsRemaining===0;
  const rewardDelta=BigInt(sim.newly_knocked.length*50+(allDown?2000:0))*UNIT,oldReserve=BigInt(round.reserved_raw||'0');
  if(rewardDelta>oldReserve)return jsonError(c,'Arcade reward reservation is inconsistent. Contact support; no duplicate reward was issued.',409);
