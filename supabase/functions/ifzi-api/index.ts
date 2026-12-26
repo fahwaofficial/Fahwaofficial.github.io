@@ -206,6 +206,7 @@ async function getBoostRewardTokens(c:any,paidAt:number):Promise<number>{
 
 const ARCADE_MAX_BALLS=7;
 const ARCADE_REFILL_SECONDS=3*60*60;
+const ARCADE_ROUND_TTL_SECONDS=24*60*60;
 const ARCADE_ROUND_RESERVE=2350n*UNIT;
 const ARCADE_CAN_LAYOUT=[
  {id:0,x:207.5,y:429,w:34,h:45},{id:1,x:252.5,y:429,w:34,h:45},{id:2,x:297.5,y:429,w:34,h:45},{id:3,x:342.5,y:429,w:34,h:45},
@@ -273,7 +274,7 @@ app.post('/api/arcade/start',async c=>{
  if(round&&Number(round.expires_at)<=now){await expireArcadeRound(c,round,now);round=null;}
  if(round)return c.json(arcadeStatePayload(round,player));
  if(Number(player?.balls_remaining||0)<=0)return c.json(arcadeStatePayload(null,player));
- const id=crypto.randomUUID(),expires=now+15*60;
+ const id=crypto.randomUUID(),expires=now+ARCADE_ROUND_TTL_SECONDS;
  try{
   const results=await c.env.DB.batch([
    c.env.DB.prepare("UPDATE pool_state SET reserved_raw=(CAST(reserved_raw AS NUMERIC)+?)::text WHERE id=1 AND CAST(total_raw AS NUMERIC)-CAST(distributed_raw AS NUMERIC)-CAST(reserved_raw AS NUMERIC)>=?").bind(ARCADE_ROUND_RESERVE.toString(),ARCADE_ROUND_RESERVE.toString()),
@@ -300,10 +301,11 @@ app.post('/api/arcade/shot',async c=>{
  const player=await c.env.DB.prepare('SELECT balls_remaining,next_refill_at,best_score FROM arcade_players WHERE user_id=?').bind(user.id).first() as any;
  if(!player||Number(player.balls_remaining)<=0)return jsonError(c,'No arcade balls remain. Wait for the next refill.',409);
  const previous=Array.isArray(round.knocked_ids)?round.knocked_ids.map(Number):[],sim=simulateArcadeShot(dx,dy,previous),allDown=sim.knocked_ids.length===ARCADE_CAN_LAYOUT.length;
- const completed=allDown||shotNo>=ARCADE_MAX_BALLS,rewardDelta=BigInt(sim.newly_knocked.length*50+(allDown?2000:0))*UNIT,oldReserve=BigInt(round.reserved_raw||'0');
+ const ballsRemaining=Math.max(0,Number(player.balls_remaining)-1),completed=allDown||shotNo>=ARCADE_MAX_BALLS||ballsRemaining===0;
+ const rewardDelta=BigInt(sim.newly_knocked.length*50+(allDown?2000:0))*UNIT,oldReserve=BigInt(round.reserved_raw||'0');
  if(rewardDelta>oldReserve)return jsonError(c,'Arcade reward reservation is inconsistent. Contact support; no duplicate reward was issued.',409);
  const release=completed?oldReserve-rewardDelta:0n,reserveDecrease=rewardDelta+release,rewardTotal=BigInt(round.reward_raw||'0')+rewardDelta;
- const down=sim.knocked_ids.length,ballsRemaining=Math.max(0,Number(player.balls_remaining)-1),nextRefill=ballsRemaining===0?(Number(player.next_refill_at)||nowSec()+ARCADE_REFILL_SECONDS):Number(player.next_refill_at||0);
+ const down=sim.knocked_ids.length,nextRefill=ballsRemaining===0?(Number(player.next_refill_at)||nowSec()+ARCADE_REFILL_SECONDS):Number(player.next_refill_at||0);
  let shotHistory:any[]=[];try{shotHistory=Array.isArray(round.shots_json)?round.shots_json:JSON.parse(String(round.shots_json||'[]'));}catch{}
  shotHistory.push({n:shotNo,dx:Math.round(dx*100)/100,dy:Math.round(dy*100)/100,hits:sim.newly_knocked,t:nowSec()});
  const resultPayload={ok:true,round_id:roundId,shot_no:shotNo,newly_knocked:sim.newly_knocked,knocked_ids:sim.knocked_ids,cans_down:down,balls_remaining:ballsRemaining,next_refill_at:nextRefill,best_score:Math.max(Number(player.best_score||0),down),reward_delta:fmt(rewardDelta),reward_total:fmt(rewardTotal),reward_delta_raw:(rewardDelta/UNIT).toString(),reward_total_raw:(rewardTotal/UNIT).toString(),completed,cleared:allDown,shots_used:shotNo};
@@ -311,7 +313,7 @@ app.post('/api/arcade/shot',async c=>{
   c.env.DB.prepare("SELECT id FROM arcade_rounds WHERE id=? AND user_id=? AND status='active' AND shots_used=? FOR UPDATE").bind(roundId,user.id,shotNo-1),
   c.env.DB.prepare("SELECT user_id FROM arcade_players WHERE user_id=? AND balls_remaining>0 FOR UPDATE").bind(user.id),
   c.env.DB.prepare("UPDATE arcade_rounds SET shots_used=?,knocked_ids=ARRAY(SELECT jsonb_array_elements_text(?::jsonb)::integer),shots_json=?::jsonb,reward_raw=(CAST(reward_raw AS NUMERIC)+CAST(? AS NUMERIC))::text,reserved_raw=(CAST(reserved_raw AS NUMERIC)-CAST(? AS NUMERIC))::text,status=?,last_shot_no=?,last_result=?::jsonb,expires_at=?,completed_at=? WHERE id=? AND user_id=? AND status='active' AND shots_used=? AND changes()=1")
-   .bind(shotNo,JSON.stringify(sim.knocked_ids),JSON.stringify(shotHistory),rewardDelta.toString(),reserveDecrease.toString(),completed?'completed':'active',shotNo,JSON.stringify(resultPayload),nowSec()+15*60,completed?nowSec():null,roundId,user.id,shotNo-1),
+   .bind(shotNo,JSON.stringify(sim.knocked_ids),JSON.stringify(shotHistory),rewardDelta.toString(),reserveDecrease.toString(),completed?'completed':'active',shotNo,JSON.stringify(resultPayload),nowSec()+ARCADE_ROUND_TTL_SECONDS,completed?nowSec():null,roundId,user.id,shotNo-1),
   c.env.DB.prepare("UPDATE arcade_players SET balls_remaining=balls_remaining-1,next_refill_at=CASE WHEN balls_remaining=1 THEN ? ELSE next_refill_at END,best_score=GREATEST(best_score,?),updated_at=? WHERE user_id=? AND balls_remaining>0 AND changes()=1").bind(nextRefill,down,nowSec(),user.id),
   c.env.DB.prepare("UPDATE pool_state SET distributed_raw=(CAST(distributed_raw AS NUMERIC)+CAST(? AS NUMERIC))::text,reserved_raw=GREATEST(0,CAST(reserved_raw AS NUMERIC)-CAST(? AS NUMERIC))::text WHERE id=1 AND changes()=1 AND CAST(reserved_raw AS NUMERIC)>=CAST(? AS NUMERIC)").bind(rewardDelta.toString(),reserveDecrease.toString(),reserveDecrease.toString())
  ];
