@@ -292,7 +292,7 @@ app.post('/api/arcade/shot',async c=>{
  const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);const body=await c.req.json().catch(()=>({}));
  const roundId=String(body.roundId||''),shotNo=Number(body.shotNo),dx0=Number(body.dx),dy0=Number(body.dy);
  if(!roundId||roundId.length>80||!Number.isInteger(shotNo)||shotNo<1||shotNo>ARCADE_MAX_BALLS||!Number.isFinite(dx0)||!Number.isFinite(dy0))return jsonError(c,'Invalid arcade shot.',400);
- const dx=Math.max(-112,Math.min(112,dx0)),dy=Math.max(-112,Math.min(112,dy0)),len=Math.hypot(dx,dy);if(len<13)return jsonError(c,'Pull the ball farther back before releasing.',400);
+ const rawLen=Math.hypot(dx0,dy0),scale=rawLen>112?112/rawLen:1,dx=dx0*scale,dy=dy0*scale,len=Math.hypot(dx,dy);if(len<13)return jsonError(c,'Pull the ball farther back before releasing.',400);
  const round=await c.env.DB.prepare('SELECT * FROM arcade_rounds WHERE id=? AND user_id=?').bind(roundId,user.id).first() as any;
  if(!round)return jsonError(c,'Arcade round not found. Start a new round.',404);
  if(Number(round.last_shot_no||0)===shotNo&&round.last_result)return c.json({...round.last_result,replayed:true});
