@@ -4750,6 +4750,8 @@ html,body{background:#07121d!important;color:#edf5fb!important}body{isolation:is
   // launcher base and ball queue stack at the lower-right
   ctx.save();ctx.translate(origin.x,origin.y);ctx.fillStyle='#263d55';ctx.beginPath();ctx.arc(0,0,30,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#a8d9f3';ctx.lineWidth=3;ctx.stroke();ctx.fillStyle='#456b87';ctx.beginPath();ctx.arc(0,0,19,0,Math.PI*2);ctx.fill();ctx.restore();
   balls.forEach(drawBall);
+  // Keep the next tennis ball visible in the launcher; while aiming, it follows the finger.
+  if(!balls.length&&ballsLeft>0&&!roundOver)drawBall({x:drag?drag.x:origin.x,y:drag?drag.y:origin.y,r:14});
   if(drag){const dx=origin.x-drag.x,dy=origin.y-drag.y,len=Math.hypot(dx,dy),ux=dx/(len||1),uy=dy/(len||1);ctx.save();ctx.setLineDash([8,7]);ctx.strokeStyle='#d9f8ff';ctx.lineWidth=3;ctx.shadowColor='#6edaff';ctx.shadowBlur=8;ctx.beginPath();ctx.moveTo(origin.x,origin.y);ctx.lineTo(origin.x+ux*Math.min(len*2.5,280),origin.y+uy*Math.min(len*2.5,280));ctx.stroke();ctx.restore()}
   // subtle IFZI wordmark on the floor
   ctx.save();ctx.globalAlpha=.22;ctx.fillStyle='#d7edff';ctx.font='900 16px Space Grotesk,Arial';ctx.textAlign='center';ctx.fillText('IFZI · PIXELHELL ARCADE',360,ground+53);ctx.restore();
@@ -4758,7 +4760,7 @@ html,body{background:#07121d!important;color:#edf5fb!important}body{isolation:is
  function updateScore(){const s=$('canSmashScore'),d=$('canSmashDown'),l=$('canSmashLevel');if(s)s.textContent=String(score);if(d)d.textContent=down+' / '+cans.length;if(l)l.textContent=String(stage);if(score>best){best=score;try{localStorage.setItem('ifzi_can_knockdown_best',String(best))}catch{}const e=$('canSmashBest');if(e)e.textContent=String(best)}}
  function setResult(text){const e=$('canSmashResult');if(e)e.textContent=text}
  function resetStack(){
-  cancelAnimationFrame(anim);balls=[];drag=null;cans=makeCans();down=0;shotKnocked=0;roundOver=false;last=0;updateScore();$('canSmashHint').textContent='DRAG THE BALL BACK · AIM · RELEASE TO SHOOT';setResult('Level '+stage+' · Find the weak point and topple the whole stack.');draw();
+  cancelAnimationFrame(anim);anim=0;balls=[];drag=null;cans=makeCans();down=0;shotKnocked=0;roundOver=false;last=0;updateScore();$('canSmashHint').textContent='DRAG THE TENNIS BALL BACK · AIM AT THE CANS · RELEASE';setResult('Level '+stage+' · Find the weak point and topple the whole stack.');draw();
  }
  function knock(c,forceX,forceY){
   if(c.knocked)return;c.knocked=true;down++;score+=1;shotKnocked++;c.vx+=forceX;c.vy+=forceY;c.omega+=(forceX>=0?1:-1)*(.7+Math.random()*.55);beep(470+down*18,.055);
@@ -4786,7 +4788,7 @@ html,body{background:#07121d!important;color:#edf5fb!important}body{isolation:is
   updateAmmo();
  }
  function pointerPos(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}
- canvas.addEventListener('pointerdown',e=>{if(roundOver||ballsLeft<=0||balls.length||anim)return;const p=pointerPos(e);if(Math.hypot(p.x-origin.x,p.y-origin.y)>62)return;drag={x:p.x,y:p.y};try{canvas.setPointerCapture(e.pointerId)}catch{}draw()});
+ canvas.addEventListener('pointerdown',e=>{if(roundOver||ballsLeft<=0||balls.length||anim)return;const p=pointerPos(e);if(Math.hypot(p.x-origin.x,p.y-origin.y)>76)return;drag={x:origin.x,y:origin.y};try{canvas.setPointerCapture(e.pointerId)}catch{}draw()});
  canvas.addEventListener('pointermove',e=>{if(!drag)return;const p=pointerPos(e),dx=p.x-origin.x,dy=p.y-origin.y,len=Math.hypot(dx,dy),k=len>112?112/len:1;drag={x:origin.x+dx*k,y:origin.y+dy*k};draw()});
  function release(){if(!drag)return;const dx=drag.x-origin.x,dy=drag.y-origin.y;drag=null;const len=Math.hypot(dx,dy);if(len<13){draw();return}if(!nextRefill)nextRefill=Date.now()+REFILL;ballsLeft=Math.max(0,ballsLeft-1);saveAmmo();shotKnocked=0;balls.push({x:origin.x,y:origin.y,r:14,vx:-dx*4.25,vy:-dy*4.25});updateAmmo();$('canSmashHint').textContent='NICE SHOT!';beep(330,.07);last=0;cancelAnimationFrame(anim);anim=requestAnimationFrame(frame);draw()}
  canvas.addEventListener('pointerup',release);canvas.addEventListener('pointercancel',()=>{drag=null;draw()});
