@@ -4767,7 +4767,7 @@ html,body{background:#07121d!important;color:#edf5fb!important}body{isolation:is
   updateScore();
  }
  function hitCan(c,b){return b.x+b.r>c.x&&b.x-b.r<c.x+c.w&&b.y+b.r>c.y&&b.y-b.r<c.y+c.h}
- function canSettle(c){if(c.y+c.h>=ground){c.y=ground-c.h;if(Math.abs(c.vy)>30)c.vy*=-.2;else c.vy=0;c.vx*=.82;c.omega*=.82}c.vy+=760/60;c.x+=c.vx/60;c.y+=c.vy/60;c.angle+=c.omega/60;c.vx*=.992;c.omega*=.99;if(c.x<-90||c.x>W+90||Math.abs(c.angle)>1.05){if(!c.knocked)knock(c,c.vx||-35,-12);c.x=clamp(c.x,-90,W+90)}}
+ function canSettle(c){const grounded=c.y+c.h>=ground-1;if(grounded){c.y=ground-c.h;if(Math.abs(c.vy)>65)c.vy=-c.vy*.16;else c.vy=0;c.vx*=.88;c.omega*=.84}else c.vy+=760/60;c.x+=c.vx/60;c.y+=c.vy/60;c.angle+=c.omega/60;c.vx*=.99;c.omega*=.97;if(Math.abs(c.vx)<3)c.vx=0;if(Math.abs(c.vy)<3)c.vy=0;if(Math.abs(c.omega)<.025)c.omega=0;if(c.x<-90||c.x>W+90||Math.abs(c.angle)>1.05){if(!c.knocked)knock(c,c.vx||-35,-12);c.x=clamp(c.x,-90,W+90)}}
  function frame(ts){
   const dt=Math.min(.034,(ts-(last||ts))/1000);last=ts;let moving=false;
   balls.forEach(b=>{b.vy+=720*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.vx*=Math.pow(.999,dt*60);b.vy*=Math.pow(.999,dt*60);
@@ -4775,12 +4775,12 @@ html,body{background:#07121d!important;color:#edf5fb!important}body{isolation:is
    if(b.x>-40&&b.x<W+50&&b.y<H+40)moving=true;
   });
   balls=balls.filter(b=>b.x>-60&&b.x<W+60&&b.y<H+50);
-  cans.forEach(c=>{if(c.knocked){canSettle(c);if(Math.abs(c.vx)>1||Math.abs(c.vy)>2||Math.abs(c.omega)>.03)moving=true}});
+  cans.forEach(c=>{if(c.knocked){canSettle(c);if(Math.abs(c.vx)>3||Math.abs(c.vy)>3||Math.abs(c.omega)>.025)moving=true}});
   // Falling cans can knock adjacent cans after the initial impact.
   for(let i=0;i<cans.length;i++){const a=cans[i];if(!a.knocked)continue;for(let j=0;j<cans.length;j++){const b=cans[j];if(b.knocked)continue;const dx=(a.x+a.w/2)-(b.x+b.w/2),dy=(a.y+a.h/2)-(b.y+b.h/2);if(Math.hypot(dx,dy)<34&&Math.abs(a.vx)+Math.abs(a.omega)*20>8)knock(b,a.vx*.2,-10)}}
   if(balls.length||moving){anim=requestAnimationFrame(frame);return}
-  last=0;draw();
-  if(down===cans.length){stage++;score+=shotKnocked>1?(shotKnocked-1)*2:0;updateScore();setResult('PERFECT CLEAR! '+shotKnocked+' cans fell in that shot. Bonus points awarded. Next stack is harder.');$('canSmashHint').textContent='STACK CLEARED · LEVEL '+stage;setTimeout(()=>{if(!roundOver&&ballsLeft>0)resetStack()},950)}
+  last=0;anim=0;draw();
+  if(down===cans.length){stage++;score+=shotKnocked>1?(shotKnocked-1)*2:0;updateScore();if(ballsLeft>0){setResult('PERFECT CLEAR! '+shotKnocked+' cans fell in that shot. Bonus points awarded. Next stack is harder.');$('canSmashHint').textContent='STACK CLEARED · LEVEL '+stage;setTimeout(()=>{if(!roundOver&&ballsLeft>0)resetStack()},950)}else{roundOver=true;$('canSmashHint').textContent='STACK CLEARED · REFILL WAIT';setResult('Perfect clear! Your next 7 balls arrive in '+formatTimer(Math.max(0,nextRefill-Date.now()))+'.')}}
   else if(ballsLeft===0){roundOver=true;$('canSmashHint').textContent='NO BALLS LEFT';setResult('Great run! You knocked down '+down+' cans. Your next 7 balls arrive in '+formatTimer(Math.max(0,nextRefill-Date.now()))+'.')}
   else{$('canSmashHint').textContent='AIM YOUR NEXT SHOT';setResult(shotKnocked>1?'CHAIN REACTION! '+shotKnocked+' cans fell. Keep going!':'Shot complete · '+down+' cans down. '+ballsLeft+' balls remain.')}
   updateAmmo();
@@ -4788,7 +4788,7 @@ html,body{background:#07121d!important;color:#edf5fb!important}body{isolation:is
  function pointerPos(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}
  canvas.addEventListener('pointerdown',e=>{if(roundOver||ballsLeft<=0||balls.length||anim)return;const p=pointerPos(e);if(Math.hypot(p.x-origin.x,p.y-origin.y)>62)return;drag={x:p.x,y:p.y};try{canvas.setPointerCapture(e.pointerId)}catch{}draw()});
  canvas.addEventListener('pointermove',e=>{if(!drag)return;const p=pointerPos(e),dx=p.x-origin.x,dy=p.y-origin.y,len=Math.hypot(dx,dy),k=len>112?112/len:1;drag={x:origin.x+dx*k,y:origin.y+dy*k};draw()});
- function release(){if(!drag)return;const dx=drag.x-origin.x,dy=drag.y-origin.y;drag=null;const len=Math.hypot(dx,dy);if(len<13){draw();return}if(!nextRefill)nextRefill=Date.now()+REFILL;ballsLeft=Math.max(0,ballsLeft-1);saveAmmo();shotKnocked=0;balls.push({x:origin.x,y:origin.y,r:14,vx:-dx*4.25,vy:-dy*4.25});updateAmmo();$('canSmashThrows')?.remove();$('canSmashHint').textContent='NICE SHOT!';beep(330,.07);last=0;cancelAnimationFrame(anim);anim=requestAnimationFrame(frame);draw()}
+ function release(){if(!drag)return;const dx=drag.x-origin.x,dy=drag.y-origin.y;drag=null;const len=Math.hypot(dx,dy);if(len<13){draw();return}if(!nextRefill)nextRefill=Date.now()+REFILL;ballsLeft=Math.max(0,ballsLeft-1);saveAmmo();shotKnocked=0;balls.push({x:origin.x,y:origin.y,r:14,vx:-dx*4.25,vy:-dy*4.25});updateAmmo();$('canSmashHint').textContent='NICE SHOT!';beep(330,.07);last=0;cancelAnimationFrame(anim);anim=requestAnimationFrame(frame);draw()}
  canvas.addEventListener('pointerup',release);canvas.addEventListener('pointercancel',()=>{drag=null;draw()});
  $('canSmashReset').addEventListener('click',()=>{if(ballsLeft<=0){setResult('Your next 7 balls arrive in '+formatTimer(Math.max(0,nextRefill-Date.now()))+'.');return}resetStack()});
  $('canSmashSound').addEventListener('click',()=>{sound=!sound;$('canSmashSound').textContent=sound?'♪ SOUND ON':'♪ SOUND OFF';$('canSmashSound').setAttribute('aria-pressed',String(sound));if(sound)beep(520)});
