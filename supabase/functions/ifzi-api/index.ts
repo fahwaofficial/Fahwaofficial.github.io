@@ -415,7 +415,8 @@ function getWithdrawalPolicy(miningLevel:number,walletBalanceRaw:bigint){
  const level=whole===0n?0:Math.max(1,Math.min(11,Number(miningLevel||1),walletLevel));
  const minimumTokens=10_000;
  const baseMaximumTokens=level===0?10_000:level<=2?20_000:level*10_000;
- const holdingBonus=level>=11?holdingBonusPercent(walletBalanceRaw):0n;
+ const extraHolding=whole>2_000_000n?whole-2_000_000n:0n;
+ const holdingBonus=level>=11?extraHolding/100_000n:0n;
  const maximumTokens=Number(BigInt(baseMaximumTokens)*(100n+holdingBonus)/100n);
  return {level,walletLevel,minimum:BigInt(minimumTokens)*UNIT,maximum:BigInt(maximumTokens)*UNIT,minimumTokens,maximumTokens,holding_bonus_percent:Number(holdingBonus)};
 }
