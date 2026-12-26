@@ -4815,7 +4815,7 @@ html,body{background:#07121d!important;color:#edf5fb!important}body{isolation:is
  }
  function frame(ts){
   const dt=Math.min(.034,(ts-(last||ts))/1000);last=ts;let moving=false;
-  balls.forEach(b=>{b.vy+=720*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.vx*=Math.pow(.999,dt*60);b.vy*=Math.pow(.999,dt*60);if(b.x>-40&&b.x<W+50&&b.y<H+40)moving=true});
+  balls.forEach(b=>{b.vy+=690*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.vx*=Math.pow(.999,dt*60);b.vy*=Math.pow(.999,dt*60);if(b.x>-40&&b.x<W+50&&b.y<H+40)moving=true});
   balls=balls.filter(b=>b.x>-60&&b.x<W+60&&b.y<H+50);
   cans.forEach(c=>{if(c.knocked){canSettle(c);if(Math.abs(c.vx)>3||Math.abs(c.vy)>3||Math.abs(c.omega)>.025)moving=true}});
   draw();if(balls.length||moving){anim=requestAnimationFrame(frame);return}
