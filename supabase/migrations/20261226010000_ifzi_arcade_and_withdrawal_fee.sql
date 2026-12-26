@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS public.withdrawal_fee_ledger (
   user_id text NOT NULL REFERENCES public.users(id) ON DELETE RESTRICT,
   fee_raw text NOT NULL CHECK (fee_raw ~ '^[0-9]+$'),
   payout_raw text NOT NULL CHECK (payout_raw ~ '^[0-9]+$'),
-  status text NOT NULL DEFAULT 'available' CHECK (status IN ('available','reversed','transferred')),
+  status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','available','reversed','transferred')),
   distribution_tx_hash text,
   created_at bigint NOT NULL,
   updated_at bigint NOT NULL
@@ -57,3 +57,17 @@ CREATE UNIQUE INDEX IF NOT EXISTS pool_ledger_arcade_round_shot_unique
 ALTER TABLE public.withdrawal_fee_ledger ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.arcade_players ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.arcade_rounds ENABLE ROW LEVEL SECURITY;
+
+-- Effective time is stamped when this additive migration is applied. Payments
+-- before it retain the former reward; confirmations from then on receive 5,000.
+CREATE TABLE IF NOT EXISTS public.ifzi_runtime_config (
+  key text PRIMARY KEY,
+  value text NOT NULL,
+  updated_at bigint NOT NULL
+);
+INSERT INTO public.ifzi_runtime_config(key,value,updated_at)
+VALUES ('boost_task_reward_effective_at',
+        floor(extract(epoch from now()))::bigint::text,
+        floor(extract(epoch from now()))::bigint)
+ON CONFLICT (key) DO NOTHING;
+ALTER TABLE public.ifzi_runtime_config ENABLE ROW LEVEL SECURITY;
