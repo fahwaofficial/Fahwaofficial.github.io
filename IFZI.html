@@ -1573,6 +1573,12 @@ body{background-color:#07111d!important}
 .ecosystem-watermarks .mark-ston{right:17%;bottom:16%;animation-delay:-11s}
 .ecosystem-watermarks .mark-not svg,.ecosystem-watermarks .mark-usdt svg,.ecosystem-watermarks .mark-ston svg{width:100%;height:100%;display:block}
 @media(max-width:520px){.referral-share-actions{grid-template-columns:1fr 1fr!important}.mission-participants-drawer>summary{font-size:10px}}
+
+/* Mobile-only spacing: keep IFZI navigation clear of Android system controls. */
+@media(max-width:760px){
+ .app-nav{bottom:calc(max(10px,env(safe-area-inset-bottom)) + 24px)!important}
+ #pixelhellArcade>.screen-toolbar{margin-top:12px!important}
+}
 </style></head><body><div id="ifziBootScreen" role="status" aria-live="polite">
  <div class="boot-watermark" aria-hidden="true"></div>
  <div class="boot-nft-field" aria-hidden="true">
