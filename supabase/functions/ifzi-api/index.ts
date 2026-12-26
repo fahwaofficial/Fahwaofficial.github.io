@@ -1213,7 +1213,7 @@ app.get('/api/admin/withdrawal-fees',async c=>{
 app.post('/api/admin/withdrawal-fees/:id/transferred',async c=>{
  if(!await requireAdmin(c))return jsonError(c,'Admin unauthorized',401);
  const id=c.req.param('id'),body=await c.req.json().catch(()=>({})),hash=String(body.txHash||'').trim();
- if(hash.length<20||hash.length>160)return jsonError(c,'Enter the outgoing transaction hash for the treasury-to-airdrop transfer.');
+ if(!/^[0-9a-fA-F]{64}$/.test(hash))return jsonError(c,'Enter the complete 64-character TON transaction hash for the treasury-to-airdrop transfer.');
  const result=await c.env.DB.prepare("UPDATE withdrawal_fee_ledger SET status='transferred',distribution_tx_hash=?,updated_at=? WHERE id=? AND status='available'").bind(hash,nowSec(),id).run();
  if(result.meta.changes!==1)return jsonError(c,'Fee record is not available or has already been transferred.',409);
  await c.env.DB.prepare("INSERT INTO admin_audit(id,action,target_type,target_id,details,created_at) VALUES(?,'withdrawal_fee_transferred','withdrawal_fee',?,?,?)").bind(crypto.randomUUID(),id,'distribution_tx='+hash,nowSec()).run();
