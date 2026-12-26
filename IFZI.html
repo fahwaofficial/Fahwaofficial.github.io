@@ -1919,7 +1919,7 @@ body{background-color:#07111d!important}
  <div class="arcade-head"><div><div class="eyebrow">IFZI ARCADE · SKILL CHALLENGE</div><h2>CAN KNOCKDOWN <span>✦</span></h2><p class="muted">Pull back, aim carefully, then release. Chain reactions earn bonus points.</p></div><div class="arcade-brand-mark"><img src="/images/photo3.jpg" alt="IFZI token logo"></div></div>
  <div class="arcade-scorebar"><div><small>YOUR SCORE</small><strong id="canSmashScore">0</strong></div><div><small>CANS DOWN</small><strong id="canSmashDown">0 / 10</strong></div><div><small>LEVEL</small><strong id="canSmashLevel">1</strong></div></div>
  <div class="arcade-ammo"><div class="arcade-ammo-label"><b>YOUR TENNIS BALLS</b><small id="canSmashAmmoText">7 throws · refresh every 3 hours</small></div><div class="arcade-ball-queue" id="canSmashBallQueue" aria-label="Seven tennis balls"></div></div>
- <div class="arcade-stage-wrap"><canvas id="canSmashCanvas" width="720" height="600" aria-label="Drag a tennis ball backwards from the lower right, aim at the cans, and release to throw"></canvas><div class="arcade-stage-hint" id="canSmashHint">DRAG THE BALL BACK · AIM · RELEASE TO SHOOT</div></div>
+ <div class="arcade-stage-wrap"><canvas id="canSmashCanvas" width="720" height="600" aria-label="Pull the tennis ball down and right to aim left at the cans, then release to throw"></canvas><div class="arcade-stage-hint" id="canSmashHint">PULL DOWN-RIGHT · AIM LEFT · RELEASE TO SHOOT</div></div>
  <div class="arcade-actions"><button class="btn primary" id="canSmashReset" type="button">↻ RESET STACK</button><button class="btn" id="canSmashSound" type="button" aria-pressed="false">♪ SOUND OFF</button></div>
  <div class="arcade-result" id="canSmashResult" role="status">Knock down the cans. Every can is worth 1 point; a clean chain reaction earns extra points.</div>
  <div class="arcade-foot"><span>PERSONAL BEST <b id="canSmashBest">0</b></span><span>7 BALLS · EVERY 3 HOURS</span></div>
@@ -4755,7 +4755,7 @@ html,body{background:#07121d!important;color:#edf5fb!important}body{isolation:is
   ctx.save();ctx.globalAlpha=.22;ctx.fillStyle='#d7edff';ctx.font='900 16px Space Grotesk,Arial';ctx.textAlign='center';ctx.fillText('IFZI · PIXELHELL ARCADE',360,ground+53);ctx.restore();
  }
  function beep(freq=420,dur=.08){if(!sound)return;try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();const o=audio.createOscillator(),gain=audio.createGain();o.frequency.value=freq;gain.gain.value=.035;o.connect(gain);gain.connect(audio.destination);o.start();gain.gain.exponentialRampToValueAtTime(.001,audio.currentTime+dur);o.stop(audio.currentTime+dur)}catch{}}
- function updateScore(){const s=$('canSmashScore'),d=$('canSmashDown'),l=$('canSmashLevel');if(s)s.textContent=String(score);if(d)d.textContent=down+' / '+cans.length;if(l)l.textContent=String(stage)}
+ function updateScore(){const s=$('canSmashScore'),d=$('canSmashDown'),l=$('canSmashLevel');if(s)s.textContent=String(score);if(d)d.textContent=down+' / '+cans.length;if(l)l.textContent=String(stage);if(score>best){best=score;try{localStorage.setItem('ifzi_can_knockdown_best',String(best))}catch{}const e=$('canSmashBest');if(e)e.textContent=String(best)}}
  function setResult(text){const e=$('canSmashResult');if(e)e.textContent=text}
  function resetStack(){
   cancelAnimationFrame(anim);balls=[];drag=null;cans=makeCans();down=0;shotKnocked=0;roundOver=false;last=0;updateScore();$('canSmashHint').textContent='DRAG THE BALL BACK · AIM · RELEASE TO SHOOT';setResult('Level '+stage+' · Find the weak point and topple the whole stack.');draw();
@@ -4778,7 +4778,7 @@ html,body{background:#07121d!important;color:#edf5fb!important}body{isolation:is
   cans.forEach(c=>{if(c.knocked){canSettle(c);if(Math.abs(c.vx)>3||Math.abs(c.vy)>3||Math.abs(c.omega)>.025)moving=true}});
   // Falling cans can knock adjacent cans after the initial impact.
   for(let i=0;i<cans.length;i++){const a=cans[i];if(!a.knocked)continue;for(let j=0;j<cans.length;j++){const b=cans[j];if(b.knocked)continue;const dx=(a.x+a.w/2)-(b.x+b.w/2),dy=(a.y+a.h/2)-(b.y+b.h/2);if(Math.hypot(dx,dy)<34&&Math.abs(a.vx)+Math.abs(a.omega)*20>8)knock(b,a.vx*.2,-10)}}
-  if(balls.length||moving){anim=requestAnimationFrame(frame);return}
+  draw();if(balls.length||moving){anim=requestAnimationFrame(frame);return}
   last=0;anim=0;draw();
   if(down===cans.length){stage++;score+=shotKnocked>1?(shotKnocked-1)*2:0;updateScore();if(ballsLeft>0){setResult('PERFECT CLEAR! '+shotKnocked+' cans fell in that shot. Bonus points awarded. Next stack is harder.');$('canSmashHint').textContent='STACK CLEARED · LEVEL '+stage;setTimeout(()=>{if(!roundOver&&ballsLeft>0)resetStack()},950)}else{roundOver=true;$('canSmashHint').textContent='STACK CLEARED · REFILL WAIT';setResult('Perfect clear! Your next 7 balls arrive in '+formatTimer(Math.max(0,nextRefill-Date.now()))+'.')}}
   else if(ballsLeft===0){roundOver=true;$('canSmashHint').textContent='NO BALLS LEFT';setResult('Great run! You knocked down '+down+' cans. Your next 7 balls arrive in '+formatTimer(Math.max(0,nextRefill-Date.now()))+'.')}
