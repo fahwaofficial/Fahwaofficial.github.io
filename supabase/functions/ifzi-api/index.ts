@@ -237,7 +237,7 @@ function simulateArcadeShot(dx:number,dy:number,already:number[]){
 }
 function arcadeStatePayload(round:any,player:any){
  const knocked=Array.isArray(round?.knocked_ids)?round.knocked_ids:[];
- return {ok:true,status:round?'active':Number(player?.balls_remaining||0)>0?'ready':'empty',round_id:round?.id||null,shots_used:Number(round?.shots_used||0),cans_down:knocked.length,knocked_ids:knocked,reward_total:round?.reward_raw?fmt(round.reward_raw):'0',balls_remaining:Number(player?.balls_remaining??ARCADE_MAX_BALLS),next_refill_at:Number(player?.next_refill_at||0),best_score:Number(player?.best_score||0),expires_at:Number(round?.expires_at||0)};
+ return {ok:true,status:round?'active':Number(player?.balls_remaining||0)>0?'ready':'empty',round_id:round?.id||null,shots_used:Number(round?.shots_used||0),cans_down:knocked.length,knocked_ids:knocked,reward_total:round?.reward_raw?fmt(round.reward_raw):'0',reward_total_raw:(BigInt(round?.reward_raw||'0')/UNIT).toString(),balls_remaining:Number(player?.balls_remaining??ARCADE_MAX_BALLS),next_refill_at:Number(player?.next_refill_at||0),best_score:Number(player?.best_score||0),expires_at:Number(round?.expires_at||0)};
 }
 async function expireArcadeRound(c:any,round:any,now:number){
  const reserve=BigInt(round.reserved_raw||'0');
@@ -306,7 +306,7 @@ app.post('/api/arcade/shot',async c=>{
  const down=sim.knocked_ids.length,ballsRemaining=Math.max(0,Number(player.balls_remaining)-1),nextRefill=ballsRemaining===0?(Number(player.next_refill_at)||nowSec()+ARCADE_REFILL_SECONDS):Number(player.next_refill_at||0);
  let shotHistory:any[]=[];try{shotHistory=Array.isArray(round.shots_json)?round.shots_json:JSON.parse(String(round.shots_json||'[]'));}catch{}
  shotHistory.push({n:shotNo,dx:Math.round(dx*100)/100,dy:Math.round(dy*100)/100,hits:sim.newly_knocked,t:nowSec()});
- const resultPayload={ok:true,round_id:roundId,shot_no:shotNo,newly_knocked:sim.newly_knocked,knocked_ids:sim.knocked_ids,cans_down:down,balls_remaining:ballsRemaining,next_refill_at:nextRefill,best_score:Math.max(Number(player.best_score||0),down),reward_delta:fmt(rewardDelta),reward_total:fmt(rewardTotal),completed,cleared:allDown,shots_used:shotNo};
+ const resultPayload={ok:true,round_id:roundId,shot_no:shotNo,newly_knocked:sim.newly_knocked,knocked_ids:sim.knocked_ids,cans_down:down,balls_remaining:ballsRemaining,next_refill_at:nextRefill,best_score:Math.max(Number(player.best_score||0),down),reward_delta:fmt(rewardDelta),reward_total:fmt(rewardTotal),reward_delta_raw:(rewardDelta/UNIT).toString(),reward_total_raw:(rewardTotal/UNIT).toString(),completed,cleared:allDown,shots_used:shotNo};
  const statements=[
   c.env.DB.prepare("SELECT id FROM arcade_rounds WHERE id=? AND user_id=? AND status='active' AND shots_used=? FOR UPDATE").bind(roundId,user.id,shotNo-1),
   c.env.DB.prepare("SELECT user_id FROM arcade_players WHERE user_id=? AND balls_remaining>0 FOR UPDATE").bind(user.id),
