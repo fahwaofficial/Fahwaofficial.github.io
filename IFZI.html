@@ -4787,7 +4787,6 @@ html,body{background:#07121d!important;color:#edf5fb!important}body{isolation:is
   down=serverDown;score=serverDown;updateScore();
   if(ids.length&&!anim){last=0;anim=requestAnimationFrame(frame)}
  }
- function hitCan(c,b){const dx=b.x-(c.x+c.w/2),dy=b.y-(c.y+c.h/2),co=Math.cos(c.angle),si=Math.sin(c.angle),lx=dx*co+dy*si,ly=-dx*si+dy*co;return Math.abs(lx)<=c.w/2+b.r*.72&&Math.abs(ly)<=c.h/2+b.r*.72}
  function canSettle(c){const grounded=c.y+c.h>=ground-1;if(grounded){c.y=ground-c.h;if(Math.abs(c.vy)>65)c.vy=-c.vy*.16;else c.vy=0;c.vx*=.88;c.omega*=.84}else c.vy+=760/60;c.x+=c.vx/60;c.y+=c.vy/60;c.angle+=c.omega/60;c.vx*=.99;c.omega*=.97;if(Math.abs(c.vx)<3)c.vx=0;if(Math.abs(c.vy)<3)c.vy=0;if(Math.abs(c.omega)<.025)c.omega=0;if(c.x<-90||c.x>W+90||Math.abs(c.angle)>1.05)c.x=clamp(c.x,-90,W+90)}
  function finishShot(){
   if(shotPending||balls.length||anim)return;
