@@ -121,7 +121,7 @@ async function loadWithdrawalFees(){
    card.append(head,user,details,wallet);
    if(x.status==='pending'){const pending=document.createElement('p');pending.className='muted';pending.textContent='Fee will enter the available treasury only after the withdrawal is marked paid.';card.append(pending);}
    if(x.status==='available'){
-    const hash=document.createElement('input');hash.placeholder='Airdrop treasury outgoing IFZI transaction hash';hash.style.width='min(520px,90%)';
+    const hash=document.createElement('input');hash.placeholder='64-character airdrop treasury outgoing TON transaction hash';hash.maxLength=64;hash.style.width='min(520px,90%)';
     const done=document.createElement('button');done.className='paid';done.textContent='Record fee transfer to airdrop';
     done.onclick=async()=>{if(!hash.value.trim()||!confirm('Confirm you have manually transferred '+x.fee+' IFZI to the airdrop account? This only records the transaction hash; it does not send tokens.'))return;try{await call('/api/admin/withdrawal-fees/'+encodeURIComponent(x.id)+'/transferred','POST',{txHash:hash.value.trim()});$('msg').textContent='Treasury fee transfer recorded.';await loadWithdrawalFees()}catch(e){$('msg').textContent=e.message}};
     card.append(hash,done);
