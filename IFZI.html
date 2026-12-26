@@ -4893,7 +4893,7 @@ html,body{background:#07121d!important;color:#edf5fb!important}body{isolation:is
  function resetStack(){
   canEventRun++;pendingCanEvents=0;cancelAnimationFrame(anim);anim=0;balls=[];drag=null;cans=makeCans();down=serverDown;score=serverDown;shotKnocked=0;roundOver=!gameReady;last=0;
   const saved=new Map((serverCanStates||[]).map(s=>[Number(s.id),s]));
-  for(const c of cans){const s=saved.get(c.id);if(s){c.x=Number(s.x)-c.w/2;c.y=Number(s.y)-c.h/2;c.angle=Number(s.angle)||0;c.knocked=!!s.knocked||serverKnocked.includes(c.id);c.vx=0;c.vy=0;c.omega=0}else if(serverKnocked.includes(c.id)){c.knocked=true;c.angle=.9;c.y=ground-c.h}}
+  for(const c of cans){const s=saved.get(c.id);if(s){c.x=Number(s.x)-c.w/2;c.y=Number(s.y)-c.h/2;c.angle=Number(s.angle)||0;c.knocked=!!s.knocked||serverKnocked.includes(c.id);c.vx=0;c.vy=0;c.omega=0}else if(serverKnocked.includes(c.id)){c.knocked=true;c.angle=.9;c.y=ground-52}}
   updateScore();$('canSmashHint').textContent=gameReady?gameText('dragHint'):gameText('connectGame');setResult(gameReady?gameText('serverVerified'):gameText('connectGame'));draw();
  }
  function knock(c,forceX,forceY,spin=0){
