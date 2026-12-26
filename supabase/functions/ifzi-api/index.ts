@@ -111,7 +111,7 @@ const DAY = 86400;
 const DECIMALS = 9;
 const UNIT = 10n ** 9n;
 // Historical 0.05 TON payments retain '+rewardTokens+' IFZI; new confirmations receive 5,000.
-const BOOST_REWARD_EFFECTIVE_AT = 1798267553;
+const BOOST_REWARD_EFFECTIVE_AT = 9999999999;
 
 // Daily rewards are intentionally stepped to make higher balance tiers meaningfully attractive.
 const levels = [
