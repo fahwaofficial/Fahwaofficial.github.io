@@ -1585,7 +1585,7 @@ body{background-color:#07111d!important}
 .header-support{min-width:42px;min-height:44px;padding:8px 10px!important;display:inline-flex;align-items:center;gap:6px;color:#e8edf2!important;font-size:10px!important}
 .header-support svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .ifzi-footer-support{display:inline-flex;align-items:center;gap:7px;margin-top:12px;padding:9px 13px;border:1px solid #ffffff24;border-radius:12px;background:#ffffff09;color:#eef3f8;font-weight:800;letter-spacing:.04em}
-.ifzi-global-back{position:fixed;z-index:1100;top:max(12px,env(safe-area-inset-top));left:12px;display:inline-flex;align-items:center;gap:7px;min-height:42px;padding:7px 12px;border:1px solid #ffffff35;border-radius:13px;background:rgba(13,16,20,.94);color:#f4f6f8;font:900 10px Manrope,sans-serif;letter-spacing:.06em;box-shadow:0 8px 26px #0009;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.ifzi-global-back{position:static;z-index:1;display:inline-flex;align-items:center;justify-content:center;gap:0;width:28px;min-width:28px;height:26px;min-height:26px;margin:5px 0 7px 2px;padding:0;border:0;border-radius:8px;background:transparent;color:#9aa6b2;font:600 16px Manrope,sans-serif;box-shadow:none;opacity:.72;backdrop-filter:none;-webkit-backdrop-filter:none}.ifzi-global-back:hover{opacity:1;background:#ffffff0a;color:#e5ebf1}.ifzi-global-back[hidden]{display:none!important}.ifzi-global-back span:first-child{font-size:18px;line-height:1}.ifzi-global-back span:last-child{display:none!important}
 .ifzi-global-back[hidden]{display:none!important}.ifzi-global-back span:first-child{font-size:21px;line-height:1}
 @media(max-width:760px){.header-wallet-actions{width:100%;justify-content:center}.header-support{padding:7px 8px!important}.ifzi-global-back{top:max(10px,env(safe-area-inset-top));left:10px;min-height:40px}}
 </style>
@@ -1645,6 +1645,7 @@ body{background-color:#07111d!important}
  header.top .header-wallet{max-width:100px!important;font-size:7.5px!important}
 }
 </style>
+<style id="ifzi-back-arrow-flow-fix">.ifzi-global-back{position:static!important;top:auto!important;left:auto!important;right:auto!important;bottom:auto!important;transform:none!important;display:inline-flex!important;width:28px!important;min-width:28px!important;height:26px!important;min-height:26px!important;margin:5px 0 7px 2px!important;padding:0!important;border:0!important;border-radius:8px!important;background:transparent!important;color:#9aa6b2!important;box-shadow:none!important;opacity:.72!important;font-size:17px!important}.ifzi-global-back:hover{opacity:1!important;background:#ffffff0a!important;color:#e5ebf1!important}.ifzi-global-back[hidden]{display:none!important}</style>
 </head><body><div id="ifziBootScreen" role="status" aria-live="polite">
  <div class="boot-watermark" aria-hidden="true"></div>
  <div class="boot-nft-field" aria-hidden="true">
@@ -1986,18 +1987,8 @@ body{background-color:#07111d!important}
 <section class="panel screen-hidden" data-screen="more"><h2>10 / Token contract</h2><div class="row"><span>Jetton master</span><b style="font-size:10px">EQB9KGhnd0PA00ml_eXZoVrQKWrcxRv3NN3LNWoQp_RqDaA0</b></div><div class="row"><span>Decimals</span><b>9</b></div><div class="row"><span>Network</span><b>TON Mainnet</b></div></section>
 <footer class="foot">IFZI COMMUNITY MINING · Built on TON · Never share your seed phrase or private key.<div style="margin-top:7px;font-size:10px;opacity:.62"><a href="https://polymart.app/airdrop" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;text-underline-offset:3px">Crypto Airdrops Directory</a></div><a class="ifzi-footer-support" href="https://t.me/fahwaam" target="_blank" rel="noopener noreferrer" aria-label="Open direct Telegram private chat with support" title="Support"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="12" width="4" height="8" rx="2"/><rect x="17" y="12" width="4" height="8" rx="2"/><path d="M17 20c-1 1-2.2 1.5-4 1.5h-1"/></svg></a></footer>
 
-<section class="panel screen-hidden" id="pixelhellArcade" data-screen="game" aria-label="IFZI Can Knockdown arcade">
- <div class="screen-toolbar"><span id="gameToolbarTitle">IFZI · CAN KNOCKDOWN</span><button type="button" data-back-to-mining>← BACK TO MINING</button></div>
- <div class="arcade-head"><div><div class="eyebrow" id="gameEyebrow">IFZI ARCADE · SKILL CHALLENGE</div><h2 id="gameTitle">CAN KNOCKDOWN <span>✦</span></h2><p class="muted" id="gameIntro">Pull back, aim carefully, then release. Chain reactions earn bonus points.</p></div><div class="arcade-brand-mark"><img src="/images/photo3.jpg" alt="IFZI token logo"></div></div>
- <div class="arcade-scorebar"><div><small id="gameScoreLabel">YOUR SCORE</small><strong id="canSmashScore">0</strong></div><div><small id="gameCansLabel">CANS DOWN</small><strong id="canSmashDown">0 / 7</strong></div><div><small id="gameLevelLabel">LEVEL</small><strong id="canSmashLevel">1</strong></div></div>
- <div class="arcade-ammo"><div class="arcade-ammo-label"><b id="gameAmmoLabel">YOUR TENNIS BALLS</b><small id="canSmashAmmoText">7 throws · refresh every 3 hours</small></div><div class="arcade-ball-queue" id="canSmashBallQueue" aria-label="Seven tennis balls"></div></div>
- <div class="arcade-stage-wrap"><canvas id="canSmashCanvas" width="720" height="600" aria-label="Pull the tennis ball down and right to aim left at the cans, then release to throw"></canvas><div class="arcade-stage-hint" id="canSmashHint">PULL DOWN-RIGHT · AIM LEFT · RELEASE TO SHOOT</div></div>
- <div class="arcade-actions"><button class="btn primary" id="canSmashReset" type="button">↻ RESET STACK</button><button class="btn" id="canSmashSound" type="button" aria-pressed="true">♪ SOUND ON</button></div>
- <div class="arcade-result" id="canSmashResult" role="status">Knock down the cans. Every can is worth 1 point; a clean chain reaction earns extra points.</div>
- <div class="arcade-foot"><span><span id="gameBestLabel">PERSONAL BEST</span> <b id="canSmashBest">0</b></span><span id="gameRefillLabel">7 BALLS · EVERY 3 HOURS</span></div>
- <div class="arcade-reward-note"><b id="gameRewardTitle">SERVER-VALIDATED ARCADE REWARDS</b><span id="gameRewardText">Each of the 7 cans awards 50 IFZI when the server confirms the hit. Clearing all 7 adds a 2,000 IFZI bonus. Ball limits, round progress and rewards are stored server-side; the game saves only compact round and shot records, never animation frames.</span></div>
-</section>
-\n<nav class="app-nav" aria-label="IFZI app navigation"><button type="button" data-screen-nav="mine" aria-label="Mining"><span class="nav-symbol">◈</span><span>MINING</span></button><button type="button" data-screen-nav="tasks" aria-label="Tasks"><span class="nav-symbol">✓</span><span>TASKS</span></button><button type="button" data-screen-nav="wallet" aria-label="Wallet"><span class="nav-symbol">▣</span><span>WALLET</span></button><button type="button" data-screen-nav="game" aria-label="Arcade"><span class="nav-symbol">◉</span><span>ARCADE</span></button><button type="button" data-screen-nav="more" aria-label="More"><span class="nav-symbol">◇</span><span>MORE</span></button><button type="button" data-screen-nav="leaderboard" aria-label="Leaderboard"><span class="nav-symbol rank-mark">R</span><span>LEADERBOARD</span></button></nav>
+
+\n<nav class="app-nav" aria-label="IFZI app navigation"><button type="button" data-screen-nav="mine" aria-label="Mining"><span class="nav-symbol">◈</span><span>MINING</span></button><button type="button" data-screen-nav="tasks" aria-label="Tasks"><span class="nav-symbol">✓</span><span>TASKS</span></button><button type="button" data-screen-nav="wallet" aria-label="Wallet"><span class="nav-symbol">▣</span><span>WALLET</span></button><button type="button" data-screen-nav="more" aria-label="More"><span class="nav-symbol">◇</span><span>MORE</span></button><button type="button" data-screen-nav="leaderboard" aria-label="Leaderboard"><span class="nav-symbol rank-mark">R</span><span>LEADERBOARD</span></button></nav>
 <button id="ifziGlobalBack" class="ifzi-global-back" type="button" aria-label="Back to mining" hidden><span aria-hidden="true">←</span><span>BACK TO MINING</span></button>
 </div>
 <script>
@@ -3653,7 +3644,7 @@ $('wheelSpinBtn')?.addEventListener('click',spinIfziWheel);
 $('leaderboardRefresh')?.addEventListener('click',()=>void loadLeaderboard());
 
 function initBottomNavigation(){
- const screenGroups={tasks:['tasks','streakPanel'],mine:['mine','poolPanel','levelLadder'],wallet:['walletPanel','withdrawalHistoryPanel'],game:['pixelhellArcade'],more:['buy'],leaderboard:['leaderboardPanel']};
+ const screenGroups={tasks:['tasks','streakPanel'],mine:['mine','poolPanel','levelLadder'],wallet:['walletPanel','withdrawalHistoryPanel'],more:['buy'],leaderboard:['leaderboardPanel']};
  for(const [screen,ids] of Object.entries(screenGroups)){for(const id of ids){const el=document.getElementById(id);if(el)el.dataset.screen=screen;}}
  const nav=document.querySelector('.app-nav');if(!nav)return;
  const show=(screen)=>{
@@ -3672,7 +3663,7 @@ function initBottomNavigation(){
   if(screen==='more'){const vote=document.querySelector('.vote-frame[data-src]');if(vote){vote.src=vote.dataset.src;delete vote.dataset.src;}}
  };
  const globalBack=document.getElementById("ifziGlobalBack");
- if(globalBack)globalBack.addEventListener("click",()=>show("mine"));
+ if(globalBack){const header=document.querySelector('header.top');if(header)header.insertAdjacentElement('afterend',globalBack);globalBack.innerHTML='<span aria-hidden="true">←</span>';globalBack.setAttribute('aria-label','Back to miner');globalBack.title='Back to miner';globalBack.addEventListener("click",()=>show("mine"));}
  window.IFZI_NAV=show;
  nav.addEventListener('click',event=>{const b=event.target.closest('button[data-screen-nav]');if(b)show(b.dataset.screenNav)});
  document.querySelectorAll('[data-back-to-mining]').forEach(b=>b.addEventListener('click',()=>show('mine')));
