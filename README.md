@@ -18,3 +18,15 @@ IFZI is a community-focused TON project with a Telegram Mini App for community t
 Fahwa Official Account (Follow me).
 
 <img src="profile.jpeg" alt="Fahwa" width="220">
+
+
+## LP liquidity locks and independent verification
+
+Official GRAM/IFZI STON.fi pool: `EQBjAe1hG6qi7AqSEXR7B6tueAvY5uONHDAIa8fJuX_B64f8` ([open pool](https://app.ston.fi/pools/EQBjAe1hG6qi7AqSEXR7B6tueAvY5uONHDAIa8fJuX_B64f8)).
+
+The project identifies these three JVault receipts as LP locks for the same pool:
+- [JVault receipt 1](https://tonviewer.com/EQDdGZz4VsimZV7wkgfvqHzuESTLBqbQkxS78MvergUkhRsb)
+- [JVault receipt 2](https://tonviewer.com/EQBtZt6sO1Z3ICMAMq7ROdvsto6G_qPCVfzOzDcavqPxENOY)
+- [JVault receipt 3 — six-month monthly vesting](https://tonviewer.com/EQC_yPkbWn9NN2oRjyzCjzZurWnXIhnBJ47zLJd3dIVCiuVn)
+
+The project owner states that no amount has been claimed from the six-month monthly-vesting tranche (approximately 40% of the LP allocation) and that the assets remain in the lock contract. Verify current balances, vesting state and claim history directly on-chain. Receipt links alone do not prove the exact percentage of total pool LP locked. See the [LP lock evidence page](https://fahwaofficial.github.io/ifzi-liquidity-locks.html).
