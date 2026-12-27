@@ -1404,7 +1404,7 @@ app.post('/api/admin/boost/reconcile-all',async c=>{
   if(!await requireAdmin(c))return jsonError(c,'Admin unauthorized',401);
   let expected:string;try{expected=rawAddress(c.env.TON_BOOST_RECEIVER)}catch{return jsonError(c,'Boost receiver is not configured',503)}
   const base=(c.env.TONAPI_BASE||'https://tonapi.io').replace(/\/$/,'');
-  const users=await c.env.DB.prepare("SELECT u.id,u.wallet_raw,u.telegram_id,u.telegram_username,u.created_at FROM users u WHERE u.wallet_status='approved' AND u.telegram_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM ton_boost_payments p WHERE p.user_id=u.id AND p.status IN ('pending_manual','paid','verified')) ORDER BY u.created_at ASC LIMIT 1000").all() as any;
+  const users=await c.env.DB.prepare("SELECT u.id,u.wallet_raw,u.telegram_id,u.telegram_username,u.created_at FROM users u WHERE u.wallet_status='approved' AND u.wallet_raw IS NOT NULL AND u.wallet_raw<>'' AND NOT EXISTS(SELECT 1 FROM ton_boost_payments p WHERE p.user_id=u.id AND p.status IN ('pending_manual','paid','verified')) ORDER BY u.created_at ASC LIMIT 1000").all() as any;
   const items:any[]=[];let scanned=0,credited=0,notFound=0,errors=0;
   for(const user of (users.results||[]) as any[]){
     scanned++;
@@ -1452,7 +1452,7 @@ app.post('/api/admin/boost/reconcile-all',async c=>{
       credited++;
       items.push({telegram_id:String(user.telegram_id),username:user.telegram_username||null,reward:'15000',tx_hash:hash,status:'credited'});
       const bot=normalizeTelegramBotToken(c.env.TELEGRAM_BOT_TOKEN||'');
-      if(bot)try{await sendIfziTelegramMessage(bot,String(user.telegram_id),'✅ Your earlier 0.05 TON payment was found and verified. 15,000 IFZI has now been credited automatically.');}catch{}
+      if(bot&&user.telegram_id)try{await sendIfziTelegramMessage(bot,String(user.telegram_id),'✅ Your earlier 0.05 TON payment was found and verified. 15,000 IFZI has now been credited automatically.');}catch{}
     }else{
       const prior=await c.env.DB.prepare("SELECT id FROM ton_boost_payments WHERE tx_hash=? OR (user_id=? AND status IN ('verified','paid')) LIMIT 1").bind(hash,user.id).first();
       items.push({telegram_id:String(user.telegram_id),username:user.telegram_username||null,tx_hash:hash,status:prior?'already_registered':'credit_not_completed'});
