@@ -2851,7 +2851,22 @@ async function loadWithdrawalEligibility(){
    el.classList.toggle('task-completed',done);
    el.dataset.completed=done?'true':'false';
   }
-  if(d.tasks?.ton_payment_pending){try{if(!localStorage.getItem('ifzi_boost_pending_since'))localStorage.setItem('ifzi_boost_pending_since',String(Date.now()))}catch{}window.setTimeout(()=>void retryPendingBoostOnReturn(),900)}else if(d.tasks?.ton_payment){clearPendingBoost()}
+  if(d.tasks?.ton_payment_pending){try{if(!localStorage.getItem('ifzi_boost_pending_since'))localStorage.setItem('ifzi_boost_pending_since',String(Date.now()))}catch{}window.setTimeout(()=>void retryPendingBoostOnReturn(),900)}else if(d.tasks?.ton_payment){clearPendingBoost()}else{
+   // Recover an eligible payment even if the wallet callback/local pending marker was lost.
+   // Cool down the history scan so each active account is checked at most once per 10 minutes.
+   const scanKey='ifzi_boost_auto_scan_at_'+String(currentTelegramId||accountWalletAddress||'account');
+   let lastScan=0;try{lastScan=Number(localStorage.getItem(scanKey)||0)}catch{}
+   if(Date.now()-lastScan>10*60*1000){
+    try{localStorage.setItem(scanKey,String(Date.now()))}catch{}
+    window.setTimeout(async()=>{
+     if(!token||boostBusy)return;
+     boostBusy=true;
+     try{const recovered=await api('/api/boost/verify-recent','POST',{});if(recovered.status==='verified')await handleVerifiedBoost(recovered,true)}
+     catch(error){console.warn('IFZI automatic historical payment scan:',error?.message||String(error))}
+     finally{boostBusy=false}
+    },1200);
+   }
+  }
   const mandatoryCount=Number(d.completed||0),mandatoryDone=mandatoryCount>=3;
   const count=$('mandatoryTaskCount'),fill=$('mandatoryTaskProgressFill'),progressText=$('mandatoryTaskProgressText'),lock=$('mandatoryTaskLockState');
   if(count)count.textContent=mandatoryCount+' / 3';if(fill)fill.style.width=(Math.min(3,mandatoryCount)/3*100)+'%';
