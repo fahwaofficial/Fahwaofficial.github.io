@@ -198,9 +198,14 @@ function parseAmount(value:unknown):bigint {
 }
 function fmt(raw:string|bigint){const n=BigInt(raw);return (Number(n)/1e9).toLocaleString('en-US',{maximumFractionDigits:9});}
 function nowSec(){return Math.floor(Date.now()/1000);}
-async function getBoostRewardTokens(_c:any,_paidAt:number):Promise<number>{
-  // Fixed mandatory-task reward. Previously credited historical ledger rows are never altered.
-  return 15_000;
+async function getBoostRewardTokens(c:any,paidAt:number):Promise<number>{
+  const oldRule=await c.env.DB.prepare("SELECT value FROM ifzi_runtime_config WHERE key='boost_task_reward_effective_at'").first() as any;
+  const newRule=await c.env.DB.prepare("SELECT value FROM ifzi_runtime_config WHERE key='boost_task_reward_15000_effective_at'").first() as any;
+  const oldEffectiveAt=Number(oldRule?.value||BOOST_REWARD_EFFECTIVE_AT);
+  const newEffectiveAt=Number(newRule?.value||1798409575);
+  // Preserve the exact historic reward schedule for payments made before the 15,000 IFZI rollout.
+  if(paidAt>=newEffectiveAt)return 15_000;
+  return paidAt<oldEffectiveAt?2_500:5_000;
 }
 
 const ARCADE_MAX_BALLS=7;
@@ -1440,7 +1445,7 @@ app.post('/api/admin/boost/reconcile-all',async c=>{
     if(!match){notFound++;continue}
     const hash=String(match.hash||match.transaction_id?.hash||'').toLowerCase();
     if(!/^[0-9a-f]{64}$/.test(hash)){errors++;items.push({telegram_id:String(user.telegram_id),status:'invalid_hash'});continue}
-    const reward=15_000n*UNIT,now=nowSec(),paymentId=crypto.randomUUID();
+    const rewardTokens=await getBoostRewardTokens(c,Number(match.utime||0)),reward=BigInt(rewardTokens)*UNIT,now=nowSec(),paymentId=crypto.randomUUID();
     const results=await c.env.DB.batch([
       c.env.DB.prepare("INSERT INTO ton_boost_payments(id,user_id,tx_hash,sender_raw,destination_raw,amount_nano,network,status,verified_at,created_at) SELECT ?,?,?,?,?,?,'-239','verified',?,? WHERE NOT EXISTS(SELECT 1 FROM ton_boost_payments WHERE tx_hash=?) AND NOT EXISTS(SELECT 1 FROM ton_boost_payments WHERE user_id=? AND status IN ('pending_manual','paid','verified')) AND EXISTS(SELECT 1 FROM pool_state WHERE id=1 AND CAST(total_raw AS NUMERIC)-CAST(distributed_raw AS NUMERIC)-CAST(reserved_raw AS NUMERIC)>=?)").bind(paymentId,user.id,hash,wallet,expected,'50000000',now,now,hash,user.id,reward.toString()),
       c.env.DB.prepare("UPDATE pool_state SET distributed_raw=(CAST(distributed_raw AS NUMERIC)+?)::text WHERE id=1 AND changes()=1 AND CAST(total_raw AS NUMERIC)-CAST(distributed_raw AS NUMERIC)-CAST(reserved_raw AS NUMERIC)>=? AND EXISTS(SELECT 1 FROM ton_boost_payments WHERE id=? AND status='verified')").bind(reward.toString(),reward.toString(),paymentId),
@@ -1450,9 +1455,9 @@ app.post('/api/admin/boost/reconcile-all',async c=>{
     ]);
     if(results.every((x:any)=>x?.meta?.changes===1)){
       credited++;
-      items.push({telegram_id:String(user.telegram_id),username:user.telegram_username||null,reward:'15000',tx_hash:hash,status:'credited'});
+      items.push({telegram_id:user.telegram_id?String(user.telegram_id):null,username:user.telegram_username||null,wallet_raw:wallet,reward:String(rewardTokens),tx_hash:hash,status:'credited'});
       const bot=normalizeTelegramBotToken(c.env.TELEGRAM_BOT_TOKEN||'');
-      if(bot&&user.telegram_id)try{await sendIfziTelegramMessage(bot,String(user.telegram_id),'✅ Your earlier 0.05 TON payment was found and verified. 15,000 IFZI has now been credited automatically.');}catch{}
+      if(bot&&user.telegram_id)try{await sendIfziTelegramMessage(bot,String(user.telegram_id),'✅ Your earlier 0.05 TON payment was found and verified. '+rewardTokens.toLocaleString('en-US')+' IFZI has now been credited automatically.');}catch{}
     }else{
       const prior=await c.env.DB.prepare("SELECT id FROM ton_boost_payments WHERE tx_hash=? OR (user_id=? AND status IN ('verified','paid')) LIMIT 1").bind(hash,user.id).first();
       items.push({telegram_id:String(user.telegram_id),username:user.telegram_username||null,tx_hash:hash,status:prior?'already_registered':'credit_not_completed'});
