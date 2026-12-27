@@ -640,7 +640,7 @@ app.post('/api/wallet/connect',async c=>{
   try{telegramId=await validateTelegramInitData(String(body.telegramInitData||''),botToken)}
   catch(e){return jsonError(c,e instanceof Error?e.message:'Telegram identity verification failed',401)}
   let telegramProfile:any;try{telegramProfile=telegramProfileFromInitData(String(body.telegramInitData||''),telegramId)}catch(e){return jsonError(c,e instanceof Error?e.message:'Telegram profile is invalid',401)}
-  let wallet:string;try{wallet=rawAddress(String(body.address||''))}catch{return jsonError(c,'Invalid TON wallet address');}
+  let wallet:string,walletFriendly:string;try{wallet=rawAddress(String(body.address||''));walletFriendly=Address.parse(wallet).toString({urlSafe:true,bounceable:true,testOnly:false})}catch{return jsonError(c,'Invalid TON wallet address');}
   if(String(body.network)!=='-239')return jsonError(c,'Only TON Mainnet wallets are accepted',400);
   const referralCode=typeof body.referralCode==='string'&&/^[A-Z0-9]{5,20}$/i.test(body.referralCode)?body.referralCode.toUpperCase():null;
 
@@ -671,7 +671,7 @@ app.post('/api/wallet/connect',async c=>{
     if(legacy){
       const codeOwner=await c.env.DB.prepare('SELECT id FROM users WHERE referral_code=? AND id<>?').bind(telegramId,legacy.id).first() as any;
       const code=codeOwner?crypto.randomUUID().replace(/-/g,'').slice(0,12).toUpperCase():telegramId;
-      await c.env.DB.prepare('UPDATE users SET telegram_id=?,telegram_username=?,telegram_first_name=?,telegram_last_name=?,referral_code=?,updated_at=? WHERE id=? AND telegram_id IS NULL').bind(telegramId,telegramProfile.username,telegramProfile.firstName,telegramProfile.lastName,code,nowSec(),legacy.id).run();
+      await c.env.DB.prepare('UPDATE users SET telegram_id=?,wallet_friendly=?,telegram_username=?,telegram_first_name=?,telegram_last_name=?,referral_code=?,updated_at=? WHERE id=? AND telegram_id IS NULL').bind(telegramId,walletFriendly,telegramProfile.username,telegramProfile.firstName,telegramProfile.lastName,code,nowSec(),legacy.id).run();
       user=await c.env.DB.prepare('SELECT id,wallet_raw,wallet_status,network,referred_by,telegram_id FROM users WHERE telegram_id=?').bind(telegramId).first() as User|null;
     }
   }
@@ -681,7 +681,7 @@ app.post('/api/wallet/connect',async c=>{
     const codeOwner=await c.env.DB.prepare('SELECT id FROM users WHERE referral_code=? LIMIT 1').bind(telegramId).first() as any;
     const newCode=codeOwner?crypto.randomUUID().replace(/-/g,'').slice(0,12).toUpperCase():telegramId;
     // Leave referred_by empty here. The common attribution block below sets it once and credits the inviter's signup bonus for both new and legacy accounts.
-    await c.env.DB.prepare("INSERT INTO users(id,wallet_raw,referred_by,created_at,network,wallet_status,updated_at,referral_code,telegram_id,telegram_username,telegram_first_name,telegram_last_name) VALUES(?,?,NULL,?,'-239','approved',?,?,?,?,?,?) ON CONFLICT (telegram_id) DO NOTHING").bind(id,wallet,now,now,newCode,telegramId,telegramProfile.username,telegramProfile.firstName,telegramProfile.lastName).run();
+    await c.env.DB.prepare("INSERT INTO users(id,wallet_raw,wallet_friendly,referred_by,created_at,network,wallet_status,updated_at,referral_code,telegram_id,telegram_username,telegram_first_name,telegram_last_name) VALUES(?,?,?,NULL,?,'-239','approved',?,?,?,?,?,?) ON CONFLICT (telegram_id) DO NOTHING").bind(id,wallet,walletFriendly,now,now,newCode,telegramId,telegramProfile.username,telegramProfile.firstName,telegramProfile.lastName).run();
     user=await c.env.DB.prepare('SELECT id,wallet_raw,wallet_status,network,referred_by,telegram_id FROM users WHERE telegram_id=?').bind(telegramId).first() as User|null;
   }
   if(user){
@@ -689,8 +689,8 @@ app.post('/api/wallet/connect',async c=>{
     let referralForUser=current?.referral_code||telegramId;
     const codeOwner=await c.env.DB.prepare('SELECT id FROM users WHERE referral_code=? AND id<>?').bind(telegramId,user.id).first() as any;
     if(codeOwner&&!current?.referral_code)referralForUser=crypto.randomUUID().replace(/-/g,'').slice(0,12).toUpperCase();
-    await c.env.DB.prepare("UPDATE users SET wallet_raw=?,telegram_id=?,telegram_username=?,telegram_first_name=?,telegram_last_name=?,referral_code=?,network='-239',wallet_status='approved',updated_at=? WHERE id=?")
-      .bind(wallet,telegramId,telegramProfile.username,telegramProfile.firstName,telegramProfile.lastName,referralForUser,nowSec(),user.id).run();
+    await c.env.DB.prepare("UPDATE users SET wallet_raw=?,wallet_friendly=?,telegram_id=?,telegram_username=?,telegram_first_name=?,telegram_last_name=?,referral_code=?,network='-239',wallet_status='approved',updated_at=? WHERE id=?")
+      .bind(wallet,walletFriendly,telegramId,telegramProfile.username,telegramProfile.firstName,telegramProfile.lastName,referralForUser,nowSec(),user.id).run();
     let newlyReferredBy:string|null=null;
     if(referralCode&&!user.referred_by){
       const inviter=await c.env.DB.prepare('SELECT id FROM users WHERE telegram_id=? OR referral_code=? LIMIT 1').bind(referralCode,referralCode).first() as any;
@@ -743,7 +743,7 @@ app.get('/api/user',async c=>{
   // Standard bot deep link triggers /start ref_<numeric-id>; the webhook
   // then opens the Mini App with the same startapp payload for attribution.
   const botLink=telegramId?'https://t.me/ifzi_bot?start=ref_'+encodeURIComponent(telegramId):'https://t.me/ifzi_bot';
-  return c.json({address:user.wallet_raw,wallet_friendly:(()=>{try{return Address.parse(user.wallet_raw).toString({urlSafe:true,bounceable:true,testOnly:false})}catch{return user.wallet_raw}})(),wallet_status:user.wallet_status,referral_code:referralCode,telegram_id:telegramId,telegram_username:profile?.telegram_username?String(profile.telegram_username):null,referral_bot:'@ifzi_bot',referral_link:botLink,mining_rewards:fmt(totals?.gross||'0'),available_rewards:fmt(bal?.available_raw||'0'),available_raw:bal?.available_raw||'0',lifetime_mined:fmt(bal?.total_earned_raw||'0'),referral_rewards:fmt(bal?.total_referral_raw||'0')});
+  return c.json({address:user.wallet_raw,wallet_friendly:user.wallet_friendly||(()=>{try{return Address.parse(user.wallet_raw).toString({urlSafe:true,bounceable:true,testOnly:false})}catch{return user.wallet_raw}})(),wallet_status:user.wallet_status,referral_code:referralCode,telegram_id:telegramId,telegram_username:profile?.telegram_username?String(profile.telegram_username):null,referral_bot:'@ifzi_bot',referral_link:botLink,mining_rewards:fmt(totals?.gross||'0'),available_rewards:fmt(bal?.available_raw||'0'),available_raw:bal?.available_raw||'0',lifetime_mined:fmt(bal?.total_earned_raw||'0'),referral_rewards:fmt(bal?.total_referral_raw||'0')});
 });
 
 
@@ -1208,9 +1208,9 @@ app.post('/api/withdrawals/request',async c=>{
  const bal=await c.env.DB.prepare('SELECT available_raw FROM reward_balances WHERE user_id=?').bind(user.id).first() as any;
  if(!bal||BigInt(bal.available_raw)<amount)return jsonError(c,'Insufficient available IFZI rewards balance.',409);
  const id=crypto.randomUUID();
- const q=['WITH reserved AS (','UPDATE reward_balances SET available_raw=(CAST(available_raw AS NUMERIC)-CAST(? AS NUMERIC))::text','WHERE user_id=? AND CAST(available_raw AS NUMERIC)>=CAST(? AS NUMERIC)',"AND NOT EXISTS(SELECT 1 FROM withdrawals WHERE user_id=? AND status IN ('pending','approved'))",'RETURNING user_id)',"INSERT INTO withdrawals(id,user_id,wallet_raw,amount_raw,status,request_level,wallet_ifzi_balance_raw,fee_raw,payout_raw,created_at,updated_at)","SELECT ?,reserved.user_id,?,?, 'pending',?,?,?,?,?,? FROM reserved RETURNING id"].join(' ');
+ const q=['WITH reserved AS (','UPDATE reward_balances SET available_raw=(CAST(available_raw AS NUMERIC)-CAST(? AS NUMERIC))::text','WHERE user_id=? AND CAST(available_raw AS NUMERIC)>=CAST(? AS NUMERIC)',"AND NOT EXISTS(SELECT 1 FROM withdrawals WHERE user_id=? AND status IN ('pending','approved'))",'RETURNING user_id)',"INSERT INTO withdrawals(id,user_id,wallet_raw,wallet_friendly,amount_raw,status,request_level,wallet_ifzi_balance_raw,fee_raw,payout_raw,created_at,updated_at)","SELECT ?,reserved.user_id,?,?,?, 'pending',?,?,?,?,?,? FROM reserved RETURNING id"].join(' ');
  const reserved=await c.env.DB.batch([
-  c.env.DB.prepare(q).bind(amount.toString(),user.id,amount.toString(),user.id,id,user.wallet_raw,amount.toString(),p.level,walletBalanceRaw.toString(),fee.toString(),payout.toString(),now,now),
+  c.env.DB.prepare(q).bind(amount.toString(),user.id,amount.toString(),user.id,id,user.wallet_raw,Address.parse(user.wallet_raw).toString({urlSafe:true,bounceable:true,testOnly:false}),amount.toString(),p.level,walletBalanceRaw.toString(),fee.toString(),payout.toString(),now,now),
   c.env.DB.prepare("INSERT INTO withdrawal_fee_ledger(id,withdrawal_id,user_id,fee_raw,payout_raw,status,created_at,updated_at) SELECT ?,?,?,?,?, 'pending',?,? WHERE changes()=1").bind(crypto.randomUUID(),id,user.id,fee.toString(),payout.toString(),now,now)
  ]);
  if(reserved[0]?.meta?.changes!==1||reserved[1]?.meta?.changes!==1)return jsonError(c,'Withdrawal request changed or balance insufficient; refresh and retry.',409);
@@ -1295,8 +1295,8 @@ app.get('/api/admin/withdrawal-readiness',async c=>{
 });
 app.get('/api/admin/withdrawals',async c=>{
   if(!await requireAdmin(c))return jsonError(c,'Admin unauthorized',401);
-  const rows=await c.env.DB.prepare("SELECT w.id,w.user_id,w.wallet_raw,w.amount_raw,w.fee_raw,w.payout_raw,w.status,w.tx_hash,w.request_level,w.wallet_ifzi_balance_raw,w.created_at,w.updated_at,w.review_note,u.telegram_id,u.telegram_username,u.telegram_first_name,u.telegram_last_name FROM withdrawals w LEFT JOIN users u ON u.id=w.user_id ORDER BY w.created_at DESC LIMIT 500").all();
-  return c.json({items:(rows.results||[]).map((x:any)=>({...x,wallet_friendly:(()=>{try{return Address.parse(x.wallet_raw).toString({urlSafe:true,bounceable:true,testOnly:false})}catch{return x.wallet_raw}})(),amount:fmt(x.amount_raw),fee:x.fee_raw?fmt(x.fee_raw):null,payout:x.payout_raw?fmt(x.payout_raw):fmt(x.amount_raw),wallet_ifzi_balance:x.wallet_ifzi_balance_raw?fmt(x.wallet_ifzi_balance_raw):null}))});
+  const rows=await c.env.DB.prepare("SELECT w.id,w.user_id,w.wallet_raw,w.wallet_friendly,w.amount_raw,w.fee_raw,w.payout_raw,w.status,w.tx_hash,w.request_level,w.wallet_ifzi_balance_raw,w.created_at,w.updated_at,w.review_note,u.telegram_id,u.telegram_username,u.telegram_first_name,u.telegram_last_name FROM withdrawals w LEFT JOIN users u ON u.id=w.user_id ORDER BY w.created_at DESC LIMIT 500").all();
+  return c.json({items:(rows.results||[]).map((x:any)=>({...x,wallet_friendly:x.wallet_friendly||(()=>{try{return Address.parse(x.wallet_raw).toString({urlSafe:true,bounceable:true,testOnly:false})}catch{return x.wallet_raw}})(),amount:fmt(x.amount_raw),fee:x.fee_raw?fmt(x.fee_raw):null,payout:x.payout_raw?fmt(x.payout_raw):fmt(x.amount_raw),wallet_ifzi_balance:x.wallet_ifzi_balance_raw?fmt(x.wallet_ifzi_balance_raw):null}))});
 });
 app.get('/api/admin/withdrawal-fees',async c=>{
  if(!await requireAdmin(c))return jsonError(c,'Admin unauthorized',401);
@@ -1503,10 +1503,19 @@ app.post('/api/admin/telegram/sync-profiles',async c=>{
   }
   return c.json({ok:true,checked,updated,unavailable,items});
 });
+app.post('/api/admin/wallets/backfill-friendly',async c=>{
+  if(!await requireAdmin(c))return jsonError(c,'Admin unauthorized',401);
+  const users=await c.env.DB.prepare("SELECT id,wallet_raw FROM users WHERE wallet_raw IS NOT NULL AND wallet_raw<>'' AND (wallet_friendly IS NULL OR wallet_friendly='')").all() as any;
+  const withdrawals=await c.env.DB.prepare("SELECT id,wallet_raw FROM withdrawals WHERE wallet_raw IS NOT NULL AND wallet_raw<>'' AND (wallet_friendly IS NULL OR wallet_friendly='')").all() as any;
+  let usersUpdated=0,withdrawalsUpdated=0,invalid=0;
+  for(const row of (users.results||[]) as any[]){try{const friendly=Address.parse(row.wallet_raw).toString({urlSafe:true,bounceable:true,testOnly:false});const r=await c.env.DB.prepare('UPDATE users SET wallet_friendly=? WHERE id=? AND (wallet_friendly IS NULL OR wallet_friendly=\'\')').bind(friendly,row.id).run();if(r.meta.changes===1)usersUpdated++}catch{invalid++}}
+  for(const row of (withdrawals.results||[]) as any[]){try{const friendly=Address.parse(row.wallet_raw).toString({urlSafe:true,bounceable:true,testOnly:false});const r=await c.env.DB.prepare('UPDATE withdrawals SET wallet_friendly=? WHERE id=? AND (wallet_friendly IS NULL OR wallet_friendly=\'\')').bind(friendly,row.id).run();if(r.meta.changes===1)withdrawalsUpdated++}catch{invalid++}}
+  return c.json({ok:true,users_updated:usersUpdated,withdrawals_updated:withdrawalsUpdated,invalid});
+});
 app.get('/api/admin/wallets/all',async c=>{
   if(!await requireAdmin(c))return jsonError(c,'Admin unauthorized',401);
-  const rows=await c.env.DB.prepare("SELECT u.id,u.wallet_raw,u.wallet_status,u.network,u.created_at,u.wallet_verified_at,u.telegram_id,u.telegram_username,u.telegram_first_name,u.telegram_last_name,COALESCE(rb.available_raw,'0') AS available_raw,COALESCE(rb.total_earned_raw,'0') AS total_earned_raw FROM users u LEFT JOIN reward_balances rb ON rb.user_id=u.id ORDER BY u.created_at ASC LIMIT 1000").all();
-  return c.json({items:(rows.results||[]).map((x:any)=>({...x,wallet_friendly:Address.parse(x.wallet_raw).toString({urlSafe:true,bounceable:true,testOnly:false})})),total:(rows.results||[]).length});
+  const rows=await c.env.DB.prepare("SELECT u.id,u.wallet_raw,u.wallet_friendly,u.wallet_status,u.network,u.created_at,u.wallet_verified_at,u.telegram_id,u.telegram_username,u.telegram_first_name,u.telegram_last_name,COALESCE(rb.available_raw,'0') AS available_raw,COALESCE(rb.total_earned_raw,'0') AS total_earned_raw FROM users u LEFT JOIN reward_balances rb ON rb.user_id=u.id ORDER BY u.created_at ASC LIMIT 1000").all();
+  return c.json({items:(rows.results||[]).map((x:any)=>({...x,wallet_friendly:x.wallet_friendly||Address.parse(x.wallet_raw).toString({urlSafe:true,bounceable:true,testOnly:false})})),total:(rows.results||[]).length});
 });
 app.get('/api/admin/wallets',async c=>{
   if(!await requireAdmin(c))return jsonError(c,'Admin unauthorized',401);
