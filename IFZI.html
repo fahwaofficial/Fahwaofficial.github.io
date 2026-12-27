@@ -2590,7 +2590,7 @@ async function sendWalletAsset(){
  const status=$('walletSendStatus'),button=$('walletSendConfirm'),fail=message=>{if(status)status.textContent=message};
  if(!wallet?.account?.address||!ui){fail('Connect your TON wallet first.');return}
  const asset=$('walletSendAsset').value,amountText=String($('walletSendAmount').value||'').trim(),destinationText=String($('walletSendDestination').value||'').trim(),memo=String($('walletSendMemo').value||'').trim().slice(0,80);
- if(!/^\\d+(\\.\\d{1,9})?$/.test(amountText)||Number(amountText)<=0){fail('Enter a valid amount with up to 9 decimal places.');return}
+ if(!/^\d+(\.\d{1,9})?$/.test(amountText)||Number(amountText)<=0){fail('Enter a valid amount with up to 9 decimal places.');return}
  let raw;try{const [whole,fraction='']=amountText.split('.');raw=BigInt(whole)*1000000000n+BigInt((fraction+'000000000').slice(0,9))}catch{fail('Amount is invalid.');return}
  if(!destinationText){fail('Enter the recipient TON address.');return}
  button.disabled=true;button.textContent='PREPARING WALLET…';fail('Validating recipient and preparing a wallet-signed transfer…');
