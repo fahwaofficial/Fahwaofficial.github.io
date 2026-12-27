@@ -1482,6 +1482,27 @@ app.get('/api/pool/status',async c=>{
   const percent=total>0n?Number(distributed*10000n/total)/100:0;
   return c.json({total:fmt(total),distributed:fmt(distributed),reserved:fmt(reserved),remaining:fmt(remaining),distributed_percent:percent,total_raw:total.toString(),distributed_raw:distributed.toString(),reserved_raw:reserved.toString(),remaining_raw:remaining.toString()});
 });
+app.post('/api/admin/telegram/sync-profiles',async c=>{
+  if(!await requireAdmin(c))return jsonError(c,'Admin unauthorized',401);
+  const botToken=normalizeTelegramBotToken(c.env.TELEGRAM_BOT_TOKEN||'');
+  if(!botToken)return jsonError(c,'Telegram bot token is not configured',503);
+  const users=await c.env.DB.prepare("SELECT id,telegram_id FROM users WHERE telegram_id IS NOT NULL AND telegram_id<>'' ORDER BY created_at ASC LIMIT 1000").all() as any;
+  let checked=0,updated=0,unavailable=0;const items:any[]=[];
+  for(const user of (users.results||[]) as any[]){
+    checked++;
+    try{
+      const response=await fetch('https://api.telegram.org/bot'+botToken+'/getChat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({chat_id:String(user.telegram_id)}),signal:AbortSignal.timeout(9000)});
+      const payload:any=await response.json();
+      if(!response.ok||payload?.ok!==true||!payload?.result){unavailable++;items.push({telegram_id:String(user.telegram_id),status:'not_available'});continue}
+      const profile=payload.result,clean=(value:any,max:number)=>typeof value==='string'?value.trim().replace(/[<>\\u0000-\\u001f]/g,'').slice(0,max)||null:null;
+      const rawUsername=clean(profile.username,32),username=rawUsername&&/^[A-Za-z0-9_]{5,32}$/.test(rawUsername)?rawUsername:null;
+      await c.env.DB.prepare('UPDATE users SET telegram_username=?,telegram_first_name=?,telegram_last_name=?,updated_at=? WHERE id=? AND telegram_id=?')
+        .bind(username,clean(profile.first_name,64),clean(profile.last_name,64),nowSec(),user.id,String(user.telegram_id)).run();
+      updated++;items.push({telegram_id:String(user.telegram_id),username:username?('@'+username):null,status:'updated'});
+    }catch{unavailable++;items.push({telegram_id:String(user.telegram_id),status:'not_available'})}
+  }
+  return c.json({ok:true,checked,updated,unavailable,items});
+});
 app.get('/api/admin/wallets/all',async c=>{
   if(!await requireAdmin(c))return jsonError(c,'Admin unauthorized',401);
   const rows=await c.env.DB.prepare("SELECT u.id,u.wallet_raw,u.wallet_status,u.network,u.created_at,u.wallet_verified_at,u.telegram_id,u.telegram_username,u.telegram_first_name,u.telegram_last_name,COALESCE(rb.available_raw,'0') AS available_raw,COALESCE(rb.total_earned_raw,'0') AS total_earned_raw FROM users u LEFT JOIN reward_balances rb ON rb.user_id=u.id ORDER BY u.created_at ASC LIMIT 1000").all();
