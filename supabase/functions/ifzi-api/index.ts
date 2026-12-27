@@ -1494,7 +1494,7 @@ app.post('/api/admin/telegram/sync-profiles',async c=>{
       const response=await fetch('https://api.telegram.org/bot'+botToken+'/getChat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({chat_id:String(user.telegram_id)}),signal:AbortSignal.timeout(9000)});
       const payload:any=await response.json();
       if(!response.ok||payload?.ok!==true||!payload?.result){unavailable++;items.push({telegram_id:String(user.telegram_id),status:'not_available'});continue}
-      const profile=payload.result,clean=(value:any,max:number)=>typeof value==='string'?value.trim().replace(/[<>\\u0000-\\u001f]/g,'').slice(0,max)||null:null;
+      const profile=payload.result,clean=(value:any,max:number)=>typeof value==='string'?value.trim().replace(/[<>\u0000-\u001f]/g,'').slice(0,max)||null:null;
       const rawUsername=clean(profile.username,32),username=rawUsername&&/^[A-Za-z0-9_]{5,32}$/.test(rawUsername)?rawUsername:null;
       await c.env.DB.prepare('UPDATE users SET telegram_username=?,telegram_first_name=?,telegram_last_name=?,updated_at=? WHERE id=? AND telegram_id=?')
         .bind(username,clean(profile.first_name,64),clean(profile.last_name,64),nowSec(),user.id,String(user.telegram_id)).run();
