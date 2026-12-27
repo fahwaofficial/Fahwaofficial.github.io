@@ -90,7 +90,7 @@ type Bindings = {
   TASK_REWARD_IFZI: string; DAILY_CHECKIN_REWARD_IFZI: string;
   PRESALE_TREASURY: string; RESEND_API_KEY: string; PRESALE_NOTIFY_EMAIL: string; PRESALE_FROM_EMAIL: string;
 };
-type User = { id:string; wallet_raw:string; wallet_status:string; network:string; referred_by:string|null; telegram_id:string|null; telegram_username?:string|null; telegram_first_name?:string|null; telegram_last_name?:string|null };
+type User = { id:string; wallet_raw:string; wallet_friendly?:string|null; wallet_status:string; network:string; referred_by:string|null; telegram_id:string|null; telegram_username?:string|null; telegram_first_name?:string|null; telegram_last_name?:string|null };
 const app = new Hono<{Bindings:Bindings}>();
 app.onError((error,c)=>{
   const requestId=c.req.header('cf-ray')||crypto.randomUUID();
