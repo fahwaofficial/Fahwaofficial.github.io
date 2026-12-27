@@ -2600,13 +2600,14 @@ async function sendWalletAsset(){
   const sender=core.Address.parse(wallet.account.address).toString({urlSafe:true,bounceable:true,testOnly:false});
   if(asset==='TON'){
    if(walletTonAmount!==null&&Number(amountText)>Math.max(0,walletTonAmount-0.02))throw new Error('Not enough TON. Keep at least 0.02 TON for network fees.');
-   if(!confirm('Send '+amountText+' TON to '+destination+'? The wallet will show the final network fee.'))return;
+   if(!confirm('Send '+amountText+' TON to '+destination+'? The wallet will show the final network fee.')){button.disabled=false;button.textContent='REVIEW & SEND';return;}
    await ui.sendTransaction({validUntil:Math.floor(Date.now()/1000)+300,messages:[{address:destination,amount:raw.toString(),...(memo?{payload:core.beginCell().storeUint(0,32).storeStringTail(memo).endCell().toBoc().toString('base64')}:{})}]});
    fail('TON transfer submitted to your wallet. On-chain confirmation may take a short time.');
   }else{
    if(walletIfziAmount!==null&&Number(amountText)>walletIfziAmount)throw new Error('Insufficient IFZI balance in the connected wallet.');
    if(!walletIfziJettonWalletAddress)throw new Error('IFZI Jetton wallet address is not available yet. Refresh wallet balances and try again.');
-   if(!confirm('Send '+amountText+' IFZI to '+destination+'? A small TON amount is attached for Jetton processing and network fees.'))return;
+   if(walletTonAmount!==null&&walletTonAmount<0.12)throw new Error('Keep at least 0.12 TON available for Jetton processing and network fees.');
+   if(!confirm('Send '+amountText+' IFZI to '+destination+'? A small TON amount is attached for Jetton processing and network fees.')){button.disabled=false;button.textContent='REVIEW & SEND';return;}
    const forwardPayload=core.beginCell().storeUint(0,32).storeStringTail(memo).endCell();
    const payload=core.beginCell().storeUint(0xf8a7ea5,32).storeUint(BigInt(Date.now()),64).storeCoins(raw).storeAddress(core.Address.parse(destination)).storeAddress(core.Address.parse(sender)).storeBit(0).storeCoins(1n).storeBit(1).storeRef(forwardPayload).endCell().toBoc().toString('base64');
    await ui.sendTransaction({validUntil:Math.floor(Date.now()/1000)+300,messages:[{address:walletIfziJettonWalletAddress,amount:'100000000',payload}]});
