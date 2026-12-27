@@ -615,7 +615,7 @@ function telegramProfileFromInitData(raw:string,expectedId:string){
   if(!userText)throw new Error('Telegram user profile is missing from initData');
   const profile=JSON.parse(userText);
   if(String(profile?.id??'')!==expectedId)throw new Error('Telegram profile ID does not match the verified account');
-  const clean=(value:any,max:number)=>typeof value==='string'?value.trim().replace(/[<>\\u0000-\\u001f]/g,'').slice(0,max)||null:null;
+  const clean=(value:any,max:number)=>typeof value==='string'?value.trim().replace(/[<>\u0000-\u001f]/g,'').slice(0,max)||null:null;
   const rawUsername=clean(profile.username,32);
   const username=rawUsername&&/^[A-Za-z0-9_]{5,32}$/.test(rawUsername)?rawUsername:null;
   return {username,firstName:clean(profile.first_name,64),lastName:clean(profile.last_name,64)};
@@ -1403,7 +1403,7 @@ app.post('/api/admin/boost/reconcile-hash',async c=>{
 app.post('/api/admin/boost/reconcile-all',async c=>{
   if(!await requireAdmin(c))return jsonError(c,'Admin unauthorized',401);
   let expected:string;try{expected=rawAddress(c.env.TON_BOOST_RECEIVER)}catch{return jsonError(c,'Boost receiver is not configured',503)}
-  const base=(c.env.TONAPI_BASE||'https://tonapi.io').replace(/\\/$/,'');
+  const base=(c.env.TONAPI_BASE||'https://tonapi.io').replace(/\/$/,'');
   const users=await c.env.DB.prepare("SELECT u.id,u.wallet_raw,u.telegram_id,u.telegram_username,u.created_at FROM users u WHERE u.wallet_status='approved' AND u.telegram_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM ton_boost_payments p WHERE p.user_id=u.id AND p.status IN ('pending_manual','paid','verified')) ORDER BY u.created_at ASC LIMIT 1000").all() as any;
   const items:any[]=[];let scanned=0,credited=0,notFound=0,errors=0;
   for(const user of (users.results||[]) as any[]){
