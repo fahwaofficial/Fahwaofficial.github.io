@@ -5628,7 +5628,7 @@ window.IFZI_INLINE_I18N={
   if(lpSendAttempted){await refreshStatus();setStatus('A wallet request was already started. Checking on-chain status; do not submit it a second time.',true);return}
   let prepared=!!lpPrepared;
   try{
-   if(!lpQuote||!lpPrepared||Date.now()-lpQuote.createdAt>60000||Date.now()-lpPrepared.createdAt>60000)throw new Error('The preview expired. Request a fresh LP preview before confirming.');
+   if(!lpQuote||!lpPrepared||Date.now()-lpQuote.createdAt>300000||Date.now()-lpPrepared.createdAt>300000)throw new Error('The preview expired. Request a fresh LP preview before confirming.');
    // Invoke the wallet request directly in this tap; no async setup or fetch first.
    const walletClient=lpUI;
    if(!walletClient||!walletClient.wallet?.account?.address||!lpWalletCorrect)throw new Error('The exact IFZI treasury wallet is not connected. Reconnect it, then request a fresh preview.');
