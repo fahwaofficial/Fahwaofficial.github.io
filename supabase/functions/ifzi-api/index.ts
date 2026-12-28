@@ -473,6 +473,83 @@ async function getVerifiedIfziBalanceRaw(env:Bindings,walletRaw:string):Promise<
   if(!data||data.jetton?.address===undefined)throw new Error('IFZI jetton balance response is incomplete');
   return BigInt(data.balance||'0');
 }
+
+const IFZI_LP_PILOT_ADMIN_TELEGRAM_ID = '297930454';
+const IFZI_LP_PILOT_TREASURY = 'UQAzPsvm5wnLdBiVqNV07mJvDEDZEfT1fQb08tw0oE4Lb40D';
+const IFZI_LP_PILOT_TREASURY_RAW = Address.parse(IFZI_LP_PILOT_TREASURY).toRawString();
+const IFZI_LP_PILOT_MASTER_RAW = '0:6301ed611baaa2ec0a9211747b07ab6e780bd8e6e38d1c30086bc7c9b97fc1eb';
+const IFZI_LP_PILOT_POOL = 'EQBjAe1hG6qi7AqSEXR7B6tueAvY5uONHDAIa8fJuX_B64f8';
+const IFZI_LP_PILOT_STEP_TON_NANO = '1000000000';
+
+async function getVerifiedJettonBalanceRaw(env:Bindings,walletRaw:string,jettonMasterRaw:string):Promise<bigint>{
+  const wallet=Address.parse(walletRaw).toString({urlSafe:true,bounceable:true,testOnly:false});
+  const master=Address.parse(jettonMasterRaw).toString({urlSafe:true,bounceable:true,testOnly:false});
+  const base=(env.TONAPI_BASE||'https://tonapi.io').replace(/\/$/,'');
+  const response=await fetch(base+'/v2/accounts/'+encodeURIComponent(wallet)+'/jettons/'+encodeURIComponent(master),{signal:AbortSignal.timeout(10000)});
+  if(response.status===404)return 0n;
+  if(!response.ok)throw new Error('Unable to verify LP Jetton balance from TON Mainnet (HTTP '+response.status+')');
+  const data=await response.json() as any;
+  if(!data?.jetton?.address)throw new Error('TONAPI returned an incomplete LP Jetton balance response');
+  if(Address.parse(String(data.jetton.address)).toRawString()!==Address.parse(jettonMasterRaw).toRawString())throw new Error('TONAPI returned a different Jetton master; LP balance verification stopped');
+  if(Number(data.jetton.decimals)!==9)throw new Error('Unexpected LP Jetton decimals; LP verification stopped');
+  return BigInt(data.balance||'0');
+}
+
+async function getLpPilotSnapshot(c:any,user:User){
+  const telegramId=String(user.telegram_id||'');
+  const current=await getVerifiedJettonBalanceRaw(c.env,IFZI_LP_PILOT_TREASURY_RAW,IFZI_LP_PILOT_MASTER_RAW);
+  await c.env.DB.prepare(
+    'INSERT INTO ifzi_lp_pilot_state (telegram_id,treasury_wallet_raw,lp_jetton_master_raw,baseline_lp_raw) VALUES (?,?,?,?) ON CONFLICT (telegram_id) DO NOTHING'
+  ).bind(telegramId,IFZI_LP_PILOT_TREASURY_RAW,IFZI_LP_PILOT_MASTER_RAW,current.toString()).run();
+  const state=await c.env.DB.prepare(
+    'SELECT telegram_id,treasury_wallet_raw,lp_jetton_master_raw,baseline_lp_raw,created_at,updated_at FROM ifzi_lp_pilot_state WHERE telegram_id=?'
+  ).bind(telegramId).first() as any;
+  if(!state||state.treasury_wallet_raw!==IFZI_LP_PILOT_TREASURY_RAW||state.lp_jetton_master_raw!==IFZI_LP_PILOT_MASTER_RAW)throw new Error('LP pilot treasury configuration does not match the protected server configuration');
+  const result=await c.env.DB.prepare(
+    'SELECT tier,step_min_lp_raw,cumulative_min_lp_raw,deposit_ton_nano,status,created_at,confirmed_at FROM ifzi_lp_pilot_steps WHERE telegram_id=? ORDER BY tier ASC'
+  ).bind(telegramId).all() as any;
+  const steps=(result.results||[]) as any[];
+  const baseline=BigInt(state.baseline_lp_raw||'0');
+  const delta=current>baseline?current-baseline:0n;
+  let unlockedTier=0;
+  for(const step of steps){
+    const tier=Number(step.tier);
+    if(tier!==unlockedTier+1||delta<BigInt(step.cumulative_min_lp_raw||'0'))break;
+    unlockedTier=tier;
+    if(step.status!=='confirmed'){
+      await c.env.DB.prepare(
+        "UPDATE ifzi_lp_pilot_steps SET status='confirmed',confirmed_at=COALESCE(confirmed_at,now()) WHERE telegram_id=? AND tier=?"
+      ).bind(telegramId,tier).run();
+      step.status='confirmed';
+      step.confirmed_at=step.confirmed_at||new Date().toISOString();
+    }
+  }
+  const pendingStep=steps.find(step=>Number(step.tier)===unlockedTier+1&&step.status==='pending'&&delta<BigInt(step.cumulative_min_lp_raw||'0'));
+  return {
+    telegram_id:telegramId,
+    treasury_wallet:IFZI_LP_PILOT_TREASURY,
+    pool_address:IFZI_LP_PILOT_POOL,
+    lp_jetton_master:IFZI_LP_PILOT_MASTER_RAW,
+    lp_decimals:9,
+    baseline_lp_raw:baseline.toString(),
+    current_lp_raw:current.toString(),
+    eligible_lp_raw:delta.toString(),
+    unlocked_tier:unlockedTier,
+    next_tier:unlockedTier<5?unlockedTier+1:null,
+    pending_tier:pendingStep?Number(pendingStep.tier):null,
+    can_add_next:unlockedTier<5&&!pendingStep,
+    steps:steps.map(step=>({
+      tier:Number(step.tier),
+      step_min_lp_raw:String(step.step_min_lp_raw),
+      cumulative_min_lp_raw:String(step.cumulative_min_lp_raw),
+      deposit_ton_nano:String(step.deposit_ton_nano),
+      status:step.status,
+      created_at:step.created_at,
+      confirmed_at:step.confirmed_at||null
+    }))
+  };
+}
+
 const MINING_RATE_EFFECTIVE_AT = 1797222586;
 function holdingBonusPercent(balanceRaw:bigint):bigint{
   const whole=balanceRaw/UNIT;if(whole<=2_000_000n)return 0n;
@@ -919,6 +996,65 @@ app.get('/api/user',async c=>{
   return c.json({address:user.wallet_raw,wallet_friendly:user.wallet_friendly||(()=>{try{return Address.parse(user.wallet_raw).toString({urlSafe:true,bounceable:true,testOnly:false})}catch{return user.wallet_raw}})(),wallet_status:user.wallet_status,referral_code:referralCode,telegram_id:telegramId,telegram_username:profile?.telegram_username?String(profile.telegram_username):null,referral_bot:'@ifzi_bot',referral_link:botLink,mining_rewards:fmt(totals?.gross||'0'),available_rewards:fmt(bal?.available_raw||'0'),available_raw:bal?.available_raw||'0',lifetime_mined:fmt(bal?.total_earned_raw||'0'),referral_rewards:fmt(bal?.total_referral_raw||'0')});
 });
 
+
+
+app.get('/api/lp/pilot/status',async c=>{
+  const user=await getUser(c);
+  if(!user)return jsonError(c,'Unauthorized',401);
+  if(String(user.telegram_id)!==IFZI_LP_PILOT_ADMIN_TELEGRAM_ID)return jsonError(c,'The Gold LP pilot is not available for this account.',403);
+  try{return c.json(await getLpPilotSnapshot(c,user))}
+  catch(error){console.error('IFZI LP pilot status verification failed:',error);return jsonError(c,'Could not verify the treasury LP position from TON Mainnet. No level was changed.',503)}
+});
+app.post('/api/lp/pilot/prepare',async c=>{
+  const user=await getUser(c);
+  if(!user)return jsonError(c,'Unauthorized',401);
+  if(String(user.telegram_id)!==IFZI_LP_PILOT_ADMIN_TELEGRAM_ID)return jsonError(c,'The Gold LP pilot is not available for this account.',403);
+  const body=await c.req.json().catch(()=>({}));
+  let walletRaw='';
+  try{walletRaw=Address.parse(String(body.walletAddress||'')).toRawString()}catch{return jsonError(c,'Connect the exact IFZI treasury wallet before preparing an LP step.',400)}
+  if(walletRaw!==IFZI_LP_PILOT_TREASURY_RAW)return jsonError(c,'Only the protected IFZI treasury wallet can perform the pilot LP transaction.',403);
+  if(String(body.depositTonNano||'')!==IFZI_LP_PILOT_STEP_TON_NANO)return jsonError(c,'The pilot deposit is fixed at exactly 1 TON per Gold level.',400);
+  const minLpRaw=String(body.minLpUnits||'');
+  if(!/^[0-9]{1,78}$/.test(minLpRaw)||BigInt(minLpRaw)<=0n)return jsonError(c,'The STON.fi simulation did not return a valid minimum LP output.',400);
+  try{
+    const snapshot=await getLpPilotSnapshot(c,user);
+    if(snapshot.unlocked_tier>=5)return jsonError(c,'All five Gold levels are already unlocked.',409);
+    if(snapshot.pending_tier)return jsonError(c,'A previous LP transaction is still awaiting on-chain confirmation. Refresh its status; do not send another deposit yet.',409);
+    const tier=Number(snapshot.unlocked_tier)+1;
+    const previous=snapshot.steps.find((step:any)=>step.tier===tier-1);
+    const previousCumulative=previous?BigInt(previous.cumulative_min_lp_raw):0n;
+    const cumulative=previousCumulative+BigInt(minLpRaw);
+    await c.env.DB.prepare('DELETE FROM ifzi_lp_pilot_steps WHERE telegram_id=? AND tier>?').bind(String(user.telegram_id),tier).run();
+    await c.env.DB.prepare(
+      "INSERT INTO ifzi_lp_pilot_steps (telegram_id,tier,step_min_lp_raw,cumulative_min_lp_raw,deposit_ton_nano,status,created_at,confirmed_at) VALUES (?,?,?,?,?,'pending',now(),NULL) ON CONFLICT (telegram_id,tier) DO UPDATE SET step_min_lp_raw=EXCLUDED.step_min_lp_raw,cumulative_min_lp_raw=EXCLUDED.cumulative_min_lp_raw,deposit_ton_nano=EXCLUDED.deposit_ton_nano,status='pending',created_at=now(),confirmed_at=NULL"
+    ).bind(String(user.telegram_id),tier,minLpRaw,cumulative.toString(),IFZI_LP_PILOT_STEP_TON_NANO).run();
+    await c.env.DB.prepare('UPDATE ifzi_lp_pilot_state SET updated_at=now() WHERE telegram_id=?').bind(String(user.telegram_id)).run();
+    return c.json({ok:true,tier,deposit_ton_nano:IFZI_LP_PILOT_STEP_TON_NANO,step_min_lp_raw:minLpRaw,cumulative_min_lp_raw:cumulative.toString()});
+  }catch(error){console.error('IFZI LP pilot prepare failed:',error);return jsonError(c,'Could not prepare the protected LP pilot step. No wallet transaction was sent.',503)}
+});
+app.post('/api/lp/pilot/verify',async c=>{
+  const user=await getUser(c);
+  if(!user)return jsonError(c,'Unauthorized',401);
+  if(String(user.telegram_id)!==IFZI_LP_PILOT_ADMIN_TELEGRAM_ID)return jsonError(c,'The Gold LP pilot is not available for this account.',403);
+  try{return c.json(await getLpPilotSnapshot(c,user))}
+  catch(error){console.error('IFZI LP pilot verification failed:',error);return jsonError(c,'The wallet request may still be processing. Refresh the on-chain LP status before trying again.',503)}
+});
+app.post('/api/lp/pilot/cancel',async c=>{
+  const user=await getUser(c);
+  if(!user)return jsonError(c,'Unauthorized',401);
+  if(String(user.telegram_id)!==IFZI_LP_PILOT_ADMIN_TELEGRAM_ID)return jsonError(c,'The Gold LP pilot is not available for this account.',403);
+  const body=await c.req.json().catch(()=>({}));
+  if(body.confirmNotBroadcast!==true)return jsonError(c,'Explicit confirmation is required before clearing a rejected wallet request.',400);
+  try{
+    const snapshot=await getLpPilotSnapshot(c,user);
+    const tier=Number(snapshot.pending_tier||0);
+    if(!tier)return jsonError(c,'There is no pending LP request to clear.',409);
+    const pending=snapshot.steps.find((step:any)=>step.tier===tier);
+    if(!pending||BigInt(snapshot.eligible_lp_raw)>=BigInt(pending.cumulative_min_lp_raw))return jsonError(c,'LP tokens are already visible on-chain. Refresh verification instead of clearing this request.',409);
+    await c.env.DB.prepare("DELETE FROM ifzi_lp_pilot_steps WHERE telegram_id=? AND tier=? AND status='pending'").bind(String(user.telegram_id),tier).run();
+    return c.json({ok:true,cleared_tier:tier});
+  }catch(error){console.error('IFZI LP pilot cancel failed:',error);return jsonError(c,'Could not clear the pending LP request.',503)}
+});
 
 const IFZI_WHEEL_PRIZES = [
   {tokens:10,weight:4000,probability:40},
