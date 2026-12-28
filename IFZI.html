@@ -5447,7 +5447,7 @@ window.IFZI_INLINE_I18N={
   },error=>setStatus('Treasury wallet connection error: '+(error?.message||String(error)),true));
   try{await lpUI.connectionRestored}catch{}
   lpWallet=lpUI.wallet||lpWallet;
-  renderWallet();
+  await renderWallet();
   return lpUI;
  }
  async function renderWallet(){
