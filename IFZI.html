@@ -5073,7 +5073,7 @@ window.IFZI_INLINE_I18N={
   teamLock:'IFZI TEAM TOKEN LOCK',teamAllocation:'Team allocation under the vesting schedule',
   teamLockDetails:'IFZI team tokens are recorded in JVault under a six-month scheduled lock. This is a token lock, not an LP lock. To verify independently, search for IFZI in JVault Locker and review the live record for amount, owner, status, and unlock date or schedule.',
   viewTeamLock:'VIEW IFZI TEAM LOCK IN JVAULT ↗',
-  lpLock:'LIQUIDITY POOL LOCK (LP)',initialLp:'100% OF THE INITIAL LP POSITION ',sixMonthLock:'AT THE TIME THE SIX-MONTH LOCK WAS CREATED',
+  lpLock:'LIQUIDITY POOL LOCK (LP)',initialLp:'100% OF THE INITIAL LP POSITION',sixMonthLock:'AT THE TIME THE SIX-MONTH LOCK WAS CREATED',
   lpDetails:'All LP units belonging to the initial position were locked in JVault for six months when the lock was created. Additional liquidity was added later; approximately 200+ LP units from those later additions are outside the original lock. Therefore, the initial lock does not mean every LP unit added later is locked.',
   initialLockPeriod:'INITIAL LOCK PERIOD',sixMonths:'6 MONTHS',outsideInitialLock:'OUTSIDE THE INITIAL LOCK',approxLp:'APPROX. 200+ LP',
   publicVerification:'PUBLIC VERIFICATION',
@@ -5137,6 +5137,7 @@ window.IFZI_INLINE_I18N={
 (()=> {
  const main=window.IFZI_DICTIONARIES||{},feature=window.IFZI_FEATURE_TEXT||{},runtime=window.IFZI_RUNTIME_TEXT||{},game=window.IFZI_GAME_I18N||{},extra=window.IFZI_GAME_EXTRA_I18N||{},inline=window.IFZI_INLINE_I18N||{};
  const records=new WeakMap(),attributeRecords=new WeakMap(),maps=new Map(),reverseMaps=new Map();
+ const inlineFaToEn=new Map(Object.entries(inline.fa||{}).map(([key,value])=>[value,inline.en?.[key]]).filter(([fa,en])=>typeof fa==='string'&&typeof en==='string'));
  let currentLanguage=document.getElementById('languageSelect')?.value||document.documentElement.lang||'en';
  function buildMap(lang){
   if(maps.has(lang))return maps.get(lang);
@@ -5189,7 +5190,7 @@ window.IFZI_INLINE_I18N={
    const add=(base,target)=>{if(!base||!target)return;for(const [key,source] of Object.entries(base)){const translated=target[key];if(typeof source==='string'&&typeof translated==='string'&&translated!==source)reverse.set(translated,source)}};
    add(main.en,main[lang]);add(feature.en,feature[lang]);add(runtime.en,runtime[lang]);add(game.en,game[lang]);add(extra.en,extra[lang]);add(inline.en,inline[lang]);reverseMaps.set(lang,reverse);
   }
-  return (lang==='en'?(Object.entries(inline.fa||{}).find(([key,persian])=>persian===value)?.[0]&&Object.entries(inline.en||{}).find(([key])=>key===Object.entries(inline.fa||{}).find(([key,persian])=>persian===value)?.[0])?.[1]):null)||reverseMaps.get(lang).get(value)||value;
+  return (lang==='en'?inlineFaToEn.get(value):null)||reverseMaps.get(lang).get(value)||value;
  }
  function apply(lang){
   currentLanguage=main[lang]?lang:'en';
