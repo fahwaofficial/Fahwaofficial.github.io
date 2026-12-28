@@ -5599,7 +5599,6 @@ window.IFZI_INLINE_I18N={
    if(typeof router.getSingleSideProvideLiquidityTonTxParams!=='function')throw new Error('The verified router does not expose the required single-sided TON liquidity method.');
    const txParams=await router.getSingleSideProvideLiquidityTonTxParams({
     userWalletAddress:lpWallet.account.address,
-    sendTokenAddress:TON_MASTER,
     sendAmount:lpQuote.simulation.tokenAUnits,
     otherTokenAddress:IFZI_MASTER,
     minLpOut:lpQuote.simulation.minLpUnits,
