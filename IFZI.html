@@ -5537,9 +5537,9 @@ window.IFZI_INLINE_I18N={
   if(lpBusy)return;
   try{
    if(!(await isTreasuryConnected()))throw new Error('Connect the exact IFZI treasury wallet on TON Mainnet first.');
-   const price=await api('/api/lp/pilot/price');
-   lpDailyPrice=price;
-   const depositAmountRaw=lpDepositMode==='TON'?STEP_NANO:String(price.ifzi_amount_raw||'');
+   const price=lpDepositMode==='IFZI'?await api('/api/lp/pilot/price'):null;
+   if(price)lpDailyPrice=price;
+   const depositAmountRaw=lpDepositMode==='TON'?STEP_NANO:String(price?.ifzi_amount_raw||'');
    if(!/^[0-9]+$/.test(depositAmountRaw)||BigInt(depositAmountRaw)<=0n)throw new Error('The daily IFZI/TON price quote is unavailable or invalid.');
    const amountInput=$id('ifziLpAmount');if(amountInput)amountInput.value=lpDepositMode==='TON'?'1':formatRaw(depositAmountRaw).replace(/,/g,'');
    if(lpDepositMode==='IFZI')setQuote('Daily pool price loaded: '+formatRaw(depositAmountRaw)+' IFZI = 1 TON. Preparing the single-sided IFZI preview…');
@@ -5626,8 +5626,8 @@ window.IFZI_INLINE_I18N={
     walletAddress:lpWallet.account.address,
     depositMode:lpQuote.depositMode,
     depositAmountRaw:lpQuote.depositAmountRaw,
-    quoteIfziPerTonRaw:lpQuote.price.ifzi_amount_raw,
-    quoteUpdatedAt:lpQuote.price.fetched_at,
+    quoteIfziPerTonRaw:lpQuote.price?.ifzi_amount_raw||null,
+    quoteUpdatedAt:lpQuote.price?.fetched_at||null,
     minLpUnits:lpQuote.minLp
    });
    prepared=true;
@@ -5676,7 +5676,7 @@ window.IFZI_INLINE_I18N={
     await client.openModal();
    }catch(error){setStatus('Could not open the separate treasury wallet connection: '+(error?.message||String(error)),true)}
   });
-  const setMode=mode=>{lpDepositMode=mode;lpQuote=null;const ton=$id('ifziLpModeTon'),ifzi=$id('ifziLpModeIfzi'),unit=$id('ifziLpAmountUnit'),price=$id('ifziLpPriceRefresh'),input=$id('ifziLpAmount');if(ton){ton.classList.toggle('active',mode==='TON');ton.setAttribute('aria-pressed',String(mode==='TON'))}if(ifzi){ifzi.classList.toggle('active',mode==='IFZI');ifzi.setAttribute('aria-pressed',String(mode==='IFZI'))}if(unit)unit.textContent=mode;if(input)input.value=mode==='TON'?'1':(lpDailyPrice?formatRaw(lpDailyPrice.ifzi_amount_raw).replace(/,/g,''):'Loading daily quote');if(price)price.textContent=mode==='TON'?'FIXED AT 1 TON':'DAILY 1 TON VALUE · 24H CACHE';setQuote(mode==='TON'?'Exactly 1 TON will be provided to the pool.':'The app will calculate the IFZI amount equal to 1 TON using the daily pool price.');updateControls()};
+  const setMode=async mode=>{lpDepositMode=mode;lpQuote=null;const ton=$id('ifziLpModeTon'),ifzi=$id('ifziLpModeIfzi'),unit=$id('ifziLpAmountUnit'),priceLabel=$id('ifziLpPriceRefresh'),input=$id('ifziLpAmount');if(ton){ton.classList.toggle('active',mode==='TON');ton.setAttribute('aria-pressed',String(mode==='TON'))}if(ifzi){ifzi.classList.toggle('active',mode==='IFZI');ifzi.setAttribute('aria-pressed',String(mode==='IFZI'))}if(unit)unit.textContent=mode;if(input)input.value=mode==='TON'?'1':(lpDailyPrice?formatRaw(lpDailyPrice.ifzi_amount_raw).replace(/,/g,''):'Loading daily quote');if(priceLabel)priceLabel.textContent=mode==='TON'?'FIXED AT 1 TON':'DAILY 1 TON VALUE · 24H CACHE';setQuote(mode==='TON'?'Exactly 1 TON will be provided to the pool.':'Loading the IFZI amount equal to 1 TON from the daily pool-price cache…');updateControls();if(mode==='IFZI'&&token&&hasAdminSession(window.IFZI_USER_PROFILE)){try{const q=await api('/api/lp/pilot/price');lpDailyPrice=q;if(input)input.value=formatRaw(q.ifzi_amount_raw).replace(/,/g,'');setQuote('Daily pool quote: '+formatRaw(q.ifzi_amount_raw)+' IFZI = 1 TON. Last refreshed '+new Date(Number(q.fetched_at)*1000).toLocaleString()+'.')}catch(error){setQuote('Daily IFZI price is unavailable: '+(error?.message||String(error))+'. No transaction can be prepared.',true)}}};
   $id('ifziLpModeTon')?.addEventListener('click',()=>setMode('TON'));
   $id('ifziLpModeIfzi')?.addEventListener('click',()=>setMode('IFZI'));
   $id('ifziLpPreviewBtn')?.addEventListener('click',loadQuote);
