@@ -495,6 +495,30 @@ async function getVerifiedJettonBalanceRaw(env:Bindings,walletRaw:string,jettonM
   return BigInt(data.balance||'0');
 }
 
+async function getLpDailyPriceQuote(env:Bindings){
+  const key='ifzi_lp_daily_price_quote_v1';
+  const cached=await env.DB.prepare('SELECT value FROM ifzi_runtime_config WHERE key=?').bind(key).first() as any;
+  if(cached?.value){
+    try{
+      const quote=JSON.parse(String(cached.value));
+      if(Number(quote.fetched_at)>0&&nowSec()-Number(quote.fetched_at)<DAY&&Number(quote.fetched_at)<=nowSec()+60)return quote;
+    }catch{}
+  }
+  const response=await fetch('https://api.ston.fi/v1/pools/'+encodeURIComponent(IFZI_LP_PILOT_POOL),{signal:AbortSignal.timeout(10000)});
+  if(!response.ok)throw new Error('Unable to refresh the daily IFZI/TON pool price (HTTP '+response.status+')');
+  const payload=await response.json() as any;
+  const pool=payload?.pool;
+  if(!pool||Address.parse(String(pool.address||'')).toRawString()!==Address.parse(IFZI_LP_PILOT_POOL).toRawString())throw new Error('STON.fi returned a different pool for the daily IFZI price');
+  if(Address.parse(String(pool.token0_address||'')).toRawString()!==Address.parse('EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9c').toRawString()||Address.parse(String(pool.token1_address||'')).toRawString()!==Address.parse('EQB9KGhnd0PA00ml_eXZoVrQKWrcxRv3NN3LNWoQp_RqDaA0').toRawString())throw new Error('The IFZI/TON pool token pair changed; price refresh stopped');
+  const reserveTon=BigInt(String(pool.reserve0||'0'));
+  const reserveIfzi=BigInt(String(pool.reserve1||'0'));
+  if(reserveTon<=0n||reserveIfzi<=0n)throw new Error('The IFZI/TON pool has no usable reserves for a price quote');
+  const ifziAmountRaw=(reserveIfzi*1_000_000_000n+reserveTon-1n)/reserveTon;
+  const quote={ifzi_amount_raw:ifziAmountRaw.toString(),fetched_at:nowSec(),pool_address:IFZI_LP_PILOT_POOL,source:'STON.fi pool reserves',target_ton_nano:'1000000000'};
+  await env.DB.prepare('INSERT INTO ifzi_runtime_config (key,value,updated_at) VALUES (?,?,now()) ON CONFLICT (key) DO UPDATE SET value=excluded.value,updated_at=now()').bind(key,JSON.stringify(quote)).run();
+  return quote;
+}
+
 async function getLpPilotSnapshot(c:any,user:User){
   const telegramId=String(user.telegram_id||'');
   const current=await getVerifiedJettonBalanceRaw(c.env,IFZI_LP_PILOT_TREASURY_RAW,IFZI_LP_PILOT_MASTER_RAW);
@@ -998,6 +1022,13 @@ app.get('/api/user',async c=>{
 
 
 
+app.get('/api/lp/pilot/price',async c=>{
+  const user=await getUser(c);
+  if(!user)return jsonError(c,'Unauthorized',401);
+  if(String(user.telegram_id)!==IFZI_LP_PILOT_ADMIN_TELEGRAM_ID)return jsonError(c,'The Gold LP pilot is not available for this account.',403);
+  try{return c.json(await getLpDailyPriceQuote(c.env))}
+  catch(error){console.error('IFZI LP daily price refresh failed:',error);return jsonError(c,'Could not obtain a safe daily IFZI/TON price quote. No transaction was prepared.',503)}
+});
 app.get('/api/lp/pilot/status',async c=>{
   const user=await getUser(c);
   if(!user)return jsonError(c,'Unauthorized',401);
@@ -1013,7 +1044,18 @@ app.post('/api/lp/pilot/prepare',async c=>{
   let walletRaw='';
   try{walletRaw=Address.parse(String(body.walletAddress||'')).toRawString()}catch{return jsonError(c,'Connect the exact IFZI treasury wallet before preparing an LP step.',400)}
   if(walletRaw!==IFZI_LP_PILOT_TREASURY_RAW)return jsonError(c,'Only the protected IFZI treasury wallet can perform the pilot LP transaction.',403);
-  if(String(body.depositTonNano||'')!==IFZI_LP_PILOT_STEP_TON_NANO)return jsonError(c,'The pilot deposit is fixed at exactly 1 TON per Gold level.',400);
+  const depositMode=String(body.depositMode||'');
+  const depositAmountRaw=String(body.depositAmountRaw||'');
+  if(!['TON','IFZI'].includes(depositMode)||!/^[0-9]{1,78}$/.test(depositAmountRaw)||BigInt(depositAmountRaw)<=0n)return jsonError(c,'Choose exactly one valid deposit asset and amount.',400);
+  let quote:any=null;
+  try{
+    if(depositMode==='TON'){
+      if(depositAmountRaw!==IFZI_LP_PILOT_STEP_TON_NANO)return jsonError(c,'The TON deposit must be exactly 1 TON.',400);
+    }else{
+      quote=await getLpDailyPriceQuote(c.env);
+      if(depositAmountRaw!==String(quote.ifzi_amount_raw)||String(body.quoteIfziPerTonRaw||'')!==String(quote.ifzi_amount_raw)||Number(body.quoteUpdatedAt)!==Number(quote.fetched_at))return jsonError(c,'The daily IFZI price quote changed or expired. Refresh the preview before continuing.',409);
+    }
+  }catch(error){console.error('IFZI LP prepare price validation failed:',error);return jsonError(c,'The daily IFZI/TON price could not be verified. No transaction was prepared.',503)}
   const minLpRaw=String(body.minLpUnits||'');
   if(!/^[0-9]{1,78}$/.test(minLpRaw)||BigInt(minLpRaw)<=0n)return jsonError(c,'The STON.fi simulation did not return a valid minimum LP output.',400);
   try{
@@ -1025,8 +1067,8 @@ app.post('/api/lp/pilot/prepare',async c=>{
     const cumulative=balanceBeforeStep+BigInt(minLpRaw);
     await c.env.DB.prepare('DELETE FROM ifzi_lp_pilot_steps WHERE telegram_id=? AND tier>?').bind(String(user.telegram_id),tier).run();
     await c.env.DB.prepare(
-      "INSERT INTO ifzi_lp_pilot_steps (telegram_id,tier,step_min_lp_raw,cumulative_min_lp_raw,deposit_ton_nano,status,created_at,confirmed_at) VALUES (?,?,?,?,?,'pending',now(),NULL) ON CONFLICT (telegram_id,tier) DO UPDATE SET step_min_lp_raw=EXCLUDED.step_min_lp_raw,cumulative_min_lp_raw=EXCLUDED.cumulative_min_lp_raw,deposit_ton_nano=EXCLUDED.deposit_ton_nano,status='pending',created_at=now(),confirmed_at=NULL"
-    ).bind(String(user.telegram_id),tier,minLpRaw,cumulative.toString(),IFZI_LP_PILOT_STEP_TON_NANO).run();
+      "INSERT INTO ifzi_lp_pilot_steps (telegram_id,tier,step_min_lp_raw,cumulative_min_lp_raw,deposit_ton_nano,deposit_mode,deposit_amount_raw,quote_ifzi_per_ton_raw,quote_updated_at,status,created_at,confirmed_at) VALUES (?,?,?,?,?,?,?,?,?,'pending',now(),NULL) ON CONFLICT (telegram_id,tier) DO UPDATE SET step_min_lp_raw=EXCLUDED.step_min_lp_raw,cumulative_min_lp_raw=EXCLUDED.cumulative_min_lp_raw,deposit_ton_nano=EXCLUDED.deposit_ton_nano,deposit_mode=EXCLUDED.deposit_mode,deposit_amount_raw=EXCLUDED.deposit_amount_raw,quote_ifzi_per_ton_raw=EXCLUDED.quote_ifzi_per_ton_raw,quote_updated_at=EXCLUDED.quote_updated_at,status='pending',created_at=now(),confirmed_at=NULL"
+    ).bind(String(user.telegram_id),tier,minLpRaw,cumulative.toString(),IFZI_LP_PILOT_STEP_TON_NANO,depositMode,depositAmountRaw,quote?String(quote.ifzi_amount_raw):null,quote?new Date(Number(quote.fetched_at)*1000).toISOString():null).run();
     await c.env.DB.prepare('UPDATE ifzi_lp_pilot_state SET updated_at=now() WHERE telegram_id=?').bind(String(user.telegram_id)).run();
     return c.json({ok:true,tier,deposit_ton_nano:IFZI_LP_PILOT_STEP_TON_NANO,step_min_lp_raw:minLpRaw,cumulative_min_lp_raw:cumulative.toString()});
   }catch(error){console.error('IFZI LP pilot prepare failed:',error);return jsonError(c,'Could not prepare the protected LP pilot step. No wallet transaction was sent.',503)}
