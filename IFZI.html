@@ -5432,7 +5432,7 @@ window.IFZI_INLINE_I18N={
   if(!lpTonConnectSdkPromise)lpTonConnectSdkPromise=import('https://esm.sh/@tonconnect/sdk@3.0.0?bundle');
   const tcMod=await lpTonConnectSdkPromise;
   const TonConnect=tcMod.default||tcMod.TonConnect;
-  if(typeof TonConnect!=='function')throw new Error('TON Connect SDK 4.0.0 did not expose its connector.');
+  if(typeof TonConnect!=='function')throw new Error('TON Connect SDK 3.0.0 did not expose its connector.');
   lpConnector=new TonConnect({manifestUrl:'https://fahwaofficial.github.io/tonconnect-manifest-v2.json',storage});
   if(typeof lpConnector.setConnectionNetwork==='function')lpConnector.setConnectionNetwork('-239');
   lpUI=new window.TON_CONNECT_UI.TonConnectUI({
@@ -5526,7 +5526,7 @@ window.IFZI_INLINE_I18N={
   const walletOk=connected&&lpWallet.account.chain==='-239'&&!!lpState?.treasury_wallet;
   const canWallet=connected&&lpWalletCorrect&&walletOk;
   if(confirm){
-   confirm.disabled=lpBusy||!lpPrepared||!lpQuote||!canWallet||pending>0||tier>=5;
+   confirm.disabled=lpBusy||lpSendAttempted||!lpPrepared||!lpQuote||!canWallet||pending>0||tier>=5;
    confirm.textContent=lpBusy?'PREPARING / SENDING…':(lpPrepared?(lpDepositMode==='TON'?'DEPOSIT 1 TON · OPEN WALLET':'DEPOSIT IFZI · OPEN WALLET'):'PREPARING '+(lpDepositMode==='TON'?'1 TON':'IFZI')+' DEPOSIT…');
   }
  }
@@ -5625,6 +5625,7 @@ window.IFZI_INLINE_I18N={
  }
  async function confirmLp(){
   if(lpBusy)return;
+  if(lpSendAttempted){await refreshStatus();setStatus('A wallet request was already started. Checking on-chain status; do not submit it a second time.',true);return}
   let prepared=!!lpPrepared;
   try{
    if(!lpQuote||!lpPrepared||Date.now()-lpQuote.createdAt>60000||Date.now()-lpPrepared.createdAt>60000)throw new Error('The preview expired. Request a fresh LP preview before confirming.');
