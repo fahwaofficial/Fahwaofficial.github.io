@@ -530,7 +530,7 @@ async function getLpPilotSnapshot(c:any,user:User){
   ).bind(telegramId).first() as any;
   if(!state||state.treasury_wallet_raw!==IFZI_LP_PILOT_TREASURY_RAW||state.lp_jetton_master_raw!==IFZI_LP_PILOT_MASTER_RAW)throw new Error('LP pilot treasury configuration does not match the protected server configuration');
   const result=await c.env.DB.prepare(
-    'SELECT tier,step_min_lp_raw,cumulative_min_lp_raw,deposit_ton_nano,status,created_at,confirmed_at FROM ifzi_lp_pilot_steps WHERE telegram_id=? ORDER BY tier ASC'
+    'SELECT tier,step_min_lp_raw,cumulative_min_lp_raw,deposit_ton_nano,deposit_mode,deposit_amount_raw,quote_ifzi_per_ton_raw,quote_updated_at,status,created_at,confirmed_at FROM ifzi_lp_pilot_steps WHERE telegram_id=? ORDER BY tier ASC'
   ).bind(telegramId).all() as any;
   const steps=(result.results||[]) as any[];
   const baseline=BigInt(state.baseline_lp_raw||'0');
@@ -567,6 +567,10 @@ async function getLpPilotSnapshot(c:any,user:User){
       step_min_lp_raw:String(step.step_min_lp_raw),
       cumulative_min_lp_raw:String(step.cumulative_min_lp_raw),
       deposit_ton_nano:String(step.deposit_ton_nano),
+      deposit_mode:String(step.deposit_mode||'TON'),
+      deposit_amount_raw:step.deposit_amount_raw===null?null:String(step.deposit_amount_raw),
+      quote_ifzi_per_ton_raw:step.quote_ifzi_per_ton_raw===null?null:String(step.quote_ifzi_per_ton_raw),
+      quote_updated_at:step.quote_updated_at||null,
       status:step.status,
       created_at:step.created_at,
       confirmed_at:step.confirmed_at||null
