@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS public.user_preferences (
 
 CREATE TABLE IF NOT EXISTS public.telegram_broadcast_jobs (
   id text PRIMARY KEY,
+  job_key text UNIQUE,
   target text NOT NULL CHECK (target IN ('all','approved')),
   message_en text NOT NULL,
   message_fa text,
