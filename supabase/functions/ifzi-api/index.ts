@@ -2182,22 +2182,34 @@ app.get('/api/tasks/status',async c=>{
 function utcDateOffset(date:string,days:number){const d=new Date(date+'T00:00:00.000Z');d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10);}
 async function readStreak(c:any,userId:string){
   const today=new Date().toISOString().slice(0,10);
-  const todayStart=Math.floor(Date.parse(today+'T00:00:00.000Z')/1000);
+  const now=nowSec(),DAY_SECONDS=86400,GRACE_SECONDS=43200,MAX_GAP=DAY_SECONDS+GRACE_SECONDS;
   const dailyWindow=await c.env.DB.prepare('SELECT cycle_id,expires_at,claimed_at FROM daily_task_windows WHERE user_id=? ORDER BY opened_at DESC LIMIT 1').bind(userId).first() as any;
-  const claimReady=!!dailyWindow&&!dailyWindow.claimed_at&&Number(dailyWindow.expires_at)>nowSec();
-  const rows=await c.env.DB.prepare('SELECT checkin_date FROM daily_checkins WHERE user_id=? ORDER BY checkin_date DESC LIMIT 60').bind(userId).all();
-  const dates=(rows.results||[]).map((x:any)=>String(x.checkin_date));
+  const claimReady=!!dailyWindow&&!dailyWindow.claimed_at&&Number(dailyWindow.expires_at)>now;
+  const rows=await c.env.DB.prepare('SELECT checkin_date,created_at FROM daily_checkins WHERE user_id=? ORDER BY created_at DESC LIMIT 60').bind(userId).all();
+  const entries=(rows.results||[]).map((x:any)=>({date:String(x.checkin_date),at:Number(x.created_at||0)})).filter((x:any)=>x.at>0);
+  const dates=entries.map((x:any)=>x.date);
   const dateSet=new Set(dates);
-  const anchor=dateSet.has(today)?today:utcDateOffset(today,-1);
+  const lastEntry=entries[0]||null,lastAt=Number(lastEntry?.at||0);
   let raw=0;
-  if(dateSet.has(anchor)){let cursor=anchor;while(dateSet.has(cursor)&&raw<365){raw++;cursor=utcDateOffset(cursor,-1)}}
-  const completedCycleWaiting=raw>0&&raw%7===0&&!dateSet.has(today);
-  const cycleDay=completedCycleWaiting?0:raw?((raw-1)%7)+1:0;
-  const cycleStart=raw?utcDateOffset(anchor,completedCycleWaiting?0:-((raw-1)%7)):null;
+  if(lastAt>0&&now-lastAt<=MAX_GAP){
+    raw=1;
+    let newerAt=lastAt;
+    for(let i=1;i<entries.length&&raw<365;i++){
+      const olderAt=Number(entries[i].at||0),gap=newerAt-olderAt;
+      if(!olderAt||gap<0||gap>MAX_GAP)break;
+      raw++;newerAt=olderAt;
+    }
+  }
+  const checkinRemaining=Math.max(0,lastAt+DAY_SECONDS-now);
+  const graceRemaining=Math.max(0,lastAt+MAX_GAP-now);
+  const canCheckin=!lastAt||checkinRemaining===0;
+  const streakDays=raw?((raw-1)%7)+1:0;
+  const currentBlockLength=raw%7||7;
+  const cycleStart=raw?entries[currentBlockLength-1]?.date||null:null;
   const calendar=Array.from({length:7},(_,i)=>{const date=utcDateOffset(today,i-6);return {date,checked:dateSet.has(date)}});
   const badges=await c.env.DB.prepare('SELECT cycle_start_date,badge_code,awarded_at FROM monthly_badges WHERE user_id=? ORDER BY awarded_at DESC LIMIT 12').bind(userId).all();
   const pendingWeekly=await c.env.DB.prepare("SELECT sr.cycle_start_date,sr.reward_raw FROM streak_rewards sr WHERE sr.user_id=? AND CAST(sr.reward_raw AS INTEGER)>=2500000000000 AND NOT EXISTS(SELECT 1 FROM pool_ledger pl WHERE pl.event_type='daily_checkin' AND pl.reference_id='weekly:'||sr.user_id||':'||sr.cycle_start_date) AND NOT EXISTS(SELECT 1 FROM pool_ledger pl WHERE pl.event_type='daily_checkin' AND pl.reference_id=sr.user_id||':'||sr.cycle_start_date||':7') ORDER BY sr.created_at ASC LIMIT 1").bind(userId).first() as any;
-  return {today,claim_ready:claimReady,daily_task_expires_at:Number(dailyWindow?.expires_at||0),daily_task_remaining_seconds:claimReady?Math.max(0,Number(dailyWindow.expires_at)-nowSec()):0,daily_task_available:claimReady,streak_days:cycleDay,continuous_days:raw,last_checkin:dates[0]||null,next_weekly_milestone:cycleDay===0?7:cycleDay<7?7:null,calendar,badges:badges.results||[],badge_count:(badges.results||[]).length,cycle_start_date:cycleStart,weekly_reward_available:!!pendingWeekly,weekly_reward_amount:pendingWeekly?fmt(pendingWeekly.reward_raw):'0'};
+  return {today,claim_ready:claimReady,daily_task_expires_at:Number(dailyWindow?.expires_at||0),daily_task_remaining_seconds:claimReady?Math.max(0,Number(dailyWindow.expires_at)-now):0,daily_task_available:claimReady,streak_days:streakDays,continuous_days:raw,last_checkin:lastEntry?.date||null,last_checkin_at:lastAt,next_checkin_at:lastAt?lastAt+DAY_SECONDS:0,checkin_remaining_seconds:checkinRemaining,grace_expires_at:lastAt?lastAt+MAX_GAP:0,grace_remaining_seconds:graceRemaining,can_checkin:canCheckin,calendar,badges:badges.results||[],badge_count:(badges.results||[]).length,cycle_start_date:cycleStart,next_weekly_milestone:streakDays===0?7:streakDays<7?7:null,weekly_reward_available:!!pendingWeekly,weekly_reward_amount:pendingWeekly?fmt(pendingWeekly.reward_raw):'0'};
 }
 app.get('/api/tasks/streak',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
@@ -2206,13 +2218,15 @@ app.get('/api/tasks/streak',async c=>{
 app.post('/api/tasks/daily-checkin',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
   if(user.wallet_status!=='approved')return jsonError(c,'Wallet approval is required before task rewards.',403);
-  const date=new Date().toISOString().slice(0,10);
-  const yesterday=utcDateOffset(date,-1);
+  const date=new Date().toISOString().slice(0,10),now=nowSec();
+  const last=await c.env.DB.prepare('SELECT checkin_date,created_at FROM daily_checkins WHERE user_id=? ORDER BY created_at DESC LIMIT 1').bind(user.id).first() as any;
+  const lastAt=Number(last?.created_at||0),elapsed=lastAt?now-lastAt:Number.MAX_SAFE_INTEGER;
+  if(lastAt&&elapsed<86400)return jsonError(c,'Your next daily check-in unlocks 24 hours after the previous one. Your streak remains protected for 12 additional hours.',409);
   const prior=await readStreak(c,user.id);
-  const nextStreak=prior.last_checkin===yesterday?prior.continuous_days+1:1;
+  const nextStreak=lastAt&&elapsed<=129600?prior.continuous_days+1:1;
   const weeklyRewardDue=nextStreak%7===0;
-  const weekStart=weeklyRewardDue?'v3-'+utcDateOffset(date,-6):null;
-  const amount=50n*UNIT,weeklyAmount=3500n*UNIT,now=nowSec(),ref=user.id+':'+date;
+  const weekStart=weeklyRewardDue?'v4-'+String(prior.cycle_start_date||last?.checkin_date||date):null;
+  const amount=50n*UNIT,weeklyAmount=3500n*UNIT,ref=user.id+':'+date;
   const statements=[
     c.env.DB.prepare("UPDATE pool_state SET distributed_raw=CAST(distributed_raw AS INTEGER)+? WHERE id=1 AND CAST(total_raw AS INTEGER)-CAST(distributed_raw AS INTEGER)-CAST(reserved_raw AS INTEGER)>=? AND NOT EXISTS(SELECT 1 FROM daily_checkins WHERE user_id=? AND checkin_date=?)").bind(amount.toString(),amount.toString(),user.id,date),
     c.env.DB.prepare("INSERT INTO pool_ledger(id,event_type,user_id,amount_raw,reference_id,created_at) SELECT ?,'daily_checkin',?,?,?,? WHERE changes()=1").bind(crypto.randomUUID(),user.id,amount.toString(),ref,now),
