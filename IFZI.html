@@ -1742,7 +1742,7 @@ body{background-color:#07111d!important}
  <div class="wallet-heading"><div><div class="eyebrow">PERSONAL TON WALLET · SELF-CUSTODY</div><h2>IFZI WALLET</h2><p class="muted">Your wallet assets and IFZI rewards, in one place.</p></div><button class="btn" id="walletRefreshBtn" type="button">↻ REFRESH</button></div>
  <div class="wallet-portfolio-hero" aria-label="Total TON and IFZI wallet portfolio"><div class="wallet-portfolio-brand"><img src="https://fahwaofficial.github.io/images/photo3.jpg" alt="IFZI logo"><div><b>IFZI</b><small>PERSONAL ASSET VAULT · TON MAINNET</small></div><span class="wallet-portfolio-live"><i></i> LIVE</span></div><div class="wallet-portfolio-total-label">TOTAL WALLET VALUE</div><strong class="wallet-portfolio-total" id="walletPortfolioTotal">— USD</strong><div class="wallet-portfolio-breakdown"><div><span>TONCOIN · GRAM</span><b id="walletPortfolioTonValue">— USD</b><small><span id="walletPortfolioTonAmount">— TON</span> · <em id="walletPortfolioTonChange">—</em></small></div><div><span>IFZI TOKEN</span><b id="walletPortfolioIfziValue">— USD</b><small><span id="walletPortfolioIfziAmount">— IFZI</span> · <em id="walletPortfolioIfziChange">—</em></small></div></div><div class="wallet-portfolio-watermark" aria-hidden="true">IFZI</div></div>
  <div class="wallet-mini-charts"><div class="wallet-mini-chart"><div class="mini-chart-head"><span>TON / USD</span><b id="tonChartPrice">—</b></div><svg id="tonMiniChart" viewBox="0 0 320 88" role="img" aria-label="TON price over the last 24 hours"><polyline points="0,70 40,55 80,62 120,35 160,47 200,26 240,38 280,18 320,24" fill="none" stroke="#83e8d2" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><small>24-hour trend · CoinGecko</small></div><div class="wallet-mini-chart"><div class="mini-chart-head"><span>IFZI / USD</span><b id="ifziChartPrice">—</b></div><svg id="ifziMiniChart" viewBox="0 0 320 88" role="img" aria-label="IFZI price over the last 24 hours"><polyline points="0,70 40,55 80,62 120,35 160,47 200,26 240,38 280,18 320,24" fill="none" stroke="#9bb8ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><small>24-hour pool trend · GeckoTerminal</small><div class="wallet-chart-holding"><span>YOUR WALLET · TOTAL IFZI VALUE</span><b id="ifziChartWalletValue">— USD</b></div></div></div>
- <div class="wallet-balance-pair"><div class="vault-balance-card wallet-reward-card wallet-main-balance"><div class="wallet-balance-label">IFZI REWARDS · IN-APP</div><strong id="availableVault">0 IFZI</strong><small>Mining and task rewards. Withdrawal is subject to your level, required tasks and admin review.</small><span class="wallet-balance-tag">BOT REWARDS · WITHDRAWAL RULES APPLY</span></div><div class="wallet-connected-card"><div class="wallet-balance-label">CONNECTED WALLET · ON-CHAIN</div><div class="wallet-connected-assets"><div><span class="wallet-coin-icon gram-icon">T</span><small>TON</small><b id="walletTopTonBalance">— TON</b></div><div><span class="wallet-coin-icon ifzi-icon">I</span><small>IFZI</small><b id="walletTopIfziBalance">— IFZI</b></div></div><small>These are your own self-custody assets, not bot rewards. They remain in your connected wallet.</small></div></div>
+ <div class="wallet-balance-pair"><div class="vault-balance-card wallet-reward-card wallet-main-balance"><div class="wallet-balance-label">IFZI REWARDS · IN-APP</div><strong id="availableVault">0 IFZI</strong><small class="wallet-reward-safe">Your balance is safe. Mining and task rewards stay recorded in your IFZI account.</small><span class="wallet-balance-tag">BOT REWARDS · WITHDRAWAL RULES APPLY</span></div><div class="wallet-connected-card"><div class="wallet-balance-label">CONNECTED WALLET · ON-CHAIN</div><div class="wallet-connected-assets"><div><span class="wallet-coin-icon gram-icon">T</span><small>TON</small><b id="walletTopTonBalance">— TON</b></div><div><span class="wallet-coin-icon ifzi-icon">I</span><small>IFZI</small><b id="walletTopIfziBalance">— IFZI</b></div></div><small>These are your own self-custody assets, not bot rewards. They remain in your connected wallet.</small></div></div>
  <div class="wallet-quick-actions wallet-quick-actions-top" id="walletReceive"><button class="btn" type="button" id="walletReceiveAction">＋ RECEIVE</button><button class="btn" type="button" id="walletSendAction">↗ SEND</button><button class="btn" type="button" id="walletWithdrawJump">↑ WITHDRAW</button><button class="btn primary" type="button" id="walletSwapAction">⇄ SWAP</button></div>
  <section class="pixelhell-season" id="pixelhellSeason" aria-label="PixelHell season profile">
   <div class="pixelhell-season-top"><div><div class="pixelhell-kicker">✦ IFZI · PIXELHELL COLLECTION</div><h2>SEASON 01 <span>90 DAYS</span></h2></div><div class="pixelhell-live"><i></i> LIVE SEASON</div></div>
@@ -1847,6 +1847,54 @@ body{background-color:#07111d!important}
 
 
 <section class="panel screen-hidden" id="levelLadder" data-screen="mine"><h2>Mining levels · IFZI balance tiers</h2><p class="muted">Your level is recalculated from your verified IFZI balance in the connected wallet and available IFZI rewards balance whenever a new 24-hour cycle starts. Each level has a fixed daily reward; higher balance tiers unlock substantially higher rates.</p><div class="rows"><div class="row" data-level="1"><span>Level 1 · 0 IFZI</span><b>250 IFZI / day</b></div><div class="row" data-level="2"><span>Level 2 · 10,000 IFZI</span><b>1,000 IFZI / day</b></div><div class="row" data-level="3"><span>Level 3 · 25,000 IFZI</span><b>5,000 IFZI / day</b></div><div class="row" data-level="4"><span>Level 4 · 50,000 IFZI</span><b>6,500 IFZI / day</b></div><div class="row" data-level="5"><span>Level 5 · 100,000 IFZI</span><b>8,000 IFZI / day</b></div><div class="row" data-level="6"><span>Level 6 · 200,000 IFZI</span><b>10,000 IFZI / day</b></div><div class="row" data-level="7"><span>Level 7 · 350,000 IFZI</span><b>15,000 IFZI / day</b></div><div class="row" data-level="8"><span>Level 8 · 500,000 IFZI</span><b>22,000 IFZI / day</b></div><div class="row" data-level="9"><span>Level 9 · 750,000 IFZI</span><b>30,000 IFZI / day</b></div><div class="row" data-level="10"><span>Level 10 · 1,000,000 IFZI</span><b>50,000 IFZI / day</b></div><div class="row" data-level="11"><span>Level 11 · 2,000,000 IFZI</span><b>60,000 IFZI / day</b></div></div><p class="muted">The Level 11 base rate is 60,000 IFZI/day at 2,000,000 IFZI. Each additional 100,000 IFZI above that balance adds +1% (maximum +100%), so holdings above Level 11 continue to increase the daily rate. The server verifies balances at cycle start; the displayed rate is a server-accounted reward, not guaranteed income.</p></section>
+
+<section class="panel screen-hidden ifzi-gold-lp-pilot" id="ifziGoldLpPilot" data-screen="mine" hidden>
+ <div class="ifzi-lp-head">
+  <div><div class="eyebrow">IFZI · GOLD LIQUIDITY PROGRAM</div><h2>GOLD LP CHALLENGE</h2><p>Five independent Gold levels, linked to Mining Levels 7–11. This private pilot is restricted to the verified administrator account.</p></div>
+  <span class="ifzi-lp-admin-tag">ADMIN PILOT</span>
+ </div>
+ <div class="ifzi-lp-safety"><span class="ifzi-lp-shield">✓</span><div><b>SELF-CUSTODY · TREASURY ONLY</b><span>Your mining wallet and mining records are not used here. The LP transaction is sent only from the verified IFZI treasury wallet. IFZI never receives your seed phrase or private key.</span></div></div>
+ <div class="ifzi-lp-wallet-row">
+  <div class="ifzi-lp-wallet-info"><small>PROTECTED TREASURY WALLET</small><strong id="ifziLpTreasuryAddress">UQAzPsvm…E4Lb40D</strong><span id="ifziLpWalletStatus">Connect the treasury wallet separately from your mining wallet.</span></div>
+  <button class="btn" type="button" id="ifziLpConnectBtn">CONNECT TREASURY WALLET</button>
+ </div>
+ <div class="ifzi-lp-stats">
+  <div><small>ON-CHAIN LP BALANCE</small><b id="ifziLpBalance">— LP</b><span>Verified from TON Mainnet</span></div>
+  <div><small>GOLD PROGRESS</small><b id="ifziLpProgress">0 / 5</b><span id="ifziLpNextLabel">Next: Gold I · Mining Level 7</span></div>
+ </div>
+ <div class="ifzi-lp-level-head"><div><span class="eyebrow">YOUR GOLD LADDER</span><h3>Unlock each level in sequence</h3></div><span class="ifzi-lp-chain-label">5 LEVELS · 1 TON EACH</span></div>
+ <div class="ifzi-lp-level-grid" id="ifziLpLevelGrid">
+  <div class="ifzi-lp-tier locked"><span class="ifzi-lp-tier-mark">🔒</span><div><b>GOLD I</b><small>MINING LEVEL 7</small></div><em>LOCKED</em></div>
+  <div class="ifzi-lp-tier locked"><span class="ifzi-lp-tier-mark">🔒</span><div><b>GOLD II</b><small>MINING LEVEL 8</small></div><em>LOCKED</em></div>
+  <div class="ifzi-lp-tier locked"><span class="ifzi-lp-tier-mark">🔒</span><div><b>GOLD III</b><small>MINING LEVEL 9</small></div><em>LOCKED</em></div>
+  <div class="ifzi-lp-tier locked"><span class="ifzi-lp-tier-mark">🔒</span><div><b>GOLD IV</b><small>MINING LEVEL 10</small></div><em>LOCKED</em></div>
+  <div class="ifzi-lp-tier locked"><span class="ifzi-lp-tier-mark">🔒</span><div><b>GOLD V</b><small>MINING LEVEL 11</small></div><em>LOCKED</em></div>
+ </div>
+ <div class="ifzi-lp-action-card">
+  <div class="ifzi-lp-action-title"><div><div class="eyebrow">NEXT STEP</div><h3 id="ifziLpActionHeading">Gold I · Mining Level 7</h3></div><span class="ifzi-lp-step-pill" id="ifziLpStepPill">STEP 1 OF 5</span></div>
+  <label class="ifzi-lp-amount-label" for="ifziLpAmount">DEPOSIT AMOUNT · FIXED FOR PILOT</label>
+  <div class="ifzi-lp-amount-wrap"><input id="ifziLpAmount" type="number" value="1" min="1" max="1" step="1" readonly aria-label="Fixed pilot deposit amount"><b>TON</b><span>ONE WALLET APPROVAL</span></div>
+  <div class="ifzi-lp-quote" id="ifziLpQuote">Connect the treasury wallet to request a live STON.fi liquidity preview.</div>
+  <button class="btn primary ifzi-lp-preview-btn" type="button" id="ifziLpPreviewBtn" disabled>GET LIVE LP PREVIEW</button>
+  <button class="btn ifzi-lp-confirm-btn" type="button" id="ifziLpConfirmBtn" disabled>CONFIRM & OPEN TREASURY WALLET</button>
+  <button class="btn ifzi-lp-refresh-btn" type="button" id="ifziLpVerifyBtn">REFRESH ON-CHAIN STATUS</button>
+  <button class="btn ifzi-lp-cancel-btn" type="button" id="ifziLpCancelBtn" hidden>CLEAR REJECTED WALLET REQUEST</button>
+  <p class="ifzi-lp-status" id="ifziLpStatus" role="status" aria-live="polite">Pilot access is restricted. No transaction is sent until you review and approve it in the treasury wallet.</p>
+  <p class="ifzi-lp-fee-note">Keep additional TON in the treasury wallet for network fees. The wallet shows the final transaction details before you approve.</p>
+ </div>
+ <details class="ifzi-lp-help">
+  <summary>HOW THE GOLD LP LEVELS WORK</summary>
+  <div class="ifzi-lp-help-body">
+   <p><b>1 · Connect treasury.</b> This is a separate TonConnect session. Your mining wallet connection and account remain unchanged.</p>
+   <p><b>2 · Preview one 1 TON deposit.</b> The app simulates a single-sided TON liquidity provision for the IFZI/TON pool and shows the minimum expected LP output.</p>
+   <p><b>3 · Approve one transaction.</b> STON.fi V2.2 builds the transaction. Your treasury wallet signs it; IFZI never signs or moves funds for you.</p>
+   <p><b>4 · Wait for on-chain verification.</b> A Gold level opens only after the treasury LP Jetton balance increases and TON Mainnet confirms the required LP amount.</p>
+   <p><b>5 · Withdrawals remain available.</b> You can withdraw LP at any time. If the treasury LP balance falls below a level threshold, that Gold level locks again automatically after the next on-chain refresh.</p>
+   <p class="ifzi-lp-help-warning">Each Gold level is a separate 1 TON step. Only the next level can be funded; later levels stay locked until the previous one is verified. This pilot is not available to other users.</p>
+  </div>
+ </details>
+</section>
+
 <section id="ifzi-liquidity-locks" style="margin:24px auto;max-width:980px;padding:20px;border:1px solid #287e7c;border-radius:16px;background:#10201f;color:#eef8f7"><h2>IFZI / GRAM LP Lock Proof · مدارک قفل نقدینگی</h2><p>STON.fi pool: <span style="overflow-wrap:anywhere;font-family:monospace">EQBjAe1hG6qi7AqSEXR7B6tueAvY5uONHDAIa8fJuX_B64f8</span></p><p><a href="https://app.ston.fi/pools/EQBjAe1hG6qi7AqSEXR7B6tueAvY5uONHDAIa8fJuX_B64f8" target="_blank" rel="noopener">Open official pool</a> · <a href="https://fahwaofficial.github.io/ifzi-liquidity-locks.html">Open all three JVault lock receipts / مشاهده مدارک سه قفل</a></p><p>Project statement: the three receipts are LP locks for this same pool; the approximately 40% six-month monthly-vesting tranche has not been claimed and remains in the lock contract. Please verify balances and claim history on-chain. Links alone do not prove an exact percentage of the total LP supply.</p><p><a href="https://tonviewer.com/EQDdGZz4VsimZV7wkgfvqHzuESTLBqbQkxS78MvergUkhRsb" target="_blank" rel="noopener">JVault receipt 1 · EQDdGZz4VsimZV7wkgfvqHzuESTLBqbQkxS78MvergUkhRsb</a></p><p><a href="https://tonviewer.com/EQBtZt6sO1Z3ICMAMq7ROdvsto6G_qPCVfzOzDcavqPxENOY" target="_blank" rel="noopener">JVault receipt 2 · EQBtZt6sO1Z3ICMAMq7ROdvsto6G_qPCVfzOzDcavqPxENOY</a></p><p><a href="https://tonviewer.com/EQC_yPkbWn9NN2oRjyzCjzZurWnXIhnBJ47zLJd3dIVCiuVn" target="_blank" rel="noopener">JVault receipt 3 · six-month monthly vesting · EQC_yPkbWn9NN2oRjyzCjzZurWnXIhnBJ47zLJd3dIVCiuVn</a></p></section></main><aside>
 
 
@@ -2330,7 +2378,7 @@ function countdown(){
 
 async function refresh(){
  if(!token)return;
- const u=await api('/api/user');
+ const u=await api('/api/user');window.IFZI_USER_PROFILE=u;if(typeof window.IFZI_GOLD_LP_INIT==='function')void window.IFZI_GOLD_LP_INIT(u);
  // Sync the user's explicit language choice after authentication so bot broadcasts
  // can respect the same preference across devices.
  try{const preferred=localStorage.getItem('ifzi_language')||'en',telegramLanguageInitData=window.Telegram?.WebApp?.initData||'';await api('/api/user/language','POST',{language:preferred,telegramInitData:telegramLanguageInitData})}catch{}
@@ -5285,4 +5333,343 @@ window.IFZI_INLINE_I18N={
 @media(min-width:761px){.header-support{bottom:24px!important;right:24px!important}}
 @media(max-width:760px){.header-support{right:12px!important;bottom:calc(108px + env(safe-area-inset-bottom))!important}}
 </style>
+
+<style id="ifzi-gold-lp-pilot-style-v1">
+.wallet-reward-safe{display:block!important;margin-top:8px!important;color:#9ce7d4!important;font-weight:800!important;letter-spacing:.015em}
+.ifzi-gold-lp-pilot{position:relative;overflow:hidden!important;margin:22px auto!important;border:1px solid rgba(226,190,103,.38)!important;background:radial-gradient(ellipse at 92% -12%,rgba(211,166,75,.18),transparent 43%),linear-gradient(145deg,#171813 0%,#10141a 55%,#0b1118 100%)!important;box-shadow:0 22px 60px #0008,inset 0 1px #fff1!important}
+.ifzi-gold-lp-pilot[hidden]{display:none!important}
+.ifzi-lp-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.ifzi-lp-head h2{margin:5px 0 6px;color:#f5e6bd;font:900 clamp(20px,4vw,27px) 'Space Grotesk',sans-serif;letter-spacing:.04em}
+.ifzi-lp-head p{max-width:620px;margin:0;color:#aab1b8;font-size:12px;line-height:1.7}
+.ifzi-lp-admin-tag,.ifzi-lp-chain-label,.ifzi-lp-step-pill{flex:0 0 auto;padding:7px 10px;border:1px solid #d5ad5d66;border-radius:999px;background:#d5ad5d12;color:#f0d99d;font-size:9px;font-weight:900;letter-spacing:.1em}
+.ifzi-lp-safety{display:flex;gap:11px;align-items:center;margin:17px 0;padding:13px;border:1px solid #8cd9c52b;border-radius:15px;background:linear-gradient(110deg,#8cd9c510,#d5ad5d09)}
+.ifzi-lp-shield{display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;border-radius:11px;background:#8cd9c51b;color:#9ce7d4;font-size:17px;font-weight:900}
+.ifzi-lp-safety b,.ifzi-lp-safety span{display:block}.ifzi-lp-safety b{color:#c9e8dc;font-size:10px;letter-spacing:.09em}.ifzi-lp-safety span{margin-top:3px;color:#9da9ad;font-size:10px;line-height:1.6}
+.ifzi-lp-wallet-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px;border:1px solid #ffffff17;border-radius:16px;background:#05080c66}
+.ifzi-lp-wallet-info{min-width:0}.ifzi-lp-wallet-info small,.ifzi-lp-wallet-info strong,.ifzi-lp-wallet-info span{display:block}.ifzi-lp-wallet-info small{color:#bda56f;font-size:9px;font-weight:900;letter-spacing:.1em}.ifzi-lp-wallet-info strong{margin:5px 0;color:#edf1ed;font:700 12px 'Space Grotesk',sans-serif;overflow-wrap:anywhere}.ifzi-lp-wallet-info span{color:#89969d;font-size:9px;overflow-wrap:anywhere}
+#ifziLpConnectBtn{flex:0 0 auto;min-height:42px;border-color:#d5ad5d66;color:#f0d99d;font-size:9px}
+.ifzi-lp-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.ifzi-lp-stats>div{min-width:0;padding:13px;border:1px solid #ffffff15;border-radius:14px;background:linear-gradient(145deg,#ffffff0a,#0002)}
+.ifzi-lp-stats small,.ifzi-lp-stats b,.ifzi-lp-stats span{display:block}.ifzi-lp-stats small{color:#bda56f;font-size:8px;font-weight:900;letter-spacing:.1em}.ifzi-lp-stats b{margin:5px 0;color:#f4e3b6;font:800 19px 'Space Grotesk',sans-serif;overflow-wrap:anywhere}.ifzi-lp-stats span{color:#8f9ba1;font-size:9px}
+.ifzi-lp-level-head{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin:20px 0 10px}.ifzi-lp-level-head h3{margin:3px 0 0;color:#edf0e9;font-size:15px}
+.ifzi-lp-level-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.ifzi-lp-tier{position:relative;display:flex;flex-direction:column;justify-content:space-between;min-height:108px;padding:10px 8px;border:1px solid #ffffff18;border-radius:14px;background:linear-gradient(150deg,#ffffff08,#0004);transition:transform .2s,border-color .2s,background .2s}
+.ifzi-lp-tier>div{min-width:0}.ifzi-lp-tier-mark{display:grid;place-items:center;width:27px;height:27px;margin-bottom:8px;border-radius:9px;background:#ffffff0b;color:#76818a;font-size:14px}
+.ifzi-lp-tier b,.ifzi-lp-tier small{display:block}.ifzi-lp-tier b{color:#9ba4a8;font:900 10px 'Space Grotesk',sans-serif;letter-spacing:.05em}.ifzi-lp-tier small{margin-top:3px;color:#727e86;font-size:8px;font-weight:800}
+.ifzi-lp-tier em{margin-top:9px;color:#758087;font-size:7px;font-style:normal;font-weight:900;letter-spacing:.08em}
+.ifzi-lp-tier.ready{border-color:#d7b86b88;background:linear-gradient(145deg,#d7b86b20,#ffffff06);box-shadow:0 0 20px #d7b86b12}
+.ifzi-lp-tier.ready .ifzi-lp-tier-mark{background:#d7b86b22;color:#f1d78f}.ifzi-lp-tier.ready b{color:#f0d99d}.ifzi-lp-tier.ready em{color:#e8c879}
+.ifzi-lp-tier.unlocked{border-color:#85d9bd77;background:linear-gradient(145deg,#85d9bd1b,#ffffff05)}
+.ifzi-lp-tier.unlocked .ifzi-lp-tier-mark{background:#85d9bd1d;color:#9ce7d4}.ifzi-lp-tier.unlocked b{color:#c6eadc}.ifzi-lp-tier.unlocked em{color:#8be0c1}
+.ifzi-lp-tier.pending{border-color:#8bb9e877;background:linear-gradient(145deg,#8bb9e81b,#ffffff05)}
+.ifzi-lp-tier.pending .ifzi-lp-tier-mark{color:#a7d0f0}.ifzi-lp-tier.pending b{color:#d5e8f5}.ifzi-lp-tier.pending em{color:#a7d0f0}
+.ifzi-lp-action-card{margin-top:17px;padding:15px;border:1px solid #d5ad5d44;border-radius:18px;background:linear-gradient(145deg,#d5ad5d0d,#05080c99);box-shadow:inset 0 1px #fff1}
+.ifzi-lp-action-title{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}.ifzi-lp-action-title h3{margin:4px 0 0;color:#f3e4bd;font:800 16px 'Space Grotesk',sans-serif}
+.ifzi-lp-amount-label{display:block;margin-bottom:6px;color:#aab3b4;font-size:9px;font-weight:900;letter-spacing:.1em}
+.ifzi-lp-amount-wrap{display:flex;align-items:center;gap:10px;padding:11px 13px;border:1px solid #ffffff1b;border-radius:13px;background:#05080c99}
+.ifzi-lp-amount-wrap input{width:72px;border:0!important;background:transparent!important;color:#f4e4b9!important;-webkit-text-fill-color:#f4e4b9!important;font:800 27px 'Space Grotesk',sans-serif!important;padding:0!important;box-shadow:none!important}
+.ifzi-lp-amount-wrap b{color:#f4e4b9;font-size:12px}.ifzi-lp-amount-wrap span{margin-left:auto;color:#87949a;font-size:8px;font-weight:900;letter-spacing:.08em}
+.ifzi-lp-quote{min-height:40px;margin:11px 0;padding:10px 11px;border:1px solid #ffffff12;border-radius:11px;background:#0003;color:#aeb8b7;font-size:10px;line-height:1.6}
+.ifzi-lp-quote strong{color:#f0d99d}
+.ifzi-lp-preview-btn,.ifzi-lp-confirm-btn,.ifzi-lp-refresh-btn,.ifzi-lp-cancel-btn{width:100%;min-height:45px;margin-top:8px;font-size:10px!important;letter-spacing:.07em}
+.ifzi-lp-preview-btn{border-color:#d5ad5d66!important;background:linear-gradient(130deg,#d5ad5d2b,#d5ad5d10)!important;color:#f4e4b9!important}
+.ifzi-lp-confirm-btn{border-color:#8cd9c577!important;background:linear-gradient(130deg,#8cd9c522,#8cd9c50a)!important;color:#c9f0e2!important}
+.ifzi-lp-refresh-btn{background:#ffffff08!important;color:#aab6bb!important}
+.ifzi-lp-cancel-btn{border-color:#ff8b8b55!important;color:#ffb4b4!important}
+.ifzi-lp-preview-btn:disabled,.ifzi-lp-confirm-btn:disabled{opacity:.35!important;filter:grayscale(.8)}
+.ifzi-lp-status{margin:10px 2px 0;color:#aeb9b8;font-size:10px;line-height:1.65;text-align:center;overflow-wrap:anywhere}
+.ifzi-lp-fee-note{margin:8px 0 0;color:#7f8b91;font-size:9px;line-height:1.6;text-align:center}
+.ifzi-lp-help{margin-top:13px;border:1px solid #ffffff16;border-radius:14px;background:#ffffff05}
+.ifzi-lp-help summary{padding:13px;color:#e3d2a7;font-size:10px;font-weight:900;letter-spacing:.07em;cursor:pointer}
+.ifzi-lp-help-body{padding:0 13px 13px;color:#a6b0b1;font-size:10px;line-height:1.7}
+.ifzi-lp-help-body p{margin:8px 0}.ifzi-lp-help-body b{color:#e8ddb9}.ifzi-lp-help-warning{padding:10px;border:1px solid #d5ad5d33;border-radius:10px;background:#d5ad5d0b;color:#d9c99e}
+@media(max-width:540px){.ifzi-lp-head{display:block}.ifzi-lp-admin-tag{display:inline-flex;margin-top:10px}.ifzi-lp-wallet-row{align-items:stretch;flex-direction:column}.ifzi-lp-wallet-row #ifziLpConnectBtn{width:100%}.ifzi-lp-level-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ifzi-lp-tier{min-height:96px}.ifzi-lp-level-head{align-items:flex-start;flex-direction:column}.ifzi-lp-chain-label{align-self:flex-start}.ifzi-lp-amount-wrap span{font-size:7px}}
+</style>
+
+
+<script id="ifzi-gold-lp-pilot-v1">
+(()=>{
+ 'use strict';
+ const ADMIN_ID='297930454';
+ const TREASURY='UQAzPsvm5wnLdBiVqNV07mJvDEDZEfT1fQb08tw0oE4Lb40D';
+ const TREASURY_RAW='0:339ee526af9629df8562b7710b297210e394c85531242d4a250b8fd06becf331';
+ const POOL='EQBjAe1hG6qi7AqSEXR7B6tueAvY5uONHDAIa8fJuX_B64f8';
+ const ROUTER='EQBigMnbY4NU1uwdvzertV5mv_yI7282R-ffW7XZFWPEVRDG';
+ const IFZI_MASTER='EQB9KGhnd0PA00ml_eXZoVrQKWrcxRv3NN3LNWoQp_RqDaA0';
+ const LP_MASTER_RAW='0:6301ed611baaa2ec0a9211747b07ab6e780bd8e6e38d1c30086bc7c9b97fc1eb';
+ const TON_MASTER='EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9c';
+ const STEP_NANO='1000000000';
+ const SLIPPAGE='0.01';
+ let lpUI=null,lpWallet=null,lpState=null,lpQuote=null,lpBusy=false,lpStatusBusy=false,lpCorePromise=null,lpSdkPromise=null,lpApiPromise=null,lpPollTimer=null,lpInitialized=false;
+ const $id=id=>document.getElementById(id);
+ const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+ function setStatus(message,error=false){const el=$id('ifziLpStatus');if(el){el.textContent=String(message||'');el.style.color=error?'#ff9b9b':'#aeb9b8'}}
+ function formatRaw(raw,decimals=9){
+  try{const n=BigInt(String(raw||'0')),base=10n**BigInt(decimals),whole=n/base,frac=(n%base).toString().padStart(decimals,'0').replace(/0+$/,'');return whole.toLocaleString('en-US')+(frac?'.'+frac:'')}catch{return '—'}
+ }
+ function currentTierName(tier){return ['Gold I','Gold II','Gold III','Gold IV','Gold V'][tier-1]||'Gold'}
+ function setQuote(message){const el=$id('ifziLpQuote');if(el)el.textContent=String(message||'');}
+ function setQuoteHtml(message){const el=$id('ifziLpQuote');if(el)el.innerHTML=message;}
+ async function core(){if(!lpCorePromise)lpCorePromise=import('https://esm.sh/@ton/core@0.62.0');return lpCorePromise}
+ async function sdk(){if(!lpSdkPromise)lpSdkPromise=import('https://esm.sh/@ston-fi/sdk@2.7.0?bundle');return lpSdkPromise}
+ async function apiSdk(){if(!lpApiPromise)lpApiPromise=import('https://esm.sh/@ston-fi/api@0.32.0?bundle');return lpApiPromise}
+ function hasAdminSession(profile){return !!profile&&String(profile.telegram_id||'')===ADMIN_ID&&!!token}
+ async function normalizeAddress(value){const mod=await core();return mod.Address.parse(String(value||'')).toRawString()}
+ async function isTreasuryConnected(){
+  if(!lpWallet?.account?.address)return false;
+  try{return lpWallet.account.chain==='-239'&&await normalizeAddress(lpWallet.account.address)===TREASURY_RAW}catch{return false}
+ }
+ async function ensureLpTonConnect(){
+  if(lpUI)return lpUI;
+  await ensureTonConnectUI();
+  const storage={
+   async getItem(key){return localStorage.getItem('ifzi_lp_treasury_v1_'+key)},
+   async setItem(key,value){localStorage.setItem('ifzi_lp_treasury_v1_'+key,value)},
+   async removeItem(key){localStorage.removeItem('ifzi_lp_treasury_v1_'+key)}
+  };
+  lpUI=new window.TON_CONNECT_UI.TonConnectUI({
+   manifestUrl:'https://fahwaofficial.github.io/tonconnect-manifest-v2.json',
+   network:'-239',
+   enableAndroidBackHandler:false,
+   restoreConnection:true,
+   analytics:{mode:'off'},
+   storage
+  });
+  lpUI.onStatusChange(wallet=>{
+   lpWallet=wallet||null;
+   lpQuote=null;
+   renderWallet();
+   void refreshStatus();
+  },error=>setStatus('Treasury wallet connection error: '+(error?.message||String(error)),true));
+  try{await lpUI.connectionRestored}catch{}
+  lpWallet=lpUI.wallet||lpWallet;
+  renderWallet();
+  return lpUI;
+ }
+ async function renderWallet(){
+  const button=$id('ifziLpConnectBtn'),label=$id('ifziLpWalletStatus');
+  if(!button||!label)return;
+  if(!lpWallet?.account?.address){
+   button.textContent='CONNECT TREASURY WALLET';
+   label.textContent='Connect the treasury wallet separately from your mining wallet.';
+   button.disabled=false;
+   updateControls();
+   return;
+  }
+  let correct=false,shortAddress=String(lpWallet.account.address);
+  try{
+   correct=await isTreasuryConnected();
+   const coreMod=await core();
+   shortAddress=coreMod.Address.parse(lpWallet.account.address).toString({urlSafe:true,bounceable:true,testOnly:false});
+  }catch{}
+  button.textContent=correct?'TREASURY CONNECTED':'CHANGE LP WALLET';
+  label.textContent=correct?'Verified treasury wallet connected · TON Mainnet':('Wrong wallet connected: '+shortAddress+'. No LP transaction is enabled.');
+  button.disabled=false;
+  updateControls();
+ }
+ function renderLevels(){
+  const grid=$id('ifziLpLevelGrid');if(!grid)return;
+  const tier=Number(lpState?.unlocked_tier||0),pending=Number(lpState?.pending_tier||0),next=Number(lpState?.next_tier||0);
+  const names=['Gold I','Gold II','Gold III','Gold IV','Gold V'];
+  grid.replaceChildren();
+  for(let i=1;i<=5;i++){
+   const card=document.createElement('div');
+   const isUnlocked=i<=tier,isPending=i===pending,isReady=i===next&&!isUnlocked&&!isPending;
+   card.className='ifzi-lp-tier '+(isUnlocked?'unlocked':isPending?'pending':isReady?'ready':'locked');
+   const mark=document.createElement('span');mark.className='ifzi-lp-tier-mark';mark.textContent=isUnlocked?'✓':isPending?'◷':isReady?'✦':'🔒';
+   const details=document.createElement('div');
+   const title=document.createElement('b');title.textContent=names[i-1].toUpperCase();
+   const sub=document.createElement('small');sub.textContent='MINING LEVEL '+(i+6);
+   details.append(title,sub);
+   const state=document.createElement('em');state.textContent=isUnlocked?'UNLOCKED':isPending?'VERIFYING':isReady?'READY FOR 1 TON':'LOCKED';
+   card.append(mark,details,state);grid.append(card);
+  }
+  const progress=$id('ifziLpProgress'),nextLabel=$id('ifziLpNextLabel'),heading=$id('ifziLpActionHeading'),pill=$id('ifziLpStepPill');
+  if(progress)progress.textContent=tier+' / 5';
+  if(nextLabel)nextLabel.textContent=tier>=5?'All five Gold levels unlocked.':('Next: '+names[tier]+' · Mining Level '+(tier+7));
+  if(heading)heading.textContent=tier>=5?'All Gold levels unlocked':(names[Math.max(0,next-1)]+' · Mining Level '+(next+6));
+  if(pill)pill.textContent=tier>=5?'COMPLETE':'STEP '+(next||5)+' OF 5';
+ }
+ async function refreshStatus(){
+  if(!token||!hasAdminSession(window.IFZI_USER_PROFILE)||lpStatusBusy)return;
+  lpStatusBusy=true;
+  try{
+   const state=await api('/api/lp/pilot/status');
+   lpState=state;
+   const balance=$id('ifziLpBalance');
+   if(balance)balance.textContent=formatRaw(state.current_lp_raw)+' LP';
+   renderLevels();
+   if(state.pending_tier){
+    setStatus('Waiting for TON Mainnet to confirm the LP tokens for Gold '+state.pending_tier+'. Do not send another deposit. Refresh again shortly.');
+   }else if(Number(state.unlocked_tier)>=5){
+    setStatus('All five Gold levels are unlocked. LP balance is monitored on-chain; withdrawing LP can lock levels again.');
+   }else{
+    setStatus('On-chain status verified. Gold '+(Number(state.next_tier)||1)+' is the next available step. Each step requires one separate 1 TON transaction.');
+   }
+   updateControls();
+   if(state.pending_tier)$id('ifziLpCancelBtn').hidden=false;else $id('ifziLpCancelBtn').hidden=true;
+  }catch(error){
+   if(error?.status===403){$id('ifziGoldLpPilot').hidden=true;return}
+   setStatus('LP status could not be verified: '+(error?.message||String(error))+'. No Gold level was changed.',true);
+   updateControls();
+  }finally{lpStatusBusy=false}
+ }
+ function updateControls(){
+  const preview=$id('ifziLpPreviewBtn'),confirm=$id('ifziLpConfirmBtn'),verify=$id('ifziLpVerifyBtn');
+  const pending=Number(lpState?.pending_tier||0),tier=Number(lpState?.unlocked_tier||0);
+  const connected=!!lpWallet?.account?.address;
+  const walletOk=connected&&lpWallet.account.chain==='-239'&&lpWallet.account.address&&lpState?.treasury_wallet;
+  const canWallet=connected&&walletOk;
+  if(preview)preview.disabled=lpBusy||!canWallet||pending>0||tier>=5;
+  if(confirm)confirm.disabled=lpBusy||!lpQuote||!canWallet||pending>0||tier>=5;
+  if(verify)verify.disabled=lpBusy||lpStatusBusy;
+ }
+ async function loadQuote(){
+  if(lpBusy)return;
+  try{
+   if(!(await isTreasuryConnected()))throw new Error('Connect the exact IFZI treasury wallet on TON Mainnet first.');
+   lpBusy=true;updateControls();$id('ifziLpPreviewBtn').textContent='SIMULATING…';setStatus('Requesting a fresh single-sided liquidity simulation from STON.fi…');
+   const [apiMod,coreMod]=await Promise.all([apiSdk(),core()]);
+   const client=new apiMod.StonApiClient();
+   const pool=await client.getPool(POOL);
+   if(!pool)throw new Error('The configured IFZI liquidity pool could not be found.');
+   const poolAddress=pool.address||pool.poolAddress;
+   if(await normalizeAddress(poolAddress)!==await normalizeAddress(POOL))throw new Error('STON.fi returned a different pool address. No transaction was prepared.');
+   const poolRouter=pool.routerAddress||pool.router_address;
+   if(poolRouter&&await normalizeAddress(poolRouter)!==await normalizeAddress(ROUTER))throw new Error('The IFZI pool router changed. No transaction was prepared.');
+   const [tonAsset,ifziAsset]=await Promise.all([client.getAsset('ton'),client.getAsset(IFZI_MASTER)]);
+   const tonAddress=tonAsset.contractAddress||tonAsset.address;
+   const ifziAddress=ifziAsset.contractAddress||ifziAsset.address;
+   if(await normalizeAddress(tonAddress)!==await normalizeAddress(TON_MASTER))throw new Error('STON.fi native TON asset metadata did not match the expected TON master.');
+   if(await normalizeAddress(ifziAddress)!==await normalizeAddress(IFZI_MASTER))throw new Error('STON.fi returned a different IFZI asset. No transaction was prepared.');
+   const simulation=await client.simulateLiquidityProvision({
+    provisionType:'Arbitrary',
+    poolAddress:POOL,
+    slippageTolerance:SLIPPAGE,
+    tokenA:tonAddress,
+    tokenB:ifziAddress,
+    tokenAUnits:STEP_NANO,
+    tokenBUnits:'0',
+    walletAddress:lpWallet.account.address
+   });
+   const routerInfo=simulation?.router;
+   if(!routerInfo?.address||await normalizeAddress(routerInfo.address)!==await normalizeAddress(ROUTER))throw new Error('The simulation did not return the verified STON.fi V2.2 router for the IFZI pool.');
+   if(BigInt(String(simulation.tokenAUnits||'0'))!==BigInt(STEP_NANO)||BigInt(String(simulation.tokenBUnits||'0'))!==0n)throw new Error('The simulation changed the fixed single-sided 1 TON deposit. No transaction was prepared.');
+   const minLp=String(simulation.minLpUnits||'');
+   if(!/^[0-9]+$/.test(minLp)||BigInt(minLp)<=0n)throw new Error('STON.fi did not return a valid minimum LP output.');
+   lpQuote={simulation,minLp,createdAt:Date.now(),routerInfo};
+   setQuoteHtml('Live preview ready · <strong>1 TON</strong> single-sided deposit · minimum output <strong>'+formatRaw(minLp)+' LP</strong> · maximum slippage <strong>1%</strong>.');
+   setStatus('Preview ready. Review the minimum LP output, then confirm to open the separate treasury wallet.');
+  }catch(error){
+   lpQuote=null;setQuote('No valid LP preview is available. '+(error?.message||String(error)));
+   setStatus('LP preview failed: '+(error?.message||String(error))+'. No wallet transaction was sent.',true);
+  }finally{
+   lpBusy=false;if($id('ifziLpPreviewBtn'))$id('ifziLpPreviewBtn').textContent='GET LIVE LP PREVIEW';updateControls();
+  }
+ }
+ async function confirmLp(){
+  if(lpBusy)return;
+  let prepared=false;
+  try{
+   if(!lpQuote||Date.now()-lpQuote.createdAt>20000)throw new Error('The preview expired. Request a fresh LP preview before confirming.');
+   if(!(await isTreasuryConnected()))throw new Error('The connected wallet is not the protected IFZI treasury wallet.');
+   if(lpWallet.account.chain!=='-239')throw new Error('Switch the treasury wallet to TON Mainnet.');
+   lpBusy=true;updateControls();$id('ifziLpConfirmBtn').textContent='BUILDING SECURE TRANSACTION…';
+   const sdkMod=await sdk();
+   const tonClient=new sdkMod.Client({endpoint:'https://toncenter.com/api/v2/jsonRPC'});
+   const dexContracts=sdkMod.dexFactory(lpQuote.routerInfo);
+   const router=tonClient.open(dexContracts.Router.create(lpQuote.routerInfo.address));
+   const proxyTon=dexContracts.pTON.create(lpQuote.routerInfo.ptonMasterAddress);
+   if(typeof router.getSingleSideProvideLiquidityTonTxParams!=='function')throw new Error('The verified router does not expose the required single-sided TON liquidity method.');
+   const txParams=await router.getSingleSideProvideLiquidityTonTxParams({
+    userWalletAddress:lpWallet.account.address,
+    sendTokenAddress:TON_MASTER,
+    sendAmount:lpQuote.simulation.tokenAUnits,
+    otherTokenAddress:IFZI_MASTER,
+    minLpOut:lpQuote.simulation.minLpUnits,
+    proxyTon,
+    queryId:BigInt(Date.now())
+   });
+   const destination=String(txParams?.to||'');
+   const amount=String(txParams?.value||'');
+   if(!destination||!/^[0-9]+$/.test(amount)||BigInt(amount)<=0n||!txParams.body)throw new Error('STON.fi returned an invalid transaction payload. No wallet request was sent.');
+   const messages=[{address:destination,amount,payload:txParams.body.toBoc().toString('base64')}];
+   if(messages.length!==1)throw new Error('The pilot requires exactly one wallet message per 1 TON level.');
+   const prep=await api('/api/lp/pilot/prepare','POST',{
+    walletAddress:lpWallet.account.address,
+    depositTonNano:STEP_NANO,
+    minLpUnits:lpQuote.minLp
+   });
+   prepared=true;
+   $id('ifziLpConfirmBtn').textContent='WAITING FOR WALLET APPROVAL…';
+   setStatus('Transaction prepared for Gold '+prep.tier+'. Review the 1 TON deposit and STON.fi contract details in your treasury wallet.');
+   const sent=await lpUI.sendTransaction({
+    validUntil:Math.floor(Date.now()/1000)+300,
+    network:'-239',
+    messages
+   });
+   if(!sent?.boc)throw new Error('The wallet did not return a signed transaction result. The request remains pending; refresh on-chain status before retrying.');
+   lpQuote=null;
+   setQuote('Wallet approval received. Waiting for the LP Jettons to appear in the treasury wallet.');
+   setStatus('Wallet approved the LP request. Waiting for TON Mainnet confirmation. No Gold level is granted until the LP balance is verified.');
+   for(let i=0;i<18;i++){
+    await delay(5000);
+    const state=await api('/api/lp/pilot/verify','POST',{});
+    lpState=state;
+    const balance=$id('ifziLpBalance');if(balance)balance.textContent=formatRaw(state.current_lp_raw)+' LP';
+    renderLevels();updateControls();
+    if(Number(state.unlocked_tier)>=Number(prep.tier)){
+     setStatus('ON-CHAIN VERIFIED · '+currentTierName(Number(prep.tier))+' is now unlocked. The next level requires a separate 1 TON transaction.');
+     break;
+    }
+    setStatus('TON Mainnet is still processing the LP operation. Current confirmed LP balance: '+formatRaw(state.current_lp_raw)+' LP. Do not send another transaction.');
+   }
+  }catch(error){
+   const message=error?.message||String(error);
+   const rejected=error?.name==='UserRejectsError'||error?.code==='USER_REJECTS_ERROR'||/user rejected|rejected by user|request was rejected/i.test(message);
+   if(prepared&&rejected){
+    try{await api('/api/lp/pilot/cancel','POST',{confirmNotBroadcast:true});await refreshStatus()}catch{}
+    setStatus('Wallet request was rejected. No LP deposit was submitted; you can request a new preview.',true);
+   }else{
+    setStatus(message+(prepared?' Check wallet activity and refresh on-chain status before trying again.':' No transaction was sent.'),true);
+   }
+  }finally{
+   lpBusy=false;if($id('ifziLpConfirmBtn'))$id('ifziLpConfirmBtn').textContent='CONFIRM & OPEN TREASURY WALLET';updateControls();
+  }
+ }
+ async function cancelRejected(){
+  if(!confirm('Only continue if you rejected the wallet request and are certain it was not broadcast. If unsure, refresh on-chain status instead. Clear this pending request?'))return;
+  try{
+   await api('/api/lp/pilot/cancel','POST',{confirmNotBroadcast:true});
+   lpQuote=null;await refreshStatus();setStatus('Rejected wallet request cleared. You can request a fresh LP preview.');
+  }catch(error){setStatus('Could not clear the pending request: '+(error?.message||String(error)),true)}
+ }
+ function bindEvents(){
+  if(lpInitialized)return;lpInitialized=true;
+  $id('ifziLpConnectBtn')?.addEventListener('click',async()=>{
+   try{
+    const client=await ensureLpTonConnect();
+    if(lpWallet?.account?.address&&!(await isTreasuryConnected())){await client.disconnect();lpWallet=null;renderWallet()}
+    await client.openModal();
+   }catch(error){setStatus('Could not open the separate treasury wallet connection: '+(error?.message||String(error)),true)}
+  });
+  $id('ifziLpPreviewBtn')?.addEventListener('click',loadQuote);
+  $id('ifziLpConfirmBtn')?.addEventListener('click',confirmLp);
+  $id('ifziLpVerifyBtn')?.addEventListener('click',refreshStatus);
+  $id('ifziLpCancelBtn')?.addEventListener('click',cancelRejected);
+ }
+ async function init(profile){
+  const section=$id('ifziGoldLpPilot');
+  if(!section)return;
+  if(!hasAdminSession(profile)){section.hidden=true;return}
+  section.hidden=false;
+  bindEvents();
+  try{await refreshStatus()}catch{}
+  if(!lpPollTimer)lpPollTimer=setInterval(()=>{if(!document.hidden&&token&&hasAdminSession(window.IFZI_USER_PROFILE))void refreshStatus()},30000);
+ }
+ window.IFZI_GOLD_LP_INIT=init;
+ if(window.IFZI_USER_PROFILE)void init(window.IFZI_USER_PROFILE);
+})();
+</script>
+
 </body></html>
