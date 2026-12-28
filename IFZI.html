@@ -5561,8 +5561,10 @@ window.IFZI_INLINE_I18N={
    });
    const routerInfo=simulation?.router;
    if(!routerInfo?.address||await normalizeAddress(routerInfo.address)!==await normalizeAddress(ROUTER))throw new Error('The simulation did not return the verified STON.fi V2.2 router for the IFZI pool.');
-   if(!routerInfo.ptonMasterAddress||await normalizeAddress(routerInfo.ptonMasterAddress)!==await normalizeAddress(PTON_MASTER))throw new Error('The simulation returned an unexpected proxy TON contract. No transaction was prepared.');
-   if(String(routerInfo.ptonVersion||'')!=='2.1')throw new Error('The proxy TON version did not match the verified pool router. No transaction was prepared.');
+   const ptonMaster=routerInfo.ptonMasterAddress||routerInfo.pton_master_address;
+   const ptonVersion=routerInfo.ptonVersion||routerInfo.pton_version;
+   if(!ptonMaster||await normalizeAddress(ptonMaster)!==await normalizeAddress(PTON_MASTER))throw new Error('The simulation returned an unexpected proxy TON contract. No transaction was prepared.');
+   if(String(ptonVersion||'')!=='2.1')throw new Error('The proxy TON version did not match the verified pool router. No transaction was prepared.');
    if(BigInt(String(simulation.tokenAUnits||'0'))!==BigInt(STEP_NANO)||BigInt(String(simulation.tokenBUnits||'0'))!==0n)throw new Error('The simulation changed the fixed single-sided 1 TON deposit. No transaction was prepared.');
    const minLp=String(simulation.minLpUnits||'');
    if(!/^[0-9]+$/.test(minLp)||BigInt(minLp)<=0n)throw new Error('STON.fi did not return a valid minimum LP output.');
