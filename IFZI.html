@@ -1873,7 +1873,7 @@ body{background-color:#07111d!important}
  <div class="ifzi-lp-action-card">
   <div class="ifzi-lp-action-title"><div><div class="eyebrow">NEXT STEP</div><h3 id="ifziLpActionHeading">Gold I · Mining Level 7</h3></div><span class="ifzi-lp-step-pill" id="ifziLpStepPill">STEP 1 OF 5</span></div>
   <label class="ifzi-lp-amount-label" for="ifziLpAmount">DEPOSIT AMOUNT · FIXED FOR PILOT</label>
-  <div class="ifzi-lp-amount-wrap"><input id="ifziLpAmount" type="number" value="1" min="1" max="1" step="1" readonly aria-label="Fixed pilot deposit amount"><b>TON</b><span>ONE WALLET APPROVAL</span></div>
+  <div class="ifzi-lp-amount-wrap"><input id="ifziLpAmount" type="number" inputmode="decimal" value="1" min="1" max="1" step="1" aria-label="One TON pilot deposit amount"><b>TON</b><span>ONE WALLET APPROVAL</span></div>
   <div class="ifzi-lp-quote" id="ifziLpQuote">Connect the treasury wallet to request a live STON.fi liquidity preview.</div>
   <button class="btn primary ifzi-lp-preview-btn" type="button" id="ifziLpPreviewBtn" disabled>GET LIVE LP PREVIEW</button>
   <button class="btn ifzi-lp-confirm-btn" type="button" id="ifziLpConfirmBtn" disabled>CONFIRM & OPEN TREASURY WALLET</button>
@@ -5531,6 +5531,7 @@ window.IFZI_INLINE_I18N={
   if(lpBusy)return;
   try{
    if(!(await isTreasuryConnected()))throw new Error('Connect the exact IFZI treasury wallet on TON Mainnet first.');
+   if(Number($id('ifziLpAmount')?.value)!==1)throw new Error('The pilot is fixed at exactly 1 TON per Gold level.');
    lpBusy=true;updateControls();$id('ifziLpPreviewBtn').textContent='SIMULATING…';setStatus('Requesting a fresh single-sided liquidity simulation from STON.fi…');
    const [apiMod,coreMod]=await Promise.all([apiSdk(),core()]);
    const client=new apiMod.StonApiClient();
@@ -5664,6 +5665,7 @@ window.IFZI_INLINE_I18N={
     await client.openModal();
    }catch(error){setStatus('Could not open the separate treasury wallet connection: '+(error?.message||String(error)),true)}
   });
+  $id('ifziLpAmount')?.addEventListener('input',()=>{lpQuote=null;setQuote('The pilot accepts exactly 1 TON per Gold level.');updateControls()});
   $id('ifziLpPreviewBtn')?.addEventListener('click',loadQuote);
   $id('ifziLpConfirmBtn')?.addEventListener('click',confirmLp);
   $id('ifziLpVerifyBtn')?.addEventListener('click',refreshStatus);
