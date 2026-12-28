@@ -1063,6 +1063,17 @@ app.post('/api/lp/pilot/prepare',async c=>{
   const minLpRaw=String(body.minLpUnits||'');
   if(!/^[0-9]{1,78}$/.test(minLpRaw)||BigInt(minLpRaw)<=0n)return jsonError(c,'The STON.fi simulation did not return a valid minimum LP output.',400);
   try{
+    const stale=await c.env.DB.prepare("SELECT tier,created_at FROM ifzi_lp_pilot_steps WHERE telegram_id=? AND status='pending' ORDER BY tier DESC LIMIT 1").bind(String(user.telegram_id)).first() as any;
+    if(stale){
+      const createdAt=new Date(String(stale.created_at||'')).getTime();
+      if(Number.isFinite(createdAt)&&Date.now()-createdAt>15*60*1000){
+        const staleSnapshot=await getLpPilotSnapshot(c,user);
+        const staleStep=(staleSnapshot.steps||[]).find((step:any)=>Number(step.tier)===Number(stale.tier));
+        if(staleStep&&staleStep.status==='pending'&&BigInt(staleSnapshot.eligible_lp_raw||'0')<BigInt(staleStep.cumulative_min_lp_raw||'0')){
+          await c.env.DB.prepare("DELETE FROM ifzi_lp_pilot_steps WHERE telegram_id=? AND tier=? AND status='pending'").bind(String(user.telegram_id),Number(stale.tier)).run();
+        }
+      }
+    }
     const snapshot=await getLpPilotSnapshot(c,user);
     if(snapshot.unlocked_tier>=5)return jsonError(c,'All five Gold levels are already unlocked.',409);
     if(snapshot.pending_tier)return jsonError(c,'A previous LP transaction is still awaiting on-chain confirmation. Refresh its status; do not send another deposit yet.',409);
