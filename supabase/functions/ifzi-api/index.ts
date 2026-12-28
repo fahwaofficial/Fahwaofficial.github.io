@@ -576,16 +576,25 @@ async function sendIfziTelegramMessage(botToken:string,chatId:string,message:str
  }catch(e){console.warn('IFZI Telegram notice error:',e instanceof Error?e.message:String(e));return false}
 }
 app.post('/api/user/language',async c=>{
-  const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
   const body=await c.req.json().catch(()=>({}));
   const language=String(body.language||'en').toLowerCase();
   if(!['en','fa','ar','ru','es','fr','de','zh','tr'].includes(language))return jsonError(c,'Unsupported language.',400);
+  let telegramId='',initData=String(body.telegramInitData||'');
+  if(initData){
+    const bot=normalizeTelegramBotToken(c.env.TELEGRAM_BOT_TOKEN||'');
+    if(!bot)return jsonError(c,'Telegram bot token is not configured.',503);
+    try{telegramId=await validateTelegramInitData(initData,bot)}catch{return jsonError(c,'Telegram language preference could not be verified.',401)}
+  }
+  if(!telegramId){
+    const user=await getUser(c);if(!user||!user.telegram_id)return jsonError(c,'Open IFZI inside Telegram or connect your linked wallet to save your language.',401);
+    telegramId=String(user.telegram_id);
+  }
   try{
-    await c.env.DB.prepare("INSERT INTO user_preferences(user_id,preferred_language,updated_at) VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET preferred_language=EXCLUDED.preferred_language,updated_at=EXCLUDED.updated_at").bind(user.id,language,nowSec()).run();
+    await c.env.DB.prepare("INSERT INTO telegram_user_preferences(telegram_id,preferred_language,updated_at) VALUES(?,?,?) ON CONFLICT(telegram_id) DO UPDATE SET preferred_language=EXCLUDED.preferred_language,updated_at=EXCLUDED.updated_at").bind(telegramId,language,nowSec()).run();
     return c.json({ok:true,language});
   }catch(error){
-    console.warn('IFZI language preference table is not ready:',error instanceof Error?error.message:String(error));
-    return jsonError(c,'Language preference sync is not available until the user-preferences migration is applied.',503);
+    console.warn('IFZI Telegram language preference table is not ready:',error instanceof Error?error.message:String(error));
+    return jsonError(c,'Language preference sync is not available until the Telegram preferences migration is applied.',503);
   }
 });
 app.post('/api/admin/telegram/broadcast',async c=>{
@@ -625,7 +634,7 @@ app.post('/api/admin/telegram/broadcast/:id/process',async c=>{
     const job=await c.env.DB.prepare('SELECT * FROM telegram_broadcast_jobs WHERE id=?').bind(id).first() as any;
     if(!job)return jsonError(c,'Broadcast job not found.',404);
     if(job.status==='completed')return c.json({ok:true,id,done:true,total_target:Number(job.total_target||0),sent_count:Number(job.sent_count||0),failed_count:Number(job.failed_count||0)});
-    const rows=await c.env.DB.prepare("SELECT u.telegram_id,COALESCE(p.preferred_language,'en') AS preferred_language FROM users u LEFT JOIN user_preferences p ON p.user_id=u.id WHERE u.telegram_id IS NOT NULL AND u.telegram_id<>'' AND (?='all' OR u.wallet_status='approved') AND NOT EXISTS(SELECT 1 FROM telegram_bot_events e WHERE e.telegram_id=u.telegram_id AND e.event_key=?) ORDER BY u.created_at ASC LIMIT 30").bind(job.target,'broadcast:'+id).all();
+    const rows=await c.env.DB.prepare("SELECT u.telegram_id,COALESCE(p.preferred_language,'en') AS preferred_language FROM users u LEFT JOIN telegram_user_preferences p ON p.telegram_id=u.telegram_id WHERE u.telegram_id IS NOT NULL AND u.telegram_id<>'' AND (?='all' OR u.wallet_status='approved') AND NOT EXISTS(SELECT 1 FROM telegram_bot_events e WHERE e.telegram_id=u.telegram_id AND e.event_key=?) ORDER BY u.created_at ASC LIMIT 30").bind(job.target,'broadcast:'+id).all();
     const recipients=(rows.results||[]) as any[];
     if(!recipients.length){
       await c.env.DB.prepare("UPDATE telegram_broadcast_jobs SET status='completed',updated_at=? WHERE id=?").bind(nowSec(),id).run();
