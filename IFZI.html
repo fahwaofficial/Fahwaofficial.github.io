@@ -1874,15 +1874,12 @@ body{background-color:#07111d!important}
   <div class="ifzi-lp-action-title"><div><div class="eyebrow">NEXT STEP</div><h3 id="ifziLpActionHeading">Gold I · Mining Level 7</h3></div><span class="ifzi-lp-step-pill" id="ifziLpStepPill">STEP 1 OF 5</span></div>
   <label class="ifzi-lp-amount-label">CHOOSE ONE ASSET · NEVER BOTH</label>
   <div class="ifzi-lp-mode-switch" role="group" aria-label="Liquidity deposit asset">
-   <button type="button" class="active" id="ifziLpModeTon" aria-pressed="true">TON</button>
-   <button type="button" id="ifziLpModeIfzi" aria-pressed="false">IFZI</button>
+   <select id="ifziLpAssetSelect" aria-label="Choose deposit asset"><option value="TON" selected>TON · 1 TON (default)</option><option value="IFZI">IFZI · equivalent to 1 TON</option></select>
   </div>
   <label class="ifzi-lp-amount-label" for="ifziLpAmount">ONE TON VALUE PER GOLD LEVEL</label>
   <div class="ifzi-lp-amount-wrap"><input id="ifziLpAmount" type="text" inputmode="none" value="1" readonly aria-label="One TON equivalent deposit"><b id="ifziLpAmountUnit">TON</b><span id="ifziLpPriceRefresh">PRICE REFRESHES EVERY 24H</span></div>
   <div class="ifzi-lp-quote" id="ifziLpQuote">Connect the treasury wallet to load the daily IFZI equivalent and live STON.fi preview.</div>
-  <button class="btn primary ifzi-lp-preview-btn" type="button" id="ifziLpPreviewBtn" disabled>GET LIVE LP PREVIEW</button>
-  <button class="btn ifzi-lp-confirm-btn" type="button" id="ifziLpConfirmBtn" disabled>CONFIRM & OPEN TREASURY WALLET</button>
-  <button class="btn ifzi-lp-refresh-btn" type="button" id="ifziLpVerifyBtn">REFRESH ON-CHAIN STATUS</button>
+  <button class="btn primary ifzi-lp-confirm-btn" type="button" id="ifziLpConfirmBtn" disabled>PREPARING 1 TON · PLEASE WAIT</button>
   <p class="ifzi-lp-status" id="ifziLpStatus" role="status" aria-live="polite">Pilot access is restricted. No transaction is sent until you review and approve it in the treasury wallet.</p>
   <p class="ifzi-lp-fee-note">Keep additional TON in the treasury wallet for network fees. The wallet shows the final transaction details before you approve.</p>
  </div>
@@ -5388,7 +5385,7 @@ window.IFZI_INLINE_I18N={
 .ifzi-lp-help-body{padding:0 13px 13px;color:#a6b0b1;font-size:10px;line-height:1.7}
 .ifzi-lp-help-body p{margin:8px 0}.ifzi-lp-help-body b{color:#e8ddb9}.ifzi-lp-help-warning{padding:10px;border:1px solid #d5ad5d33;border-radius:10px;background:#d5ad5d0b;color:#d9c99e}
 @media(max-width:540px){.ifzi-lp-head{display:block}.ifzi-lp-admin-tag{display:inline-flex;margin-top:10px}.ifzi-lp-wallet-row{align-items:stretch;flex-direction:column}.ifzi-lp-wallet-row #ifziLpConnectBtn{width:100%}.ifzi-lp-level-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ifzi-lp-tier{min-height:96px}.ifzi-lp-level-head{align-items:flex-start;flex-direction:column}.ifzi-lp-chain-label{align-self:flex-start}.ifzi-lp-amount-wrap span{font-size:7px}}
-.ifzi-lp-mode-switch{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 16px}.ifzi-lp-mode-switch button{min-height:44px;border:1px solid rgba(218,190,118,.24);border-radius:12px;background:#0b141a;color:#aab7bf;font-weight:800;letter-spacing:.08em}.ifzi-lp-mode-switch button.active{background:linear-gradient(135deg,#7a5a25,#b88b3e);color:#fff;border-color:#e4c47a;box-shadow:0 0 18px rgba(216,174,90,.16)}.ifzi-lp-amount-wrap input[readonly]{opacity:1;cursor:default}</style>
+.ifzi-lp-mode-switch{display:block;margin:12px 0 16px}.ifzi-lp-mode-switch select{width:100%;min-height:46px;padding:0 14px;border:1px solid rgba(218,190,118,.3);border-radius:12px;background:#0b141a;color:#f5e5c1;font-weight:800;letter-spacing:.04em}.ifzi-lp-amount-wrap input[readonly]{opacity:1;cursor:default}</style>
 
 
 <script id="ifzi-gold-lp-pilot-v1">
@@ -5445,9 +5442,8 @@ window.IFZI_INLINE_I18N={
   });
   lpUI.onStatusChange(wallet=>{
    lpWallet=wallet||null;
-   lpQuote=null;
-   renderWallet();
-   void refreshStatus();
+   lpQuote=null;lpPrepared=null;
+   void (async()=>{await renderWallet();await refreshStatus();if(lpWalletCorrect)await loadQuote()})();
   },error=>setStatus('Treasury wallet connection error: '+(error?.message||String(error)),true));
   try{await lpUI.connectionRestored}catch{}
   lpWallet=lpUI.wallet||lpWallet;
@@ -5524,14 +5520,15 @@ window.IFZI_INLINE_I18N={
   }finally{lpStatusBusy=false}
  }
  function updateControls(){
-  const preview=$id('ifziLpPreviewBtn'),confirm=$id('ifziLpConfirmBtn'),verify=$id('ifziLpVerifyBtn');
+  const confirm=$id('ifziLpConfirmBtn');
   const pending=Number(lpState?.pending_tier||0),tier=Number(lpState?.unlocked_tier||0);
   const connected=!!lpWallet?.account?.address;
-  const walletOk=connected&&lpWallet.account.chain==='-239'&&lpWallet.account.address&&lpState?.treasury_wallet;
+  const walletOk=connected&&lpWallet.account.chain==='-239'&&!!lpState?.treasury_wallet;
   const canWallet=connected&&lpWalletCorrect&&walletOk;
-  if(preview)preview.disabled=lpBusy||!canWallet||pending>0||tier>=5;
-  if(confirm)confirm.disabled=lpBusy||!lpQuote||!canWallet||pending>0||tier>=5;
-  if(verify)verify.disabled=lpBusy||lpStatusBusy;
+  if(confirm){
+   confirm.disabled=lpBusy||!lpPrepared||!lpQuote||!canWallet||pending>0||tier>=5;
+   confirm.textContent=lpBusy?'PREPARING / SENDING…':(lpPrepared?(lpDepositMode==='TON'?'DEPOSIT 1 TON · OPEN WALLET':'DEPOSIT IFZI · OPEN WALLET'):'PREPARING '+(lpDepositMode==='TON'?'1 TON':'IFZI')+' DEPOSIT…');
+  }
  }
  async function loadQuote(){
   if(lpBusy)return;
@@ -5546,7 +5543,7 @@ window.IFZI_INLINE_I18N={
    if(!/^[0-9]+$/.test(depositAmountRaw)||BigInt(depositAmountRaw)<=0n)throw new Error('The daily IFZI/TON price quote is unavailable or invalid.');
    const amountInput=$id('ifziLpAmount');if(amountInput)amountInput.value=lpDepositMode==='TON'?'1':formatRaw(depositAmountRaw).replace(/,/g,'');
    if(lpDepositMode==='IFZI')setQuote('Daily pool price loaded: '+formatRaw(depositAmountRaw)+' IFZI = 1 TON. Preparing the single-sided IFZI preview…');
-   lpBusy=true;updateControls();$id('ifziLpPreviewBtn').textContent='SIMULATING…';setStatus('Requesting a fresh single-sided liquidity simulation from STON.fi…');
+   lpBusy=true;updateControls();setStatus('Preparing your single-sided liquidity transaction…');
    const [apiMod,coreMod]=await Promise.all([apiSdk(),core()]);
    const client=new apiMod.StonApiClient();
    const pool=await client.getPool(POOL);
@@ -5613,12 +5610,12 @@ window.IFZI_INLINE_I18N={
    lpQuote={simulation,minLp,createdAt:Date.now(),routerInfo,depositMode:lpDepositMode,depositAmountRaw,price};
    const amountLabel=lpDepositMode==='TON'?'1 TON':(formatRaw(depositAmountRaw)+' IFZI · daily 1 TON equivalent');
    setQuoteHtml('Live preview ready · <strong>'+amountLabel+'</strong> · estimated output <strong>'+formatRaw(estimatedLp)+' LP</strong> · minimum after slippage <strong>'+formatRaw(minLp)+' LP</strong> · maximum slippage <strong>1%</strong>.');
-   setStatus('Preview and secure transaction are ready. Tap CONFIRM to open your treasury wallet immediately. The request expires in 60 seconds.');
+   setStatus('Ready. One tap on the single deposit button will open your treasury wallet for approval.');
   }catch(error){
    lpQuote=null;lpPrepared=null;setQuote('No valid LP preview is available. '+(error?.message||String(error)));
    setStatus('LP preview failed: '+(error?.message||String(error))+'. No wallet transaction was sent.',true);
   }finally{
-   lpBusy=false;if($id('ifziLpPreviewBtn'))$id('ifziLpPreviewBtn').textContent='GET LIVE LP PREVIEW';updateControls();
+   lpBusy=false;updateControls();
   }
  }
  async function confirmLp(){
@@ -5663,19 +5660,24 @@ window.IFZI_INLINE_I18N={
  }
  async function bindEvents(){
   if(lpInitialized)return;lpInitialized=true;
-  $id('ifziLpConnectBtn')?.addEventListener('click',async()=>{
-   try{
-    const client=await ensureLpTonConnect();
-    if(lpWallet?.account?.address&&!(await isTreasuryConnected())){await client.disconnect();lpWallet=null;renderWallet()}
-    await client.openModal();
-   }catch(error){setStatus('Could not open the separate treasury wallet connection: '+(error?.message||String(error)),true)}
+  $id('ifziLpConnectBtn')?.addEventListener('click',()=>{
+   // Connector is initialized during page setup; invoke modal in this tap.
+   if(!lpUI){setStatus('Wallet connector is still loading. Wait a moment and tap Connect again.',true);return}
+   void lpUI.openModal();
   });
-  const setMode=async mode=>{lpDepositMode=mode;lpQuote=null;const ton=$id('ifziLpModeTon'),ifzi=$id('ifziLpModeIfzi'),unit=$id('ifziLpAmountUnit'),priceLabel=$id('ifziLpPriceRefresh'),input=$id('ifziLpAmount');if(ton){ton.classList.toggle('active',mode==='TON');ton.setAttribute('aria-pressed',String(mode==='TON'))}if(ifzi){ifzi.classList.toggle('active',mode==='IFZI');ifzi.setAttribute('aria-pressed',String(mode==='IFZI'))}if(unit)unit.textContent=mode;if(input)input.value=mode==='TON'?'1':(lpDailyPrice?formatRaw(lpDailyPrice.ifzi_amount_raw).replace(/,/g,''):'Loading daily quote');if(priceLabel)priceLabel.textContent=mode==='TON'?'FIXED AT 1 TON':'DAILY 1 TON VALUE · 24H CACHE';setQuote(mode==='TON'?'Exactly 1 TON will be provided to the pool.':'Loading the IFZI amount equal to 1 TON from the daily pool-price cache…');updateControls();if(mode==='IFZI'&&token&&hasAdminSession(window.IFZI_USER_PROFILE)){try{const q=await api('/api/lp/pilot/price');lpDailyPrice=q;if(input)input.value=formatRaw(q.ifzi_amount_raw).replace(/,/g,'');setQuote('Daily pool quote: '+formatRaw(q.ifzi_amount_raw)+' IFZI = 1 TON. Last refreshed '+new Date(Number(q.fetched_at)*1000).toLocaleString()+'.')}catch(error){setQuote('Daily IFZI price is unavailable: '+(error?.message||String(error))+'. No transaction can be prepared.',true)}}};
-  $id('ifziLpModeTon')?.addEventListener('click',()=>setMode('TON'));
-  $id('ifziLpModeIfzi')?.addEventListener('click',()=>setMode('IFZI'));
-  $id('ifziLpPreviewBtn')?.addEventListener('click',loadQuote);
+  const setMode=async mode=>{
+   if(!['TON','IFZI'].includes(mode))return;
+   lpDepositMode=mode;lpQuote=null;lpPrepared=null;
+   const unit=$id('ifziLpAmountUnit'),priceLabel=$id('ifziLpPriceRefresh'),input=$id('ifziLpAmount');
+   if(unit)unit.textContent=mode;
+   if(input)input.value=mode==='TON'?'1':(lpDailyPrice?formatRaw(lpDailyPrice.ifzi_amount_raw).replace(/,/g,''):'Loading daily quote');
+   if(priceLabel)priceLabel.textContent=mode==='TON'?'FIXED AT 1 TON':'DAILY 1 TON VALUE · 24H CACHE';
+   setQuote(mode==='TON'?'Exactly 1 TON will be provided to the pool.':'Loading the IFZI amount equal to 1 TON from the cached pool price…');
+   updateControls();
+   if(lpWalletCorrect)await loadQuote();
+  };
+  $id('ifziLpAssetSelect')?.addEventListener('change',event=>void setMode(event.target.value));
   $id('ifziLpConfirmBtn')?.addEventListener('click',confirmLp);
-  $id('ifziLpVerifyBtn')?.addEventListener('click',refreshStatus);
  }
  async function init(profile){
   const section=$id('ifziGoldLpPilot');
@@ -5683,8 +5685,13 @@ window.IFZI_INLINE_I18N={
   if(!hasAdminSession(profile)){section.hidden=true;return}
   section.hidden=false;
   bindEvents();
-  try{await refreshStatus()}catch{}
-  if(!lpPollTimer)lpPollTimer=setInterval(()=>{if(!document.hidden&&token&&hasAdminSession(window.IFZI_USER_PROFILE))void refreshStatus()},30000);
+  try{
+   setStatus('Restoring protected treasury wallet and preparing the 1 TON deposit…');
+   await ensureLpTonConnect();
+   await refreshStatus();
+   if(lpWalletCorrect)await loadQuote();
+  }catch(error){setStatus('Wallet setup failed: '+(error?.message||String(error)),true)}
+  if(!lpPollTimer)lpPollTimer=setInterval(()=>{if(!document.hidden&&token&&hasAdminSession(window.IFZI_USER_PROFILE))void refreshStatus()},20000);
  }
  window.IFZI_GOLD_LP_INIT=init;
  if(window.IFZI_USER_PROFILE)void init(window.IFZI_USER_PROFILE);
