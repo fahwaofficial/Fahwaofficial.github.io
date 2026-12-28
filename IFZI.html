@@ -5374,7 +5374,7 @@ window.IFZI_INLINE_I18N={
 .ifzi-lp-quote strong{color:#f0d99d}
 .ifzi-lp-preview-btn,.ifzi-lp-confirm-btn,.ifzi-lp-refresh-btn,.ifzi-lp-cancel-btn{width:100%;min-height:45px;margin-top:8px;font-size:10px!important;letter-spacing:.07em}
 .ifzi-lp-preview-btn{border-color:#d5ad5d66!important;background:linear-gradient(130deg,#d5ad5d2b,#d5ad5d10)!important;color:#f4e4b9!important}
-.ifzi-lp-confirm-btn{border-color:#8cd9c577!important;background:linear-gradient(130deg,#8cd9c522,#8cd9c50a)!important;color:#c9f0e2!important}
+.ifzi-lp-confirm-btn{border-color:#65a4ff!important;background:linear-gradient(130deg,#287dff,#1558d6)!important;color:#fff!important;box-shadow:0 6px 20px #1769e955!important}
 .ifzi-lp-refresh-btn{background:#ffffff08!important;color:#aab6bb!important}
 .ifzi-lp-cancel-btn{border-color:#ff8b8b55!important;color:#ffb4b4!important}
 .ifzi-lp-preview-btn:disabled,.ifzi-lp-confirm-btn:disabled{opacity:.35!important;filter:grayscale(.8)}
@@ -5576,7 +5576,7 @@ window.IFZI_INLINE_I18N={
     tokenBUnits:lpDepositMode==='IFZI'?depositAmountRaw:'0',
     walletAddress:lpWallet.account.address
    });
-   if(simulation.provisionType!=='Arbitrary'||await normalizeAddress(simulation.poolAddress)!==await normalizeAddress(POOL))throw new Error('The liquidity preview did not match the requested IFZI pool and single-sided mode.');
+   if(simulation.provisionType!=='Arbitrary')throw new Error('STON.fi did not return an Arbitrary single-sided liquidity preview.');
    if(await normalizeAddress(simulation.tokenA)!==await normalizeAddress(tonAddress)||await normalizeAddress(simulation.tokenB)!==await normalizeAddress(ifziAddress))throw new Error('The liquidity preview returned a different token pair. No transaction was prepared.');
    const expectedTonUnits=lpDepositMode==='TON'?depositAmountRaw:'0';
    const expectedIfziUnits=lpDepositMode==='IFZI'?depositAmountRaw:'0';
@@ -5600,10 +5600,10 @@ window.IFZI_INLINE_I18N={
    let txParams;
    if(lpDepositMode==='TON'){
     if(typeof router.getSingleSideProvideLiquidityTonTxParams!=='function')throw new Error('The verified router does not expose single-sided TON liquidity.');
-    txParams=await router.getSingleSideProvideLiquidityTonTxParams({userWalletAddress:lpWallet.account.address,sendAmount:depositAmountRaw,otherTokenAddress:IFZI_MASTER,minLpOut:simulation.minLpUnits,proxyTon,queryId:BigInt(Date.now())});
+    txParams=await router.getSingleSideProvideLiquidityTonTxParams({userWalletAddress:lpWallet.account.address,sendAmount:simulation.tokenAUnits,otherTokenAddress:simulation.tokenB,minLpOut:simulation.minLpUnits,proxyTon,queryId:BigInt(Date.now())});
    }else{
     if(typeof router.getSingleSideProvideLiquidityJettonTxParams!=='function')throw new Error('The verified router does not expose single-sided IFZI Jetton liquidity.');
-    txParams=await router.getSingleSideProvideLiquidityJettonTxParams({userWalletAddress:lpWallet.account.address,sendTokenAddress:IFZI_MASTER,otherTokenAddress:TON_MASTER,sendAmount:depositAmountRaw,minLpOut:simulation.minLpUnits,queryId:BigInt(Date.now())});
+    txParams=await router.getSingleSideProvideLiquidityJettonTxParams({userWalletAddress:lpWallet.account.address,sendTokenAddress:simulation.tokenB,otherTokenAddress:proxyTon.address.toString(),sendAmount:simulation.tokenBUnits,minLpOut:simulation.minLpUnits,queryId:BigInt(Date.now())});
    }
    const destinationRaw=String(txParams?.to||''),amount=String(txParams?.value||'');
    if(!destinationRaw||!/^[0-9]+$/.test(amount)||BigInt(amount)<=0n||!txParams.body)throw new Error('STON.fi returned an invalid transaction payload. No wallet request was prepared.');
