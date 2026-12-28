@@ -3997,9 +3997,11 @@ window.IFZI_GAME_EXTRA_I18N=IFZI_GAME_EXTRA_I18N;
  // Set English as the default once for all existing and new users.
  // After this first visit, a user's manual language selection is preserved.
  let initial='en';try{
-  if(localStorage.getItem('ifzi_language_default_v3')!=='1'){
+  if(localStorage.getItem('ifzi_language_default_v4')!=='1'){
+   // One-time migration: reset legacy auto-selected locales to English.
+   // Any language explicitly selected after this visit is preserved.
    localStorage.setItem('ifzi_language','en');
-   localStorage.setItem('ifzi_language_default_v3','1');
+   localStorage.setItem('ifzi_language_default_v4','1');
   }
   initial=localStorage.getItem('ifzi_language')||'en';
  }catch(e){}
@@ -5113,4 +5115,22 @@ html,body{background:#07121d!important;color:#edf5fb!important}body{isolation:is
  apply(currentLanguage);
 })();
 </script>
+
+<style id="ifzi-independent-support-shortcut-v1">
+/* Keep the support headset independent from the wallet/header controls. */
+.header-support{
+ position:fixed!important;right:14px!important;left:auto!important;
+ bottom:calc(112px + env(safe-area-inset-bottom))!important;top:auto!important;
+ z-index:99999!important;width:46px!important;min-width:46px!important;
+ height:46px!important;min-height:46px!important;padding:0!important;
+ margin:0!important;border-radius:50%!important;display:flex!important;
+ align-items:center!important;justify-content:center!important;
+ background:rgba(18,31,43,.94)!important;border:1px solid rgba(125,190,224,.42)!important;
+ box-shadow:0 8px 26px rgba(0,0,0,.38)!important;backdrop-filter:blur(14px)!important;
+ }
+.header-support svg{width:21px!important;height:21px!important}
+.header-support span{display:none!important}
+@media(min-width:761px){.header-support{bottom:24px!important;right:24px!important}}
+@media(max-width:760px){.header-support{right:12px!important;bottom:calc(108px + env(safe-area-inset-bottom))!important}}
+</style>
 </body></html>
