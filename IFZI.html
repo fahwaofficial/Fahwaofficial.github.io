@@ -1878,7 +1878,7 @@ body{background-color:#07111d!important}
    <button type="button" id="ifziLpModeIfzi" aria-pressed="false">IFZI</button>
   </div>
   <label class="ifzi-lp-amount-label" for="ifziLpAmount">ONE TON VALUE PER GOLD LEVEL</label>
-  <div class="ifzi-lp-amount-wrap"><input id="ifziLpAmount" type="number" inputmode="decimal" value="1" min="1" max="1" step="1" readonly aria-label="One TON equivalent deposit"><b id="ifziLpAmountUnit">TON</b><span id="ifziLpPriceRefresh">PRICE REFRESHES EVERY 24H</span></div>
+  <div class="ifzi-lp-amount-wrap"><input id="ifziLpAmount" type="text" inputmode="none" value="1" readonly aria-label="One TON equivalent deposit"><b id="ifziLpAmountUnit">TON</b><span id="ifziLpPriceRefresh">PRICE REFRESHES EVERY 24H</span></div>
   <div class="ifzi-lp-quote" id="ifziLpQuote">Connect the treasury wallet to load the daily IFZI equivalent and live STON.fi preview.</div>
   <button class="btn primary ifzi-lp-preview-btn" type="button" id="ifziLpPreviewBtn" disabled>GET LIVE LP PREVIEW</button>
   <button class="btn ifzi-lp-confirm-btn" type="button" id="ifziLpConfirmBtn" disabled>CONFIRM & OPEN TREASURY WALLET</button>
@@ -1890,8 +1890,8 @@ body{background-color:#07111d!important}
   <summary>HOW THE GOLD LP LEVELS WORK</summary>
   <div class="ifzi-lp-help-body">
    <p><b>1 · Connect treasury.</b> This is a separate TonConnect session. Your mining wallet connection and account remain unchanged.</p>
-   <p><b>2 · Preview one 1 TON deposit.</b> The app simulates a single-sided TON liquidity provision for the IFZI/TON pool and shows the minimum expected LP output.</p>
-   <p><b>3 · Approve one transaction.</b> STON.fi V2.2 builds the transaction. Your treasury wallet signs it; IFZI never signs or moves funds for you.</p>
+   <p><b>2 · Choose one asset.</b> Provide exactly 1 TON, or the IFZI amount equal to 1 TON using the daily pool-reserve price. The two assets are never combined in one deposit.</p>
+   <p><b>3 · Approve one transaction.</b> STON.fi V2.2 builds the single-sided TON or IFZI transaction. Your treasury wallet signs it; IFZI never signs or moves funds for you.</p>
    <p><b>4 · Wait for on-chain verification.</b> A Gold level opens only after the treasury LP Jetton balance increases and TON Mainnet confirms the required LP amount.</p>
    <p><b>5 · Withdrawals remain available.</b> You can withdraw LP at any time. If the treasury LP balance falls below a level threshold, that Gold level locks again automatically after the next on-chain refresh.</p>
    <p class="ifzi-lp-help-warning">Each Gold level is a separate 1 TON step. Only the next level can be funded; later levels stay locked until the previous one is verified. This pilot is not available to other users.</p>
@@ -5541,6 +5541,8 @@ window.IFZI_INLINE_I18N={
    lpDailyPrice=price;
    const depositAmountRaw=lpDepositMode==='TON'?STEP_NANO:String(price.ifzi_amount_raw||'');
    if(!/^[0-9]+$/.test(depositAmountRaw)||BigInt(depositAmountRaw)<=0n)throw new Error('The daily IFZI/TON price quote is unavailable or invalid.');
+   const amountInput=$id('ifziLpAmount');if(amountInput)amountInput.value=lpDepositMode==='TON'?'1':formatRaw(depositAmountRaw).replace(/,/g,'');
+   if(lpDepositMode==='IFZI')setQuote('Daily pool price loaded: '+formatRaw(depositAmountRaw)+' IFZI = 1 TON. Preparing the single-sided IFZI preview…');
    lpBusy=true;updateControls();$id('ifziLpPreviewBtn').textContent='SIMULATING…';setStatus('Requesting a fresh single-sided liquidity simulation from STON.fi…');
    const [apiMod,coreMod]=await Promise.all([apiSdk(),core()]);
    const client=new apiMod.StonApiClient();
@@ -5674,7 +5676,7 @@ window.IFZI_INLINE_I18N={
     await client.openModal();
    }catch(error){setStatus('Could not open the separate treasury wallet connection: '+(error?.message||String(error)),true)}
   });
-  const setMode=mode=>{lpDepositMode=mode;lpQuote=null;const ton=$id('ifziLpModeTon'),ifzi=$id('ifziLpModeIfzi'),unit=$id('ifziLpAmountUnit'),price=$id('ifziLpPriceRefresh'),input=$id('ifziLpAmount');if(ton){ton.classList.toggle('active',mode==='TON');ton.setAttribute('aria-pressed',String(mode==='TON'))}if(ifzi){ifzi.classList.toggle('active',mode==='IFZI');ifzi.setAttribute('aria-pressed',String(mode==='IFZI'))}if(unit)unit.textContent=mode;if(input)input.value='1';if(price)price.textContent=mode==='TON'?'FIXED AT 1 TON':'DAILY 1 TON VALUE · 24H CACHE';setQuote(mode==='TON'?'Exactly 1 TON will be provided to the pool.':'The app will calculate the IFZI amount equal to 1 TON using the daily pool price.');updateControls()};
+  const setMode=mode=>{lpDepositMode=mode;lpQuote=null;const ton=$id('ifziLpModeTon'),ifzi=$id('ifziLpModeIfzi'),unit=$id('ifziLpAmountUnit'),price=$id('ifziLpPriceRefresh'),input=$id('ifziLpAmount');if(ton){ton.classList.toggle('active',mode==='TON');ton.setAttribute('aria-pressed',String(mode==='TON'))}if(ifzi){ifzi.classList.toggle('active',mode==='IFZI');ifzi.setAttribute('aria-pressed',String(mode==='IFZI'))}if(unit)unit.textContent=mode;if(input)input.value=mode==='TON'?'1':(lpDailyPrice?formatRaw(lpDailyPrice.ifzi_amount_raw).replace(/,/g,''):'Loading daily quote');if(price)price.textContent=mode==='TON'?'FIXED AT 1 TON':'DAILY 1 TON VALUE · 24H CACHE';setQuote(mode==='TON'?'Exactly 1 TON will be provided to the pool.':'The app will calculate the IFZI amount equal to 1 TON using the daily pool price.');updateControls()};
   $id('ifziLpModeTon')?.addEventListener('click',()=>setMode('TON'));
   $id('ifziLpModeIfzi')?.addEventListener('click',()=>setMode('IFZI'));
   $id('ifziLpPreviewBtn')?.addEventListener('click',loadQuote);
