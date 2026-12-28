@@ -5526,8 +5526,12 @@ window.IFZI_INLINE_I18N={
   const walletOk=connected&&lpWallet.account.chain==='-239'&&!!lpState?.treasury_wallet;
   const canWallet=connected&&lpWalletCorrect&&walletOk;
   if(confirm){
-   confirm.disabled=lpBusy||lpSendAttempted||!lpPrepared||!lpQuote||!canWallet||pending>0||tier>=5;
-   confirm.textContent=lpBusy?'PREPARING / SENDING…':(lpPrepared?(lpDepositMode==='TON'?'DEPOSIT 1 TON · OPEN WALLET':'DEPOSIT IFZI · OPEN WALLET'):'PREPARING '+(lpDepositMode==='TON'?'1 TON':'IFZI')+' DEPOSIT…');
+   // Let the primary action open TonConnect when the separate treasury
+   // session is missing. Never prepare or send until the exact treasury
+   // wallet is verified and a fresh STON.fi preview is ready.
+   const needsWallet=!connected||!lpWalletCorrect;
+   confirm.disabled=lpBusy||lpSendAttempted||(!needsWallet&&(!lpPrepared||!lpQuote||!canWallet))||pending>0||tier>=5;
+   confirm.textContent=lpBusy?'PREPARING / SENDING…':(needsWallet?'CONNECT TREASURY WALLET':(lpPrepared?(lpDepositMode==='TON'?'DEPOSIT 1 TON · OPEN WALLET':'DEPOSIT IFZI · OPEN WALLET'):'PREPARING '+(lpDepositMode==='TON'?'1 TON':'IFZI')+' DEPOSIT…'));
   }
  }
  async function loadQuote(){
@@ -5699,7 +5703,13 @@ window.IFZI_INLINE_I18N={
    if(lpWalletCorrect)await loadQuote();
   };
   $id('ifziLpAssetSelect')?.addEventListener('change',event=>void setMode(event.target.value));
-  $id('ifziLpConfirmBtn')?.addEventListener('click',confirmLp);
+  $id('ifziLpConfirmBtn')?.addEventListener('click',()=>{
+   // The first tap can connect the treasury wallet. After TonConnect
+   // restores/verifies it and loadQuote finishes, the same button opens
+   // the wallet approval screen for the prepared STON.fi transaction.
+   if(!lpWalletCorrect){if(lpUI)void lpUI.openModal();else setStatus('Treasury wallet connector is still loading. Tap Connect Treasury Wallet above.',true);return}
+   void confirmLp();
+  });
  }
  async function init(profile){
   const section=$id('ifziGoldLpPilot');
