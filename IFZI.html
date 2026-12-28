@@ -5572,8 +5572,9 @@ window.IFZI_INLINE_I18N={
    if(BigInt(String(simulation.tokenAUnits||'0'))!==BigInt(STEP_NANO)||BigInt(String(simulation.tokenBUnits||'0'))!==0n)throw new Error('The simulation changed the fixed single-sided 1 TON deposit. No transaction was prepared.');
    const minLp=String(simulation.minLpUnits||'');
    if(!/^[0-9]+$/.test(minLp)||BigInt(minLp)<=0n)throw new Error('STON.fi did not return a valid minimum LP output.');
+   const estimatedLp=String(simulation.estimatedLpUnits||minLp);
    lpQuote={simulation,minLp,createdAt:Date.now(),routerInfo};
-   setQuoteHtml('Live preview ready · <strong>1 TON</strong> single-sided deposit · minimum output <strong>'+formatRaw(minLp)+' LP</strong> · maximum slippage <strong>1%</strong>.');
+   setQuoteHtml('Live preview ready · <strong>1 TON</strong> single-sided deposit · estimated output <strong>'+formatRaw(estimatedLp)+' LP</strong> · minimum after slippage <strong>'+formatRaw(minLp)+' LP</strong> · maximum slippage <strong>1%</strong>.');
    setStatus('Preview ready. Review the minimum LP output, then confirm to open the separate treasury wallet.');
   }catch(error){
    lpQuote=null;setQuote('No valid LP preview is available. '+(error?.message||String(error)));
