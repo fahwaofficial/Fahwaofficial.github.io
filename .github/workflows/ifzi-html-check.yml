@@ -7,10 +7,12 @@ on:
       - fix/ifzi-android-tap-scroll-20261219
     paths:
       - "IFZI.html"
+      - "Admin.html"
       - ".github/workflows/ifzi-html-check.yml"
   pull_request:
     paths:
       - "IFZI.html"
+      - "Admin.html"
 
 permissions:
   contents: read
@@ -28,15 +30,19 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           import re
-          html = Path("IFZI.html").read_text(encoding="utf-8")
-          blocks = re.findall(r"<script[^>]*>(.*?)</script>", html, re.I | re.S)
-          if not blocks:
-              raise SystemExit("No inline JavaScript blocks found")
-          for i, block in enumerate(blocks, 1):
-              Path(f"/tmp/ifzi-inline-{i}.js").write_text(block, encoding="utf-8")
-          print(f"Extracted {len(blocks)} inline JavaScript blocks")
+          total = 0
+          for source in ("IFZI.html", "Admin.html"):
+              html = Path(source).read_text(encoding="utf-8")
+              blocks = re.findall(r"<script[^>]*>(.*?)</script>", html, re.I | re.S)
+              if not blocks:
+                  raise SystemExit(f"No inline JavaScript blocks found in {source}")
+              for i, block in enumerate(blocks, 1):
+                  Path(f"/tmp/{source}-{i}.js").write_text(block, encoding="utf-8")
+              total += len(blocks)
+              print(f"Extracted {len(blocks)} inline JavaScript blocks from {source}")
+          print(f"Total inline JavaScript blocks: {total}")
           PY
-          for file in /tmp/ifzi-inline-*.js; do
+          for file in /tmp/*.html-*.js; do
             echo "Checking $file"
             node --check "$file"
           done
