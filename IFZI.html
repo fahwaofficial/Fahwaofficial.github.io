@@ -1872,9 +1872,14 @@ body{background-color:#07111d!important}
  </div>
  <div class="ifzi-lp-action-card">
   <div class="ifzi-lp-action-title"><div><div class="eyebrow">NEXT STEP</div><h3 id="ifziLpActionHeading">Gold I · Mining Level 7</h3></div><span class="ifzi-lp-step-pill" id="ifziLpStepPill">STEP 1 OF 5</span></div>
-  <label class="ifzi-lp-amount-label" for="ifziLpAmount">DEPOSIT AMOUNT · FIXED FOR PILOT</label>
-  <div class="ifzi-lp-amount-wrap"><input id="ifziLpAmount" type="number" inputmode="decimal" value="1" min="1" max="1" step="1" aria-label="One TON pilot deposit amount"><b>TON</b><span>ONE WALLET APPROVAL</span></div>
-  <div class="ifzi-lp-quote" id="ifziLpQuote">Connect the treasury wallet to request a live STON.fi liquidity preview.</div>
+  <label class="ifzi-lp-amount-label">CHOOSE ONE ASSET · NEVER BOTH</label>
+  <div class="ifzi-lp-mode-switch" role="group" aria-label="Liquidity deposit asset">
+   <button type="button" class="active" id="ifziLpModeTon" aria-pressed="true">TON</button>
+   <button type="button" id="ifziLpModeIfzi" aria-pressed="false">IFZI</button>
+  </div>
+  <label class="ifzi-lp-amount-label" for="ifziLpAmount">ONE TON VALUE PER GOLD LEVEL</label>
+  <div class="ifzi-lp-amount-wrap"><input id="ifziLpAmount" type="number" inputmode="decimal" value="1" min="1" max="1" step="1" readonly aria-label="One TON equivalent deposit"><b id="ifziLpAmountUnit">TON</b><span id="ifziLpPriceRefresh">PRICE REFRESHES EVERY 24H</span></div>
+  <div class="ifzi-lp-quote" id="ifziLpQuote">Connect the treasury wallet to load the daily IFZI equivalent and live STON.fi preview.</div>
   <button class="btn primary ifzi-lp-preview-btn" type="button" id="ifziLpPreviewBtn" disabled>GET LIVE LP PREVIEW</button>
   <button class="btn ifzi-lp-confirm-btn" type="button" id="ifziLpConfirmBtn" disabled>CONFIRM & OPEN TREASURY WALLET</button>
   <button class="btn ifzi-lp-refresh-btn" type="button" id="ifziLpVerifyBtn">REFRESH ON-CHAIN STATUS</button>
@@ -5384,7 +5389,7 @@ window.IFZI_INLINE_I18N={
 .ifzi-lp-help-body{padding:0 13px 13px;color:#a6b0b1;font-size:10px;line-height:1.7}
 .ifzi-lp-help-body p{margin:8px 0}.ifzi-lp-help-body b{color:#e8ddb9}.ifzi-lp-help-warning{padding:10px;border:1px solid #d5ad5d33;border-radius:10px;background:#d5ad5d0b;color:#d9c99e}
 @media(max-width:540px){.ifzi-lp-head{display:block}.ifzi-lp-admin-tag{display:inline-flex;margin-top:10px}.ifzi-lp-wallet-row{align-items:stretch;flex-direction:column}.ifzi-lp-wallet-row #ifziLpConnectBtn{width:100%}.ifzi-lp-level-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ifzi-lp-tier{min-height:96px}.ifzi-lp-level-head{align-items:flex-start;flex-direction:column}.ifzi-lp-chain-label{align-self:flex-start}.ifzi-lp-amount-wrap span{font-size:7px}}
-</style>
+.ifzi-lp-mode-switch{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 16px}.ifzi-lp-mode-switch button{min-height:44px;border:1px solid rgba(218,190,118,.24);border-radius:12px;background:#0b141a;color:#aab7bf;font-weight:800;letter-spacing:.08em}.ifzi-lp-mode-switch button.active{background:linear-gradient(135deg,#7a5a25,#b88b3e);color:#fff;border-color:#e4c47a;box-shadow:0 0 18px rgba(216,174,90,.16)}.ifzi-lp-amount-wrap input[readonly]{opacity:1;cursor:default}</style>
 
 
 <script id="ifzi-gold-lp-pilot-v1">
