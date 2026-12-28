@@ -575,6 +575,84 @@ async function sendIfziTelegramMessage(botToken:string,chatId:string,message:str
   const d=await r.json().catch(()=>({}));if(!r.ok||d?.ok!==true){console.warn('IFZI Telegram notice failed:',d?.description||r.status);return false}return true;
  }catch(e){console.warn('IFZI Telegram notice error:',e instanceof Error?e.message:String(e));return false}
 }
+app.post('/api/user/language',async c=>{
+  const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
+  const body=await c.req.json().catch(()=>({}));
+  const language=String(body.language||'en').toLowerCase();
+  if(!['en','fa','ar','ru','es','fr','de','zh','tr'].includes(language))return jsonError(c,'Unsupported language.',400);
+  try{
+    await c.env.DB.prepare("INSERT INTO user_preferences(user_id,preferred_language,updated_at) VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET preferred_language=EXCLUDED.preferred_language,updated_at=EXCLUDED.updated_at").bind(user.id,language,nowSec()).run();
+    return c.json({ok:true,language});
+  }catch(error){
+    console.warn('IFZI language preference table is not ready:',error instanceof Error?error.message:String(error));
+    return jsonError(c,'Language preference sync is not available until the user-preferences migration is applied.',503);
+  }
+});
+app.post('/api/admin/telegram/broadcast',async c=>{
+  if(!await requireAdmin(c))return jsonError(c,'Admin unauthorized',401);
+  const body=await c.req.json().catch(()=>({}));
+  const target=String(body.target||'all');
+  if(!['all','approved'].includes(target))return jsonError(c,'Choose all bot users or approved-wallet users.',400);
+  const messageEn=safeText(body.messageEn,3500).trim();
+  const messageFa=safeText(body.messageFa,3500).trim();
+  if(!messageEn)return jsonError(c,'An English message is required.',400);
+  if(!c.env.TELEGRAM_BOT_TOKEN)return jsonError(c,'Telegram bot token is not configured.',503);
+  const id=crypto.randomUUID(),now=nowSec();
+  try{
+    const total=await c.env.DB.prepare("SELECT COUNT(*) AS count FROM users u WHERE u.telegram_id IS NOT NULL AND u.telegram_id<>'' AND (?='all' OR u.wallet_status='approved')").bind(target).first() as any;
+    const totalTarget=Number(total?.count||0);
+    await c.env.DB.prepare("INSERT INTO telegram_broadcast_jobs(id,target,message_en,message_fa,status,total_target,sent_count,failed_count,created_at,updated_at) VALUES(?,?,?,?,'queued',?,0,0,?,?)").bind(id,target,messageEn,messageFa||null,totalTarget,now,now).run();
+    await c.env.DB.prepare("INSERT INTO admin_audit(id,action,target_type,target_id,details,created_at) VALUES(?,'telegram_broadcast_created','telegram_broadcast',?,?,?)").bind(crypto.randomUUID(),id,'target='+target+'; total='+totalTarget,now).run();
+    return c.json({ok:true,id,total_target:totalTarget,status:totalTarget?'queued':'completed'});
+  }catch(error){
+    console.error('IFZI broadcast job creation failed:',error);
+    return jsonError(c,'Broadcast tables are not ready. Apply the user-preferences and Telegram-broadcast migration first.',503);
+  }
+});
+app.get('/api/admin/telegram/broadcast/:id',async c=>{
+  if(!await requireAdmin(c))return jsonError(c,'Admin unauthorized',401);
+  try{
+    const job=await c.env.DB.prepare('SELECT id,target,status,total_target,sent_count,failed_count,created_at,updated_at FROM telegram_broadcast_jobs WHERE id=?').bind(c.req.param('id')).first() as any;
+    if(!job)return jsonError(c,'Broadcast job not found.',404);
+    return c.json({ok:true,...job,done:job.status==='completed'});
+  }catch(error){return jsonError(c,'Broadcast tables are not ready. Apply the broadcast migration first.',503)}
+});
+app.post('/api/admin/telegram/broadcast/:id/process',async c=>{
+  if(!await requireAdmin(c))return jsonError(c,'Admin unauthorized',401);
+  const id=c.req.param('id'),bot=normalizeTelegramBotToken(c.env.TELEGRAM_BOT_TOKEN||'');
+  if(!bot)return jsonError(c,'Telegram bot token is not configured.',503);
+  try{
+    const job=await c.env.DB.prepare('SELECT * FROM telegram_broadcast_jobs WHERE id=?').bind(id).first() as any;
+    if(!job)return jsonError(c,'Broadcast job not found.',404);
+    if(job.status==='completed')return c.json({ok:true,id,done:true,total_target:Number(job.total_target||0),sent_count:Number(job.sent_count||0),failed_count:Number(job.failed_count||0)});
+    const rows=await c.env.DB.prepare("SELECT u.telegram_id,COALESCE(p.preferred_language,'en') AS preferred_language FROM users u LEFT JOIN user_preferences p ON p.user_id=u.id WHERE u.telegram_id IS NOT NULL AND u.telegram_id<>'' AND (?='all' OR u.wallet_status='approved') AND NOT EXISTS(SELECT 1 FROM telegram_bot_events e WHERE e.telegram_id=u.telegram_id AND e.event_key=?) ORDER BY u.created_at ASC LIMIT 30").bind(job.target,'broadcast:'+id).all();
+    const recipients=(rows.results||[]) as any[];
+    if(!recipients.length){
+      await c.env.DB.prepare("UPDATE telegram_broadcast_jobs SET status='completed',updated_at=? WHERE id=?").bind(nowSec(),id).run();
+      const final=await c.env.DB.prepare('SELECT total_target,sent_count,failed_count FROM telegram_broadcast_jobs WHERE id=?').bind(id).first() as any;
+      return c.json({ok:true,id,done:true,...final});
+    }
+    let sent=0,failed=0;
+    for(let i=0;i<recipients.length;i++){
+      const recipient=recipients[i],telegramId=String(recipient.telegram_id||'');
+      const reservation=await c.env.DB.prepare('INSERT INTO telegram_bot_events(telegram_id,event_key,chat_id,created_at) VALUES(?,?,?,?) ON CONFLICT(telegram_id,event_key) DO NOTHING').bind(telegramId,'broadcast:'+id,telegramId,nowSec()).run();
+      if(Number(reservation?.meta?.changes||0)===1){
+        const language=String(recipient.preferred_language||'en');
+        const message=language==='fa'&&job.message_fa?String(job.message_fa):String(job.message_en);
+        if(await sendIfziTelegramMessage(bot,telegramId,message))sent++;else failed++;
+      }
+      if(i<recipients.length-1)await new Promise(resolve=>setTimeout(resolve,45));
+    }
+    const remaining=await c.env.DB.prepare("SELECT COUNT(*) AS count FROM users u WHERE u.telegram_id IS NOT NULL AND u.telegram_id<>'' AND (?='all' OR u.wallet_status='approved') AND NOT EXISTS(SELECT 1 FROM telegram_bot_events e WHERE e.telegram_id=u.telegram_id AND e.event_key=?)").bind(job.target,'broadcast:'+id).first() as any;
+    const done=Number(remaining?.count||0)===0,now=nowSec();
+    await c.env.DB.prepare("UPDATE telegram_broadcast_jobs SET sent_count=sent_count+?,failed_count=failed_count+?,status=?,updated_at=? WHERE id=?").bind(sent,failed,done?'completed':'sending',now,id).run();
+    const progress=await c.env.DB.prepare('SELECT total_target,sent_count,failed_count,status FROM telegram_broadcast_jobs WHERE id=?').bind(id).first() as any;
+    return c.json({ok:true,id,done,...progress,batch_sent:sent,batch_failed:failed,remaining:Number(remaining?.count||0)});
+  }catch(error){
+    console.error('IFZI broadcast batch failed:',error);
+    return jsonError(c,'Broadcast batch failed. Check that the broadcast migration is applied and retry.',503);
+  }
+});
 function normalizeTelegramBotToken(value:string):string{
   let token=String(value||'').trim();
   // Accept either the raw BotFather token or the commonly pasted `bot<TOKEN>` form.
