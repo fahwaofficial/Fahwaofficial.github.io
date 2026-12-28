@@ -2333,7 +2333,7 @@ async function refresh(){
  const u=await api('/api/user');
  // Sync the user's explicit language choice after authentication so bot broadcasts
  // can respect the same preference across devices.
- try{const preferred=localStorage.getItem('ifzi_language')||'en';await api('/api/user/language','POST',{language:preferred})}catch{}
+ try{const preferred=localStorage.getItem('ifzi_language')||'en',telegramLanguageInitData=window.Telegram?.WebApp?.initData||'';await api('/api/user/language','POST',{language:preferred,telegramInitData:telegramLanguageInitData})}catch{}
  // Prefer the server-verified Telegram ID. The Mini App ID is a display fallback only;
  // task rewards and referral attribution are still validated server-side from initData.
  const miniAppId=window.Telegram?.WebApp?.initDataUnsafe?.user?.id;
@@ -4012,7 +4012,8 @@ window.IFZI_GAME_EXTRA_I18N=IFZI_GAME_EXTRA_I18N;
   document.querySelectorAll('.app-nav button').forEach((b,i)=>{const span=b.querySelector('span:last-child');if(span)span.textContent=(navLabels[lang]||navLabels.en)[i]});
   const sel=document.getElementById('languageSelect');if(sel&&sel.value!==lang)sel.value=lang;
   try{localStorage.setItem('ifzi_language',lang)}catch(e){}
-  if(token&&typeof api==='function')void api('/api/user/language','POST',{language:lang}).catch(()=>{});
+  const telegramLanguageInitData=window.Telegram?.WebApp?.initData||'';
+  if((token||telegramLanguageInitData)&&typeof api==='function')void api('/api/user/language','POST',{language:lang,telegramInitData:telegramLanguageInitData}).catch(()=>{});
   if(window.IFZI_APPLY_GAME_LANGUAGE)window.IFZI_APPLY_GAME_LANGUAGE(lang);
   if(window.IFZI_FEATURE_APPLY)window.IFZI_FEATURE_APPLY(lang);
  }
