@@ -5395,12 +5395,13 @@ window.IFZI_INLINE_I18N={
  const TREASURY_RAW='0:339ee526af9629df8562b7710b297210e394c85531242d4a250b8fd06becf331';
  const POOL='EQBjAe1hG6qi7AqSEXR7B6tueAvY5uONHDAIa8fJuX_B64f8';
  const ROUTER='EQBigMnbY4NU1uwdvzertV5mv_yI7282R-ffW7XZFWPEVRDG';
+ const PTON_MASTER='EQBnGWMCf3-FZZq1W4IWcWiGAc3PHuZ0_H-7sad2oY00o83S';
  const IFZI_MASTER='EQB9KGhnd0PA00ml_eXZoVrQKWrcxRv3NN3LNWoQp_RqDaA0';
  const LP_MASTER_RAW='0:6301ed611baaa2ec0a9211747b07ab6e780bd8e6e38d1c30086bc7c9b97fc1eb';
  const TON_MASTER='EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9c';
  const STEP_NANO='1000000000';
  const SLIPPAGE='0.01';
- let lpUI=null,lpWallet=null,lpState=null,lpQuote=null,lpBusy=false,lpStatusBusy=false,lpCorePromise=null,lpSdkPromise=null,lpApiPromise=null,lpPollTimer=null,lpInitialized=false;
+ let lpUI=null,lpWallet=null,lpWalletCorrect=false,lpState=null,lpQuote=null,lpBusy=false,lpStatusBusy=false,lpCorePromise=null,lpSdkPromise=null,lpApiPromise=null,lpPollTimer=null,lpInitialized=false;
  const $id=id=>document.getElementById(id);
  const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
  function setStatus(message,error=false){const el=$id('ifziLpStatus');if(el){el.textContent=String(message||'');el.style.color=error?'#ff9b9b':'#aeb9b8'}}
@@ -5450,6 +5451,7 @@ window.IFZI_INLINE_I18N={
   const button=$id('ifziLpConnectBtn'),label=$id('ifziLpWalletStatus');
   if(!button||!label)return;
   if(!lpWallet?.account?.address){
+   lpWalletCorrect=false;
    button.textContent='CONNECT TREASURY WALLET';
    label.textContent='Connect the treasury wallet separately from your mining wallet.';
    button.disabled=false;
@@ -5462,6 +5464,7 @@ window.IFZI_INLINE_I18N={
    const coreMod=await core();
    shortAddress=coreMod.Address.parse(lpWallet.account.address).toString({urlSafe:true,bounceable:true,testOnly:false});
   }catch{}
+  lpWalletCorrect=correct;
   button.textContent=correct?'TREASURY CONNECTED':'CHANGE LP WALLET';
   label.textContent=correct?'Verified treasury wallet connected · TON Mainnet':('Wrong wallet connected: '+shortAddress+'. No LP transaction is enabled.');
   button.disabled=false;
@@ -5509,7 +5512,7 @@ window.IFZI_INLINE_I18N={
    updateControls();
    if(state.pending_tier)$id('ifziLpCancelBtn').hidden=false;else $id('ifziLpCancelBtn').hidden=true;
   }catch(error){
-   if(error?.status===403){$id('ifziGoldLpPilot').hidden=true;return}
+   if(error?.status===403||/HTTP 403/.test(error?.message||'')){$id('ifziGoldLpPilot').hidden=true;return}
    setStatus('LP status could not be verified: '+(error?.message||String(error))+'. No Gold level was changed.',true);
    updateControls();
   }finally{lpStatusBusy=false}
@@ -5519,7 +5522,7 @@ window.IFZI_INLINE_I18N={
   const pending=Number(lpState?.pending_tier||0),tier=Number(lpState?.unlocked_tier||0);
   const connected=!!lpWallet?.account?.address;
   const walletOk=connected&&lpWallet.account.chain==='-239'&&lpWallet.account.address&&lpState?.treasury_wallet;
-  const canWallet=connected&&walletOk;
+  const canWallet=connected&&lpWalletCorrect&&walletOk;
   if(preview)preview.disabled=lpBusy||!canWallet||pending>0||tier>=5;
   if(confirm)confirm.disabled=lpBusy||!lpQuote||!canWallet||pending>0||tier>=5;
   if(verify)verify.disabled=lpBusy||lpStatusBusy;
@@ -5537,6 +5540,10 @@ window.IFZI_INLINE_I18N={
    if(await normalizeAddress(poolAddress)!==await normalizeAddress(POOL))throw new Error('STON.fi returned a different pool address. No transaction was prepared.');
    const poolRouter=pool.routerAddress||pool.router_address;
    if(poolRouter&&await normalizeAddress(poolRouter)!==await normalizeAddress(ROUTER))throw new Error('The IFZI pool router changed. No transaction was prepared.');
+   const poolToken0=pool.token0Address||pool.token0_address,poolToken1=pool.token1Address||pool.token1_address;
+   if(!poolToken0||!poolToken1)throw new Error('STON.fi did not return the IFZI pool token pair. No transaction was prepared.');
+   const poolPair=[await normalizeAddress(poolToken0),await normalizeAddress(poolToken1)];
+   if(!poolPair.includes(await normalizeAddress(TON_MASTER))||!poolPair.includes(await normalizeAddress(IFZI_MASTER)))throw new Error('The configured pool is not the verified TON/IFZI pair. No transaction was prepared.');
    const [tonAsset,ifziAsset]=await Promise.all([client.getAsset('ton'),client.getAsset(IFZI_MASTER)]);
    const tonAddress=tonAsset.contractAddress||tonAsset.address;
    const ifziAddress=ifziAsset.contractAddress||ifziAsset.address;
@@ -5554,6 +5561,8 @@ window.IFZI_INLINE_I18N={
    });
    const routerInfo=simulation?.router;
    if(!routerInfo?.address||await normalizeAddress(routerInfo.address)!==await normalizeAddress(ROUTER))throw new Error('The simulation did not return the verified STON.fi V2.2 router for the IFZI pool.');
+   if(!routerInfo.ptonMasterAddress||await normalizeAddress(routerInfo.ptonMasterAddress)!==await normalizeAddress(PTON_MASTER))throw new Error('The simulation returned an unexpected proxy TON contract. No transaction was prepared.');
+   if(String(routerInfo.ptonVersion||'')!=='2.1')throw new Error('The proxy TON version did not match the verified pool router. No transaction was prepared.');
    if(BigInt(String(simulation.tokenAUnits||'0'))!==BigInt(STEP_NANO)||BigInt(String(simulation.tokenBUnits||'0'))!==0n)throw new Error('The simulation changed the fixed single-sided 1 TON deposit. No transaction was prepared.');
    const minLp=String(simulation.minLpUnits||'');
    if(!/^[0-9]+$/.test(minLp)||BigInt(minLp)<=0n)throw new Error('STON.fi did not return a valid minimum LP output.');
