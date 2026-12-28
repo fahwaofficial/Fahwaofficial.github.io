@@ -5561,7 +5561,7 @@ window.IFZI_INLINE_I18N={
    if(!poolToken0||!poolToken1)throw new Error('STON.fi did not return the IFZI pool token pair. No transaction was prepared.');
    const poolPair=[await normalizeAddress(poolToken0),await normalizeAddress(poolToken1)];
    if(!poolPair.includes(await normalizeAddress(TON_MASTER))||!poolPair.includes(await normalizeAddress(IFZI_MASTER)))throw new Error('The configured pool is not the verified TON/IFZI pair. No transaction was prepared.');
-   const [tonAsset,ifziAsset]=await Promise.all([client.getAsset('ton'),client.getAsset(IFZI_MASTER)]);
+   const [tonAsset,ifziAsset]=await Promise.all([client.getAsset(TON_MASTER),client.getAsset(IFZI_MASTER)]);
    const tonAddress=tonAsset.contractAddress||tonAsset.address;
    const ifziAddress=ifziAsset.contractAddress||ifziAsset.address;
    if(await normalizeAddress(tonAddress)!==await normalizeAddress(TON_MASTER))throw new Error('STON.fi native TON asset metadata did not match the expected TON master.');
