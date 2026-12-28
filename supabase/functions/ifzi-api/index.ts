@@ -568,10 +568,44 @@ app.get('/health/telegram',async c=>{
   }
 });
 
-async function sendIfziTelegramMessage(botToken:string,chatId:string,message:string):Promise<boolean>{
+async function localizeIfziTelegramMessage(db:D1DatabaseCompat|undefined,chatId:string,message:string):Promise<string>{
+ if(!db)return message;
+ try{
+  const preference=await db.prepare('SELECT preferred_language FROM telegram_user_preferences WHERE telegram_id=?').bind(String(chatId)).first() as any;
+  if(String(preference?.preferred_language||'en')!=='fa')return message;
+  const pairs:[string,string][]=[
+   ['You have been invited to an IFZI community campaign. Tap below to open the campaign and view its reward.','شما به یک کمپین اجتماعی IFZI دعوت شده‌اید. برای مشاهده پاداش، دکمه زیر را بزنید.'],
+   ['Your invitation was received. Tap below to open IFZI and complete referral registration.','دعوت شما دریافت شد. برای ورود به IFZI و تکمیل ثبت دعوت، دکمه زیر را بزنید.'],
+   ['Inviter code:','کد دعوت‌کننده:'],['Your numeric IFZI referral code:','کد عددی دعوت IFZI شما:'],
+   ['Your personal invitation link:','لینک دعوت اختصاصی شما:'],['Open IFZI','باز کردن IFZI'],
+   ['🎉 Successful invite!','🎉 دعوت موفق!'],['A new user joined IFZI using your referral link.','یک کاربر جدید با لینک دعوت شما به IFZI پیوست.'],
+   ['+1,000 IFZI signup bonus credited.','۱٬۰۰۰ IFZI پاداش ثبت‌نام به موجودی شما اضافه شد.'],
+   ['Time to grow your IFZI snowball!','زمان رشد پاداش IFZI شماست!'],
+   ['Start mining before it is too late.','قبل از اینکه فرصت امروز را از دست بدهی، استخراج را شروع کن.'],
+   ['Open IFZI, restart your mining cycle and keep building your community rewards.','وارد IFZI شو، چرخه استخراج را دوباره شروع کن و پاداش جامعه‌ات را افزایش بده.'],
+   ['Your IFZI withdrawal request has been received.','درخواست برداشت IFZI شما دریافت شد.'],
+   ['Amount:','مقدار:'],['Request ID:','شناسه درخواست:'],['Status: UNDER REVIEW','وضعیت: در حال بررسی'],
+   ['Your request is waiting for admin review. We will notify you after payout confirmation.','درخواست شما در انتظار بررسی مدیر است. پس از تأیید تراکنش پرداخت به شما اطلاع می‌دهیم.'],
+   ['IFZI withdrawal request approved','درخواست برداشت IFZI تأیید شد'],
+   ['Your request ','درخواست شما '],[' has been approved.',' تأیید شد.'],
+   [' was rejected and the reserved IFZI rewards balance has been returned to your account.',' رد شد و موجودی IFZI رزروشده به حساب شما بازگردانده شد.'],
+   ['Your earlier 0.05 TON payment was found and verified. ','پرداخت قبلی ۰٫۰۵ TON شما پیدا و تأیید شد. '],
+   ['Your 0.05 TON payment was verified. ','پرداخت ۰٫۰۵ TON شما تأیید شد. '],
+   [' IFZI has now been credited automatically.',' IFZI به‌صورت خودکار به موجودی شما اضافه شد.'],
+   [' IFZI has been credited to your in-app balance and the required task is complete.',' IFZI به موجودی داخل ربات شما اضافه شد و تسک الزامی تکمیل شد.'],
+   ['Thank you for being part of IFZI.','از همراهی شما با IFZI سپاسگزاریم.'],
+   ['OPEN IFZI · START MINING','باز کردن IFZI · شروع استخراج']
+  ];
+  let output=message;
+  for(const [english,persian] of pairs)output=output.split(english).join(persian);
+  return output;
+ }catch{return message}
+}
+async function sendIfziTelegramMessage(botToken:string,chatId:string,message:string,db?:D1DatabaseCompat):Promise<boolean>{
  if(!/^\d{5,20}$/.test(String(chatId)))return false;
  try{
-  const r=await fetch('https://api.telegram.org/bot'+botToken+'/sendMessage',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({chat_id:String(chatId),text:message,disable_web_page_preview:true}),signal:AbortSignal.timeout(7000)});
+  const localized=await localizeIfziTelegramMessage(db,String(chatId),message);
+  const r=await fetch('https://api.telegram.org/bot'+botToken+'/sendMessage',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({chat_id:String(chatId),text:localized,disable_web_page_preview:true}),signal:AbortSignal.timeout(7000)});
   const d=await r.json().catch(()=>({}));if(!r.ok||d?.ok!==true){console.warn('IFZI Telegram notice failed:',d?.description||r.status);return false}return true;
  }catch(e){console.warn('IFZI Telegram notice error:',e instanceof Error?e.message:String(e));return false}
 }
@@ -648,7 +682,7 @@ app.post('/api/admin/telegram/broadcast/:id/process',async c=>{
       if(Number(reservation?.meta?.changes||0)===1){
         const language=String(recipient.preferred_language||'en');
         const message=language==='fa'&&job.message_fa?String(job.message_fa):String(job.message_en);
-        if(await sendIfziTelegramMessage(bot,telegramId,message))sent++;else failed++;
+        if(await sendIfziTelegramMessage(bot,telegramId,message,c.env.DB))sent++;else failed++;
       }
       if(i<recipients.length-1)await new Promise(resolve=>setTimeout(resolve,45));
     }
@@ -854,7 +888,7 @@ app.post('/api/wallet/connect',async c=>{
       // in-app activity notification and bonus wheel spin. Send one separate
       // Telegram chat message here; do not insert a duplicate app notification.
       if(inviterProfile?.telegram_id){
-        const botMessage='🎉 Successful invite!\nA new user joined IFZI using your referral link.'+(signupCredited?'\n+1,000 IFZI signup bonus credited.':'');
+        const botMessage=await localizeIfziTelegramMessage(c.env.DB,String(inviterProfile.telegram_id),'🎉 Successful invite!\nA new user joined IFZI using your referral link.'+(signupCredited?'\n+1,000 IFZI signup bonus credited.':''));
         try{
           const telegramNotice=await fetch('https://api.telegram.org/bot'+botToken+'/sendMessage',{
             method:'POST',headers:{'content-type':'application/json'},
@@ -1224,7 +1258,7 @@ app.post('/api/referrals/:telegramId/remind',async c=>{
   const eventKey='referral_reminder_'+day,now=nowSec();
   const reserved=await c.env.DB.prepare('INSERT INTO telegram_bot_events(telegram_id,event_key,chat_id,created_at) VALUES(?,?,?,?) ON CONFLICT(telegram_id,event_key) DO NOTHING').bind(String(invitee.telegram_id),eventKey,String(invitee.telegram_id),now).run();
   if(Number(reserved?.meta?.changes||0)!==1)return jsonError(c,'A reminder was already sent to this user today. Try again tomorrow.',429);
-  const payload={chat_id:String(invitee.telegram_id),text:'🚀 Time to grow your IFZI snowball! Start mining before it is too late. Open IFZI, restart your mining cycle and keep building your community rewards.',reply_markup:{inline_keyboard:[[{text:'OPEN IFZI · START MINING',url:'https://t.me/ifzi_bot'}]]}};
+  const payload={chat_id:String(invitee.telegram_id),text:await localizeIfziTelegramMessage(c.env.DB,String(invitee.telegram_id),'🚀 Time to grow your IFZI snowball! Start mining before it is too late. Open IFZI, restart your mining cycle and keep building your community rewards.'),reply_markup:{inline_keyboard:[[{text:await localizeIfziTelegramMessage(c.env.DB,String(invitee.telegram_id),'OPEN IFZI · START MINING'),url:'https://t.me/ifzi_bot'}]]}};
   try{
     const response=await fetch('https://api.telegram.org/bot'+botToken+'/sendMessage',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(9000)});
     const result=await response.json().catch(()=>({}));
@@ -1361,9 +1395,9 @@ app.post('/api/withdrawals/request',async c=>{
  if(bot){
   const owner=await c.env.DB.prepare("SELECT telegram_id FROM users WHERE lower(telegram_username)='fahwaam' AND telegram_id IS NOT NULL ORDER BY created_at ASC LIMIT 1").first() as any;
   const adminMsg='🔔 NEW IFZI WITHDRAWAL REQUEST\n\nAmount: '+fmt(amount)+' IFZI\nLevel: '+p.level+' (wallet supports '+p.walletLevel+')\nWallet IFZI: '+fmt(walletBalanceRaw)+'\nName: '+fullName+'\nUsername: '+username+'\nTelegram ID: '+(profile?.telegram_id||'—')+'\nInternal ID: '+user.id+'\nTON wallet: '+friendly+'\nRequest ID: '+id+'\nStatus: UNDER REVIEW\n\nhttps://fahwaofficial.github.io/Admin.html';
-  if(owner?.telegram_id)await sendIfziTelegramMessage(bot,String(owner.telegram_id),adminMsg);
+  if(owner?.telegram_id)await sendIfziTelegramMessage(bot,String(owner.telegram_id),adminMsg,c.env.DB);
   else console.warn('IFZI admin Telegram ID for @fahwaam was not found.');
-  if(profile?.telegram_id)await sendIfziTelegramMessage(bot,String(profile?.telegram_id),'📩 Your IFZI withdrawal request has been received.\n\nAmount: '+fmt(amount)+' IFZI\nRequest ID: '+id+'\nStatus: UNDER REVIEW\n\nYour request is waiting for admin review. We will notify you after payout confirmation.');
+  if(profile?.telegram_id)await sendIfziTelegramMessage(bot,String(profile?.telegram_id),'📩 Your IFZI withdrawal request has been received.\n\nAmount: '+fmt(amount)+' IFZI\nRequest ID: '+id+'\nStatus: UNDER REVIEW\n\nYour request is waiting for admin review. We will notify you after payout confirmation.',c.env.DB);
  }
  return c.json({ok:true,id,amount:fmt(amount),gross_amount:fmt(amount),fee:fmt(fee),fee_percent:5,payout:fmt(payout),status:'pending',level:p.level,minimum:p.minimumTokens,maximum:p.maximumTokens,holding_bonus_percent:p.holding_bonus_percent,wallet_ifzi_balance:fmt(walletBalanceRaw),cooldown_seconds:DAY,email_notified:emailNotified});
 });
@@ -1493,7 +1527,7 @@ app.post('/api/admin/withdrawals/:id/:action',async c=>{
         text='✅ IFZI withdrawal successful\n\nHello '+name+', your withdrawal of '+fmt(w.payout_raw||w.amount_raw)+' IFZI has been paid.\nRequest ID: '+id+'\nTON transaction: '+tx+'\nThank you for being part of IFZI.';
       }
       if(action==='reject')text='⚠️ IFZI withdrawal request rejected\n\nYour request '+id+' was rejected and the reserved IFZI rewards balance has been returned to your account.';
-      if(text)await sendIfziTelegramMessage(bot,String(profile.telegram_id),text);
+      if(text)await sendIfziTelegramMessage(bot,String(profile.telegram_id),text,c.env.DB);
     }
   }
   await c.env.DB.prepare('INSERT INTO admin_audit(id,action,target_type,target_id,details,created_at) VALUES(?,?,?,?,?,?)').bind(crypto.randomUUID(),'withdrawal_'+action,'withdrawal',id,null,now).run();
@@ -1591,7 +1625,7 @@ app.post('/api/admin/boost/reconcile-all',async c=>{
       credited++;
       items.push({telegram_id:user.telegram_id?String(user.telegram_id):null,username:user.telegram_username||null,wallet_raw:wallet,reward:String(rewardTokens),tx_hash:hash,status:'credited'});
       const bot=normalizeTelegramBotToken(c.env.TELEGRAM_BOT_TOKEN||'');
-      if(bot&&user.telegram_id)try{await sendIfziTelegramMessage(bot,String(user.telegram_id),'✅ Your earlier 0.05 TON payment was found and verified. '+rewardTokens.toLocaleString('en-US')+' IFZI has now been credited automatically.');}catch{}
+      if(bot&&user.telegram_id)try{await sendIfziTelegramMessage(bot,String(user.telegram_id),'✅ Your earlier 0.05 TON payment was found and verified. '+rewardTokens.toLocaleString('en-US')+' IFZI has now been credited automatically.',c.env.DB);}catch{}
     }else{
       const prior=await c.env.DB.prepare("SELECT id FROM ton_boost_payments WHERE tx_hash=? OR (user_id=? AND status IN ('verified','paid')) LIMIT 1").bind(hash,user.id).first();
       items.push({telegram_id:String(user.telegram_id),username:user.telegram_username||null,tx_hash:hash,status:prior?'already_registered':'credit_not_completed'});
@@ -1944,7 +1978,9 @@ app.post('/api/telegram/webhook',async c=>{
     :invitedBy
       ?'Your invitation was received. Tap below to open IFZI and complete referral registration.\nInviter code: <code>'+invitedBy+'</code>'
       :'Your numeric IFZI referral code:\n<code>'+telegramId+'</code>\n\nYour personal invitation link:\n'+personalLink;
-  const payload={chat_id:chatId,text:reply,parse_mode:'HTML',disable_web_page_preview:true,reply_markup:{inline_keyboard:[[{text:'Open IFZI',url:appLink}]]}};
+  const localizedReply=await localizeIfziTelegramMessage(c.env.DB,telegramId,reply);
+  const localizedOpen=await localizeIfziTelegramMessage(c.env.DB,telegramId,'Open IFZI');
+  const payload={chat_id:chatId,text:localizedReply,parse_mode:'HTML',disable_web_page_preview:true,reply_markup:{inline_keyboard:[[{text:localizedOpen,url:appLink}]]}};
   const response=await fetch('https://api.telegram.org/bot'+botToken+'/sendMessage',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(8000)});
   const result=await response.json().catch(()=>({}));
   if(!response.ok||result?.ok!==true){
@@ -2504,7 +2540,7 @@ async function autoCreditLegacyPendingBoost(c:any,user:any,payment:any):Promise<
   }
   await sendPresaleEmail(c.env,'IFZI mandatory 0.05 TON task completed · '+rewardTokens+' IFZI','<h2>Mandatory IFZI payment task completed</h2><p><b>Reward:</b> '+rewardTokens+' IFZI credited automatically to the in-app balance.</p><p><b>TON transaction:</b> '+txHash+'</p>');
   const bot=normalizeTelegramBotToken(c.env.TELEGRAM_BOT_TOKEN||'');
-  if(bot&&user.telegram_id)await sendIfziTelegramMessage(bot,String(user.telegram_id),'✅ Your 0.05 TON payment was verified. '+rewardTokens+' IFZI has been credited to your in-app balance and the required task is complete.');
+  if(bot&&user.telegram_id)await sendIfziTelegramMessage(bot,String(user.telegram_id),'✅ Your 0.05 TON payment was verified. '+rewardTokens+' IFZI has been credited to your in-app balance and the required task is complete.',c.env.DB);
   return c.json({ok:true,status:'verified',reward:fmt(reward),tx_hash:txHash,message:'0.05 TON confirmed on TON Mainnet. '+rewardTokens+' IFZI has been credited automatically.'});
 }
 app.post('/api/boost/verify-recent',async c=>{
