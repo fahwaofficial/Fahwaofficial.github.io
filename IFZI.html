@@ -1855,8 +1855,8 @@ body{background-color:#07111d!important}
  </div>
  <div class="ifzi-lp-safety"><span class="ifzi-lp-shield">✓</span><div><b>SELF-CUSTODY · TREASURY ONLY</b><span>Your mining wallet and mining records are not used here. The LP transaction is sent only from the verified IFZI treasury wallet. IFZI never receives your seed phrase or private key.</span></div></div>
  <div class="ifzi-lp-wallet-row">
-  <div class="ifzi-lp-wallet-info"><small>PROTECTED TREASURY WALLET</small><strong id="ifziLpTreasuryAddress">UQAzPsvm…E4Lb40D</strong><span id="ifziLpWalletStatus">Connect the treasury wallet separately from your mining wallet.</span></div>
-  <button class="btn" type="button" id="ifziLpConnectBtn">CONNECT TREASURY WALLET</button>
+  <div class="ifzi-lp-wallet-info"><small>PROTECTED TREASURY WALLET</small><strong id="ifziLpTreasuryAddress">UQAzPsvm…E4Lb40D</strong><span id="ifziLpWalletStatus">Using the wallet already connected to the app.</span></div>
+  <button class="btn" type="button" id="ifziLpConnectBtn" hidden disabled>CONNECT TREASURY WALLET</button>
  </div>
  <div class="ifzi-lp-stats">
   <div><small>ON-CHAIN LP BALANCE</small><b id="ifziLpBalance">— LP</b><span>Verified from TON Mainnet</span></div>
@@ -1878,7 +1878,7 @@ body{background-color:#07111d!important}
   </div>
   <label class="ifzi-lp-amount-label" for="ifziLpAmount">ONE TON VALUE PER GOLD LEVEL</label>
   <div class="ifzi-lp-amount-wrap"><input id="ifziLpAmount" type="text" inputmode="none" value="1" readonly aria-label="One TON equivalent deposit"><b id="ifziLpAmountUnit">TON</b><span id="ifziLpPriceRefresh">PRICE REFRESHES EVERY 24H</span></div>
-  <div class="ifzi-lp-quote" id="ifziLpQuote">Connect the treasury wallet to load the daily IFZI equivalent and live STON.fi preview.</div>
+  <div class="ifzi-lp-quote" id="ifziLpQuote">Loading the live STON.fi preview from the wallet already connected to the app…</div>
   <button class="btn primary ifzi-lp-confirm-btn" type="button" id="ifziLpConfirmBtn" disabled>PREPARING 1 TON · PLEASE WAIT</button>
   <p class="ifzi-lp-status" id="ifziLpStatus" role="status" aria-live="polite">Pilot access is restricted. No transaction is sent until you review and approve it in the treasury wallet.</p>
   <p class="ifzi-lp-fee-note">Keep additional TON in the treasury wallet for network fees. The wallet shows the final transaction details before you approve.</p>
@@ -1886,7 +1886,7 @@ body{background-color:#07111d!important}
  <details class="ifzi-lp-help">
   <summary>HOW THE GOLD LP LEVELS WORK</summary>
   <div class="ifzi-lp-help-body">
-   <p><b>1 · Connect treasury.</b> This is a separate TonConnect session. Your mining wallet connection and account remain unchanged.</p>
+   <p><b>1 · Use the connected wallet.</b> The LP ladder reuses the TON wallet already connected to the app. No second connection is required.</p>
    <p><b>2 · Choose one asset.</b> Provide exactly 1 TON, or the IFZI amount equal to 1 TON using the daily pool-reserve price. The two assets are never combined in one deposit.</p>
    <p><b>3 · Approve one transaction.</b> STON.fi V2.2 builds the single-sided TON or IFZI transaction. Your treasury wallet signs it; IFZI never signs or moves funds for you.</p>
    <p><b>4 · Wait for on-chain verification.</b> A Gold level opens only after the treasury LP Jetton balance increases and TON Mainnet confirms the required LP amount.</p>
@@ -5422,42 +5422,27 @@ window.IFZI_INLINE_I18N={
   try{return lpWallet.account.chain==='-239'&&await normalizeAddress(lpWallet.account.address)===TREASURY_RAW}catch{return false}
  }
  async function ensureLpTonConnect(){
-  if(lpUI)return lpUI;
+  // Reuse the app's already-connected TonConnectUI session. A second
+  // connector caused the LP panel to request another wallet connection.
   await ensureTonConnectUI();
-  const storage={
-   async getItem(key){return localStorage.getItem('ifzi_lp_treasury_v1_'+key)},
-   async setItem(key,value){localStorage.setItem('ifzi_lp_treasury_v1_'+key,value)},
-   async removeItem(key){localStorage.removeItem('ifzi_lp_treasury_v1_'+key)}
-  };
-  if(!lpTonConnectSdkPromise)lpTonConnectSdkPromise=import('https://esm.sh/@tonconnect/sdk@3.0.0?bundle');
-  const tcMod=await lpTonConnectSdkPromise;
-  const TonConnect=tcMod.default||tcMod.TonConnect;
-  if(typeof TonConnect!=='function')throw new Error('TON Connect SDK 3.0.0 did not expose its connector.');
-  lpConnector=new TonConnect({manifestUrl:'https://fahwaofficial.github.io/tonconnect-manifest-v2.json',storage});
-  if(typeof lpConnector.setConnectionNetwork==='function')lpConnector.setConnectionNetwork('-239');
-  lpUI=new window.TON_CONNECT_UI.TonConnectUI({
-   connector:lpConnector,
-   enableAndroidBackHandler:false,
-   analytics:{mode:'off'}
-  });
-  lpUI.onStatusChange(wallet=>{
-   lpWallet=wallet||null;
+  lpUI=ui;
+  if(!lpUI)throw new Error('The main TON Connect session is not available.');
+  lpWallet=wallet||lpUI.wallet||null;
+  lpUI.onStatusChange(nextWallet=>{
+   lpWallet=nextWallet||null;
    lpQuote=null;
    void (async()=>{await renderWallet();await refreshStatus();if(lpWalletCorrect)await loadQuote()})();
-  },error=>setStatus('Treasury wallet connection error: '+(error?.message||String(error)),true));
-  try{await lpUI.connectionRestored}catch{}
-  lpWallet=lpUI.wallet||lpWallet;
+  },error=>setStatus('TON wallet session error: '+(error?.message||String(error)),true));
   await renderWallet();
   return lpUI;
  }
  async function renderWallet(){
   const button=$id('ifziLpConnectBtn'),label=$id('ifziLpWalletStatus');
-  if(!button||!label)return;
+  if(button){button.hidden=true;button.disabled=true;}
+  if(!label)return;
   if(!lpWallet?.account?.address){
    lpWalletCorrect=false;
-   button.textContent='CONNECT TREASURY WALLET';
-   label.textContent='Connect the treasury wallet separately from your mining wallet.';
-   button.disabled=false;
+   label.textContent='No TON wallet session found. Connect the treasury wallet using the main wallet button above; this panel reuses it.';
    updateControls();
    return;
   }
@@ -5468,9 +5453,7 @@ window.IFZI_INLINE_I18N={
    shortAddress=coreMod.Address.parse(lpWallet.account.address).toString({urlSafe:true,bounceable:true,testOnly:false});
   }catch{}
   lpWalletCorrect=correct;
-  button.textContent=correct?'TREASURY CONNECTED':'CHANGE LP WALLET';
-  label.textContent=correct?'Verified treasury wallet connected · TON Mainnet':('Wrong wallet connected: '+shortAddress+'. No LP transaction is enabled.');
-  button.disabled=false;
+  label.textContent=correct?'Using the already-connected treasury wallet · TON Mainnet':('Connected wallet '+shortAddress+' is not the registered IFZI treasury wallet. No LP transaction is enabled.');
   updateControls();
  }
  function renderLevels(){
@@ -5526,12 +5509,10 @@ window.IFZI_INLINE_I18N={
   const walletOk=connected&&lpWallet.account.chain==='-239'&&!!lpState?.treasury_wallet;
   const canWallet=connected&&lpWalletCorrect&&walletOk;
   if(confirm){
-   // Let the primary action open TonConnect when the separate treasury
-   // session is missing. Never prepare or send until the exact treasury
-   // wallet is verified and a fresh STON.fi preview is ready.
-   const needsWallet=!connected||!lpWalletCorrect;
-   confirm.disabled=lpBusy||lpSendAttempted||(!needsWallet&&(!lpPrepared||!lpQuote||!canWallet))||pending>0||tier>=5;
-   confirm.textContent=lpBusy?'PREPARING / SENDING…':(needsWallet?'CONNECT TREASURY WALLET':(lpPrepared?(lpDepositMode==='TON'?'DEPOSIT 1 TON · OPEN WALLET':'DEPOSIT IFZI · OPEN WALLET'):'PREPARING '+(lpDepositMode==='TON'?'1 TON':'IFZI')+' DEPOSIT…'));
+   // Never open a second connection modal. Require the existing verified
+   // treasury wallet and a fresh STON.fi preview before enabling deposit.
+   confirm.disabled=lpBusy||lpSendAttempted||!lpPrepared||!lpQuote||!canWallet||pending>0||tier>=5;
+   confirm.textContent=lpBusy?'SENDING TRANSACTION…':(lpPrepared?(lpDepositMode==='TON'?'DEPOSIT 1 TON · OPEN WALLET':'DEPOSIT IFZI · OPEN WALLET'):'PREPARING '+(lpDepositMode==='TON'?'1 TON':'IFZI')+' DEPOSIT…');
   }
  }
  async function loadQuote(){
@@ -5637,7 +5618,7 @@ window.IFZI_INLINE_I18N={
    // owns the selected-wallet bridge and opens the wallet approval/deep-link.
    // Keep this call in the original button gesture; do not await anything first.
    const walletClient=lpUI;
-   if(!walletClient||!lpConnector?.connected||!walletClient.wallet?.account?.address||!lpWalletCorrect)throw new Error('The treasury wallet session is not ready. Reconnect the treasury wallet, then wait for the preview.');
+   if(!walletClient||!walletClient.wallet?.account?.address||!lpWalletCorrect)throw new Error('The already-connected main treasury wallet session is not ready. No second wallet connection will be opened.');
    if(walletClient.wallet.account.address!==lpPrepared.walletAddress)throw new Error('The connected wallet changed after preview. Request a fresh preview.');
    lpBusy=true;updateControls();
    const button=$id('ifziLpConfirmBtn');if(button)button.textContent='OPENING WALLET APPROVAL…';
@@ -5686,11 +5667,8 @@ window.IFZI_INLINE_I18N={
  }
  async function bindEvents(){
   if(lpInitialized)return;lpInitialized=true;
-  $id('ifziLpConnectBtn')?.addEventListener('click',()=>{
-   // Connector is initialized during page setup; invoke modal in this tap.
-   if(!lpUI){setStatus('Wallet connector is still loading. Wait a moment and tap Connect again.',true);return}
-   void lpUI.openModal();
-  });
+  const lpConnectButton=$id('ifziLpConnectBtn');
+  if(lpConnectButton){lpConnectButton.hidden=true;lpConnectButton.disabled=true;}
   const setMode=async mode=>{
    if(!['TON','IFZI'].includes(mode))return;
    lpDepositMode=mode;lpQuote=null;
@@ -5704,10 +5682,9 @@ window.IFZI_INLINE_I18N={
   };
   $id('ifziLpAssetSelect')?.addEventListener('change',event=>void setMode(event.target.value));
   $id('ifziLpConfirmBtn')?.addEventListener('click',()=>{
-   // The first tap can connect the treasury wallet. After TonConnect
-   // restores/verifies it and loadQuote finishes, the same button opens
-   // the wallet approval screen for the prepared STON.fi transaction.
-   if(!lpWalletCorrect){if(lpUI)void lpUI.openModal();else setStatus('Treasury wallet connector is still loading. Tap Connect Treasury Wallet above.',true);return}
+   // One tap sends the prepared STON.fi request to the wallet already
+   // connected in the main app. This action never opens a connect modal.
+   if(!lpWalletCorrect){setStatus('The connected main wallet is not the registered IFZI treasury wallet. No transaction was sent.',true);return}
    void confirmLp();
   });
  }
