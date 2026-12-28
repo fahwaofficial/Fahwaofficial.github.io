@@ -5563,6 +5563,8 @@ window.IFZI_INLINE_I18N={
     tokenBUnits:'0',
     walletAddress:lpWallet.account.address
    });
+   if(simulation.provisionType!=='Arbitrary'||await normalizeAddress(simulation.poolAddress)!==await normalizeAddress(POOL))throw new Error('The liquidity preview did not match the requested IFZI pool and single-sided mode.');
+   if(await normalizeAddress(simulation.tokenA)!==await normalizeAddress(tonAddress)||await normalizeAddress(simulation.tokenB)!==await normalizeAddress(ifziAddress))throw new Error('The liquidity preview returned a different token pair. No transaction was prepared.');
    const routerInfo=simulation?.router;
    if(!routerInfo?.address||await normalizeAddress(routerInfo.address)!==await normalizeAddress(ROUTER))throw new Error('The simulation did not return the verified STON.fi V2.2 router for the IFZI pool.');
    const ptonMaster=routerInfo.ptonMasterAddress||routerInfo.pton_master_address;
