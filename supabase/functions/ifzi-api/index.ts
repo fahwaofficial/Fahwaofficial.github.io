@@ -515,7 +515,7 @@ async function getLpDailyPriceQuote(env:Bindings){
   if(reserveTon<=0n||reserveIfzi<=0n)throw new Error('The IFZI/TON pool has no usable reserves for a price quote');
   const ifziAmountRaw=(reserveIfzi*1_000_000_000n+reserveTon-1n)/reserveTon;
   const quote={ifzi_amount_raw:ifziAmountRaw.toString(),fetched_at:nowSec(),pool_address:IFZI_LP_PILOT_POOL,source:'STON.fi pool reserves',target_ton_nano:'1000000000'};
-  await env.DB.prepare('INSERT INTO ifzi_runtime_config (key,value,updated_at) VALUES (?,?,now()) ON CONFLICT (key) DO UPDATE SET value=excluded.value,updated_at=now()').bind(key,JSON.stringify(quote)).run();
+  await env.DB.prepare('INSERT INTO ifzi_runtime_config (key,value,updated_at) VALUES (?,?,EXTRACT(EPOCH FROM now())::bigint) ON CONFLICT (key) DO UPDATE SET value=excluded.value,updated_at=EXCLUDED.updated_at').bind(key,JSON.stringify(quote)).run();
   return quote;
 }
 
