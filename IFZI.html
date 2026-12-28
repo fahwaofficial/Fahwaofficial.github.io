@@ -5629,16 +5629,26 @@ window.IFZI_INLINE_I18N={
   let prepared=!!lpPrepared;
   try{
    if(!lpQuote||!lpPrepared||Date.now()-lpQuote.createdAt>300000||Date.now()-lpPrepared.createdAt>300000)throw new Error('The preview expired. Request a fresh LP preview before confirming.');
-   // Invoke the wallet request directly in this tap; no async setup or fetch first.
-   const walletClient=lpUI;
-   if(!walletClient||!walletClient.wallet?.account?.address||!lpWalletCorrect)throw new Error('The exact IFZI treasury wallet is not connected. Reconnect it, then request a fresh preview.');
-   if(walletClient.wallet.account.address!==lpPrepared.walletAddress)throw new Error('The connected wallet changed after preview. Request a fresh preview.');
+   // Use the already-connected TON Connect SDK session directly.
+   // This skips the TonConnectUI wallet-picker wrapper and dispatches the
+   // request to the selected wallet from the user's actual button tap.
+   const walletClient=lpConnector;
+   if(!walletClient||!walletClient.connected||!lpWallet?.account?.address||!lpWalletCorrect)throw new Error('The treasury wallet session is not ready. Reconnect the treasury wallet, then wait for the preview.');
+   if(lpWallet.account.address!==lpPrepared.walletAddress)throw new Error('The connected wallet changed after preview. Request a fresh preview.');
    lpBusy=true;updateControls();
    const button=$id('ifziLpConfirmBtn');if(button)button.textContent='OPENING WALLET APPROVAL…';
-   setStatus('Opening the TON wallet now. Review the deposit and STON.fi contract details before approving.');
+   setStatus('Sending the approval request directly to your connected TON wallet…');
    const preparedTier=Number(lpPrepared.prep?.tier||0);
+   let requestDispatched=false;
    lpSendAttempted=true;
-   const walletPromise=walletClient.sendTransaction({validUntil:Math.floor(Date.now()/1000)+300,network:'-239',messages:lpPrepared.messages});
+   const walletPromise=walletClient.sendTransaction({
+    validUntil:Math.floor(Date.now()/1000)+300,
+    network:'-239',
+    from:lpPrepared.walletAddress,
+    messages:lpPrepared.messages
+   },{
+    onRequestSent:()=>{requestDispatched=true;setStatus('Request delivered to your wallet. Approve it there, then return to IFZI.');}
+   });
    const sent=await walletPromise;
    if(!sent?.boc)throw new Error('The wallet did not return a signed transaction result. The request remains pending; refresh on-chain status before retrying.');
    lpQuote=null;lpPrepared=null;lpSendAttempted=false;
@@ -5660,7 +5670,14 @@ window.IFZI_INLINE_I18N={
     try{await api('/api/lp/pilot/cancel','POST',{confirmNotBroadcast:true});await refreshStatus()}catch{}
     lpPrepared=null;lpQuote=null;lpSendAttempted=false;
     setStatus('Wallet request was rejected. No LP deposit was submitted; preparing a fresh request is safe.',true);
-   }else setStatus(message+(prepared?' The wallet request may have been submitted. Do not retry until on-chain status is checked.':' No transaction was sent.'),true);
+   }else if(prepared&&!requestDispatched){
+    // A definite pre-dispatch failure cannot have reached the wallet.
+    try{await api('/api/lp/pilot/cancel','POST',{confirmNotBroadcast:true})}catch{}
+    lpPrepared=null;lpQuote=null;lpSendAttempted=false;
+    setStatus('The wallet request did not leave IFZI, so no transaction was sent. '+message+' Reconnecting or preparing again is safe.',true);
+   }else{
+    setStatus(message+(prepared?' The request reached the wallet transport or its delivery is uncertain. Do not submit again until on-chain status is checked.':' No transaction was sent.'),true);
+   }
   }finally{
    lpBusy=false;if($id('ifziLpConfirmBtn'))$id('ifziLpConfirmBtn').textContent='CONFIRM & OPEN TREASURY WALLET';updateControls();
   }
