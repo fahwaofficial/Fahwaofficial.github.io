@@ -653,6 +653,53 @@ app.post('/api/admin/telegram/broadcast/:id/process',async c=>{
     return jsonError(c,'Broadcast batch failed. Check that the broadcast migration is applied and retry.',503);
   }
 });
+app.post('/api/cron/telegram/daily-reminder',async c=>{
+  try{
+    const provided=c.req.header('x-ifzi-cron-secret')||'';
+    const secretRow=await c.env.DB.prepare("SELECT value FROM ifzi_runtime_config WHERE key='telegram_daily_reminder_secret'").first() as any;
+    if(!secretRow?.value||provided!==String(secretRow.value))return jsonError(c,'Unauthorized scheduled reminder request.',401);
+    const now=nowSec(),iso=new Date(now*1000).toISOString(),today=iso.slice(0,10);
+    if(iso.slice(11,16)<'14:30')return c.json({ok:true,waiting_for_daily_time:true});
+    const bot=normalizeTelegramBotToken(c.env.TELEGRAM_BOT_TOKEN||'');
+    if(!bot)return jsonError(c,'Telegram bot token is not configured.',503);
+    let job=await c.env.DB.prepare("SELECT * FROM telegram_broadcast_jobs WHERE job_key LIKE 'daily-reminder:%' AND status!='completed' ORDER BY created_at ASC LIMIT 1").first() as any;
+    if(!job){
+      const jobKey='daily-reminder:'+today,jobId=crypto.randomUUID();
+      const total=await c.env.DB.prepare("SELECT COUNT(*) AS count FROM users WHERE telegram_id IS NOT NULL AND telegram_id<>''").first() as any;
+      const messageEn='⛏️ Don’t miss today’s IFZI mining!\n\nYour mining power can change over time. Start mining today, invite friends and earn 10% of their mining rewards.\n\n• Claim your daily check-in.\n• Complete your daily tasks.\n• Spin the reward wheel.\n• Claim available rewards every 24 hours.\n\nIFZI — Mine Today, Build Tomorrow.';
+      const messageFa='⛏️ استخراج امروز IFZI را از دست نده!\n\nقدرت استخراج ممکن است با گذشت زمان تغییر کند. امروز استخراج را شروع کن، دوستانت را دعوت کن و ۱۰٪ از پاداش استخراج آن‌ها را دریافت کن.\n\n• دیلی‌چک روزانه را ثبت کن.\n• تسک‌های روزانه را انجام بده.\n• گردونه جایزه را بچرخان.\n• پاداش‌های آماده را هر ۲۴ ساعت Claim کن.\n\nIFZI — امروز استخراج کن، فردا رشد کن.';
+      await c.env.DB.prepare("INSERT INTO telegram_broadcast_jobs(id,job_key,target,message_en,message_fa,status,total_target,sent_count,failed_count,created_at,updated_at) VALUES(?,?,'all',?,?,'queued',?,0,0,?,?) ON CONFLICT(job_key) DO NOTHING").bind(jobId,jobKey,messageEn,messageFa,Number(total?.count||0),now,now).run();
+      job=await c.env.DB.prepare("SELECT * FROM telegram_broadcast_jobs WHERE job_key=?").bind(jobKey).first() as any;
+    }
+    if(!job)return jsonError(c,'Could not create or load the daily reminder job.',503);
+    if(job.status==='completed')return c.json({ok:true,done:true,id:job.id,sent_count:Number(job.sent_count||0),failed_count:Number(job.failed_count||0)});
+    const rows=await c.env.DB.prepare("SELECT u.telegram_id,COALESCE(p.preferred_language,'en') AS preferred_language FROM users u LEFT JOIN user_preferences p ON p.user_id=u.id WHERE u.telegram_id IS NOT NULL AND u.telegram_id<>'' AND NOT EXISTS(SELECT 1 FROM telegram_bot_events e WHERE e.telegram_id=u.telegram_id AND e.event_key=?) ORDER BY u.created_at ASC LIMIT 100").bind('broadcast:'+job.id).all();
+    const recipients=(rows.results||[]) as any[];
+    if(!recipients.length){
+      await c.env.DB.prepare("UPDATE telegram_broadcast_jobs SET status='completed',updated_at=? WHERE id=?").bind(now,job.id).run();
+      return c.json({ok:true,done:true,id:job.id,sent_count:Number(job.sent_count||0),failed_count:Number(job.failed_count||0)});
+    }
+    let sent=0,failed=0;
+    for(let i=0;i<recipients.length;i++){
+      const recipient=recipients[i],telegramId=String(recipient.telegram_id||'');
+      const reservation=await c.env.DB.prepare('INSERT INTO telegram_bot_events(telegram_id,event_key,chat_id,created_at) VALUES(?,?,?,?) ON CONFLICT(telegram_id,event_key) DO NOTHING').bind(telegramId,'broadcast:'+job.id,telegramId,nowSec()).run();
+      if(Number(reservation?.meta?.changes||0)===1){
+        const language=String(recipient.preferred_language||'en');
+        const message=language==='fa'&&job.message_fa?String(job.message_fa):String(job.message_en);
+        if(await sendIfziTelegramMessage(bot,telegramId,message))sent++;else failed++;
+      }
+      if(i<recipients.length-1)await new Promise(resolve=>setTimeout(resolve,25));
+    }
+    const remaining=await c.env.DB.prepare("SELECT COUNT(*) AS count FROM users u WHERE u.telegram_id IS NOT NULL AND u.telegram_id<>'' AND NOT EXISTS(SELECT 1 FROM telegram_bot_events e WHERE e.telegram_id=u.telegram_id AND e.event_key=?)").bind('broadcast:'+job.id).first() as any;
+    const done=Number(remaining?.count||0)===0;
+    await c.env.DB.prepare("UPDATE telegram_broadcast_jobs SET sent_count=sent_count+?,failed_count=failed_count+?,status=?,updated_at=? WHERE id=?").bind(sent,failed,done?'completed':'sending',nowSec(),job.id).run();
+    const progress=await c.env.DB.prepare('SELECT total_target,sent_count,failed_count,status FROM telegram_broadcast_jobs WHERE id=?').bind(job.id).first() as any;
+    return c.json({ok:true,id:job.id,done,...progress,batch_sent:sent,batch_failed:failed,remaining:Number(remaining?.count||0)});
+  }catch(error){
+    console.error('IFZI scheduled Telegram reminder failed:',error);
+    return jsonError(c,'Scheduled reminder failed. Verify the cron migration and broadcast tables are installed.',503);
+  }
+});
 function normalizeTelegramBotToken(value:string):string{
   let token=String(value||'').trim();
   // Accept either the raw BotFather token or the commonly pasted `bot<TOKEN>` form.
