@@ -5626,7 +5626,7 @@ window.IFZI_INLINE_I18N={
  async function confirmLp(){
   if(lpBusy)return;
   if(lpSendAttempted){await refreshStatus();setStatus('A wallet request was already started. Checking on-chain status; do not submit it a second time.',true);return}
-  let prepared=!!lpPrepared;
+  let prepared=!!lpPrepared,requestDispatched=false;
   try{
    if(!lpQuote||!lpPrepared||Date.now()-lpQuote.createdAt>300000||Date.now()-lpPrepared.createdAt>300000)throw new Error('The preview expired. Request a fresh LP preview before confirming.');
    // Use the already-connected TON Connect SDK session directly.
@@ -5639,7 +5639,6 @@ window.IFZI_INLINE_I18N={
    const button=$id('ifziLpConfirmBtn');if(button)button.textContent='OPENING WALLET APPROVAL…';
    setStatus('Sending the approval request directly to your connected TON wallet…');
    const preparedTier=Number(lpPrepared.prep?.tier||0);
-   let requestDispatched=false;
    lpSendAttempted=true;
    const walletPromise=walletClient.sendTransaction({
     validUntil:Math.floor(Date.now()/1000)+300,
