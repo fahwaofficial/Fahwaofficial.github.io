@@ -1021,9 +1021,8 @@ app.post('/api/lp/pilot/prepare',async c=>{
     if(snapshot.unlocked_tier>=5)return jsonError(c,'All five Gold levels are already unlocked.',409);
     if(snapshot.pending_tier)return jsonError(c,'A previous LP transaction is still awaiting on-chain confirmation. Refresh its status; do not send another deposit yet.',409);
     const tier=Number(snapshot.unlocked_tier)+1;
-    const previous=snapshot.steps.find((step:any)=>step.tier===tier-1);
-    const previousCumulative=previous?BigInt(previous.cumulative_min_lp_raw):0n;
-    const cumulative=previousCumulative+BigInt(minLpRaw);
+    const balanceBeforeStep=BigInt(snapshot.eligible_lp_raw||'0');
+    const cumulative=balanceBeforeStep+BigInt(minLpRaw);
     await c.env.DB.prepare('DELETE FROM ifzi_lp_pilot_steps WHERE telegram_id=? AND tier>?').bind(String(user.telegram_id),tier).run();
     await c.env.DB.prepare(
       "INSERT INTO ifzi_lp_pilot_steps (telegram_id,tier,step_min_lp_raw,cumulative_min_lp_raw,deposit_ton_nano,status,created_at,confirmed_at) VALUES (?,?,?,?,?,'pending',now(),NULL) ON CONFLICT (telegram_id,tier) DO UPDATE SET step_min_lp_raw=EXCLUDED.step_min_lp_raw,cumulative_min_lp_raw=EXCLUDED.cumulative_min_lp_raw,deposit_ton_nano=EXCLUDED.deposit_ton_nano,status='pending',created_at=now(),confirmed_at=NULL"
