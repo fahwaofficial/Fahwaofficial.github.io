@@ -1883,7 +1883,6 @@ body{background-color:#07111d!important}
   <button class="btn primary ifzi-lp-preview-btn" type="button" id="ifziLpPreviewBtn" disabled>GET LIVE LP PREVIEW</button>
   <button class="btn ifzi-lp-confirm-btn" type="button" id="ifziLpConfirmBtn" disabled>CONFIRM & OPEN TREASURY WALLET</button>
   <button class="btn ifzi-lp-refresh-btn" type="button" id="ifziLpVerifyBtn">REFRESH ON-CHAIN STATUS</button>
-  <button class="btn ifzi-lp-cancel-btn" type="button" id="ifziLpCancelBtn" hidden>CLEAR REJECTED WALLET REQUEST</button>
   <p class="ifzi-lp-status" id="ifziLpStatus" role="status" aria-live="polite">Pilot access is restricted. No transaction is sent until you review and approve it in the treasury wallet.</p>
   <p class="ifzi-lp-fee-note">Keep additional TON in the treasury wallet for network fees. The wallet shows the final transaction details before you approve.</p>
  </div>
@@ -5406,7 +5405,7 @@ window.IFZI_INLINE_I18N={
  const TON_MASTER='EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9c';
  const STEP_NANO='1000000000';
  const SLIPPAGE='0.01';
- let lpUI=null,lpConnector=null,lpWallet=null,lpWalletCorrect=false,lpState=null,lpQuote=null,lpBusy=false,lpStatusBusy=false,lpCorePromise=null,lpSdkPromise=null,lpApiPromise=null,lpTonConnectSdkPromise=null,lpPollTimer=null,lpInitialized=false;
+ let lpUI=null,lpConnector=null,lpWallet=null,lpWalletCorrect=false,lpDepositMode='TON',lpDailyPrice=null,lpState=null,lpQuote=null,lpBusy=false,lpStatusBusy=false,lpCorePromise=null,lpSdkPromise=null,lpApiPromise=null,lpTonConnectSdkPromise=null,lpPollTimer=null,lpInitialized=false;
  const $id=id=>document.getElementById(id);
  const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
  function setStatus(message,error=false){const el=$id('ifziLpStatus');if(el){el.textContent=String(message||'');el.style.color=error?'#ff9b9b':'#aeb9b8'}}
@@ -5518,7 +5517,6 @@ window.IFZI_INLINE_I18N={
     setStatus('On-chain status verified. Gold '+(Number(state.next_tier)||1)+' is the next available step. Each step requires one separate 1 TON transaction.');
    }
    updateControls();
-   if(state.pending_tier)$id('ifziLpCancelBtn').hidden=false;else $id('ifziLpCancelBtn').hidden=true;
   }catch(error){
    if(error?.status===403||/HTTP 403/.test(error?.message||'')){$id('ifziGoldLpPilot').hidden=true;return}
    setStatus('LP status could not be verified: '+(error?.message||String(error))+'. No Gold level was changed.',true);
@@ -5539,7 +5537,10 @@ window.IFZI_INLINE_I18N={
   if(lpBusy)return;
   try{
    if(!(await isTreasuryConnected()))throw new Error('Connect the exact IFZI treasury wallet on TON Mainnet first.');
-   if(Number($id('ifziLpAmount')?.value)!==1)throw new Error('The pilot is fixed at exactly 1 TON per Gold level.');
+   const price=await api('/api/lp/pilot/price');
+   lpDailyPrice=price;
+   const depositAmountRaw=lpDepositMode==='TON'?STEP_NANO:String(price.ifzi_amount_raw||'');
+   if(!/^[0-9]+$/.test(depositAmountRaw)||BigInt(depositAmountRaw)<=0n)throw new Error('The daily IFZI/TON price quote is unavailable or invalid.');
    lpBusy=true;updateControls();$id('ifziLpPreviewBtn').textContent='SIMULATING…';setStatus('Requesting a fresh single-sided liquidity simulation from STON.fi…');
    const [apiMod,coreMod]=await Promise.all([apiSdk(),core()]);
    const client=new apiMod.StonApiClient();
@@ -5558,30 +5559,33 @@ window.IFZI_INLINE_I18N={
    const ifziAddress=ifziAsset.contractAddress||ifziAsset.address;
    if(await normalizeAddress(tonAddress)!==await normalizeAddress(TON_MASTER))throw new Error('STON.fi native TON asset metadata did not match the expected TON master.');
    if(await normalizeAddress(ifziAddress)!==await normalizeAddress(IFZI_MASTER))throw new Error('STON.fi returned a different IFZI asset. No transaction was prepared.');
+   const sendTokenAddress=lpDepositMode==='TON'?tonAddress:ifziAddress;
+   const otherTokenAddress=lpDepositMode==='TON'?ifziAddress:tonAddress;
    const simulation=await client.simulateLiquidityProvision({
     provisionType:'Arbitrary',
     poolAddress:POOL,
     slippageTolerance:SLIPPAGE,
-    tokenA:tonAddress,
-    tokenB:ifziAddress,
-    tokenAUnits:STEP_NANO,
+    tokenA:sendTokenAddress,
+    tokenB:otherTokenAddress,
+    tokenAUnits:depositAmountRaw,
     tokenBUnits:'0',
     walletAddress:lpWallet.account.address
    });
    if(simulation.provisionType!=='Arbitrary'||await normalizeAddress(simulation.poolAddress)!==await normalizeAddress(POOL))throw new Error('The liquidity preview did not match the requested IFZI pool and single-sided mode.');
-   if(await normalizeAddress(simulation.tokenA)!==await normalizeAddress(tonAddress)||await normalizeAddress(simulation.tokenB)!==await normalizeAddress(ifziAddress))throw new Error('The liquidity preview returned a different token pair. No transaction was prepared.');
+   if(await normalizeAddress(simulation.tokenA)!==await normalizeAddress(sendTokenAddress)||await normalizeAddress(simulation.tokenB)!==await normalizeAddress(otherTokenAddress))throw new Error('The liquidity preview returned a different token pair. No transaction was prepared.');
    const routerInfo=simulation?.router;
    if(!routerInfo?.address||await normalizeAddress(routerInfo.address)!==await normalizeAddress(ROUTER))throw new Error('The simulation did not return the verified STON.fi V2.2 router for the IFZI pool.');
    const ptonMaster=routerInfo.ptonMasterAddress||routerInfo.pton_master_address;
    const ptonVersion=routerInfo.ptonVersion||routerInfo.pton_version;
    if(!ptonMaster||await normalizeAddress(ptonMaster)!==await normalizeAddress(PTON_MASTER))throw new Error('The simulation returned an unexpected proxy TON contract. No transaction was prepared.');
    if(String(ptonVersion||'')!=='2.1')throw new Error('The proxy TON version did not match the verified pool router. No transaction was prepared.');
-   if(BigInt(String(simulation.tokenAUnits||'0'))!==BigInt(STEP_NANO)||BigInt(String(simulation.tokenBUnits||'0'))!==0n)throw new Error('The simulation changed the fixed single-sided 1 TON deposit. No transaction was prepared.');
+   if(BigInt(String(simulation.tokenAUnits||'0'))!==BigInt(depositAmountRaw)||BigInt(String(simulation.tokenBUnits||'0'))!==0n)throw new Error('The simulation changed the selected single-sided deposit amount. No transaction was prepared.');
    const minLp=String(simulation.minLpUnits||'');
    if(!/^[0-9]+$/.test(minLp)||BigInt(minLp)<=0n)throw new Error('STON.fi did not return a valid minimum LP output.');
    const estimatedLp=String(simulation.estimatedLpUnits||minLp);
-   lpQuote={simulation,minLp,createdAt:Date.now(),routerInfo};
-   setQuoteHtml('Live preview ready · <strong>1 TON</strong> single-sided deposit · estimated output <strong>'+formatRaw(estimatedLp)+' LP</strong> · minimum after slippage <strong>'+formatRaw(minLp)+' LP</strong> · maximum slippage <strong>1%</strong>.');
+   lpQuote={simulation,minLp,createdAt:Date.now(),routerInfo,depositMode:lpDepositMode,depositAmountRaw,price};
+   const amountLabel=lpDepositMode==='TON'?'1 TON':(formatRaw(depositAmountRaw)+' IFZI · daily 1 TON equivalent');
+   setQuoteHtml('Live preview ready · <strong>'+amountLabel+'</strong> · estimated output <strong>'+formatRaw(estimatedLp)+' LP</strong> · minimum after slippage <strong>'+formatRaw(minLp)+' LP</strong> · maximum slippage <strong>1%</strong>.');
    setStatus('Preview ready. Review the minimum LP output, then confirm to open the separate treasury wallet.');
   }catch(error){
    lpQuote=null;setQuote('No valid LP preview is available. '+(error?.message||String(error)));
@@ -5603,15 +5607,14 @@ window.IFZI_INLINE_I18N={
    const dexContracts=sdkMod.dexFactory(lpQuote.routerInfo);
    const router=tonClient.open(dexContracts.Router.create(lpQuote.routerInfo.address));
    const proxyTon=dexContracts.pTON.create(lpQuote.routerInfo.ptonMasterAddress);
-   if(typeof router.getSingleSideProvideLiquidityTonTxParams!=='function')throw new Error('The verified router does not expose the required single-sided TON liquidity method.');
-   const txParams=await router.getSingleSideProvideLiquidityTonTxParams({
-    userWalletAddress:lpWallet.account.address,
-    sendAmount:lpQuote.simulation.tokenAUnits,
-    otherTokenAddress:IFZI_MASTER,
-    minLpOut:lpQuote.simulation.minLpUnits,
-    proxyTon,
-    queryId:BigInt(Date.now())
-   });
+   let txParams;
+   if(lpQuote.depositMode==='TON'){
+    if(typeof router.getSingleSideProvideLiquidityTonTxParams!=='function')throw new Error('The verified router does not expose single-sided TON liquidity.');
+    txParams=await router.getSingleSideProvideLiquidityTonTxParams({userWalletAddress:lpWallet.account.address,sendAmount:lpQuote.depositAmountRaw,otherTokenAddress:IFZI_MASTER,minLpOut:lpQuote.simulation.minLpUnits,proxyTon,queryId:BigInt(Date.now())});
+   }else{
+    if(typeof router.getSingleSideProvideLiquidityJettonTxParams!=='function')throw new Error('The verified router does not expose single-sided IFZI Jetton liquidity.');
+    txParams=await router.getSingleSideProvideLiquidityJettonTxParams({userWalletAddress:lpWallet.account.address,sendTokenAddress:IFZI_MASTER,otherTokenAddress:TON_MASTER,sendAmount:lpQuote.depositAmountRaw,minLpOut:lpQuote.simulation.minLpUnits,queryId:BigInt(Date.now())});
+   }
    const destination=String(txParams?.to||'');
    const amount=String(txParams?.value||'');
    if(!destination||!/^[0-9]+$/.test(amount)||BigInt(amount)<=0n||!txParams.body)throw new Error('STON.fi returned an invalid transaction payload. No wallet request was sent.');
@@ -5619,12 +5622,15 @@ window.IFZI_INLINE_I18N={
    if(messages.length!==1)throw new Error('The pilot requires exactly one wallet message per 1 TON level.');
    const prep=await api('/api/lp/pilot/prepare','POST',{
     walletAddress:lpWallet.account.address,
-    depositTonNano:STEP_NANO,
+    depositMode:lpQuote.depositMode,
+    depositAmountRaw:lpQuote.depositAmountRaw,
+    quoteIfziPerTonRaw:lpQuote.price.ifzi_amount_raw,
+    quoteUpdatedAt:lpQuote.price.fetched_at,
     minLpUnits:lpQuote.minLp
    });
    prepared=true;
    $id('ifziLpConfirmBtn').textContent='WAITING FOR WALLET APPROVAL…';
-   setStatus('Transaction prepared for Gold '+prep.tier+'. Review the 1 TON deposit and STON.fi contract details in your treasury wallet.');
+   setStatus('Transaction prepared for Gold '+prep.tier+'. Review the single selected asset and STON.fi contract details in your treasury wallet.');
    const sent=await lpUI.sendTransaction({
     validUntil:Math.floor(Date.now()/1000)+300,
     network:'-239',
@@ -5641,7 +5647,7 @@ window.IFZI_INLINE_I18N={
     const balance=$id('ifziLpBalance');if(balance)balance.textContent=formatRaw(state.current_lp_raw)+' LP';
     renderLevels();updateControls();
     if(Number(state.unlocked_tier)>=Number(prep.tier)){
-     setStatus('ON-CHAIN VERIFIED · '+currentTierName(Number(prep.tier))+' is now unlocked. The next level requires a separate 1 TON transaction.');
+     setStatus('ON-CHAIN VERIFIED · '+currentTierName(Number(prep.tier))+' is now unlocked. The next level requires a separate deposit worth 1 TON.');
      break;
     }
     setStatus('TON Mainnet is still processing the LP operation. Current confirmed LP balance: '+formatRaw(state.current_lp_raw)+' LP. Do not send another transaction.');
@@ -5659,14 +5665,7 @@ window.IFZI_INLINE_I18N={
    lpBusy=false;if($id('ifziLpConfirmBtn'))$id('ifziLpConfirmBtn').textContent='CONFIRM & OPEN TREASURY WALLET';updateControls();
   }
  }
- async function cancelRejected(){
-  if(!confirm('Only continue if you rejected the wallet request and are certain it was not broadcast. If unsure, refresh on-chain status instead. Clear this pending request?'))return;
-  try{
-   await api('/api/lp/pilot/cancel','POST',{confirmNotBroadcast:true});
-   lpQuote=null;await refreshStatus();setStatus('Rejected wallet request cleared. You can request a fresh LP preview.');
-  }catch(error){setStatus('Could not clear the pending request: '+(error?.message||String(error)),true)}
- }
- function bindEvents(){
+ async function bindEvents(){
   if(lpInitialized)return;lpInitialized=true;
   $id('ifziLpConnectBtn')?.addEventListener('click',async()=>{
    try{
@@ -5675,11 +5674,12 @@ window.IFZI_INLINE_I18N={
     await client.openModal();
    }catch(error){setStatus('Could not open the separate treasury wallet connection: '+(error?.message||String(error)),true)}
   });
-  $id('ifziLpAmount')?.addEventListener('input',()=>{lpQuote=null;setQuote('The pilot accepts exactly 1 TON per Gold level.');updateControls()});
+  const setMode=mode=>{lpDepositMode=mode;lpQuote=null;const ton=$id('ifziLpModeTon'),ifzi=$id('ifziLpModeIfzi'),unit=$id('ifziLpAmountUnit'),price=$id('ifziLpPriceRefresh'),input=$id('ifziLpAmount');if(ton){ton.classList.toggle('active',mode==='TON');ton.setAttribute('aria-pressed',String(mode==='TON'))}if(ifzi){ifzi.classList.toggle('active',mode==='IFZI');ifzi.setAttribute('aria-pressed',String(mode==='IFZI'))}if(unit)unit.textContent=mode;if(input)input.value='1';if(price)price.textContent=mode==='TON'?'FIXED AT 1 TON':'DAILY 1 TON VALUE · 24H CACHE';setQuote(mode==='TON'?'Exactly 1 TON will be provided to the pool.':'The app will calculate the IFZI amount equal to 1 TON using the daily pool price.');updateControls()};
+  $id('ifziLpModeTon')?.addEventListener('click',()=>setMode('TON'));
+  $id('ifziLpModeIfzi')?.addEventListener('click',()=>setMode('IFZI'));
   $id('ifziLpPreviewBtn')?.addEventListener('click',loadQuote);
   $id('ifziLpConfirmBtn')?.addEventListener('click',confirmLp);
   $id('ifziLpVerifyBtn')?.addEventListener('click',refreshStatus);
-  $id('ifziLpCancelBtn')?.addEventListener('click',cancelRejected);
  }
  async function init(profile){
   const section=$id('ifziGoldLpPilot');
