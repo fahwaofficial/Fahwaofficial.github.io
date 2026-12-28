@@ -5601,7 +5601,8 @@ window.IFZI_INLINE_I18N={
   let prepared=false;
   try{
    if(!lpQuote||Date.now()-lpQuote.createdAt>20000)throw new Error('The preview expired. Request a fresh LP preview before confirming.');
-   if(!(await isTreasuryConnected()))throw new Error('The connected wallet is not the protected IFZI treasury wallet.');
+   const walletClient=await ensureLpTonConnect();
+   if(!(await isTreasuryConnected())||!walletClient.wallet?.account?.address)throw new Error('Reconnect the exact IFZI treasury wallet on TON Mainnet before confirming.');
    if(lpWallet.account.chain!=='-239')throw new Error('Switch the treasury wallet to TON Mainnet.');
    lpBusy=true;updateControls();$id('ifziLpConfirmBtn').textContent='BUILDING SECURE TRANSACTION…';
    const sdkMod=await sdk();
@@ -5633,7 +5634,7 @@ window.IFZI_INLINE_I18N={
    prepared=true;
    $id('ifziLpConfirmBtn').textContent='WAITING FOR WALLET APPROVAL…';
    setStatus('Transaction prepared for Gold '+prep.tier+'. Review the single selected asset and STON.fi contract details in your treasury wallet.');
-   const sent=await lpUI.sendTransaction({
+   const sent=await walletClient.sendTransaction({
     validUntil:Math.floor(Date.now()/1000)+300,
     network:'-239',
     messages
