@@ -2471,7 +2471,26 @@ async function loadStreak(){
   $('badgeCount').textContent='3,500';
   const todayEntry=(d.calendar||[]).find(x=>String(x.date)===String(d.today));
   const checkedToday=todayEntry?.checked===true||String(d.last_checkin||'')===String(d.today||'');
-  if(dailyButton){if(checkedToday){dailyButton.dataset.state='completed';dailyButton.dataset.completedDate=String(d.today||'');dailyButton.dataset.pending='false';dailyButton.disabled=true;dailyButton.classList.add('task-completed');dailyButton.textContent=window.IFZI_GAME_TEXT?.('checkinDone')||'TODAY · COMPLETED'}else{dailyButton.dataset.state='ready';dailyButton.dataset.completedDate='';dailyButton.dataset.pending='false';dailyButton.disabled=false;dailyButton.classList.remove('task-completed');dailyButton.textContent=window.IFZI_GAME_TEXT?.('checkinButton')||'CHECK IN TODAY'}}
+  if(window.IFZI_CHECKIN_TIMER){clearInterval(window.IFZI_CHECKIN_TIMER);window.IFZI_CHECKIN_TIMER=null}
+  if(dailyButton){
+   dailyButton.dataset.completedDate='';dailyButton.dataset.pending='false';dailyButton.classList.remove('task-completed');
+   if(checkedToday){
+    dailyButton.dataset.state='completed';dailyButton.dataset.completedDate=String(d.today||'');dailyButton.disabled=true;dailyButton.classList.add('task-completed');dailyButton.textContent=window.IFZI_GAME_TEXT?.('checkinDone')||'TODAY · COMPLETED';
+   }else if(d.can_checkin===false&&Number(d.next_checkin_at||0)>0){
+    dailyButton.dataset.state='waiting';dailyButton.disabled=true;
+    const nextAt=Number(d.next_checkin_at);
+    const updateCheckinWait=()=>{
+     const left=Math.max(0,nextAt-Math.floor(Date.now()/1000));
+     if(left<=0){if(window.IFZI_CHECKIN_TIMER){clearInterval(window.IFZI_CHECKIN_TIMER);window.IFZI_CHECKIN_TIMER=null}void loadStreak();return}
+     const hh=String(Math.floor(left/3600)).padStart(2,'0'),mm=String(Math.floor(left%3600/60)).padStart(2,'0'),ss=String(left%60).padStart(2,'0');
+     const time=hh+':'+mm+':'+ss;
+     dailyButton.textContent=document.documentElement.lang==='fa'?'ثبت بعدی در '+time:'NEXT CHECK-IN IN '+time;
+    };
+    updateCheckinWait();window.IFZI_CHECKIN_TIMER=setInterval(updateCheckinWait,1000);
+   }else{
+    dailyButton.dataset.state='ready';dailyButton.disabled=false;dailyButton.textContent=window.IFZI_GAME_TEXT?.('checkinButton')||'CHECK IN TODAY';
+   }
+  }
   const host=$('streakCalendar');host.innerHTML='';
   for(const day of (d.calendar||[])){
    const el=document.createElement('div');
