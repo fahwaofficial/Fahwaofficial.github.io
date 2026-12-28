@@ -5561,20 +5561,21 @@ window.IFZI_INLINE_I18N={
    const ifziAddress=ifziAsset.contractAddress||ifziAsset.address;
    if(await normalizeAddress(tonAddress)!==await normalizeAddress(TON_MASTER))throw new Error('STON.fi native TON asset metadata did not match the expected TON master.');
    if(await normalizeAddress(ifziAddress)!==await normalizeAddress(IFZI_MASTER))throw new Error('STON.fi returned a different IFZI asset. No transaction was prepared.');
-   const sendTokenAddress=lpDepositMode==='TON'?tonAddress:ifziAddress;
-   const otherTokenAddress=lpDepositMode==='TON'?ifziAddress:tonAddress;
    const simulation=await client.simulateLiquidityProvision({
     provisionType:'Arbitrary',
     poolAddress:POOL,
     slippageTolerance:SLIPPAGE,
-    tokenA:sendTokenAddress,
-    tokenB:otherTokenAddress,
-    tokenAUnits:depositAmountRaw,
-    tokenBUnits:'0',
+    tokenA:tonAddress,
+    tokenB:ifziAddress,
+    tokenAUnits:lpDepositMode==='TON'?depositAmountRaw:'0',
+    tokenBUnits:lpDepositMode==='IFZI'?depositAmountRaw:'0',
     walletAddress:lpWallet.account.address
    });
    if(simulation.provisionType!=='Arbitrary'||await normalizeAddress(simulation.poolAddress)!==await normalizeAddress(POOL))throw new Error('The liquidity preview did not match the requested IFZI pool and single-sided mode.');
-   if(await normalizeAddress(simulation.tokenA)!==await normalizeAddress(sendTokenAddress)||await normalizeAddress(simulation.tokenB)!==await normalizeAddress(otherTokenAddress))throw new Error('The liquidity preview returned a different token pair. No transaction was prepared.');
+   if(await normalizeAddress(simulation.tokenA)!==await normalizeAddress(tonAddress)||await normalizeAddress(simulation.tokenB)!==await normalizeAddress(ifziAddress))throw new Error('The liquidity preview returned a different token pair. No transaction was prepared.');
+   const expectedTonUnits=lpDepositMode==='TON'?depositAmountRaw:'0';
+   const expectedIfziUnits=lpDepositMode==='IFZI'?depositAmountRaw:'0';
+   if(String(simulation.tokenAUnits)!==expectedTonUnits||String(simulation.tokenBUnits)!==expectedIfziUnits)throw new Error('The liquidity preview did not preserve the selected single-sided asset. No transaction was prepared.');
    const routerInfo=simulation?.router;
    if(!routerInfo?.address||await normalizeAddress(routerInfo.address)!==await normalizeAddress(ROUTER))throw new Error('The simulation did not return the verified STON.fi V2.2 router for the IFZI pool.');
    const ptonMaster=routerInfo.ptonMasterAddress||routerInfo.pton_master_address;
