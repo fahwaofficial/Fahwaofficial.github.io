@@ -5535,6 +5535,8 @@ window.IFZI_INLINE_I18N={
  }
  async function loadQuote(){
   if(lpBusy)return;
+  // Clear a previous preview only after the server confirms it was never broadcast.
+  if(lpPrepared){try{await api('/api/lp/pilot/cancel','POST',{confirmNotBroadcast:true})}catch(error){setStatus('Previous LP preview could not be safely cleared. Refresh on-chain status before preparing another one.',true);return}}
   lpPrepared=null;lpQuote=null;
   try{
    if(!(await isTreasuryConnected()))throw new Error('Connect the exact IFZI treasury wallet on TON Mainnet first.');
@@ -5611,7 +5613,7 @@ window.IFZI_INLINE_I18N={
    lpQuote={simulation,minLp,createdAt:Date.now(),routerInfo,depositMode:lpDepositMode,depositAmountRaw,price};
    const amountLabel=lpDepositMode==='TON'?'1 TON':(formatRaw(depositAmountRaw)+' IFZI · daily 1 TON equivalent');
    setQuoteHtml('Live preview ready · <strong>'+amountLabel+'</strong> · estimated output <strong>'+formatRaw(estimatedLp)+' LP</strong> · minimum after slippage <strong>'+formatRaw(minLp)+' LP</strong> · maximum slippage <strong>1%</strong>.');
-   setStatus('Preview and secure transaction are ready. Tap CONFIRM to open your treasury wallet immediately. The request expires in 20 seconds.');
+   setStatus('Preview and secure transaction are ready. Tap CONFIRM to open your treasury wallet immediately. The request expires in 60 seconds.');
   }catch(error){
    lpQuote=null;lpPrepared=null;setQuote('No valid LP preview is available. '+(error?.message||String(error)));
    setStatus('LP preview failed: '+(error?.message||String(error))+'. No wallet transaction was sent.',true);
@@ -5623,7 +5625,7 @@ window.IFZI_INLINE_I18N={
   if(lpBusy)return;
   let prepared=!!lpPrepared;
   try{
-   if(!lpQuote||!lpPrepared||Date.now()-lpQuote.createdAt>20000||Date.now()-lpPrepared.createdAt>20000)throw new Error('The preview expired. Request a fresh LP preview before confirming.');
+   if(!lpQuote||!lpPrepared||Date.now()-lpQuote.createdAt>60000||Date.now()-lpPrepared.createdAt>60000)throw new Error('The preview expired. Request a fresh LP preview before confirming.');
    // Invoke the wallet request directly in this tap; no async setup or fetch first.
    const walletClient=lpUI;
    if(!walletClient||!walletClient.wallet?.account?.address||!lpWalletCorrect)throw new Error('The exact IFZI treasury wallet is not connected. Reconnect it, then request a fresh preview.');
