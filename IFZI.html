@@ -5767,8 +5767,12 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
   section.hidden=false;bindEvents();updateModeFields();
   try{
    setStatus('Please wait… restoring your registered wallet and preparing the STON.fi preview.');
-   await ensureLpTonConnect();await refreshStatus();
-   if(lpWalletCorrect&&!lpState?.pending_deposit)await loadQuote();
+   await ensureLpTonConnect();
+   // Warm the 1 TON-equivalent IFZI amount without blocking the default TON quote.
+   void ensureIfziAmountForOneTon().catch(()=>{lpIfziPriceQuotePromise=null});
+   const statusCheck=refreshStatus();
+   if(lpWalletCorrect)await loadQuote();
+   await statusCheck;
   }catch(error){setStatus('Wallet setup failed: '+(error?.message||String(error)),true)}
   if(!lpPollTimer)lpPollTimer=setInterval(()=>{if(!document.hidden&&token&&hasAdminSession(window.IFZI_USER_PROFILE))void refreshStatus()},20000);
  }
