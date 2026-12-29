@@ -5764,9 +5764,13 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
    });
    $id(id)?.addEventListener('change',()=>{if(lpDebounce)clearTimeout(lpDebounce);void loadQuote()});
   }
-  $id('ifziLpConfirmBtn')?.addEventListener('click',()=>{
-   if(lpPrepared&&lpQuote)void confirmLp();
-   else void loadQuote();
+  $id('ifziLpConfirmBtn')?.addEventListener('click',async()=>{
+   if(lpBusy)return;
+   // Keep the click flow intact: if the live preview is missing, build it now,
+   // then immediately hand the same click flow to TON Connect for wallet approval.
+   if(lpPrepared&&lpQuote){await confirmLp();return;}
+   await loadQuote();
+   if(lpPrepared&&lpQuote&&!lpBusy)await confirmLp();
   });
  }
  async function init(profile){
