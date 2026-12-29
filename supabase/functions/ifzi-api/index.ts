@@ -1736,7 +1736,11 @@ app.get('/api/mining/status',async c=>{
   cycle=await ensureCycleHoldingSnapshot(c,user,cycle);
   const rateTokens=BigInt(cycle.daily_rate_raw||'0')/UNIT;
   const bonus=Number(Number(cycle.holding_snapshot_at||0)>0?cycle.holding_bonus_percent:(Number(cycle.level)>=11&&rateTokens>60_000n?(rateTokens-60_000n)/600n:0n));
-  return c.json({status:cycle.ends_at<=nowSec()?'ready':'active',ends_at:cycle.ends_at*1000,level:cycle.level,reward:fmt(cycle.gross_reward_raw),reward_raw:String(cycle.gross_reward_raw||'0'),daily_rate:fmt(cycle.daily_rate_raw),holding_bonus_percent:bonus,lp_bonus_percent:Number(cycle.lp_bonus_percent||0)});
+  const gross=BigInt(String(cycle.gross_reward_raw||'0'));
+  const splitApplies=Number(cycle.started_at)>=1797446185;
+  const referral=splitApplies&&user.referred_by?gross/10n:0n;
+  const claimable=gross-referral;
+  return c.json({status:cycle.ends_at<=nowSec()?'ready':'active',ends_at:cycle.ends_at*1000,level:cycle.level,reward:fmt(claimable),reward_raw:claimable.toString(),gross_reward:fmt(gross),daily_rate:fmt(cycle.daily_rate_raw),holding_bonus_percent:bonus,lp_bonus_percent:Number(cycle.lp_bonus_percent||0)});
 });
 app.post('/api/mining/start',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
