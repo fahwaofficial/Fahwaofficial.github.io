@@ -1988,12 +1988,12 @@ body{background-color:#07111d!important}
 </div>
 <section class="panel ifzi-gold-lp-pilot" id="ifziGoldLpPilot" data-screen="tasks" hidden>
  <div class="ifzi-lp-head">
-  <div><div class="eyebrow">IFZI · LIQUIDITY LEVELS</div><h2>LP MINING PROGRAM</h2><p>Four LP levels · Levels 12–15. Your own connected wallet is checked directly on TON Mainnet. Private admin test; not public yet.</p></div>
+  <div><div class="eyebrow">IFZI · LIQUIDITY LEVELS</div><h2>LP MINING PROGRAM</h2><p>Four LP levels · Levels 12–15. The fixed IFZI treasury wallet is checked directly on TON Mainnet. Private admin test; not public yet.</p></div>
   <span class="ifzi-lp-admin-tag">PRIVATE TEST</span>
  </div>
- <div class="ifzi-lp-feature-strip"><span>✦</span><div><b>YOUR LP POSITION · YOUR WALLET</b><small>Hold LP tokens in your connected wallet to qualify. Withdrawals remain under your control.</small></div><strong>4 LEVELS</strong></div>
+ <div class="ifzi-lp-feature-strip"><span>✦</span><div><b>ADMIN PILOT · FIXED TREASURY WALLET</b><small>Only LP tokens held by the fixed IFZI treasury wallet count toward this private pilot.</small></div><strong>4 LEVELS</strong></div>
  <div class="ifzi-lp-mining-boost" id="ifziLpMiningBoost" aria-live="polite">Checking your wallet's LP position…</div>
- <div class="ifzi-lp-safety"><span class="ifzi-lp-shield">✓</span><div><b>SELF-CUSTODY · PER-USER VERIFICATION</b><span>IFZI checks the LP Jetton balance of the wallet linked to your own Telegram account. LP tokens are not transferred to the IFZI treasury. If you withdraw LP, your qualifying level can decrease at the next on-chain check.</span></div></div>
+ <div class="ifzi-lp-safety"><span class="ifzi-lp-shield">✓</span><div><b>SELF-CUSTODY · PER-USER VERIFICATION</b><span>This private admin pilot verifies LP Jetton balance in the fixed IFZI treasury wallet. The treasury wallet signs every transaction; IFZI never receives its seed phrase or private key.</span></div></div>
  <div class="ifzi-lp-wallet-row">
   <div class="ifzi-lp-wallet-info"><small>ADMIN PILOT TREASURY WALLET</small><strong id="ifziLpTreasuryAddress">—</strong><span id="ifziLpWalletStatus">Checking the connected wallet…</span></div>
  </div>
@@ -2026,7 +2026,7 @@ body{background-color:#07111d!important}
  <details class="ifzi-help-drawer ifzi-lp-help">
   <summary><span class="ifzi-help-icon">?</span> LP LEVELS · QUICK GUIDE</summary>
   <div class="ifzi-help-content">
-   <p><b>1 · Your wallet.</b> Only the wallet already linked to your IFZI Telegram account is checked. A different wallet cannot claim your LP level.</p>
+   <p><b>1 · Your wallet.</b> Only the fixed IFZI treasury wallet can send deposits in this private admin pilot.</p>
    <p><b>2 · Choose an asset.</b> You can add TON only, IFZI only, or both together. Enter any amount; there is no fixed 1 TON transaction size.</p>
    <p><b>3 · Review the preview.</b> STON.fi simulates the exact operation, including the estimated LP output and minimum output after slippage. Combined mode sends the TON and IFZI messages in one wallet approval request.</p>
    <p><b>4 · Automatic level check.</b> Your current LP value is checked against four cumulative thresholds: 1, 2, 3 and 5 TON equivalent. Each level is credited once after ownership is verified.</p>
@@ -5514,19 +5514,12 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
   if(!lpWallet?.account?.address||lpWallet.account.chain!=='-239')return false;
   try{
    const profile=window.IFZI_USER_PROFILE||{};
-   const linked=profile.address||profile.wallet_friendly||profile.wallet_address||'';
+   if(String(profile.telegram_id||'')!==ADMIN_ID)return false;
+   // The private admin pilot reads and credits LP only from this exact treasury.
+   // A registered personal wallet must never be accepted for this treasury flow.
    const connectedRaw=await normalizeAddress(lpWallet.account.address);
-   if(linked){
-    const linkedRaw=await normalizeAddress(linked);
-    if(connectedRaw===linkedRaw)return true;
-   }
-   // The treasury is an explicit, fixed exception for the owner-only pilot.
-   // It never changes the user's registered wallet or permits any other wallet.
-   if(String(profile.telegram_id||'')===ADMIN_ID){
-    const treasuryRaw=await normalizeAddress('UQAzPsvm5wnLdBiVqNV07mJvDEDZEfT1fQb08tw0oE4Lb40D');
-    return connectedRaw===treasuryRaw;
-   }
-   return false;
+   const treasuryRaw=await normalizeAddress('UQAzPsvm5wnLdBiVqNV07mJvDEDZEfT1fQb08tw0oE4Lb40D');
+   return connectedRaw===treasuryRaw;
   }catch{return false}
  }
  async function ensureLpTonConnect(){
@@ -5549,14 +5542,14 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
   if(!label)return;
   if(!lpWallet?.account?.address){
    lpWalletCorrect=false;if(address)address.textContent='—';
-   label.textContent='No connected TON wallet. Connect the wallet already linked to your IFZI account above.';
+   label.textContent='No TON wallet connected. Connect the fixed IFZI treasury wallet using the wallet control above.';
    updateControls();return;
   }
   let shortAddress=String(lpWallet.account.address);
   try{const mod=await core();shortAddress=mod.Address.parse(lpWallet.account.address).toString({urlSafe:true,bounceable:true,testOnly:false})}catch{}
   lpWalletCorrect=await isRegisteredWalletConnected();
   if(address)address.textContent=shortAddress;
-  label.textContent=lpWalletCorrect?'Treasury wallet matched · private admin pilot · TON Mainnet':('This wallet does not match your registered IFZI wallet. No LP transaction is enabled.');
+  label.textContent=lpWalletCorrect?'Treasury wallet matched · private admin pilot · TON Mainnet':('This is not the fixed IFZI treasury wallet. No LP transaction is enabled.');
   updateControls();
  }
  function renderLevels(){
