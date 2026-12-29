@@ -1133,13 +1133,13 @@ async function getIfziPublicUserCode(userId:string):Promise<string>{
   const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(userId)));
   return 'IFZI-'+Array.from(digest.slice(0,5)).map(x=>x.toString(16).padStart(2,'0')).join('').toUpperCase();
 }
-async function findRecentIfziLpEventHash(env:Bindings,walletRaw:string,since:number):Promise<string|null>{
+async function findRecentIfziLpEventHash(env:Bindings,walletRaw:string,since:number):Promise<string|null|undefined>{
   try{
     const wallet=Address.parse(walletRaw).toRawString();
     const router=Address.parse('EQBigMnbY4NU1uwdvzertV5mv_yI7282R-ffW7XZFWPEVRDG').toRawString();
     const base=(env.TONAPI_BASE||'https://tonapi.io').replace(/\/$/,'');
     const response=await fetch(base+'/v2/accounts/'+encodeURIComponent(wallet)+'/events?limit=30&start_date='+Math.max(0,since-20),{signal:AbortSignal.timeout(10000)});
-    if(!response.ok)return null;
+    if(!response.ok)return undefined;
     const payload=await response.json() as any;
     for(const event of (payload?.events||[])){
       if(Number(event.timestamp||0)<since-20||event.in_progress)continue;
@@ -1153,7 +1153,7 @@ async function findRecentIfziLpEventHash(env:Bindings,walletRaw:string,since:num
         if(sender===wallet&&recipient===router&&/^[0-9a-f]{64}$/i.test(String(event.event_id||'')))return String(event.event_id);
       }
     }
-  }catch(error){console.warn('IFZI LP public transaction hash lookup is waiting for TONAPI indexing.',error)}
+  }catch(error){console.warn('IFZI LP public transaction hash lookup is waiting for TONAPI indexing.',error);return undefined}
   return null;
 }
 async function addIfziLpPublicFeedRow(c:any,deposit:any,eventHash:string){
@@ -1204,7 +1204,7 @@ async function getIfziLpUserSnapshot(c:any,user:User){
         const eventHash=await findRecentIfziLpEventHash(c.env,walletRaw,createdAt);
         if(eventHash){
           await c.env.DB.prepare("UPDATE ifzi_lp_user_deposits SET tx_hash=? WHERE id=? AND status='pending' AND tx_hash IS NULL").bind(eventHash,pending.id).run();
-        }else{
+        }else if(eventHash===null){
           await c.env.DB.prepare("UPDATE ifzi_lp_user_deposits SET status='rejected' WHERE id=? AND status='pending' AND tx_hash IS NULL").bind(pending.id).run();
           pending.status='rejected';
         }
