@@ -761,7 +761,7 @@ async function localizeIfziTelegramMessage(db:D1DatabaseCompat|undefined,chatId:
   return output;
  }catch{return message}
 }
-async async function sendIfziTelegramMessage(botToken:string,chatId:string,message:string,db?:D1DatabaseCompat,replyMarkup?:{inline_keyboard:Array<Array<{text:string;url:string}>>}):Promise<boolean>{
+async function sendIfziTelegramMessage(botToken:string,chatId:string,message:string,db?:D1DatabaseCompat,replyMarkup?:{inline_keyboard:Array<Array<{text:string;url:string}>>}):Promise<boolean>{
  if(!/^\d{5,20}$/.test(String(chatId)))return false;
  try{
   const localized=await localizeIfziTelegramMessage(db,String(chatId),message);
