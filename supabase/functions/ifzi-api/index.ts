@@ -750,7 +750,8 @@ async function localizeIfziTelegramMessage(db:D1DatabaseCompat|undefined,chatId:
    [' IFZI has now been credited automatically.',' IFZI به‌صورت خودکار به موجودی شما اضافه شد.'],
    [' IFZI has been credited to your in-app balance and the required task is complete.',' IFZI به موجودی داخل ربات شما اضافه شد و تسک الزامی تکمیل شد.'],
    ['Thank you for being part of IFZI.','از همراهی شما با IFZI سپاسگزاریم.'],
-   ['OPEN IFZI · START MINING','باز کردن IFZI · شروع استخراج']
+   ['OPEN IFZI · START MINING','باز کردن IFZI · شروع استخراج'],
+   ["⛏️ Your IFZI vault is full!\n\nYour 24-hour mining cycle has ended. Don't forget to claim your reward and start the next cycle:\nhttps://t.me/ifzi_bot","⛏️ مخزن IFZI شما پر شده است!\n\nچرخه استخراج ۲۴ ساعته به پایان رسیده. فراموش نکنید پاداش خود را دریافت کنید و چرخه بعدی را شروع کنید:\nhttps://t.me/ifzi_bot"]
   ];
   let output=message;
   for(const [english,persian] of pairs)output=output.split(english).join(persian);
@@ -765,6 +766,34 @@ async function sendIfziTelegramMessage(botToken:string,chatId:string,message:str
   const d=await r.json().catch(()=>({}));if(!r.ok||d?.ok!==true){console.warn('IFZI Telegram notice failed:',d?.description||r.status);return false}return true;
  }catch(e){console.warn('IFZI Telegram notice error:',e instanceof Error?e.message:String(e));return false}
 }
+app.post('/api/cron/mining-ready-reminders',async c=>{
+  try{
+    const provided=c.req.header('x-ifzi-cron-secret')||'';
+    const secretRow=await c.env.DB.prepare("SELECT value FROM ifzi_runtime_config WHERE key='telegram_daily_reminder_secret'").first() as any;
+    if(!secretRow?.value||provided!==String(secretRow.value))return jsonError(c,'Unauthorized scheduled mining reminder request.',401);
+    const bot=normalizeTelegramBotToken(c.env.TELEGRAM_BOT_TOKEN||'');
+    if(!bot)return jsonError(c,'Telegram bot token is not configured.',503);
+    const now=nowSec();
+    const rows=await c.env.DB.prepare("SELECT m.id AS cycle_id,u.telegram_id FROM mining_cycles m JOIN users u ON u.id=m.user_id WHERE m.status='running' AND m.ends_at<=? AND u.telegram_id IS NOT NULL AND u.telegram_id<>'' AND NOT EXISTS(SELECT 1 FROM telegram_bot_events e WHERE e.telegram_id=u.telegram_id AND e.event_key='mining-ready:'||m.id) ORDER BY m.ends_at ASC LIMIT 100").bind(now).all() as any;
+    let sent=0,failed=0,skipped=0;
+    const message="⛏️ Your IFZI vault is full!\n\nYour 24-hour mining cycle has ended. Don't forget to claim your reward and start the next cycle:\nhttps://t.me/ifzi_bot";
+    for(const row of (rows.results||[]) as any[]){
+      const telegramId=String(row.telegram_id||''),eventKey='mining-ready:'+String(row.cycle_id||'');
+      if(!/^[0-9]{5,20}$/.test(telegramId)||!row.cycle_id){skipped++;continue;}
+      const reserved=await c.env.DB.prepare('INSERT INTO telegram_bot_events(telegram_id,event_key,chat_id,created_at) VALUES(?,?,?,?) ON CONFLICT(telegram_id,event_key) DO NOTHING').bind(telegramId,eventKey,telegramId,now).run();
+      if(reserved.meta.changes!==1){skipped++;continue;}
+      if(await sendIfziTelegramMessage(bot,telegramId,message,c.env.DB)){sent++;}
+      else{
+        await c.env.DB.prepare('DELETE FROM telegram_bot_events WHERE telegram_id=? AND event_key=?').bind(telegramId,eventKey).run();
+        failed++;
+      }
+    }
+    return c.json({ok:true,checked:(rows.results||[]).length,sent,failed,skipped});
+  }catch(error){
+    console.error('IFZI mining-ready Telegram reminders failed:',error);
+    return jsonError(c,'Mining completion reminders could not be processed.',503);
+  }
+});
 app.post('/api/user/language',async c=>{
   const body=await c.req.json().catch(()=>({}));
   const language=String(body.language||'en').toLowerCase();
@@ -1064,6 +1093,7 @@ app.post('/api/wallet/connect',async c=>{
 });
 app.get('/api/user',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
+  await c.env.DB.prepare("INSERT OR IGNORE INTO reward_balances(user_id,available_raw,total_earned_raw,total_referral_raw) VALUES(?,'0','0','0')").bind(user.id).run();
   const bal=await c.env.DB.prepare('SELECT available_raw,total_earned_raw,total_referral_raw FROM reward_balances WHERE user_id=?').bind(user.id).first() as any;
   const totals=await c.env.DB.prepare("SELECT COALESCE(SUM(CAST(gross_raw AS INTEGER)),0) AS gross FROM claims WHERE user_id=?").bind(user.id).first() as any;
   const profile=await c.env.DB.prepare('SELECT referral_code,telegram_id,telegram_username FROM users WHERE id=?').bind(user.id).first() as any;
@@ -1078,7 +1108,7 @@ app.get('/api/user',async c=>{
 
 
 
-const IFZI_LP_USER_TIER_THRESHOLDS=[1_000_000_000n,3_000_000_000n,7_000_000_000n,15_000_000_000n] as const;
+const IFZI_LP_USER_TIER_THRESHOLDS=[1_000_000_000n,2_000_000_000n,3_000_000_000n,4_000_000_000n] as const;
 const IFZI_LP_USER_LEVEL_RATES=[0n,70_000n,80_000n,95_000n,115_000n] as const;
 function getIfziLpTier(tonEquivalentRaw:bigint):number{
   let tier=0;
@@ -1735,7 +1765,8 @@ app.post('/api/mining/claim',async c=>{
   statements.push(c.env.DB.prepare("INSERT INTO daily_task_windows(cycle_id,user_id,opened_at,expires_at) SELECT ?,?,?,? WHERE changes()=1 AND EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='mining_claim' AND reference_id=?) ON CONFLICT(cycle_id) DO NOTHING").bind(cycle.id,user.id,now,now+DAY,cycle.id));
   const results=await c.env.DB.batch(statements);
   if(results[0]?.meta?.changes!==1 || results[1]?.meta?.changes!==1 || results[2]?.meta?.changes!==1 || results[3]?.meta?.changes!==1 || results[4]?.meta?.changes!==1 || (user.referred_by&&(results[5]?.meta?.changes!==1 || results[6]?.meta?.changes!==1)) || results[results.length-1]?.meta?.changes!==1)return jsonError(c,'Cycle already claimed, daily task window not created, or mining pool allocation exhausted',409);
-  return c.json({ok:true,reward:fmt(own),gross_reward:fmt(gross),referral_reward:fmt(referral)});
+  const updatedBalance=await c.env.DB.prepare('SELECT available_raw,total_earned_raw FROM reward_balances WHERE user_id=?').bind(user.id).first() as any;
+  return c.json({ok:true,reward:fmt(own),gross_reward:fmt(gross),referral_reward:fmt(referral),available_rewards:fmt(updatedBalance?.available_raw||'0'),lifetime_mined:fmt(updatedBalance?.total_earned_raw||'0')});
 });
 app.post('/api/withdrawals/request',async c=>{
  const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
