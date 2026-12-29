@@ -5591,7 +5591,7 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
    try{await lpApi('/api/lp/user/cancel','POST',{confirmNotBroadcast:true});if(lpState)lpState.pending_deposit=null}
    catch(error){setStatus('The previous LP request could not be cleared safely: '+error.message,true);return}
   }
-  if(lpState?.pending_deposit&&!lpPrepared)throw new Error('A previous LP deposit is still awaiting on-chain verification. Refresh its status before trying again.');
+  if(lpState?.pending_deposit&&!lpPrepared){setStatus('A previous LP deposit is still awaiting on-chain verification. Refresh its status before trying again.',true);updateControls();return;}
   lpPrepared=null;lpQuote=null;lpSendAttempted=false;
   try{
    if(!lpWalletCorrect)throw new Error('Connect the registered IFZI wallet on TON Mainnet first.');
