@@ -1742,7 +1742,7 @@ body{background-color:#07111d!important}
  <div class="wallet-heading"><div><div class="eyebrow">PERSONAL TON WALLET · SELF-CUSTODY</div><h2>IFZI WALLET</h2><p class="muted">Your wallet assets and IFZI rewards, in one place.</p></div><button class="btn" id="walletRefreshBtn" type="button">↻ REFRESH</button></div>
  <div class="wallet-portfolio-hero" aria-label="Total TON and IFZI wallet portfolio"><div class="wallet-portfolio-brand"><img src="https://fahwaofficial.github.io/images/photo3.jpg" alt="IFZI logo"><div><b>IFZI</b><small>PERSONAL ASSET VAULT · TON MAINNET</small></div><span class="wallet-portfolio-live"><i></i> LIVE</span></div><div class="wallet-portfolio-total-label">TOTAL WALLET VALUE</div><strong class="wallet-portfolio-total" id="walletPortfolioTotal">— USD</strong><div class="wallet-portfolio-breakdown"><div><span>TONCOIN · GRAM</span><b id="walletPortfolioTonValue">— USD</b><small><span id="walletPortfolioTonAmount">— TON</span> · <em id="walletPortfolioTonChange">—</em></small></div><div><span>IFZI TOKEN</span><b id="walletPortfolioIfziValue">— USD</b><small><span id="walletPortfolioIfziAmount">— IFZI</span> · <em id="walletPortfolioIfziChange">—</em></small></div></div><div class="wallet-portfolio-watermark" aria-hidden="true">IFZI</div></div>
  <div class="wallet-mini-charts"><div class="wallet-mini-chart"><div class="mini-chart-head"><span>TON / USD</span><b id="tonChartPrice">—</b></div><svg id="tonMiniChart" viewBox="0 0 320 88" role="img" aria-label="TON price over the last 24 hours"><polyline points="0,70 40,55 80,62 120,35 160,47 200,26 240,38 280,18 320,24" fill="none" stroke="#83e8d2" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><small>24-hour trend · CoinGecko</small></div><div class="wallet-mini-chart"><div class="mini-chart-head"><span>IFZI / USD</span><b id="ifziChartPrice">—</b></div><svg id="ifziMiniChart" viewBox="0 0 320 88" role="img" aria-label="IFZI price over the last 24 hours"><polyline points="0,70 40,55 80,62 120,35 160,47 200,26 240,38 280,18 320,24" fill="none" stroke="#9bb8ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><small>24-hour pool trend · GeckoTerminal</small><div class="wallet-chart-holding"><span>YOUR WALLET · TOTAL IFZI VALUE</span><b id="ifziChartWalletValue">— USD</b></div></div></div>
- <div class="wallet-balance-pair"><div class="vault-balance-card wallet-reward-card wallet-main-balance"><div class="wallet-balance-label">IFZI REWARDS · IN-APP</div><strong id="availableVault">0 IFZI</strong><small class="wallet-reward-safe">Your balance is safe. Mining and task rewards stay recorded in your IFZI account.</small><span class="wallet-balance-tag">BOT REWARDS · WITHDRAWAL RULES APPLY</span></div><div class="wallet-connected-card"><div class="wallet-balance-label">CONNECTED WALLET · ON-CHAIN</div><div class="wallet-connected-assets"><div><span class="wallet-coin-icon gram-icon">T</span><small>TON</small><b id="walletTopTonBalance">— TON</b></div><div><span class="wallet-coin-icon ifzi-icon">I</span><small>IFZI</small><b id="walletTopIfziBalance">— IFZI</b></div></div><small>These are your own self-custody assets, not bot rewards. They remain in your connected wallet.</small></div></div>
+ <div class="wallet-balance-pair"><div class="vault-balance-card wallet-reward-card wallet-main-balance"><div class="wallet-balance-label">IFZI REWARDS · IN-APP</div><strong id="availableVault">0 IFZI</strong><small class="wallet-reward-safe">Your existing IFZI bot balance remains saved. New 24-hour mining rewards are shown separately before you claim.</small><div id="pendingMiningRewardRow" class="pending-mining-reward" hidden><span>24H REWARD READY TO CLAIM</span><strong id="pendingMiningReward">0 IFZI</strong><small id="projectedVaultBalance">Bot balance after claim: — IFZI</small></div><span class="wallet-balance-tag">BOT REWARDS · WITHDRAWAL RULES APPLY</span></div><div class="wallet-connected-card"><div class="wallet-balance-label">CONNECTED WALLET · ON-CHAIN</div><div class="wallet-connected-assets"><div><span class="wallet-coin-icon gram-icon">T</span><small>TON</small><b id="walletTopTonBalance">— TON</b></div><div><span class="wallet-coin-icon ifzi-icon">I</span><small>IFZI</small><b id="walletTopIfziBalance">— IFZI</b></div></div><small>These are your own self-custody assets, not bot rewards. They remain in your connected wallet.</small></div></div>
  <div class="wallet-quick-actions wallet-quick-actions-top" id="walletReceive"><button class="btn" type="button" id="walletReceiveAction">＋ RECEIVE</button><button class="btn" type="button" id="walletSendAction">↗ SEND</button><button class="btn" type="button" id="walletWithdrawJump">↑ WITHDRAW</button><button class="btn primary" type="button" id="walletSwapAction">⇄ SWAP</button></div>
  <section class="pixelhell-season" id="pixelhellSeason" aria-label="PixelHell season profile">
   <div class="pixelhell-season-top"><div><div class="pixelhell-kicker">✦ IFZI · PIXELHELL COLLECTION</div><h2>SEASON 01 <span>90 DAYS</span></h2></div><div class="pixelhell-live"><i></i> LIVE SEASON</div></div>
@@ -2312,16 +2312,9 @@ async function onWallet(w){
 
 async function ensureMiningStarted(){
  try{
-  let started=await api('/api/mining/start','POST',{});
-  if(started.status==='ready'&&!autoClaimBusy){
-   autoClaimBusy=true;
-   try{
-    const claimed=await api('/api/mining/claim','POST',{});
-    if(!claimed.already)showRewardCelebration(claimed.reward,'Automatic 24-hour mining claim');
-    msg('mineMsg','ok','Welcome back! Your completed mining reward was claimed automatically.');
-    started=await api('/api/mining/start','POST',{});
-   }finally{autoClaimBusy=false}
-  }
+  // Never claim a completed cycle on entry or app resume. The user must see
+  // the pending reward and explicitly tap Claim; only an idle account starts.
+  const started=await api('/api/mining/start','POST',{});
   cycleEnd=started.ends_at;
   applyLevelStyle(started.level);
   $('mineLevel').textContent='LEVEL '+started.level;
@@ -2369,6 +2362,7 @@ window.addEventListener('focus',()=>pulseMiningEntry());
 function syncMineAction(){
  const b=$('mineActionBtn'),label=$('mineActionLabel');
  const hint=$('mineActionHint');
+ b.classList.toggle('claim-ready-pulse',!!token&&!$('claimBtn').disabled);
  if(!token){b.disabled=false;label.textContent=wallet?'WALLET CONNECTED · LOADING ACCOUNT':'CONNECT WALLET TO START';if(hint)hint.textContent='Open IFZI inside Telegram and connect your TON wallet. Your 24-hour cycle is saved to your account.';return}
  if(!$('claimBtn').disabled){b.disabled=false;label.textContent='CLAIM REWARD · TAP TO COLLECT';if(hint)hint.textContent='Your 24-hour reward is ready. Tap CLAIM in the center of the screen to collect your IFZI and continue.';return}
  if(!$('startBtn').disabled){b.disabled=false;label.textContent='START 24-HOUR MINING';if(hint)hint.textContent='No extraction cycle is active yet. Tap the center IFZI button once to start your first 24-hour cycle.';return}
@@ -2390,6 +2384,16 @@ function countdown(){
  draw();tick=setInterval(draw,1000);
 }
 
+async function renderMiningVaultPreview(user,status){
+ const row=$('pendingMiningRewardRow'),amount=$('pendingMiningReward'),total=$('projectedVaultBalance');
+ if(!row||!amount||!total)return;
+ const ready=status?.status==='ready'&&status?.reward_raw!==undefined;
+ row.hidden=!ready;
+ if(!ready){amount.textContent='0 IFZI';total.textContent='Bot balance after claim: — IFZI';return}
+ const existing=Number(user?.available_rewards||0),pending=Number(status.reward||0);
+ amount.textContent=pending.toLocaleString('en-US',{maximumFractionDigits:3})+' IFZI';
+ total.textContent='Bot balance after claim: '+(existing+pending).toLocaleString('en-US',{maximumFractionDigits:3})+' IFZI';
+}
 async function refresh(){
  if(!token)return;
  const u=await api('/api/user');window.IFZI_USER_PROFILE=u;if(typeof window.IFZI_GOLD_LP_INIT==='function')void window.IFZI_GOLD_LP_INIT(u);
@@ -2424,6 +2428,7 @@ async function refresh(){
  await loadWheelState();
  void loadLeaderboard();
  const s=await api('/api/mining/status');
+ renderMiningVaultPreview(u,s);
  if(s.status==='active'||s.status==='ready'){
   cycleEnd=s.ends_at;applyLevelStyle(s.level);$('mineLevel').textContent='LEVEL '+s.level;$('profileLevel').textContent='LEVEL '+s.level;$('dailyRate').textContent=dailyRateLabel(s);
   countdown();$('mineStatus').textContent=s.status==='ready'?'Cycle complete · tap logo to claim':'Mining active';
@@ -5441,6 +5446,20 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
 .ifzi-lp-mining-boost{margin:10px 0 15px;padding:12px 14px;border:1px solid rgba(208,226,245,.18);border-radius:14px;background:rgba(10,20,31,.28);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#d9e8f6;font-size:11px;line-height:1.65;box-shadow:inset 0 1px rgba(255,255,255,.08)}
 .ifzi-lp-mining-boost::before{content:'✦ ';color:#e5c986}
 @media(max-width:540px){.ifzi-lp-feature-strip{align-items:flex-start}.ifzi-lp-feature-strip strong{font-size:10px}}
+
+.pending-mining-reward{display:grid;gap:4px;margin-top:12px;padding:12px 13px;border:1px solid #dce5ed55;border-radius:13px;background:linear-gradient(120deg,#dce5ed12,#8daeff0a)}
+.pending-mining-reward[hidden]{display:none!important}
+.pending-mining-reward span{font-size:9px;font-weight:900;letter-spacing:.13em;color:#dce5ed}
+.pending-mining-reward strong{font:800 21px 'Space Grotesk',sans-serif;color:#f5f7fa}
+.pending-mining-reward small{font-size:10px;color:#aab5bf}
+.ifzi-lp-spinner{display:inline-block;width:15px;height:15px;flex:0 0 15px;border:2px solid #ffffff55;border-top-color:#fff;border-radius:50%;animation:ifzi-lp-spin .72s linear infinite}
+@keyframes ifzi-lp-spin{to{transform:rotate(360deg)}}
+@keyframes ifzi-claim-ready-pulse{0%,100%{transform:scale(1);filter:drop-shadow(0 0 3px #8df5d977)}50%{transform:scale(1.045);filter:drop-shadow(0 0 24px #7af4d9ee)}}
+@keyframes ifzi-claim-ring-pulse{0%,100%{stroke:#dce7ef;filter:drop-shadow(0 0 3px #dce7ef55)}50%{stroke:#72f2d5;filter:drop-shadow(0 0 15px #72f2d5)}}
+.mine-orb.claim-ready-pulse .mine-ring-wrap{animation:ifzi-claim-ready-pulse 1.25s ease-in-out infinite}
+.mine-orb.claim-ready-pulse .mine-ring-progress{animation:ifzi-claim-ring-pulse 1.25s ease-in-out infinite}
+.mine-orb.claim-ready-pulse .mine-ring-wrap:after{content:'CLAIM NOW';opacity:1;background:#07111df2;box-shadow:0 0 25px #72f2d5aa}
+@media(prefers-reduced-motion:reduce){.mine-orb.claim-ready-pulse .mine-ring-wrap,.mine-orb.claim-ready-pulse .mine-ring-progress{animation:none}}
 </style>
 <script id="ifzi-gold-lp-pilot-v2">
 (()=>{
@@ -5453,7 +5472,7 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
  const TON_MASTER='EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9c';
  const LP_API='https://ujaohrvinlqyicnkqjwi.supabase.co/functions/v1/ifzi-api';
  const SLIPPAGE='0.01';
- let lpUI=null,lpWallet=null,lpWalletCorrect=false,lpDepositMode='TON',lpState=null,lpQuote=null,lpPrepared=null,lpBusy=false,lpStatusBusy=false,lpPreviewFailed=false,lpCorePromise=null,lpSdkPromise=null,lpTonPromise=null,lpApiPromise=null,lpApiSdkPromise=null,lpTonClient=null,lpPoolMetaPromise=null,lpAssetMetaPromise=null,lpPollTimer=null,lpInitialized=false,lpWalletListenerBound=false,lpSendAttempted=false,lpDebounce=null,lpIfziPriceQuotePromise=null,lpIfziAmountTouched=false;
+ let lpUI=null,lpWallet=null,lpWalletCorrect=false,lpDepositMode='TON',lpState=null,lpQuote=null,lpPrepared=null,lpBusy=false,lpStatusBusy=false,lpPreviewFailed=false,lpCorePromise=null,lpSdkPromise=null,lpTonPromise=null,lpApiPromise=null,lpApiSdkPromise=null,lpTonClient=null,lpPoolMetaPromise=null,lpAssetMetaPromise=null,lpPollTimer=null,lpInitialized=false,lpWalletListenerBound=false,lpSendAttempted=false,lpDebounce=null,lpIfziPriceQuotePromise=null,lpIfziAmountTouched=false,lpSimulationCache=new Map();
  const $id=id=>document.getElementById(id);
  const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
  function setStatus(message,error=false){const el=$id('ifziLpStatus');if(el){el.textContent=String(message||'');el.style.color=error?'#ff9b9b':'#aeb9b8'}}
@@ -5507,6 +5526,18 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
   })().catch(error=>{lpPoolMetaPromise=null;throw error});
   await Promise.all([lpAssetMetaPromise,lpPoolMetaPromise]);
   return true;
+ }
+ async function getLpSimulation(mode,tonRaw,ifziRaw){
+  const key=String(mode)+':'+String(tonRaw)+':'+String(ifziRaw);
+  if(lpSimulationCache.has(key))return lpSimulationCache.get(key);
+  const apiMod=await apiSdk(),client=new apiMod.StonApiClient();
+  const simulation=await client.simulateLiquidityProvision({
+   provisionType:'Arbitrary',poolAddress:POOL,slippageTolerance:SLIPPAGE,
+   tokenA:TON_MASTER,tokenB:IFZI_MASTER,tokenAUnits:String(tonRaw),tokenBUnits:String(ifziRaw),
+   walletAddress:lpWallet.account.address
+  });
+  lpSimulationCache.set(key,simulation);
+  return simulation;
  }
  async function normalizeAddress(value){const mod=await core();return mod.Address.parse(String(value||'')).toRawString()}
  function hasAdminSession(profile){return !!profile&&String(profile.telegram_id||'')===ADMIN_ID&&!!token}
@@ -5610,7 +5641,8 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
   if(button){
    const previewReady=!!(lpPrepared&&lpQuote&&Date.now()-lpQuote.createdAt<300000&&Date.now()-lpPrepared.createdAt<300000);
    button.disabled=lpBusy||lpSendAttempted||!lpWalletCorrect||pendingOther||tier>=4||(!previewReady&&!lpPreviewFailed);
-   button.textContent=lpBusy?'CALCULATING LIVE LP…':previewReady?'OPEN WALLET · CONFIRM LP DEPOSIT':lpPreviewFailed?'RETRY LP PREVIEW':'PREPARING LIVE LP PREVIEW…';
+   if(lpBusy)button.innerHTML='<span class="ifzi-lp-spinner" aria-hidden="true"></span><span>PLEASE WAIT…</span>';
+   else button.textContent=previewReady?'OPEN WALLET · CONFIRM LP DEPOSIT':lpPreviewFailed?'RETRY LP PREVIEW':'PREPARING LIVE LP PREVIEW…';
   }
  }
  function updateModeFields(){
@@ -5626,7 +5658,8 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
    catch(error){setStatus('The previous LP request could not be cleared safely: '+error.message,true);return}
   }
   if(lpState?.pending_deposit&&!lpPrepared){setStatus('A previous LP deposit is still awaiting on-chain verification. Refresh its status before trying again.',true);updateControls();return;}
-  lpPrepared=null;lpQuote=null;lpSendAttempted=false;lpPreviewFailed=false;updateControls();
+  lpPrepared=null;lpQuote=null;lpSendAttempted=false;lpPreviewFailed=false;
+  lpBusy=true;updateControls();setStatus('Please wait… preparing your LP preview.');
   try{
    if(!lpWalletCorrect)throw new Error('Connect the registered IFZI wallet on TON Mainnet first.');
    if(lpDepositMode!=='TON'&&!lpIfziAmountTouched)await ensureIfziAmountForOneTon();
@@ -5635,8 +5668,7 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
    if(lpDepositMode==='TON'&&BigInt(tonRaw)<=0n)throw new Error('Enter a TON amount greater than zero.');
    if(lpDepositMode==='IFZI'&&BigInt(ifziRaw)<=0n)throw new Error('Enter an IFZI amount greater than zero.');
    if(lpDepositMode==='BOTH'&&(BigInt(tonRaw)<=0n||BigInt(ifziRaw)<=0n))throw new Error('Enter a positive TON amount and a positive IFZI amount.');
-   lpBusy=true;updateControls();setStatus('Please wait… calculating the live STON.fi liquidity preview.');
-   setQuote('Preparing the live STON.fi preview…');
+   setQuote('Please wait… finalizing the STON.fi preview.');
    const [apiMod,coreMod,sdkMod,tonMod]=await Promise.all([apiSdk(),core(),sdk(),ton()]);
    const client=new apiMod.StonApiClient();
    if(!lpPoolMetaPromise)lpPoolMetaPromise=(async()=>{
@@ -5664,11 +5696,7 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
    const tonAddress=tonAsset.contractAddress||tonAsset.address,ifziAddress=ifziAsset.contractAddress||ifziAsset.address;
    if(await normalizeAddress(tonAddress)!==await normalizeAddress(TON_MASTER))throw new Error('STON.fi returned unexpected TON asset metadata.');
    if(await normalizeAddress(ifziAddress)!==await normalizeAddress(IFZI_MASTER))throw new Error('STON.fi returned an unexpected IFZI asset.');
-   const simulation=await client.simulateLiquidityProvision({
-    provisionType:'Arbitrary',poolAddress:POOL,slippageTolerance:SLIPPAGE,
-    tokenA:tonAddress,tokenB:ifziAddress,tokenAUnits:tonRaw,tokenBUnits:ifziRaw,
-    walletAddress:lpWallet.account.address
-   });
+   const simulation=await getLpSimulation(lpDepositMode,tonRaw,ifziRaw);
    if(simulation.provisionType!=='Arbitrary')throw new Error('STON.fi did not return an Arbitrary liquidity preview.');
    if(await normalizeAddress(simulation.tokenA)!==await normalizeAddress(tonAddress)||await normalizeAddress(simulation.tokenB)!==await normalizeAddress(ifziAddress))throw new Error('The simulation returned a different token pair.');
    const actualTon=String(simulation.tokenAUnits||'0'),actualIfzi=String(simulation.tokenBUnits||'0');
@@ -5819,7 +5847,21 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
    await pricePromise;
    if(lpWalletCorrect&&!lpState?.pending_deposit){
     await warmPromise;
+    await pricePromise;
     await loadQuote();
+    // Simulate the two alternative modes in the background while the default
+    // 1 TON preview is ready. Switching modes then reuses these cached quotes.
+    const tonRaw=parseRaw($id('ifziLpTonAmount')?.value);
+    const ifziRaw=parseRaw($id('ifziLpIfziAmount')?.value);
+    lpBusy=true;updateControls();setStatus('Please wait… preparing IFZI-only and combined LP previews.');
+    try{
+     await Promise.all([
+      getLpSimulation('IFZI','0',ifziRaw),
+      getLpSimulation('BOTH',tonRaw,ifziRaw)
+     ]);
+     setStatus('All three LP options are pre-calculated. Choose a mode and open your wallet.');
+    }catch(error){console.warn('An alternative LP preview will retry when selected:',error);setStatus('TON preview is ready. An alternative preview will finish when selected.')}
+    finally{lpBusy=false;updateControls()}
    }
   }catch(error){setStatus('Wallet setup failed: '+(error?.message||String(error)),true)}
   if(!lpPollTimer)lpPollTimer=setInterval(()=>{if(!document.hidden&&token&&hasAdminSession(window.IFZI_USER_PROFILE))void refreshStatus()},20000);
