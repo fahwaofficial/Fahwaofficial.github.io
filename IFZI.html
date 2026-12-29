@@ -1995,10 +1995,10 @@ body{background-color:#07111d!important}
  <div class="ifzi-lp-mining-boost" id="ifziLpMiningBoost" aria-live="polite">Checking your wallet's LP position…</div>
  <div class="ifzi-lp-safety"><span class="ifzi-lp-shield">✓</span><div><b>SELF-CUSTODY · PER-USER VERIFICATION</b><span>IFZI checks the LP Jetton balance of the wallet linked to your own Telegram account. LP tokens are not transferred to the IFZI treasury. If you withdraw LP, your qualifying level can decrease at the next on-chain check.</span></div></div>
  <div class="ifzi-lp-wallet-row">
-  <div class="ifzi-lp-wallet-info"><small>YOUR REGISTERED TON WALLET</small><strong id="ifziLpTreasuryAddress">—</strong><span id="ifziLpWalletStatus">Checking the connected wallet…</span></div>
+  <div class="ifzi-lp-wallet-info"><small>ADMIN PILOT TREASURY WALLET</small><strong id="ifziLpTreasuryAddress">—</strong><span id="ifziLpWalletStatus">Checking the connected wallet…</span></div>
  </div>
  <div class="ifzi-lp-stats">
-  <div><small>YOUR ON-CHAIN LP BALANCE</small><b id="ifziLpBalance">— LP</b><span>Verified from TON Mainnet</span></div>
+  <div><small>TREASURY ON-CHAIN LP BALANCE</small><b id="ifziLpBalance">— LP</b><span>Verified from TON Mainnet</span></div>
   <div><small>LP LEVEL PROGRESS</small><b id="ifziLpProgress">0 / 4</b><span id="ifziLpNextLabel">Next: LP I · Mining Level 12</span></div>
  </div>
  <div class="ifzi-lp-level-head"><div><span class="eyebrow">YOUR LP LADDER</span><h3>Four ownership thresholds</h3></div><span class="ifzi-lp-chain-label">LEVELS 12–15</span></div>
@@ -5537,7 +5537,7 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
   try{const mod=await core();shortAddress=mod.Address.parse(lpWallet.account.address).toString({urlSafe:true,bounceable:true,testOnly:false})}catch{}
   lpWalletCorrect=await isRegisteredWalletConnected();
   if(address)address.textContent=shortAddress;
-  label.textContent=lpWalletCorrect?'Registered IFZI wallet matched · TON Mainnet':('This wallet does not match your registered IFZI wallet. No LP transaction is enabled.');
+  label.textContent=lpWalletCorrect?'Treasury wallet matched · private admin pilot · TON Mainnet':('This wallet does not match your registered IFZI wallet. No LP transaction is enabled.');
   updateControls();
  }
  function renderLevels(){
@@ -5574,7 +5574,7 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
    }else if(Number(state.unlocked_tier)>=4){
     setStatus('All four LP levels are unlocked. Your LP tokens remain in your wallet; withdrawing can reduce your level.');
    }else{
-    setStatus('Wallet ownership verified. Add any amount of TON, IFZI, or both to increase your LP value and qualify for the next level.');
+    setStatus('Treasury wallet verified. Add TON, IFZI, or both to increase the verified LP value and qualify for the next level.');
    }
    if(lpPrepared&&state.latest_deposit?.id===lpPrepared.prep.id&&state.latest_deposit.status==='confirmed'){
     lpPrepared=null;lpQuote=null;lpSendAttempted=false;
