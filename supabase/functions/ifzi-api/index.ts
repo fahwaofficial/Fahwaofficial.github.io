@@ -2863,7 +2863,8 @@ app.get('/api/boost/config',async c=>{
   const existing=await c.env.DB.prepare("SELECT id,status FROM ton_boost_payments WHERE user_id=? AND status IN ('pending_manual','paid','verified') LIMIT 1").bind(user.id).first() as any;
   const ledger=await c.env.DB.prepare("SELECT id FROM pool_ledger WHERE event_type='boost_task' AND user_id=? LIMIT 1").bind(user.id).first();
   const credited=existing?.status==='paid'||existing?.status==='verified'||!!ledger;
-  return c.json({receiver,amountNano:'50000000',reward:'5000',network:'TON Mainnet',mandatory_for_withdrawal:true,claimed:!!credited,pendingVerification:existing?.status==='pending_manual'});
+  const reward=await getBoostRewardTokens(c,nowSec());
+  return c.json({receiver,amountNano:'50000000',reward:String(reward),network:'TON Mainnet',mandatory_for_withdrawal:true,claimed:!!credited,pendingVerification:existing?.status==='pending_manual'});
 });
 app.post('/api/boost/verify-boc',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
