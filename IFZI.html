@@ -1848,53 +1848,7 @@ body{background-color:#07111d!important}
 
 <section class="panel screen-hidden" id="levelLadder" data-screen="mine"><h2>Mining levels · IFZI balance tiers</h2><p class="muted">Your level is recalculated from your verified IFZI balance in the connected wallet and available IFZI rewards balance whenever a new 24-hour cycle starts. Each level has a fixed daily reward; higher balance tiers unlock substantially higher rates.</p><div class="rows"><div class="row" data-level="1"><span>Level 1 · 0 IFZI</span><b>250 IFZI / day</b></div><div class="row" data-level="2"><span>Level 2 · 10,000 IFZI</span><b>1,000 IFZI / day</b></div><div class="row" data-level="3"><span>Level 3 · 25,000 IFZI</span><b>5,000 IFZI / day</b></div><div class="row" data-level="4"><span>Level 4 · 50,000 IFZI</span><b>6,500 IFZI / day</b></div><div class="row" data-level="5"><span>Level 5 · 100,000 IFZI</span><b>8,000 IFZI / day</b></div><div class="row" data-level="6"><span>Level 6 · 200,000 IFZI</span><b>10,000 IFZI / day</b></div><div class="row" data-level="7"><span>Level 7 · 350,000 IFZI</span><b>15,000 IFZI / day</b></div><div class="row" data-level="8"><span>Level 8 · 500,000 IFZI</span><b>22,000 IFZI / day</b></div><div class="row" data-level="9"><span>Level 9 · 750,000 IFZI</span><b>30,000 IFZI / day</b></div><div class="row" data-level="10"><span>Level 10 · 1,000,000 IFZI</span><b>50,000 IFZI / day</b></div><div class="row" data-level="11"><span>Level 11 · 2,000,000 IFZI</span><b>60,000 IFZI / day</b></div></div><p class="muted">The Level 11 base rate is 60,000 IFZI/day at 2,000,000 IFZI. Each additional 100,000 IFZI above that balance adds +1% (maximum +100%), so holdings above Level 11 continue to increase the daily rate. The server verifies balances at cycle start; the displayed rate is a server-accounted reward, not guaranteed income.</p></section>
 
-<section class="panel screen-hidden ifzi-gold-lp-pilot" id="ifziGoldLpPilot" data-screen="mine" hidden>
- <div class="ifzi-lp-head">
-  <div><div class="eyebrow">IFZI · GOLD LIQUIDITY PROGRAM</div><h2>GOLD LP CHALLENGE</h2><p>Five independent Gold levels, linked to Mining Levels 7–11. This private pilot is restricted to the verified administrator account.</p></div>
-  <span class="ifzi-lp-admin-tag">ADMIN PILOT</span>
- </div>
- <div class="ifzi-lp-safety"><span class="ifzi-lp-shield">✓</span><div><b>SELF-CUSTODY · TREASURY ONLY</b><span>Your mining wallet and mining records are not used here. The LP transaction is sent only from the verified IFZI treasury wallet. IFZI never receives your seed phrase or private key.</span></div></div>
- <div class="ifzi-lp-wallet-row">
-  <div class="ifzi-lp-wallet-info"><small>PROTECTED TREASURY WALLET</small><strong id="ifziLpTreasuryAddress">UQAzPsvm…E4Lb40D</strong><span id="ifziLpWalletStatus">Using the wallet already connected to the app.</span></div>
-  <button class="btn" type="button" id="ifziLpConnectBtn" hidden disabled>CONNECT TREASURY WALLET</button>
- </div>
- <div class="ifzi-lp-stats">
-  <div><small>ON-CHAIN LP BALANCE</small><b id="ifziLpBalance">— LP</b><span>Verified from TON Mainnet</span></div>
-  <div><small>GOLD PROGRESS</small><b id="ifziLpProgress">0 / 5</b><span id="ifziLpNextLabel">Next: Gold I · Mining Level 7</span></div>
- </div>
- <div class="ifzi-lp-level-head"><div><span class="eyebrow">YOUR GOLD LADDER</span><h3>Unlock each level in sequence</h3></div><span class="ifzi-lp-chain-label">5 LEVELS · 1 TON EACH</span></div>
- <div class="ifzi-lp-level-grid" id="ifziLpLevelGrid">
-  <div class="ifzi-lp-tier locked"><span class="ifzi-lp-tier-mark">🔒</span><div><b>GOLD I</b><small>MINING LEVEL 7</small></div><em>LOCKED</em></div>
-  <div class="ifzi-lp-tier locked"><span class="ifzi-lp-tier-mark">🔒</span><div><b>GOLD II</b><small>MINING LEVEL 8</small></div><em>LOCKED</em></div>
-  <div class="ifzi-lp-tier locked"><span class="ifzi-lp-tier-mark">🔒</span><div><b>GOLD III</b><small>MINING LEVEL 9</small></div><em>LOCKED</em></div>
-  <div class="ifzi-lp-tier locked"><span class="ifzi-lp-tier-mark">🔒</span><div><b>GOLD IV</b><small>MINING LEVEL 10</small></div><em>LOCKED</em></div>
-  <div class="ifzi-lp-tier locked"><span class="ifzi-lp-tier-mark">🔒</span><div><b>GOLD V</b><small>MINING LEVEL 11</small></div><em>LOCKED</em></div>
- </div>
- <div class="ifzi-lp-action-card">
-  <div class="ifzi-lp-action-title"><div><div class="eyebrow">NEXT STEP</div><h3 id="ifziLpActionHeading">Gold I · Mining Level 7</h3></div><span class="ifzi-lp-step-pill" id="ifziLpStepPill">STEP 1 OF 5</span></div>
-  <label class="ifzi-lp-amount-label">CHOOSE ONE ASSET · NEVER BOTH</label>
-  <div class="ifzi-lp-mode-switch" role="group" aria-label="Liquidity deposit asset">
-   <select id="ifziLpAssetSelect" aria-label="Choose deposit asset"><option value="TON" selected>TON · 1 TON (default)</option><option value="IFZI">IFZI · equivalent to 1 TON</option></select>
-  </div>
-  <label class="ifzi-lp-amount-label" for="ifziLpAmount">ONE TON VALUE PER GOLD LEVEL</label>
-  <div class="ifzi-lp-amount-wrap"><input id="ifziLpAmount" type="text" inputmode="none" value="1" readonly aria-label="One TON equivalent deposit"><b id="ifziLpAmountUnit">TON</b><span id="ifziLpPriceRefresh">PRICE REFRESHES EVERY 24H</span></div>
-  <div class="ifzi-lp-quote" id="ifziLpQuote">Loading the live STON.fi preview from the wallet already connected to the app…</div>
-  <button class="btn primary ifzi-lp-confirm-btn" type="button" id="ifziLpConfirmBtn" disabled>PREPARING 1 TON · PLEASE WAIT</button>
-  <p class="ifzi-lp-status" id="ifziLpStatus" role="status" aria-live="polite">Pilot access is restricted. No transaction is sent until you review and approve it in the treasury wallet.</p>
-  <p class="ifzi-lp-fee-note">Keep additional TON in the treasury wallet for network fees. The wallet shows the final transaction details before you approve.</p>
- </div>
- <details class="ifzi-lp-help">
-  <summary>HOW THE GOLD LP LEVELS WORK</summary>
-  <div class="ifzi-lp-help-body">
-   <p><b>1 · Use the connected wallet.</b> The LP ladder reuses the TON wallet already connected to the app. No second connection is required.</p>
-   <p><b>2 · Choose one asset.</b> Provide exactly 1 TON, or the IFZI amount equal to 1 TON using the daily pool-reserve price. The two assets are never combined in one deposit.</p>
-   <p><b>3 · Approve one transaction.</b> STON.fi V2.2 builds the single-sided TON or IFZI transaction. Your treasury wallet signs it; IFZI never signs or moves funds for you.</p>
-   <p><b>4 · Wait for on-chain verification.</b> A Gold level opens only after the treasury LP Jetton balance increases and TON Mainnet confirms the required LP amount.</p>
-   <p><b>5 · Withdrawals remain available.</b> You can withdraw LP at any time. If the treasury LP balance falls below a level threshold, that Gold level locks again automatically after the next on-chain refresh.</p>
-   <p class="ifzi-lp-help-warning">Each Gold level is a separate 1 TON step. Only the next level can be funded; later levels stay locked until the previous one is verified. This pilot is not available to other users.</p>
-  </div>
- </details>
-</section>
+
 
 <section id="ifzi-liquidity-locks" style="margin:24px auto;max-width:980px;padding:20px;border:1px solid #287e7c;border-radius:16px;background:#10201f;color:#eef8f7"><h2>IFZI / GRAM LP Lock Proof · مدارک قفل نقدینگی</h2><p>STON.fi pool: <span style="overflow-wrap:anywhere;font-family:monospace">EQBjAe1hG6qi7AqSEXR7B6tueAvY5uONHDAIa8fJuX_B64f8</span></p><p><a href="https://app.ston.fi/pools/EQBjAe1hG6qi7AqSEXR7B6tueAvY5uONHDAIa8fJuX_B64f8" target="_blank" rel="noopener">Open official pool</a> · <a href="https://fahwaofficial.github.io/ifzi-liquidity-locks.html">Open all three JVault lock receipts / مشاهده مدارک سه قفل</a></p><p>Project statement: the three receipts are LP locks for this same pool; the approximately 40% six-month monthly-vesting tranche has not been claimed and remains in the lock contract. Please verify balances and claim history on-chain. Links alone do not prove an exact percentage of the total LP supply.</p><p><a href="https://tonviewer.com/EQDdGZz4VsimZV7wkgfvqHzuESTLBqbQkxS78MvergUkhRsb" target="_blank" rel="noopener">JVault receipt 1 · EQDdGZz4VsimZV7wkgfvqHzuESTLBqbQkxS78MvergUkhRsb</a></p><p><a href="https://tonviewer.com/EQBtZt6sO1Z3ICMAMq7ROdvsto6G_qPCVfzOzDcavqPxENOY" target="_blank" rel="noopener">JVault receipt 2 · EQBtZt6sO1Z3ICMAMq7ROdvsto6G_qPCVfzOzDcavqPxENOY</a></p><p><a href="https://tonviewer.com/EQC_yPkbWn9NN2oRjyzCjzZurWnXIhnBJ47zLJd3dIVCiuVn" target="_blank" rel="noopener">JVault receipt 3 · six-month monthly vesting · EQC_yPkbWn9NN2oRjyzCjzZurWnXIhnBJ47zLJd3dIVCiuVn</a></p></section></main><aside>
 
@@ -1972,7 +1926,55 @@ body{background-color:#07111d!important}
  <p class="transparency-footnote">شفافیت یعنی تفکیک اطلاعات اعلام‌شده از اطلاعاتی که مستقلاً روی زنجیره تأیید شده‌اند. قیمت، ارزش نقدینگی و تعداد دارندگان متغیرند؛ برای ارقام لحظه‌ای از لینک‌های اکسپلورر و بازار استفاده کنید.</p>
 </section>
 </aside></div>
-<section class="panel screen-hidden" id="tasks" data-screen="tasks"><div class="screen-toolbar"><span>IFZI · COMMUNITY</span><button type="button" data-back-to-mining>← BACK TO MINING</button></div><h2>01 / Community tasks</h2><section class="panel" id="streakPanel"><h2>01 / DAILY CHECK-IN · 7-DAY STREAK</h2><div class="streak-meta"><div class="streak-stat"><b id="streakCount">0 / 7</b><span id="streakConsecutiveLabel">CONSECUTIVE DAYS</span></div><div class="streak-stat"><b id="streakNext">7 days</b><span id="streakUntilLabel">UNTIL WEEKLY REWARD</span></div><div class="streak-stat"><b id="badgeCount">3,500</b><span id="streakBonusLabel">WEEKLY BONUS · IFZI</span></div></div><div class="streak-grid" id="streakCalendar" aria-live="polite"></div><button class="btn green" id="dailyCheck" type="button" disabled data-state="connect" style="width:100%;margin:8px 0">CONNECT WALLET TO CHECK IN</button><div id="taskMsg"></div></section>
+<section class="panel screen-hidden" id="tasks" data-screen="tasks"><div class="screen-toolbar"><span>IFZI · COMMUNITY</span><button type="button" data-back-to-mining>← BACK TO MINING</button></div><h2>01 / Community tasks</h2><section class="panel ifzi-gold-lp-pilot" id="ifziGoldLpPilot" data-screen="tasks">
+ <div class="ifzi-lp-head">
+  <div><div class="eyebrow">IFZI · GOLD LIQUIDITY PROGRAM</div><h2>GOLD LP CHALLENGE</h2><p>Build verified IFZI liquidity, unlock Gold Mining Levels 7–11 and earn 5,000 IFZI for every confirmed Gold level. Private test mode · administrator only.</p></div>
+  <span class="ifzi-lp-admin-tag">ADMIN PILOT</span>
+ </div>
+ <div class="ifzi-lp-feature-strip"><span>✦</span><div><b>THE GOLD LIQUIDITY CHALLENGE</b><small>5,000 IFZI reward per verified level · one wallet approval per level</small></div><strong>5 × 5,000</strong></div>
+ <div class="ifzi-lp-safety"><span class="ifzi-lp-shield">✓</span><div><b>SELF-CUSTODY · TREASURY ONLY</b><span>Your mining wallet and mining records are not used here. The LP transaction is sent only from the verified IFZI treasury wallet. IFZI never receives your seed phrase or private key.</span></div></div>
+ <div class="ifzi-lp-wallet-row">
+  <div class="ifzi-lp-wallet-info"><small>PROTECTED TREASURY WALLET</small><strong id="ifziLpTreasuryAddress">UQAzPsvm…E4Lb40D</strong><span id="ifziLpWalletStatus">Using the wallet already connected to the app.</span></div>
+  <button class="btn" type="button" id="ifziLpConnectBtn" hidden disabled>CONNECT TREASURY WALLET</button>
+ </div>
+ <div class="ifzi-lp-stats">
+  <div><small>ON-CHAIN LP BALANCE</small><b id="ifziLpBalance">— LP</b><span>Verified from TON Mainnet</span></div>
+  <div><small>GOLD PROGRESS</small><b id="ifziLpProgress">0 / 5</b><span id="ifziLpNextLabel">Next: Gold I · Mining Level 7</span></div>
+ </div>
+ <div class="ifzi-lp-level-head"><div><span class="eyebrow">YOUR GOLD LADDER</span><h3>Unlock each level in sequence</h3></div><span class="ifzi-lp-chain-label">5 LEVELS · 1 TON EACH</span></div>
+ <div class="ifzi-lp-level-grid" id="ifziLpLevelGrid">
+  <div class="ifzi-lp-tier locked"><span class="ifzi-lp-tier-mark">🔒</span><div><b>GOLD I</b><small>MINING LEVEL 7</small></div><em>LOCKED</em></div>
+  <div class="ifzi-lp-tier locked"><span class="ifzi-lp-tier-mark">🔒</span><div><b>GOLD II</b><small>MINING LEVEL 8</small></div><em>LOCKED</em></div>
+  <div class="ifzi-lp-tier locked"><span class="ifzi-lp-tier-mark">🔒</span><div><b>GOLD III</b><small>MINING LEVEL 9</small></div><em>LOCKED</em></div>
+  <div class="ifzi-lp-tier locked"><span class="ifzi-lp-tier-mark">🔒</span><div><b>GOLD IV</b><small>MINING LEVEL 10</small></div><em>LOCKED</em></div>
+  <div class="ifzi-lp-tier locked"><span class="ifzi-lp-tier-mark">🔒</span><div><b>GOLD V</b><small>MINING LEVEL 11</small></div><em>LOCKED</em></div>
+ </div>
+ <div class="ifzi-lp-action-card">
+  <div class="ifzi-lp-action-title"><div><div class="eyebrow">NEXT STEP</div><h3 id="ifziLpActionHeading">Gold I · Mining Level 7</h3></div><span class="ifzi-lp-step-pill" id="ifziLpStepPill">STEP 1 OF 5</span></div>
+  <label class="ifzi-lp-amount-label">CHOOSE ONE ASSET · NEVER BOTH</label>
+  <div class="ifzi-lp-mode-switch" role="group" aria-label="Liquidity deposit asset">
+   <select id="ifziLpAssetSelect" aria-label="Choose deposit asset"><option value="TON" selected>TON · 1 TON (default)</option><option value="IFZI">IFZI · equivalent to 1 TON</option></select>
+  </div>
+  <label class="ifzi-lp-amount-label" for="ifziLpAmount">ONE TON VALUE PER GOLD LEVEL</label>
+  <div class="ifzi-lp-amount-wrap"><input id="ifziLpAmount" type="text" inputmode="none" value="1" readonly aria-label="One TON equivalent deposit"><b id="ifziLpAmountUnit">TON</b><span id="ifziLpPriceRefresh">PRICE REFRESHES EVERY 24H</span></div>
+  <div class="ifzi-lp-quote" id="ifziLpQuote">Loading the live STON.fi preview from the wallet already connected to the app…</div>
+  <button class="btn primary ifzi-lp-confirm-btn" type="button" id="ifziLpConfirmBtn" disabled>PREPARING 1 TON · PLEASE WAIT</button>
+  <p class="ifzi-lp-status" id="ifziLpStatus" role="status" aria-live="polite">Pilot access is restricted. No transaction is sent until you review and approve it in the treasury wallet.</p>
+  <p class="ifzi-lp-fee-note">Keep additional TON in the treasury wallet for network fees. The wallet shows the final transaction details before you approve.</p>
+ </div>
+ <details class="ifzi-help-drawer ifzi-lp-help">
+  <summary><span class="ifzi-help-icon">?</span> GOLD LP · QUICK GUIDE</summary>
+  <div class="ifzi-help-content">
+   <p><b>1 · Your connected wallet.</b> The LP ladder reuses the wallet already connected to IFZI. No second connection is required.</p>
+   <p><b>2 · Choose one asset.</b> Each Gold level requires 1 TON of liquidity value, paid as TON or the daily 1 TON equivalent in IFZI. Never both.</p>
+   <p><b>3 · One approval.</b> STON.fi prepares the single-sided LP operation. Tap the deposit button once and approve the transaction in your connected wallet. IFZI never receives your seed phrase or private key.</p>
+   <p><b>4 · Automatic reward.</b> After TON Mainnet confirms the LP increase, the level unlocks automatically and 5,000 IFZI is credited once to your IFZI in-app balance.</p>
+   <p><b>5 · Your LP stays yours.</b> LP tokens remain in the connected wallet. You can manage or withdraw them from the supported LP interface; if the verified LP balance falls, Gold access may be reduced on the next check.</p>
+   <p class="ifzi-lp-help-warning">Each level is a separate 1 TON step and requires one wallet approval. Only the next level can be funded. This is a private admin test; it is not open to other users yet.</p><p><b>STON.fi attached TON:</b> the wallet may show up to 0.8 TON attached for routing/processing. Unused excess is normally returned by the protocol; the actual network/contract costs are not refundable. Always review the final wallet screen.</p>
+  </div>
+ </details>
+</section>
+<section class="panel" id="streakPanel"><h2>01 / DAILY CHECK-IN · 7-DAY STREAK</h2><div class="streak-meta"><div class="streak-stat"><b id="streakCount">0 / 7</b><span id="streakConsecutiveLabel">CONSECUTIVE DAYS</span></div><div class="streak-stat"><b id="streakNext">7 days</b><span id="streakUntilLabel">UNTIL WEEKLY REWARD</span></div><div class="streak-stat"><b id="badgeCount">3,500</b><span id="streakBonusLabel">WEEKLY BONUS · IFZI</span></div></div><div class="streak-grid" id="streakCalendar" aria-live="polite"></div><button class="btn green" id="dailyCheck" type="button" disabled data-state="connect" style="width:100%;margin:8px 0">CONNECT WALLET TO CHECK IN</button><div id="taskMsg"></div></section>
 <div class="live-ads-top"><div class="live-ads-heading"><span>✦ LIVE COMMUNITY ADS</span><b id="adCount">—</b></div><div id="adListings" class="ad-list"><p class="muted">تبلیغات فعال در اینجا نمایش داده می‌شوند.</p></div></div>
 
 <details class="ifzi-help-drawer task-help mandatory-task-notice" id="mandatoryTaskNotice"><summary><span class="ifzi-help-icon">?</span> HOW TO UNLOCK WITHDRAWALS</summary><div class="ifzi-help-content"><ol><li>Join <b>@fahwaofficial</b>.</li><li>Join <b>@IFZI_Token</b>.</li><li>Complete and verify the <b>0.05 TON</b> payment task.</li></ol><p>YouTube and X are optional. Their rewards require manual admin approval.</p></div></details>
@@ -5388,6 +5390,40 @@ window.IFZI_INLINE_I18N={
 .ifzi-lp-mode-switch{display:block;margin:12px 0 16px}.ifzi-lp-mode-switch select{width:100%;min-height:46px;padding:0 14px;border:1px solid rgba(218,190,118,.3);border-radius:12px;background:#0b141a;color:#f5e5c1;font-weight:800;letter-spacing:.04em}.ifzi-lp-amount-wrap input[readonly]{opacity:1;cursor:default}</style>
 
 
+<style id="ifzi-glass-unification-v1">
+/* IFZI unified glass surfaces · ~70% transparent */
+.panel,.stat,#tasks .task-item,#tasks .mandatory-task-progress,#tasks .live-ads-top,
+#tasks .referral-card,#tasks .mission-hero,#tasks .mission-form,#tasks .referral-drawer,
+.ifzi-help-drawer,.ifzi-lp-action-card,.ifzi-lp-stats>div,.ifzi-lp-tier,.ifzi-lp-wallet-row,
+.ifzi-lp-quote,.ifzi-lp-amount-wrap{
+ background-color:rgba(15,24,36,.30)!important;
+ -webkit-backdrop-filter:blur(16px) saturate(138%);
+ backdrop-filter:blur(16px) saturate(138%);
+ border-color:rgba(210,228,245,.16)!important;
+ box-shadow:inset 0 1px rgba(255,255,255,.10),0 12px 32px rgba(0,0,0,.18)!important;
+}
+#tasks .task-item{border-left:1px solid rgba(210,228,245,.18)!important}
+#tasks .task-item::after{backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+details.ifzi-help-drawer,.ifzi-lp-help{border:1px solid rgba(210,228,245,.18)!important;border-radius:15px!important;background:rgba(15,24,36,.30)!important;overflow:hidden}
+details.ifzi-help-drawer>summary,.ifzi-lp-help>summary{display:flex;align-items:center;gap:9px;min-height:42px;padding:10px 13px;color:#e5edf7!important;font:800 11px/1.5 Manrope,sans-serif;letter-spacing:.045em;list-style:none;cursor:pointer}
+details.ifzi-help-drawer>summary::-webkit-details-marker,.ifzi-lp-help>summary::-webkit-details-marker{display:none}
+details.ifzi-help-drawer>summary::after,.ifzi-lp-help>summary::after{content:'＋';margin-left:auto;color:#b9d8f3;font-size:16px}
+details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after{content:'−'}
+.ifzi-help-icon{border:1px solid rgba(190,220,246,.48)!important;background:rgba(190,220,246,.12)!important;color:#e7f3ff!important;box-shadow:0 0 12px rgba(115,183,235,.10)}
+.ifzi-help-content,.ifzi-lp-help-body{padding:5px 14px 13px!important;border-top:1px solid rgba(210,228,245,.12)!important;background:rgba(7,13,22,.20)!important;color:#c5d2e0!important;font-size:11px;line-height:1.75}
+.ifzi-help-content b,.ifzi-lp-help-body b{color:#f0f5fb!important}
+.ifzi-lp-head h2{color:#f1dfb2!important}
+.ifzi-lp-feature-strip{display:flex;align-items:center;gap:11px;margin:14px 0;padding:13px;border:1px solid rgba(224,190,115,.30);border-radius:16px;background:linear-gradient(110deg,rgba(218,177,91,.16),rgba(115,161,211,.07));backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.ifzi-lp-feature-strip>span{display:grid;place-items:center;flex:0 0 32px;height:32px;border-radius:11px;background:rgba(224,190,115,.16);color:#f4d99b;font-size:19px}
+.ifzi-lp-feature-strip div{min-width:0;flex:1}
+.ifzi-lp-feature-strip b,.ifzi-lp-feature-strip small{display:block}
+.ifzi-lp-feature-strip b{color:#f3e5c4;font-size:10px;letter-spacing:.08em}
+.ifzi-lp-feature-strip small{margin-top:3px;color:#b9c7d4;font-size:9px;line-height:1.5}
+.ifzi-lp-feature-strip strong{color:#f3d996;font:900 12px 'Space Grotesk',sans-serif;white-space:nowrap}
+.ifzi-lp-confirm-btn:disabled{opacity:.68!important;filter:none!important;background:linear-gradient(120deg,rgba(90,145,194,.50),rgba(48,86,127,.50))!important;color:#e4edf7!important}
+.ifzi-lp-confirm-btn:not(:disabled){background:linear-gradient(120deg,#d9bd79,#b88e48)!important;color:#171b20!important;border-color:rgba(255,231,173,.55)!important;box-shadow:0 8px 22px rgba(180,137,65,.20)!important}
+@media(max-width:540px){.ifzi-lp-feature-strip{align-items:flex-start}.ifzi-lp-feature-strip strong{font-size:10px}}
+</style>
 <script id="ifzi-gold-lp-pilot-v1">
 (()=>{
  'use strict';
@@ -5512,7 +5548,7 @@ window.IFZI_INLINE_I18N={
    // Never open a second connection modal. Require the existing verified
    // treasury wallet and a fresh STON.fi preview before enabling deposit.
    confirm.disabled=lpBusy||lpSendAttempted||!lpPrepared||!lpQuote||!canWallet||pending>0||tier>=5;
-   confirm.textContent=lpBusy?'SENDING TRANSACTION…':(lpPrepared?(lpDepositMode==='TON'?'DEPOSIT 1 TON · OPEN WALLET':'DEPOSIT IFZI · OPEN WALLET'):'PREPARING '+(lpDepositMode==='TON'?'1 TON':'IFZI')+' DEPOSIT…');
+   confirm.textContent=lpBusy?'PLEASE WAIT…':(lpPrepared?(lpDepositMode==='TON'?'DEPOSIT 1 TON · OPEN WALLET':'DEPOSIT IFZI · OPEN WALLET'):'PLEASE WAIT…');
   }
  }
  async function loadQuote(){
@@ -5532,8 +5568,8 @@ window.IFZI_INLINE_I18N={
    const depositAmountRaw=lpDepositMode==='TON'?STEP_NANO:String(price?.ifzi_amount_raw||'');
    if(!/^[0-9]+$/.test(depositAmountRaw)||BigInt(depositAmountRaw)<=0n)throw new Error('The daily IFZI/TON price quote is unavailable or invalid.');
    const amountInput=$id('ifziLpAmount');if(amountInput)amountInput.value=lpDepositMode==='TON'?'1':formatRaw(depositAmountRaw).replace(/,/g,'');
-   if(lpDepositMode==='IFZI')setQuote('Daily pool price loaded: '+formatRaw(depositAmountRaw)+' IFZI = 1 TON. Preparing the single-sided IFZI preview…');
-   lpBusy=true;updateControls();setStatus('Preparing your single-sided liquidity transaction…');
+   if(lpDepositMode==='IFZI')setQuote('Please wait… loading the live IFZI amount and preparing your secure preview.');
+   lpBusy=true;updateControls();setStatus('Please wait while STON.fi prepares the secure preview.');
    const [apiMod,coreMod]=await Promise.all([apiSdk(),core()]);
    const client=new apiMod.StonApiClient();
    const pool=await client.getPool(POOL);
@@ -5621,7 +5657,7 @@ window.IFZI_INLINE_I18N={
    if(!walletClient||!walletClient.wallet?.account?.address||!lpWalletCorrect)throw new Error('The already-connected main treasury wallet session is not ready. No second wallet connection will be opened.');
    if(walletClient.wallet.account.address!==lpPrepared.walletAddress)throw new Error('The connected wallet changed after preview. Request a fresh preview.');
    lpBusy=true;updateControls();
-   const button=$id('ifziLpConfirmBtn');if(button)button.textContent='OPENING WALLET APPROVAL…';
+   const button=$id('ifziLpConfirmBtn');if(button)button.textContent='PLEASE WAIT…';
    setStatus('Opening the connected wallet approval request…');
    const preparedTier=Number(lpPrepared.prep?.tier||0);
    lpSendAttempted=true;
@@ -5662,7 +5698,7 @@ window.IFZI_INLINE_I18N={
     setStatus(message+(prepared?' The request reached the wallet transport or its delivery is uncertain. Do not submit again until on-chain status is checked.':' No transaction was sent.'),true);
    }
   }finally{
-   lpBusy=false;if($id('ifziLpConfirmBtn'))$id('ifziLpConfirmBtn').textContent='CONFIRM & OPEN TREASURY WALLET';updateControls();
+   lpBusy=false;if($id('ifziLpConfirmBtn'))$id('ifziLpConfirmBtn').textContent='PLEASE WAIT…';updateControls();
   }
  }
  async function bindEvents(){
@@ -5676,7 +5712,7 @@ window.IFZI_INLINE_I18N={
    if(unit)unit.textContent=mode;
    if(input)input.value=mode==='TON'?'1':(lpDailyPrice?formatRaw(lpDailyPrice.ifzi_amount_raw).replace(/,/g,''):'Loading daily quote');
    if(priceLabel)priceLabel.textContent=mode==='TON'?'FIXED AT 1 TON':'DAILY 1 TON VALUE · 24H CACHE';
-   setQuote(mode==='TON'?'Exactly 1 TON will be provided to the pool.':'Loading the IFZI amount equal to 1 TON from the cached pool price…');
+   setQuote(mode==='TON'?'1 TON selected · preparing the live STON.fi preview…':'IFZI selected · loading the daily 1 TON equivalent…');
    updateControls();
    if(lpWalletCorrect)await loadQuote();
   };
@@ -5695,7 +5731,7 @@ window.IFZI_INLINE_I18N={
   section.hidden=false;
   bindEvents();
   try{
-   setStatus('Restoring protected treasury wallet and preparing the 1 TON deposit…');
+   setStatus('Please wait… restoring the connected wallet and preparing your 1 TON deposit.');
    await ensureLpTonConnect();
    await refreshStatus();
    if(lpWalletCorrect)await loadQuote();
