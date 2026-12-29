@@ -5708,7 +5708,7 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
    const walletResult=await walletClient.sendTransaction({
     validUntil:Math.floor(Date.now()/1000)+300,network:'-239',messages:prepared.messages
    },{
-    enableEmbeddedRequest:true,skipRedirectToWallet:'never',
+    enableEmbeddedRequest:true,skipRedirectToWallet:'ios',
     onRequestSent:()=>{requestDispatched=true;setStatus('Wallet request sent. Confirm it in your wallet, then return to IFZI.')}
    });
    let sent=walletResult;
