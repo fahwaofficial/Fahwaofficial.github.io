@@ -5453,7 +5453,7 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
  const TON_MASTER='EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9c';
  const LP_API='https://ujaohrvinlqyicnkqjwi.supabase.co/functions/v1/ifzi-api';
  const SLIPPAGE='0.01';
- let lpUI=null,lpWallet=null,lpWalletCorrect=false,lpDepositMode='TON',lpState=null,lpQuote=null,lpPrepared=null,lpBusy=false,lpStatusBusy=false,lpCorePromise=null,lpSdkPromise=null,lpTonPromise=null,lpApiPromise=null,lpApiSdkPromise=null,lpTonClient=null,lpPoolMetaPromise=null,lpAssetMetaPromise=null,lpPollTimer=null,lpInitialized=false,lpWalletListenerBound=false,lpSendAttempted=false,lpDebounce=null,lpIfziPriceQuotePromise=null,lpIfziAmountTouched=false;
+ let lpUI=null,lpWallet=null,lpWalletCorrect=false,lpDepositMode='TON',lpState=null,lpQuote=null,lpPrepared=null,lpBusy=false,lpStatusBusy=false,lpPreviewFailed=false,lpCorePromise=null,lpSdkPromise=null,lpTonPromise=null,lpApiPromise=null,lpApiSdkPromise=null,lpTonClient=null,lpPoolMetaPromise=null,lpAssetMetaPromise=null,lpPollTimer=null,lpInitialized=false,lpWalletListenerBound=false,lpSendAttempted=false,lpDebounce=null,lpIfziPriceQuotePromise=null,lpIfziAmountTouched=false;
  const $id=id=>document.getElementById(id);
  const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
  function setStatus(message,error=false){const el=$id('ifziLpStatus');if(el){el.textContent=String(message||'');el.style.color=error?'#ff9b9b':'#aeb9b8'}}
@@ -5587,8 +5587,9 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
   const pendingOther=!!pending&&!ownPrepared;
   const tier=Number(lpState?.unlocked_tier||0);
   if(button){
-   button.disabled=lpBusy||lpSendAttempted||!lpWalletCorrect||pendingOther||tier>=4;
-   button.textContent=lpBusy?'CALCULATING LIVE LP…':lpPrepared&&lpQuote?'OPEN WALLET · CONFIRM LP DEPOSIT':'RETRY LIVE LP PREVIEW';
+   const previewReady=!!(lpPrepared&&lpQuote&&Date.now()-lpQuote.createdAt<300000&&Date.now()-lpPrepared.createdAt<300000);
+   button.disabled=lpBusy||lpSendAttempted||!lpWalletCorrect||pendingOther||tier>=4||(!previewReady&&!lpPreviewFailed);
+   button.textContent=lpBusy?'CALCULATING LIVE LP…':previewReady?'OPEN WALLET · CONFIRM LP DEPOSIT':lpPreviewFailed?'RETRY LP PREVIEW':'PREPARING LIVE LP PREVIEW…';
   }
  }
  function updateModeFields(){
@@ -5604,7 +5605,7 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
    catch(error){setStatus('The previous LP request could not be cleared safely: '+error.message,true);return}
   }
   if(lpState?.pending_deposit&&!lpPrepared){setStatus('A previous LP deposit is still awaiting on-chain verification. Refresh its status before trying again.',true);updateControls();return;}
-  lpPrepared=null;lpQuote=null;lpSendAttempted=false;
+  lpPrepared=null;lpQuote=null;lpSendAttempted=false;lpPreviewFailed=false;updateControls();
   try{
    if(!lpWalletCorrect)throw new Error('Connect the registered IFZI wallet on TON Mainnet first.');
    if(lpDepositMode!=='TON'&&!lpIfziAmountTouched)await ensureIfziAmountForOneTon();
@@ -5617,7 +5618,16 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
    setQuote('Preparing the live STON.fi preview…');
    const [apiMod,coreMod,sdkMod,tonMod]=await Promise.all([apiSdk(),core(),sdk(),ton()]);
    const client=new apiMod.StonApiClient();
-   if(!lpPoolMetaPromise)lpPoolMetaPromise=client.getPool(POOL).catch(error=>{lpPoolMetaPromise=null;throw error});
+   if(!lpPoolMetaPromise)lpPoolMetaPromise=(async()=>{
+    const response=await fetch('https://api.ston.fi/v1/pools/by_market/'+encodeURIComponent(TON_MASTER)+'/'+encodeURIComponent(IFZI_MASTER));
+    if(!response.ok)throw new Error('STON.fi pool lookup failed with HTTP '+response.status+'.');
+    const data=await response.json();
+    const pools=Array.isArray(data?.pool_list)?data.pool_list:(Array.isArray(data?.poolList)?data.poolList:[]);
+    const wanted=await normalizeAddress(POOL);let match=null;
+    for(const item of pools){const address=String(item.address||item.poolAddress||'');if(!address)continue;try{if(await normalizeAddress(address)===wanted){match=item;break}}catch{}}
+    if(!match)throw new Error('STON.fi did not return the configured IFZI/TON pool for this asset pair.');
+    return match;
+   })().catch(error=>{lpPoolMetaPromise=null;throw error});
    if(!lpAssetMetaPromise)lpAssetMetaPromise=Promise.all([client.getAsset(TON_MASTER),client.getAsset(IFZI_MASTER)]).catch(error=>{lpAssetMetaPromise=null;throw error});
    const [pool,assetPair]=await Promise.all([lpPoolMetaPromise,lpAssetMetaPromise]);
    if(!pool)throw new Error('The configured IFZI liquidity pool could not be found.');
@@ -5689,9 +5699,9 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
    if(quote)quote.textContent='Preview ready · '+amountLabel+' · estimated '+formatRaw(estimatedLp)+' LP · minimum after 1% slippage '+formatRaw(minLp)+' LP · '+messages.length+' wallet message(s).';
    setStatus('Preview ready. Tap once to open your registered wallet and approve the transaction.');
   }catch(error){
-   lpQuote=null;lpPrepared=null;
+   lpQuote=null;lpPrepared=null;lpPreviewFailed=true;
    setQuote('No valid LP preview is available. '+(error?.message||String(error)));
-   setStatus('LP preview failed: '+(error?.message||String(error))+'. No wallet transaction was sent.',true);
+   setStatus('LP preview failed: '+(error?.message||String(error))+'. No wallet transaction was sent. Tap RETRY LP PREVIEW after checking the amount.',true);
   }finally{lpBusy=false;updateControls()}
  }
  function setQuote(message){const el=$id('ifziLpQuote');if(el)el.textContent=String(message||'')}
@@ -5766,13 +5776,11 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
    });
    $id(id)?.addEventListener('change',()=>{if(lpDebounce)clearTimeout(lpDebounce);void loadQuote()});
   }
-  $id('ifziLpConfirmBtn')?.addEventListener('click',async()=>{
-   if(lpBusy)return;
-   // Keep the click flow intact: if the live preview is missing, build it now,
-   // then immediately hand the same click flow to TON Connect for wallet approval.
-   if(lpPrepared&&lpQuote){await confirmLp();return;}
-   await loadQuote();
-   if(lpPrepared&&lpQuote&&!lpBusy)await confirmLp();
+  $id('ifziLpConfirmBtn')?.addEventListener('click',()=>{
+   if(lpBusy||lpSendAttempted)return;
+   // Call TON Connect directly from the tap; never await preview/network work here.
+   if(lpPrepared&&lpQuote){void confirmLp();return;}
+   if(lpPreviewFailed)void loadQuote();
   });
  }
  async function init(profile){
