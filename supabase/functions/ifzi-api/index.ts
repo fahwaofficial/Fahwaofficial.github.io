@@ -751,7 +751,7 @@ async function localizeIfziTelegramMessage(db:D1DatabaseCompat|undefined,chatId:
    [' IFZI has been credited to your in-app balance and the required task is complete.',' IFZI به موجودی داخل ربات شما اضافه شد و تسک الزامی تکمیل شد.'],
    ['Thank you for being part of IFZI.','از همراهی شما با IFZI سپاسگزاریم.'],
    ['OPEN IFZI · START MINING','باز کردن IFZI · شروع استخراج'],
-   ["⛏️ Your IFZI vault is full!\n\nYour 24-hour mining cycle has ended. Don't forget to claim your reward and start the next cycle:\nhttps://t.me/ifzi_bot","⛏️ مخزن IFZI شما پر شده است!\n\nچرخه استخراج ۲۴ ساعته به پایان رسیده. فراموش نکنید پاداش خود را دریافت کنید و چرخه بعدی را شروع کنید:\nhttps://t.me/ifzi_bot"]
+   ["⛏️ Your IFZI vault is full!\n\nYour 24-hour mining cycle has ended. Your previous claimed balance is safe. Open IFZI to claim the new reward and add it to your existing balance:\nhttps://t.me/ifzi_bot?startapp=ref_297930454","⛏️ مخزن IFZI شما پر شده است!\n\nچرخه استخراج ۲۴ ساعته شما به پایان رسیده است. موجودی دریافت‌شده قبلی شما محفوظ است. وارد IFZI شوید و پاداش جدید را دریافت کنید تا به موجودی قبلی‌تان اضافه شود:\nhttps://t.me/ifzi_bot?startapp=ref_297930454"]
   ];
   let output=message;
   for(const [english,persian] of pairs)output=output.split(english).join(persian);
@@ -776,7 +776,7 @@ app.post('/api/cron/mining-ready-reminders',async c=>{
     const now=nowSec();
     const rows=await c.env.DB.prepare("SELECT m.id AS cycle_id,m.gross_reward_raw,u.id AS user_id,u.telegram_id FROM mining_cycles m JOIN users u ON u.id=m.user_id WHERE m.status='running' AND m.ends_at<=? AND u.telegram_id IS NOT NULL AND u.telegram_id<>'' AND NOT EXISTS(SELECT 1 FROM telegram_bot_events e WHERE e.telegram_id=u.telegram_id AND e.event_key='mining-ready:'||m.id) ORDER BY m.ends_at ASC LIMIT 100").bind(now).all() as any;
     let sent=0,failed=0,skipped=0;
-    const message="⛏️ Your IFZI vault is full!\n\nYour 24-hour mining cycle has ended. Don't forget to claim your reward and start the next cycle:\nhttps://t.me/ifzi_bot";
+    const message="⛏️ Your IFZI vault is full!\n\nYour 24-hour mining cycle has ended. Your previous claimed balance is safe. Open IFZI to claim the new reward and add it to your existing balance:\nhttps://t.me/ifzi_bot?startapp=ref_297930454";
     for(const row of (rows.results||[]) as any[]){
       const telegramId=String(row.telegram_id||''),cycleId=String(row.cycle_id||''),userId=String(row.user_id||''),eventKey='mining-ready:'+cycleId;
       if(!/^[0-9]{5,20}$/.test(telegramId)||!cycleId||!userId){skipped++;continue;}
@@ -1105,19 +1105,20 @@ app.get('/api/user',async c=>{
   await c.env.DB.prepare("INSERT OR IGNORE INTO reward_balances(user_id,available_raw,total_earned_raw,total_referral_raw) VALUES(?,'0','0','0')").bind(user.id).run();
   const bal=await c.env.DB.prepare('SELECT available_raw,total_earned_raw,total_referral_raw FROM reward_balances WHERE user_id=?').bind(user.id).first() as any;
   const totals=await c.env.DB.prepare("SELECT COALESCE(SUM(CAST(gross_raw AS INTEGER)),0) AS gross FROM claims WHERE user_id=?").bind(user.id).first() as any;
+  const claimedTotals=await c.env.DB.prepare("SELECT COALESCE(SUM(CAST(user_raw AS NUMERIC)),0)::text AS claimed_raw,COUNT(*) AS claim_count FROM claims WHERE user_id=?").bind(user.id).first() as any;
   const profile=await c.env.DB.prepare('SELECT referral_code,telegram_id,telegram_username FROM users WHERE id=?').bind(user.id).first() as any;
   const telegramId=profile?.telegram_id?String(profile.telegram_id):null;
   const referralCode=telegramId;
   // Standard bot deep link triggers /start ref_<numeric-id>; the webhook
   // then opens the Mini App with the same startapp payload for attribution.
   const botLink=telegramId?'https://t.me/ifzi_bot?start=ref_'+encodeURIComponent(telegramId):'https://t.me/ifzi_bot';
-  return c.json({address:user.wallet_raw,wallet_friendly:user.wallet_friendly||(()=>{try{return Address.parse(user.wallet_raw).toString({urlSafe:true,bounceable:true,testOnly:false})}catch{return user.wallet_raw}})(),wallet_status:user.wallet_status,referral_code:referralCode,telegram_id:telegramId,telegram_username:profile?.telegram_username?String(profile.telegram_username):null,referral_bot:'@ifzi_bot',referral_link:botLink,mining_rewards:fmt(totals?.gross||'0'),available_rewards:fmt(bal?.available_raw||'0'),available_raw:bal?.available_raw||'0',lifetime_mined:fmt(bal?.total_earned_raw||'0'),referral_rewards:fmt(bal?.total_referral_raw||'0')});
+  return c.json({address:user.wallet_raw,wallet_friendly:user.wallet_friendly||(()=>{try{return Address.parse(user.wallet_raw).toString({urlSafe:true,bounceable:true,testOnly:false})}catch{return user.wallet_raw}})(),wallet_status:user.wallet_status,referral_code:referralCode,telegram_id:telegramId,telegram_username:profile?.telegram_username?String(profile.telegram_username):null,referral_bot:'@ifzi_bot',referral_link:botLink,mining_rewards:fmt(totals?.gross||'0'),claimed_mining_rewards:fmt(claimedTotals?.claimed_raw||'0'),mining_claim_count:Number(claimedTotals?.claim_count||0),available_rewards:fmt(bal?.available_raw||'0'),available_raw:bal?.available_raw||'0',lifetime_mined:fmt(bal?.total_earned_raw||'0'),referral_rewards:fmt(bal?.total_referral_raw||'0')});
 });
 
 
 
 
-const IFZI_LP_USER_TIER_THRESHOLDS=[1_000_000_000n,2_000_000_000n,3_000_000_000n,4_000_000_000n] as const;
+const IFZI_LP_USER_TIER_THRESHOLDS=[1_000_000_000n,2_000_000_000n,3_000_000_000n,5_000_000_000n] as const;
 const IFZI_LP_USER_LEVEL_RATES=[0n,70_000n,80_000n,95_000n,115_000n] as const;
 function getIfziLpTier(tonEquivalentRaw:bigint):number{
   let tier=0;
