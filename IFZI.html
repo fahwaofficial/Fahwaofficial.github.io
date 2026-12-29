@@ -5451,7 +5451,7 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
  const TON_MASTER='EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9c';
  const LP_API='https://ujaohrvinlqyicnkqjwi.supabase.co/functions/v1/ifzi-api';
  const SLIPPAGE='0.01';
- let lpUI=null,lpWallet=null,lpWalletCorrect=false,lpDepositMode='TON',lpState=null,lpQuote=null,lpPrepared=null,lpBusy=false,lpStatusBusy=false,lpCorePromise=null,lpSdkPromise=null,lpApiPromise=null,lpApiSdkPromise=null,lpPollTimer=null,lpInitialized=false,lpWalletListenerBound=false,lpSendAttempted=false,lpDebounce=null,lpIfziPriceQuotePromise=null,lpIfziAmountTouched=false;
+ let lpUI=null,lpWallet=null,lpWalletCorrect=false,lpDepositMode='TON',lpState=null,lpQuote=null,lpPrepared=null,lpBusy=false,lpStatusBusy=false,lpCorePromise=null,lpSdkPromise=null,lpTonPromise=null,lpApiPromise=null,lpApiSdkPromise=null,lpTonClient=null,lpPoolMetaPromise=null,lpAssetMetaPromise=null,lpPollTimer=null,lpInitialized=false,lpWalletListenerBound=false,lpSendAttempted=false,lpDebounce=null,lpIfziPriceQuotePromise=null,lpIfziAmountTouched=false;
  const $id=id=>document.getElementById(id);
  const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
  function setStatus(message,error=false){const el=$id('ifziLpStatus');if(el){el.textContent=String(message||'');el.style.color=error?'#ff9b9b':'#aeb9b8'}}
@@ -5485,6 +5485,7 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
  }
  async function core(){if(!lpCorePromise)lpCorePromise=import('https://esm.sh/@ton/core@0.62.0');return lpCorePromise}
  async function sdk(){if(!lpSdkPromise)lpSdkPromise=import('https://esm.sh/@ston-fi/sdk@2.7.0?bundle');return lpSdkPromise}
+ async function ton(){if(!lpTonPromise)lpTonPromise=import('https://esm.sh/@ton/ton@15.0.0?bundle');return lpTonPromise}
  async function apiSdk(){if(!lpApiSdkPromise)lpApiSdkPromise=import('https://esm.sh/@ston-fi/api@0.32.0?bundle');return lpApiSdkPromise}
  async function normalizeAddress(value){const mod=await core();return mod.Address.parse(String(value||'')).toRawString()}
  function hasAdminSession(profile){return !!profile&&String(profile.telegram_id||'')===ADMIN_ID&&!!token}
@@ -5584,8 +5585,8 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
   const pendingOther=!!pending&&!ownPrepared;
   const tier=Number(lpState?.unlocked_tier||0);
   if(button){
-   button.disabled=lpBusy||lpSendAttempted||!lpPrepared||!lpQuote||!lpWalletCorrect||pendingOther||tier>=4;
-   button.textContent=lpBusy?'PLEASE WAIT…':lpPrepared?'OPEN WALLET · CONFIRM LP DEPOSIT':'PREPARING WALLET TRANSACTION…';
+   button.disabled=lpBusy||lpSendAttempted||!lpWalletCorrect||pendingOther||tier>=4;
+   button.textContent=lpBusy?'CALCULATING LIVE LP…':lpPrepared&&lpQuote?'OPEN WALLET · CONFIRM LP DEPOSIT':'RETRY LIVE LP PREVIEW';
   }
  }
  function updateModeFields(){
@@ -5594,7 +5595,7 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
   if(ifzi)ifzi.hidden=lpDepositMode==='TON';
  }
  async function loadQuote(){
-  if(lpBusy){if(lpDebounce)clearTimeout(lpDebounce);lpDebounce=setTimeout(()=>void loadQuote(),500);return;}
+  if(lpBusy){if(lpDebounce)clearTimeout(lpDebounce);lpDebounce=setTimeout(()=>void loadQuote(),100);return;}
   if(lpPrepared){
    if(lpSendAttempted){setStatus('A wallet request was already dispatched. Refresh on-chain status before preparing another deposit.',true);return}
    try{await lpApi('/api/lp/user/cancel','POST',{confirmNotBroadcast:true});if(lpState)lpState.pending_deposit=null}
@@ -5611,9 +5612,12 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
    if(lpDepositMode==='IFZI'&&BigInt(ifziRaw)<=0n)throw new Error('Enter an IFZI amount greater than zero.');
    if(lpDepositMode==='BOTH'&&(BigInt(tonRaw)<=0n||BigInt(ifziRaw)<=0n))throw new Error('Enter a positive TON amount and a positive IFZI amount.');
    lpBusy=true;updateControls();setStatus('Please wait… calculating the live STON.fi liquidity preview.');
-   setQuote('Please wait… checking pool reserves and calculating your LP output.');
-   const [apiMod,coreMod]=await Promise.all([apiSdk(),core()]);
-   const client=new apiMod.StonApiClient(),pool=await client.getPool(POOL);
+   setQuote('Preparing the live STON.fi preview…');
+   const [apiMod,coreMod,sdkMod,tonMod]=await Promise.all([apiSdk(),core(),sdk(),ton()]);
+   const client=new apiMod.StonApiClient();
+   if(!lpPoolMetaPromise)lpPoolMetaPromise=client.getPool(POOL).catch(error=>{lpPoolMetaPromise=null;throw error});
+   if(!lpAssetMetaPromise)lpAssetMetaPromise=Promise.all([client.getAsset(TON_MASTER),client.getAsset(IFZI_MASTER)]).catch(error=>{lpAssetMetaPromise=null;throw error});
+   const [pool,assetPair]=await Promise.all([lpPoolMetaPromise,lpAssetMetaPromise]);
    if(!pool)throw new Error('The configured IFZI liquidity pool could not be found.');
    const poolAddress=pool.address||pool.poolAddress;
    if(await normalizeAddress(poolAddress)!==await normalizeAddress(POOL))throw new Error('STON.fi returned a different pool address. No transaction was prepared.');
@@ -5623,7 +5627,7 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
    if(!poolToken0||!poolToken1)throw new Error('STON.fi did not return the IFZI pool token pair.');
    const poolPair=[await normalizeAddress(poolToken0),await normalizeAddress(poolToken1)];
    if(!poolPair.includes(await normalizeAddress(TON_MASTER))||!poolPair.includes(await normalizeAddress(IFZI_MASTER)))throw new Error('The configured pool is not the verified TON/IFZI pair.');
-   const [tonAsset,ifziAsset]=await Promise.all([client.getAsset(TON_MASTER),client.getAsset(IFZI_MASTER)]);
+   const [tonAsset,ifziAsset]=assetPair;
    const tonAddress=tonAsset.contractAddress||tonAsset.address,ifziAddress=ifziAsset.contractAddress||ifziAsset.address;
    if(await normalizeAddress(tonAddress)!==await normalizeAddress(TON_MASTER))throw new Error('STON.fi returned unexpected TON asset metadata.');
    if(await normalizeAddress(ifziAddress)!==await normalizeAddress(IFZI_MASTER))throw new Error('STON.fi returned an unexpected IFZI asset.');
@@ -5647,8 +5651,9 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
    if(String(ptonVersion||'')!=='2.1')throw new Error('The proxy TON version does not match the verified pool router.');
    const minLp=String(simulation.minLpUnits||''),estimatedLp=String(simulation.estimatedLpUnits||minLp);
    if(!/^\d+$/.test(minLp)||BigInt(minLp)<=0n)throw new Error('STON.fi did not return a valid minimum LP output.');
-   const sdkMod=await sdk(),tonClient=new sdkMod.Client({endpoint:'https://toncenter.com/api/v2/jsonRPC'});
-   const dexContracts=sdkMod.dexFactory(routerInfo),router=tonClient.open(dexContracts.Router.create(routerInfo.address));
+   if(!tonMod.TonClient)throw new Error('TON SDK loaded without TonClient. Refresh the app and try again.');
+   if(!lpTonClient)lpTonClient=new tonMod.TonClient({endpoint:'https://toncenter.com/api/v2/jsonRPC'});
+   const dexContracts=sdkMod.dexFactory(routerInfo),router=lpTonClient.open(dexContracts.Router.create(routerInfo.address));
    const proxyTon=dexContracts.pTON.create(routerInfo.ptonMasterAddress);
    const shared={userWalletAddress:lpWallet.account.address,minLpOut:minLp};
    const txsArgs=[
@@ -5755,11 +5760,14 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
     if(lpDebounce)clearTimeout(lpDebounce);
     setQuote('Updating the live STON.fi preview…');
     setStatus('Updating your preview…');
-    lpDebounce=setTimeout(()=>void loadQuote(),100);
+    lpDebounce=setTimeout(()=>void loadQuote(),60);
    });
    $id(id)?.addEventListener('change',()=>{if(lpDebounce)clearTimeout(lpDebounce);void loadQuote()});
   }
-  $id('ifziLpConfirmBtn')?.addEventListener('click',()=>{void confirmLp()});
+  $id('ifziLpConfirmBtn')?.addEventListener('click',()=>{
+   if(lpPrepared&&lpQuote)void confirmLp();
+   else void loadQuote();
+  });
  }
  async function init(profile){
   const section=$id('ifziGoldLpPilot');if(!section)return;
