@@ -5506,7 +5506,7 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
    const title=document.createElement('b');title.textContent=names[i-1].toUpperCase();
    const sub=document.createElement('small');sub.textContent='MINING LEVEL '+(i+6);
    details.append(title,sub);
-   const state=document.createElement('em');state.textContent=isUnlocked?'UNLOCKED':isPending?'VERIFYING':isReady?'READY FOR 1 TON':'LOCKED';
+   const state=document.createElement('em');state.textContent=isUnlocked?'UNLOCKED · +5,000 IFZI':isPending?'VERIFYING':isReady?'READY FOR 1 TON':'LOCKED';
    card.append(mark,details,state);grid.append(card);
   }
   const progress=$id('ifziLpProgress'),nextLabel=$id('ifziLpNextLabel'),heading=$id('ifziLpActionHeading'),pill=$id('ifziLpStepPill');
@@ -5519,8 +5519,10 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
   if(!token||!hasAdminSession(window.IFZI_USER_PROFILE)||lpStatusBusy)return;
   lpStatusBusy=true;
   try{
+   const previousTier=Number(lpState?.unlocked_tier||0);
    const state=await api('/api/lp/pilot/status');
    lpState=state;
+   if(Number(state.unlocked_tier||0)>previousTier){try{const updatedUser=await api('/api/user');$('availableVault').textContent=(updatedUser.available_rewards||'0')+' IFZI';$('lifetime').textContent=(updatedUser.lifetime_mined||'0')+' IFZI';}catch{}}
    const balance=$id('ifziLpBalance');
    if(balance)balance.textContent=formatRaw(state.current_lp_raw)+' LP';
    renderLevels();
@@ -5679,7 +5681,7 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
     lpState=state;
     const balance=$id('ifziLpBalance');if(balance)balance.textContent=formatRaw(state.current_lp_raw)+' LP';
     renderLevels();updateControls();
-    if(Number(state.unlocked_tier)>=preparedTier){setStatus('ON-CHAIN VERIFIED · Gold level unlocked. The next level requires a separate deposit worth 1 TON.');break;}
+    if(Number(state.unlocked_tier)>=preparedTier){try{const updatedUser=await api('/api/user');$('availableVault').textContent=(updatedUser.available_rewards||'0')+' IFZI';$('lifetime').textContent=(updatedUser.lifetime_mined||'0')+' IFZI';}catch{}setStatus('ON-CHAIN VERIFIED · Gold level unlocked · 5,000 IFZI reward credited. The next level requires another 1 TON deposit.');break;}
     setStatus('TON Mainnet is still processing the LP operation. Current confirmed LP balance: '+formatRaw(state.current_lp_raw)+' LP. Do not send another transaction.');
    }
   }catch(error){
