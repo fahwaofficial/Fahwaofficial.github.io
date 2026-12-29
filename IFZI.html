@@ -1975,16 +1975,16 @@ body{background-color:#07111d!important}
 
 <div id="missionMarket" aria-label="IFZI sponsored mission marketplace">
  <details id="missionHowTo" class="ifzi-help-drawer mission-howto"><summary><span class="ifzi-help-icon">?</span> CAMPAIGN GUIDE</summary><div class="ifzi-help-content"><ol><li>Use public Telegram channels or groups so IFZI can verify membership automatically.</li><li>Open @ifzi_bot below, add it to your channel or group, and promote it to administrator. You must also be an administrator.</li><li>Minimum: 100 participants × 1,000 IFZI = 100,000 IFZI reserved from your in-app balance.</li><li>Members join, tap Verify, and receive IFZI automatically once. Campaigns expire after 24 hours; unused budget is returned.</li><li>Campaign image and description are optional.</li></ol></div></details>
-<div class="mission-hero"><div class="mission-kicker">✦ IFZI · SPONSORED MISSIONS</div><h3>Earn IFZI. Grow the community.</h3><p>کمپین بساز، با IFZI پاداش بده و جامعه را رشد بده.</p><span class="mission-pill">◈ Advertiser-funded rewards · No mining-pool deductions</span></div>
- <div class="mission-section-title"><span>LIVE MISSIONS / مأموریت‌های فعال</span><small id="missionLiveCount">Loading…</small></div><div class="mission-grid" id="missionCampaignList"><div class="mission-empty">در حال بارگذاری مأموریت‌ها…</div></div>
- <details class="mission-form" id="missionAdvertiserForm"><summary>＋ CREATE CAMPAIGN · ساخت کمپین</summary><div class="mission-form-body">
+<div class="mission-hero"><div class="mission-kicker">✦ IFZI · SPONSORED MISSIONS</div><h3>Earn IFZI. Grow the community.</h3><p>Create a campaign, reward users with IFZI, and grow the community.</p><span class="mission-pill">◈ Advertiser-funded rewards · No mining-pool deductions</span></div>
+ <div class="mission-section-title"><span>LIVE MISSIONS / مأموریت‌های فعال</span><small id="missionLiveCount">Loading…</small></div><div class="mission-grid" id="missionCampaignList"><div class="mission-empty">Loading missions…</div></div>
+ <details class="mission-form" id="missionAdvertiserForm"><summary>＋ CREATE CAMPAIGN</summary><div class="mission-form-body">
  <p class="mission-help mission-admin-identity" id="missionAdminIdentity">Connect your wallet to check the Telegram account that will own this campaign.</p>
- <input class="mission-input" id="missionTitle" maxlength="80" placeholder="Campaign title / عنوان مأموریت">
+ <input class="mission-input" id="missionTitle" maxlength="80" placeholder="Campaign title">
  <input type="hidden" id="missionType" value="telegram"><div class="mission-form-grid"><div id="missionTelegramTargetTools"><label class="mission-help" for="missionTelegramChat">PUBLIC TELEGRAM @USERNAME</label><input class="mission-input" id="missionTelegramChat" type="text" required maxlength="33" placeholder="@channel_or_group"></div><div class="mission-telegram-admin-tools" id="missionTelegramAdminTools"><a class="mission-btn mission-admin-link" id="addIfziBotAdmin" href="https://t.me/ifzi_bot">OPEN @IFZI_BOT · ADD AS ADMIN ↗</a><p class="mission-help">Add the bot to your channel or group, then promote it to administrator. You must also be an administrator.</p></div><label class="mission-help" for="missionDescription">DESCRIPTION · OPTIONAL</label><textarea class="mission-input" id="missionDescription" rows="3" maxlength="500" placeholder="Add a short campaign description (optional)"></textarea><label class="mission-help" for="missionImage">CAMPAIGN IMAGE · OPTIONAL (MAX 2 MB)</label><input class="mission-input" id="missionImage" type="file" accept="image/jpeg,image/png,image/webp"><img id="missionImagePreview" class="mission-image hide" alt="Campaign image preview"><label class="mission-help" for="missionReward">REWARD PER MEMBER · IFZI</label><input class="mission-input" id="missionReward" type="number" min="1000" step="1" value="1000" placeholder="1,000 IFZI"><label class="mission-help" for="missionSlots">PARTICIPANTS</label><input class="mission-input" id="missionSlots" type="number" min="100" max="10000" step="1" value="100" placeholder="100 participants"></div>
- <div class="mission-help" id="missionBudgetPreview">100 × 1,000 IFZI = 100,000 IFZI reserved</div><button class="mission-btn" id="missionCreateBtn" type="button">CREATE CAMPAIGN · محاسبه و ساخت</button><div id="missionCreateMsg" aria-live="polite"></div>
+ <div class="mission-help" id="missionBudgetPreview">100 × 1,000 IFZI = 100,000 IFZI reserved</div><button class="mission-btn" id="missionCreateBtn" type="button">CREATE CAMPAIGN</button><div id="missionCreateMsg" aria-live="polite"></div>
  </div></details>
- <div class="mission-section-title"><span>MY CAMPAIGNS / کمپین‌های من</span><small>Funding & status</small></div><div id="missionMyCampaigns" class="mission-grid"><div class="mission-empty">برای دیدن کمپین‌های خود کیف پول را متصل کنید.</div></div>
- <div class="mission-section-title"><span>MY SUBMISSIONS / مأموریت‌های من</span><small>Review history</small></div><div id="missionMySubmissions" class="mission-grid"><div class="mission-empty">پس از ارسال مأموریت، وضعیت بررسی اینجا نمایش داده می‌شود.</div></div>
+ <div class="mission-section-title"><span>MY CAMPAIGNS / کمپین‌های من</span><small>Funding & status</small></div><div id="missionMyCampaigns" class="mission-grid"><div class="mission-empty">Connect your wallet to view your campaigns.</div></div>
+ <div class="mission-section-title"><span>MY SUBMISSIONS / مأموریت‌های من</span><small>Review history</small></div><div id="missionMySubmissions" class="mission-grid"><div class="mission-empty">Your submission review status will appear here after you submit a mission.</div></div>
 </div>
 <section class="panel ifzi-gold-lp-pilot" id="ifziGoldLpPilot" data-screen="tasks" hidden>
  <div class="ifzi-lp-head">
@@ -2046,10 +2046,10 @@ body{background-color:#07111d!important}
 </style>
 </section><section class="panel screen-hidden" id="paidAdsPanel" data-screen="tasks"><h2>08 / PUBLISH YOUR COMMUNITY TASK</h2><p class="muted">Paid campaigns are listed above the regular tasks after the TON payment is confirmed. Your order form is here at the end of the task list.</p><div class="ad-buy-card" id="adMarketplace">
  <div class="ad-buy-head"><div class="ad-buy-title">✦ IFZI COMMUNITY ADVERTISING</div><div class="ad-price">10 TON / 30 DAYS</div></div>
- <p class="muted" style="line-height:1.8">فقط لینک کانال یا گروه تلگرام خود را وارد کنید. پس از پرداخت و تأیید تراکنش روی شبکه TON، لینک شما به مدت ۳۰ روز در همین بخش تسک‌ها نمایش داده می‌شود و جدیدترین تبلیغ در ابتدای فهرست قرار می‌گیرد.</p>
- <label class="muted" for="adTarget">لینک کانال یا گروه تلگرام</label>
+ <p class="muted" style="line-height:1.8">Enter your Telegram channel or group link. After payment is confirmed on TON, your link will appear in this Tasks section for 30 days, with the newest campaign shown first.</p>
+ <label class="muted" for="adTarget">Telegram channel or group link</label>
  <input class="input" id="adTarget" maxlength="500" type="url" autocomplete="url" placeholder="https://your-channel-or-website.com">
- <p class="muted" style="margin-top:5px">هر لینک عمومی معتبر با HTTPS پذیرفته می‌شود؛ لینک کانال، گروه، وب‌سایت، یوتیوب یا X.</p>
+ <p class="muted" style="margin-top:5px">Any valid public HTTPS link is accepted: a channel, group, website, YouTube, or X.</p>
  <div class="row"><span>Placement fee</span><b>EXACTLY 10 TON · 30 DAYS</b></div>
  <div class="row"><span>Payment receiver</span><b id="adReceiverAddress" style="font-size:10px;max-width:65%;overflow-wrap:anywhere">UQAzPsvm5wnLdBiVqNV07mJvDEDZEfT1fQb08tw0oE4Lb40D</b></div>
  <button class="btn ad-pay-btn" id="adPayBtn" type="button">PAY EXACTLY 10 TON · PUBLISH AD</button>
@@ -3218,7 +3218,7 @@ $('adPayBtn').onclick=async()=>{
    await verifyPendingAd();return;
   }
   const target=$('adTarget').value.trim();
-  if(!target)throw new Error('لینک کانال یا گروه تلگرام را وارد کنید.');
+  if(!target)throw new Error('Telegram channel or group link را وارد کنید.');
   let adUrl;try{adUrl=new URL(target)}catch{throw new Error('لینک معتبر تلگرام را وارد کنید؛ مانند https://t.me/yourchannel')}
   if(adUrl.protocol!=='https:'||!adUrl.hostname||adUrl.username||adUrl.password||adUrl.hostname==='localhost'||adUrl.hostname.endsWith('.local')||adUrl.pathname==='/')throw new Error('A valid public HTTPS link is required.');
   $('adPayBtn').textContent='CREATING PAYMENT…';
@@ -3281,7 +3281,7 @@ async function payMissionPlacement(campaignId,button){
 function missionNode(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=String(text);return n}
 function missionStatus(s){return String(s||'').replaceAll('_',' ').toUpperCase()}
 function campaignDeepLink(id){return 'https://t.me/ifzi_bot?start=campaign_'+encodeURIComponent(String(id||''))}
-function copyIfziCampaign(id){const code=String(id||'').trim();if(!code){msg('missionCreateMsg','err','کد کمپین در دسترس نیست.');return}const link=campaignDeepLink(code),input=$('refLink');try{const pending=navigator.clipboard?.writeText(link);if(pending&&typeof pending.then==='function'){pending.then(()=>msg('missionCreateMsg','ok','لینک اختصاصی کمپین کپی شد؛ برای کاربران بفرست.')).catch(()=>fallbackInviteCopy(link,input));return}}catch(e){}fallbackInviteCopy(link,input)}
+function copyIfziCampaign(id){const code=String(id||'').trim();if(!code){msg('missionCreateMsg','err','Campaign code is unavailable.');return}const link=campaignDeepLink(code),input=$('refLink');try{const pending=navigator.clipboard?.writeText(link);if(pending&&typeof pending.then==='function'){pending.then(()=>msg('missionCreateMsg','ok','لینک اختصاصی کمپین کپی شد؛ برای کاربران بفرست.')).catch(()=>fallbackInviteCopy(link,input));return}}catch(e){}fallbackInviteCopy(link,input)}
 
 $('missionType').value='telegram';$('missionTelegramTargetTools').hidden=false;$('missionTelegramChat').required=true;$('missionTelegramAdminTools').hidden=false;
 $('topDisconnectWalletBtn')?.classList.toggle('visible',!!wallet);
@@ -5214,14 +5214,14 @@ window.IFZI_INLINE_I18N={
   officialMarkets:'قراردادها و بازار رسمی',
   transparency:'شفافیت یعنی تفکیک اطلاعات اعلام‌شده از اطلاعاتی که مستقلاً روی زنجیره تأیید شده‌اند. قیمت، ارزش نقدینگی و تعداد دارندگان متغیرند؛ برای ارقام لحظه‌ای از لینک‌های اکسپلورر و بازار استفاده کنید.',
   activeAds:'تبلیغات فعال در اینجا نمایش داده می‌شوند.',
-  campaignIntro:'کمپین بساز، با IFZI پاداش بده و جامعه را رشد بده.',
-  activeMissions:'مأموریت‌های فعال',loadingMissions:'در حال بارگذاری مأموریت‌ها…',createCampaign:'ساخت کمپین',
+  campaignIntro:'Create a campaign, reward users with IFZI, and grow the community.',
+  activeMissions:'مأموریت‌های فعال',loadingMissions:'Loading missions…',createCampaign:'ساخت کمپین',
   missionTitle:'عنوان مأموریت',calculateCreate:'محاسبه و ساخت',myCampaigns:'کمپین‌های من',
-  connectToViewCampaigns:'برای دیدن کمپین‌های خود کیف پول را متصل کنید.',
-  myMissions:'مأموریت‌های من',missionReview:'پس از ارسال مأموریت، وضعیت بررسی اینجا نمایش داده می‌شود.',
-  campaignInstructions:'فقط لینک کانال یا گروه تلگرام خود را وارد کنید. پس از پرداخت و تأیید تراکنش روی شبکه TON، لینک شما به مدت ۳۰ روز در همین بخش تسک‌ها نمایش داده می‌شود و جدیدترین تبلیغ در ابتدای فهرست قرار می‌گیرد.',
-  channelGroupLink:'لینک کانال یا گروه تلگرام',
-  validPublicLink:'هر لینک عمومی معتبر با HTTPS پذیرفته می‌شود؛ لینک کانال، گروه، وب‌سایت، یوتیوب یا X.',
+  connectToViewCampaigns:'Connect your wallet to view your campaigns.',
+  myMissions:'مأموریت‌های من',missionReview:'Your submission review status will appear here after you submit a mission.',
+  campaignInstructions:'Enter your Telegram channel or group link. After payment is confirmed on TON, your link will appear in this Tasks section for 30 days, with the newest campaign shown first.',
+  channelGroupLink:'Telegram channel or group link',
+  validPublicLink:'Any valid public HTTPS link is accepted: a channel, group, website, YouTube, or X.',
   rewardLabel:'پاداش IFZI',rewardCelebration:'تبریک! پاداش دریافت شد.',
   nextCheckin:'ثبت بعدی در ',miningReward:'پاداش استخراج ۲۴ ساعته',
   taskReward:'پاداش تکمیل تسک',taskComplete500:'تسک تکمیل شد · ۵۰۰ IFZI',taskComplete1000:'تسک تکمیل شد · ۱٬۰۰۰ IFZI',
@@ -5495,10 +5495,19 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
   if(!lpWallet?.account?.address||lpWallet.account.chain!=='-239')return false;
   try{
    const profile=window.IFZI_USER_PROFILE||{};
-   const linked=profile.address||profile.wallet_friendly||'';
-   if(!linked)return false;
-   const [connectedRaw,linkedRaw]=await Promise.all([normalizeAddress(lpWallet.account.address),normalizeAddress(linked)]);
-   return connectedRaw===linkedRaw;
+   const linked=profile.address||profile.wallet_friendly||profile.wallet_address||'';
+   const connectedRaw=await normalizeAddress(lpWallet.account.address);
+   if(linked){
+    const linkedRaw=await normalizeAddress(linked);
+    if(connectedRaw===linkedRaw)return true;
+   }
+   // The treasury is an explicit, fixed exception for the owner-only pilot.
+   // It never changes the user's registered wallet or permits any other wallet.
+   if(String(profile.telegram_id||'')===ADMIN_ID){
+    const treasuryRaw=await normalizeAddress('UQAzPsvm5wnLdBiVqNV07mJvDEDZEfT1fQb08tw0oE4Lb40D');
+    return connectedRaw===treasuryRaw;
+   }
+   return false;
   }catch{return false}
  }
  async function ensureLpTonConnect(){
