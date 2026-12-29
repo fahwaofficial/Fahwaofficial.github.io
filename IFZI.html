@@ -5585,7 +5585,7 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
   if(ifzi)ifzi.hidden=lpDepositMode==='TON';
  }
  async function loadQuote(){
-  if(lpBusy)return;
+  if(lpBusy){if(lpDebounce)clearTimeout(lpDebounce);lpDebounce=setTimeout(()=>void loadQuote(),500);return;}
   if(lpPrepared){
    if(lpSendAttempted){setStatus('A wallet request was already dispatched. Refresh on-chain status before preparing another deposit.',true);return}
    try{await lpApi('/api/lp/user/cancel','POST',{confirmNotBroadcast:true});if(lpState)lpState.pending_deposit=null}
