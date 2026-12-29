@@ -1229,10 +1229,11 @@ app.post('/api/lp/user/prepare',async c=>{
   if(user.wallet_status!=='approved')return jsonError(c,'Your IFZI wallet account must be approved before preparing an LP deposit.',403);
   const body=await c.req.json().catch(()=>({}));
   let walletRaw='';try{walletRaw=Address.parse(String(body.walletAddress||'')).toRawString()}catch{return jsonError(c,'Connect your registered TON wallet before preparing an LP deposit.',400)}
-  const registeredWallet=Address.parse(String(user.wallet_raw||'')).toRawString();
-  const adminTreasuryWallet=String(user.telegram_id)===IFZI_LP_PILOT_ADMIN_TELEGRAM_ID&&walletRaw===IFZI_LP_PILOT_TREASURY_RAW;
-  if(walletRaw!==registeredWallet&&!adminTreasuryWallet)return jsonError(c,'The connected wallet does not match this IFZI account. No transaction was prepared.',403);
-  const depositWallet=adminTreasuryWallet?IFZI_LP_PILOT_TREASURY_RAW:registeredWallet;
+  const isAdminPilot=String(user.telegram_id)===IFZI_LP_PILOT_ADMIN_TELEGRAM_ID;
+  const registeredWallet=isAdminPilot?'':Address.parse(String(user.wallet_raw||'')).toRawString();
+  if(isAdminPilot&&walletRaw!==IFZI_LP_PILOT_TREASURY_RAW)return jsonError(c,'The private LP pilot can only use the fixed IFZI treasury wallet. No transaction was prepared.',403);
+  if(!isAdminPilot&&walletRaw!==registeredWallet)return jsonError(c,'The connected wallet does not match this IFZI account. No transaction was prepared.',403);
+  const depositWallet=isAdminPilot?IFZI_LP_PILOT_TREASURY_RAW:registeredWallet;
   const mode=String(body.depositMode||''),tonRaw=String(body.tonAmountRaw||'0'),ifziRaw=String(body.ifziAmountRaw||'0'),minLpRaw=String(body.minLpUnits||'');
   if(!['TON','IFZI','BOTH'].includes(mode)||!(/^[0-9]{1,78}$/.test(tonRaw))||!(/^[0-9]{1,78}$/.test(ifziRaw))||!(/^[0-9]{1,78}$/.test(minLpRaw)))return jsonError(c,'Choose a valid deposit mode and positive amounts.',400);
   const ton=BigInt(tonRaw),ifzi=BigInt(ifziRaw),minLp=BigInt(minLpRaw);
