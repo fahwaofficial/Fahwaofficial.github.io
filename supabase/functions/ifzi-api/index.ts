@@ -751,7 +751,7 @@ async function localizeIfziTelegramMessage(db:D1DatabaseCompat|undefined,chatId:
    [' IFZI has been credited to your in-app balance and the required task is complete.',' IFZI به موجودی داخل ربات شما اضافه شد و تسک الزامی تکمیل شد.'],
    ['Thank you for being part of IFZI.','از همراهی شما با IFZI سپاسگزاریم.'],
    ['OPEN IFZI · START MINING','باز کردن IFZI · شروع استخراج'],
-   ["⛏️ Your IFZI vault is full!\n\nYour 24-hour mining cycle has ended. Your previous claimed balance is safe. Open IFZI to claim the new reward and add it to your existing balance:\nhttps://t.me/ifzi_bot?startapp=ref_297930454","⛏️ مخزن IFZI شما پر شده است!\n\nچرخه استخراج ۲۴ ساعته شما به پایان رسیده است. موجودی دریافت‌شده قبلی شما محفوظ است. وارد IFZI شوید و پاداش جدید را دریافت کنید تا به موجودی قبلی‌تان اضافه شود:\nhttps://t.me/ifzi_bot?startapp=ref_297930454"]
+   ["⛏️ Your IFZI vault is full!\n\nYour 24-hour mining cycle has ended. Your previous claimed balance is safe. Open IFZI to claim the new reward and add it to your existing balance:\nhttps://t.me/ifzi_bot","⛏️ مخزن IFZI شما پر شده است!\n\nچرخه استخراج ۲۴ ساعته شما به پایان رسیده است. موجودی دریافت‌شده قبلی شما محفوظ است. وارد IFZI شوید و پاداش جدید را دریافت کنید تا به موجودی قبلی‌تان اضافه شود:\nhttps://t.me/ifzi_bot"]
   ];
   let output=message;
   for(const [english,persian] of pairs)output=output.split(english).join(persian);
@@ -776,7 +776,7 @@ app.post('/api/cron/mining-ready-reminders',async c=>{
     const now=nowSec();
     const rows=await c.env.DB.prepare("SELECT m.id AS cycle_id,m.gross_reward_raw,u.id AS user_id,u.telegram_id FROM mining_cycles m JOIN users u ON u.id=m.user_id WHERE m.status='running' AND m.ends_at<=? AND u.telegram_id IS NOT NULL AND u.telegram_id<>'' AND NOT EXISTS(SELECT 1 FROM telegram_bot_events e WHERE e.telegram_id=u.telegram_id AND e.event_key='mining-ready:'||m.id) ORDER BY m.ends_at ASC LIMIT 100").bind(now).all() as any;
     let sent=0,failed=0,skipped=0;
-    const message="⛏️ Your IFZI vault is full!\n\nYour 24-hour mining cycle has ended. Your previous claimed balance is safe. Open IFZI to claim the new reward and add it to your existing balance:\nhttps://t.me/ifzi_bot?startapp=ref_297930454";
+    const message="⛏️ Your IFZI vault is full!\n\nYour 24-hour mining cycle has ended. Your previous claimed balance is safe. Open IFZI to claim the new reward and add it to your existing balance:\nhttps://t.me/ifzi_bot";
     for(const row of (rows.results||[]) as any[]){
       const telegramId=String(row.telegram_id||''),cycleId=String(row.cycle_id||''),userId=String(row.user_id||''),eventKey='mining-ready:'+cycleId;
       if(!/^[0-9]{5,20}$/.test(telegramId)||!cycleId||!userId){skipped++;continue;}
