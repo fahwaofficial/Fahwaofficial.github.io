@@ -3127,6 +3127,8 @@ $('boostPay').onclick=async()=>{
   const client=await ensureTonConnectUI();
   if(!client.wallet?.account?.address)throw new Error('Reconnect your TON wallet, then try again.');assertLinkedWallet(client);
   const config=await api('/api/boost/config');
+  const currentBoostReward=Number(config.reward||5000);
+  $('boostPay').textContent=ifziRuntimeText('boostPay').replace(/5[,.٬]?000|5000/g,currentBoostReward.toLocaleString());
   if(config.pendingVerification){try{localStorage.setItem('ifzi_boost_pending_since',String(Date.now()))}catch{}boostBusy=false;await retryPendingBoostOnReturn();return}
   if(config.claimed&&!pendingBoostBoc)throw new Error('This one-time boost has already been claimed by this wallet.');
   let boc=pendingBoostBoc;
