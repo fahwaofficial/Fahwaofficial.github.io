@@ -494,6 +494,24 @@ async function getVerifiedJettonBalanceRaw(env:Bindings,walletRaw:string,jettonM
   if(Number(data.jetton.decimals)!==9)throw new Error('Unexpected LP Jetton decimals; LP verification stopped');
   return BigInt(data.balance||'0');
 }
+async function getLpMiningBoostFromBalance(env:Bindings,lpBalanceRaw:bigint):Promise<{tonEquivalentRaw:bigint,bonusPercent:number}>{
+  if(lpBalanceRaw<=0n)return {tonEquivalentRaw:0n,bonusPercent:0};
+  const response=await fetch('https://api.ston.fi/v1/pools/'+encodeURIComponent(IFZI_LP_PILOT_POOL),{signal:AbortSignal.timeout(10000)});
+  if(!response.ok)throw new Error('STON.fi LP pool quote unavailable (HTTP '+response.status+')');
+  const payload=await response.json() as any,pool=payload?.pool;
+  if(!pool||Address.parse(String(pool.address||'')).toRawString()!==Address.parse(IFZI_LP_PILOT_POOL).toRawString())throw new Error('STON.fi returned a different LP pool');
+  if(Address.parse(String(pool.token0_address||'')).toRawString()!==Address.parse('EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9c').toRawString()||Address.parse(String(pool.token1_address||'')).toRawString()!==Address.parse('EQB9KGhnd0PA00ml_eXZoVrQKWrcxRv3NN3LNWoQp_RqDaA0').toRawString())throw new Error('IFZI/TON LP pair changed; mining boost verification stopped');
+  const reserveTon=BigInt(String(pool.reserve0||'0'));
+  const totalSupply=BigInt(String(pool.lp_total_supply||'0'));
+  if(reserveTon<=0n||totalSupply<=0n)throw new Error('STON.fi LP reserve or total supply is unavailable');
+  // A balanced LP share contains the TON-side reserve and its equal-value
+  // IFZI side. Multiply the TON reserve share by two to estimate total TON value.
+  const tonEquivalentRaw=(2n*reserveTon*lpBalanceRaw)/totalSupply;
+  const wholeTon=tonEquivalentRaw/1_000_000_000n;
+  const bonusPercent=Number(wholeTon*3n>30n?30n:wholeTon*3n);
+  return {tonEquivalentRaw,bonusPercent};
+}
+
 
 async function getLpDailyPriceQuote(env:Bindings){
   const key='ifzi_lp_daily_price_quote_v1';
@@ -522,6 +540,8 @@ async function getLpDailyPriceQuote(env:Bindings){
 async function getLpPilotSnapshot(c:any,user:User){
   const telegramId=String(user.telegram_id||'');
   const current=await getVerifiedJettonBalanceRaw(c.env,IFZI_LP_PILOT_TREASURY_RAW,IFZI_LP_PILOT_MASTER_RAW);
+  let lpMiningBoost={tonEquivalentRaw:0n,bonusPercent:0};
+  try{lpMiningBoost=await getLpMiningBoostFromBalance(c.env,current)}catch(error){console.warn('IFZI LP bonus display unavailable; no bonus applied.',error)}
   await c.env.DB.prepare(
     'INSERT INTO ifzi_lp_pilot_state (telegram_id,treasury_wallet_raw,lp_jetton_master_raw,baseline_lp_raw) VALUES (?,?,?,?) ON CONFLICT (telegram_id) DO NOTHING'
   ).bind(telegramId,IFZI_LP_PILOT_TREASURY_RAW,IFZI_LP_PILOT_MASTER_RAW,current.toString()).run();
@@ -541,6 +561,25 @@ async function getLpPilotSnapshot(c:any,user:User){
     if(tier!==unlockedTier+1||delta<BigInt(step.cumulative_min_lp_raw||'0'))break;
     unlockedTier=tier;
     if(step.status!=='confirmed'){
+      // Credit the 5,000 IFZI Gold reward exactly once after TON Mainnet
+      // verifies the LP balance increase. The unique ledger key makes retries safe.
+      // Credit first, then mark the step confirmed: a transient DB failure cannot
+      // leave a confirmed level without its reward.
+      const rewardRaw=(5_000n*UNIT).toString();
+      const rewardRef='ifzi-gold-lp:'+telegramId+':'+tier;
+      await c.env.DB.prepare(`
+        WITH inserted AS (
+          INSERT INTO pool_ledger (id,event_type,user_id,amount_raw,reference_id,created_at)
+          VALUES (?, 'task_reward', ?, ?, ?, ?)
+          ON CONFLICT (event_type,reference_id) DO NOTHING
+          RETURNING amount_raw
+        )
+        INSERT INTO reward_balances (user_id,available_raw,total_earned_raw,total_referral_raw)
+        SELECT ?,amount_raw,amount_raw,'0' FROM inserted
+        ON CONFLICT (user_id) DO UPDATE SET
+          available_raw=(COALESCE(NULLIF(reward_balances.available_raw,''),'0')::numeric+EXCLUDED.available_raw::numeric)::text,
+          total_earned_raw=(COALESCE(NULLIF(reward_balances.total_earned_raw,''),'0')::numeric+EXCLUDED.total_earned_raw::numeric)::text
+      `).bind(crypto.randomUUID(),user.id,rewardRaw,rewardRef,nowSec(),user.id).run();
       await c.env.DB.prepare(
         "UPDATE ifzi_lp_pilot_steps SET status='confirmed',confirmed_at=COALESCE(confirmed_at,now()) WHERE telegram_id=? AND tier=?"
       ).bind(telegramId,tier).run();
@@ -562,6 +601,8 @@ async function getLpPilotSnapshot(c:any,user:User){
     next_tier:unlockedTier<5?unlockedTier+1:null,
     pending_tier:pendingStep?Number(pendingStep.tier):null,
     can_add_next:unlockedTier<5&&!pendingStep,
+    lp_ton_equivalent:fmt(lpMiningBoost.tonEquivalentRaw),
+    lp_bonus_percent:lpMiningBoost.bonusPercent,
     steps:steps.map(step=>({
       tier:Number(step.tier),
       step_min_lp_raw:String(step.step_min_lp_raw),
@@ -594,7 +635,16 @@ async function getMiningBalanceSnapshot(c:any,user:User){
   }
   const site=await c.env.DB.prepare('SELECT available_raw FROM reward_balances WHERE user_id=?').bind(user.id).first() as any;
   const siteBalanceRaw=BigInt(site?.available_raw||'0');
-  return {chainBalanceRaw,siteBalanceRaw,levelBalanceRaw:chainBalanceRaw>siteBalanceRaw?chainBalanceRaw:siteBalanceRaw,balanceVerified,cacheUsed};
+  let lpTonEquivalentRaw=0n,lpBonusPercent=0;
+  // Private pilot only: do not activate LP mining boosts for public accounts yet.
+  if(user.wallet_raw){
+    try{
+      const lpRaw=await getVerifiedJettonBalanceRaw(c.env,user.wallet_raw,IFZI_LP_PILOT_MASTER_RAW);
+      const boost=await getLpMiningBoostFromBalance(c.env,lpRaw);
+      lpTonEquivalentRaw=boost.tonEquivalentRaw;lpBonusPercent=boost.bonusPercent;
+    }catch(error){console.warn('IFZI LP mining boost could not be verified; no LP bonus applied.',error);}
+  }
+  return {chainBalanceRaw,siteBalanceRaw,levelBalanceRaw:chainBalanceRaw>siteBalanceRaw?chainBalanceRaw:siteBalanceRaw,balanceVerified,cacheUsed,lpTonEquivalentRaw,lpBonusPercent};
 }
 function getWithdrawalPolicy(miningLevel:number,walletBalanceRaw:bigint){
  const whole=walletBalanceRaw/UNIT;let walletLevel=whole===0n?0:1;
@@ -619,10 +669,11 @@ async function ensureCycleHoldingSnapshot(c:any,user:User,cycle:any){
     }
     return cycle;
   }
-  const bonus=holdingBonusPercent(snapshot.levelBalanceRaw);
-  const calculated=(60_000n+600n*bonus)*UNIT;
+  const holdingBonus=holdingBonusPercent(snapshot.levelBalanceRaw);
+  const lpBonus=BigInt(cycle.lp_bonus_percent||0);
+  const calculated=(60_000n*(100n+holdingBonus+lpBonus)/100n)*UNIT;
   const finalRate=calculated>current?calculated:current;
-  const finalBonus=finalRate>baseRate?Number((finalRate-baseRate)/(600n*UNIT)):0;
+  const finalBonus=Number(holdingBonus);
   const checkedAt=nowSec();
   const updated=await c.env.DB.prepare("UPDATE mining_cycles SET daily_rate_raw=?,gross_reward_raw=?,holding_bonus_percent=?,balance_snapshot_raw=?,holding_snapshot_at=? WHERE id=? AND status='running' AND holding_snapshot_at=0").bind(finalRate.toString(),finalRate.toString(),finalBonus,snapshot.levelBalanceRaw.toString(),checkedAt,cycle.id).run();
   if(updated.meta.changes===1){
@@ -1025,6 +1076,143 @@ app.get('/api/user',async c=>{
 });
 
 
+
+
+const IFZI_LP_USER_TIER_THRESHOLDS=[1_000_000_000n,3_000_000_000n,7_000_000_000n,15_000_000_000n] as const;
+const IFZI_LP_USER_LEVEL_RATES=[0n,70_000n,80_000n,95_000n,115_000n] as const;
+function getIfziLpTier(tonEquivalentRaw:bigint):number{
+  let tier=0;
+  for(let i=0;i<IFZI_LP_USER_TIER_THRESHOLDS.length;i++)if(tonEquivalentRaw>=IFZI_LP_USER_TIER_THRESHOLDS[i])tier=i+1;
+  return tier;
+}
+async function getIfziPublicUserCode(userId:string):Promise<string>{
+  const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(userId)));
+  return 'IFZI-'+Array.from(digest.slice(0,5)).map(x=>x.toString(16).padStart(2,'0')).join('').toUpperCase();
+}
+async function findRecentIfziLpEventHash(env:Bindings,walletRaw:string,since:number):Promise<string|null>{
+  try{
+    const wallet=Address.parse(walletRaw).toRawString();
+    const router=Address.parse('EQBigMnbY4NU1uwdvzertV5mv_yI7282R-ffW7XZFWPEVRDG').toRawString();
+    const base=(env.TONAPI_BASE||'https://tonapi.io').replace(/\/$/,'');
+    const response=await fetch(base+'/v2/accounts/'+encodeURIComponent(wallet)+'/events?limit=30&start_date='+Math.max(0,since-20),{signal:AbortSignal.timeout(10000)});
+    if(!response.ok)return null;
+    const payload=await response.json() as any;
+    for(const event of (payload?.events||[])){
+      if(Number(event.timestamp||0)<since-20||event.in_progress)continue;
+      for(const action of (event.actions||[])){
+        if(action.status!=='ok')continue;
+        const transfer=action.TonTransfer||action.JettonTransfer;
+        if(!transfer)continue;
+        let sender='',recipient='';
+        try{sender=Address.parse(String(transfer.sender?.address||'')).toRawString()}catch{}
+        try{recipient=Address.parse(String(transfer.recipient?.address||'')).toRawString()}catch{}
+        if(sender===wallet&&recipient===router&&/^[0-9a-f]{64}$/i.test(String(event.event_id||'')))return String(event.event_id);
+      }
+    }
+  }catch(error){console.warn('IFZI LP public transaction hash lookup is waiting for TONAPI indexing.',error)}
+  return null;
+}
+async function addIfziLpPublicFeedRow(c:any,deposit:any,eventHash:string){
+  const wallet=Address.parse(String(deposit.wallet_raw)).toRawString();
+  const ton=BigInt(String(deposit.ton_amount_raw||'0'));
+  const ifzi=BigInt(String(deposit.ifzi_amount_raw||'0'));
+  const label=[ton>0n?fmt(ton)+' TON':'',ifzi>0n?fmt(ifzi)+' IFZI':''].filter(Boolean).join(' + ');
+  await c.env.DB.prepare("INSERT INTO ifzi_public_deposit_feed(id,user_id,user_code,category,wallet_raw,tx_hash,amount_label,verified_at) VALUES(?,?,?,'LP',?,?,?,now()) ON CONFLICT(tx_hash) DO NOTHING").bind(crypto.randomUUID(),deposit.user_id,deposit.user_code,wallet,eventHash,label).run();
+  await c.env.DB.prepare("UPDATE ifzi_lp_user_deposits SET tx_hash=? WHERE id=? AND status='confirmed' AND tx_hash IS NULL").bind(eventHash,deposit.id).run();
+}
+async function getIfziLpUserSnapshot(c:any,user:User){
+  if(user.wallet_status!=='approved')throw new Error('Your IFZI wallet account must be approved before using LP levels.');
+  const telegramId=String(user.telegram_id||'');
+  if(!telegramId)throw new Error('A verified Telegram account is required for LP ownership records.');
+  const walletRaw=Address.parse(String(user.wallet_raw||'')).toRawString();
+  const current=await getVerifiedJettonBalanceRaw(c.env,walletRaw,IFZI_LP_PILOT_MASTER_RAW);
+  const boost=await getLpMiningBoostFromBalance(c.env,current);
+  const userCode=await getIfziPublicUserCode(String(user.id));
+  await c.env.DB.prepare('INSERT INTO ifzi_lp_user_positions(user_id,telegram_id,wallet_raw,lp_jetton_master_raw) VALUES(?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET telegram_id=EXCLUDED.telegram_id,wallet_raw=EXCLUDED.wallet_raw,lp_jetton_master_raw=EXCLUDED.lp_jetton_master_raw,updated_at=now()').bind(String(user.id),telegramId,walletRaw,IFZI_LP_PILOT_MASTER_RAW).run();
+  const pendingResult=await c.env.DB.prepare("SELECT id,user_id,user_code,wallet_raw,deposit_mode,ton_amount_raw,ifzi_amount_raw,min_lp_raw,lp_balance_before_raw,status,tx_hash,created_at,confirmed_at FROM ifzi_lp_user_deposits WHERE user_id=? AND status='pending' ORDER BY created_at DESC LIMIT 1").bind(String(user.id)).all() as any;
+  const pending=(pendingResult.results||[])[0]||null;
+  if(pending){
+    const before=BigInt(String(pending.lp_balance_before_raw||'0')),minLp=BigInt(String(pending.min_lp_raw||'0'));
+    if(current>=before+minLp){
+      await c.env.DB.prepare("UPDATE ifzi_lp_user_deposits SET status='confirmed',confirmed_at=COALESCE(confirmed_at,now()) WHERE id=? AND status='pending'").bind(pending.id).run();
+      pending.status='confirmed';pending.confirmed_at=new Date().toISOString();
+    }
+  }
+  const confirmedResult=await c.env.DB.prepare("SELECT id,user_id,user_code,wallet_raw,ton_amount_raw,ifzi_amount_raw,created_at,confirmed_at,tx_hash FROM ifzi_lp_user_deposits WHERE user_id=? AND status='confirmed' AND tx_hash IS NULL ORDER BY confirmed_at DESC LIMIT 10").bind(String(user.id)).all() as any;
+  for(const deposit of (confirmedResult.results||[])){
+    const createdAt=deposit.created_at?Math.floor(new Date(String(deposit.created_at)).getTime()/1000):nowSec()-120;
+    const eventHash=await findRecentIfziLpEventHash(c.env,walletRaw,createdAt);
+    if(eventHash)await addIfziLpPublicFeedRow(c,deposit,eventHash);
+  }
+  const tonEquivalentRaw=boost.tonEquivalentRaw,unlockedTier=getIfziLpTier(tonEquivalentRaw);
+  const position=await c.env.DB.prepare('SELECT rewarded_tier FROM ifzi_lp_user_positions WHERE user_id=?').bind(String(user.id)).first() as any;
+  let rewardedTier=Number(position?.rewarded_tier||0);
+  for(let tier=rewardedTier+1;tier<=unlockedTier;tier++){
+    const rewardRaw=(5_000n*UNIT).toString(),rewardRef='ifzi-lp-user:'+String(user.id)+':'+tier;
+    await c.env.DB.prepare("WITH inserted AS (INSERT INTO pool_ledger(id,event_type,user_id,amount_raw,reference_id,created_at) VALUES(?,'task_reward',?,?,?,?) ON CONFLICT(event_type,reference_id) DO NOTHING RETURNING amount_raw) INSERT INTO reward_balances(user_id,available_raw,total_earned_raw,total_referral_raw) SELECT ?,amount_raw,amount_raw,'0' FROM inserted ON CONFLICT(user_id) DO UPDATE SET available_raw=(COALESCE(NULLIF(reward_balances.available_raw,''),'0')::numeric+EXCLUDED.available_raw::numeric)::text,total_earned_raw=(COALESCE(NULLIF(reward_balances.total_earned_raw,''),'0')::numeric+EXCLUDED.total_earned_raw::numeric)::text").bind(crypto.randomUUID(),String(user.id),rewardRaw,rewardRef,nowSec(),String(user.id)).run();
+    await c.env.DB.prepare('UPDATE ifzi_lp_user_positions SET rewarded_tier=GREATEST(rewarded_tier,?),updated_at=now() WHERE user_id=?').bind(tier,String(user.id)).run();
+    rewardedTier=tier;
+  }
+  const latestPending=await c.env.DB.prepare("SELECT id,deposit_mode,ton_amount_raw,ifzi_amount_raw,created_at FROM ifzi_lp_user_deposits WHERE user_id=? AND status='pending' ORDER BY created_at DESC LIMIT 1").bind(String(user.id)).first() as any;
+  const latestDeposit=await c.env.DB.prepare("SELECT id,status,tx_hash,created_at,confirmed_at FROM ifzi_lp_user_deposits WHERE user_id=? ORDER BY created_at DESC LIMIT 1").bind(String(user.id)).first() as any;
+  const levels=IFZI_LP_USER_TIER_THRESHOLDS.map((threshold,index)=>({tier:index+1,level:12+index,threshold_ton:fmt(threshold),unlocked:unlockedTier>=index+1}));
+  return {telegram_id:telegramId,wallet_raw:walletRaw,lp_jetton_master:IFZI_LP_PILOT_MASTER_RAW,current_lp_raw:current.toString(),lp_ton_equivalent:fmt(tonEquivalentRaw),lp_bonus_percent:boost.bonusPercent,unlocked_tier:unlockedTier,next_tier:unlockedTier<4?unlockedTier+1:null,rewarded_tier:rewardedTier,pending_deposit:latestPending?{id:String(latestPending.id),deposit_mode:String(latestPending.deposit_mode),ton_amount:fmt(latestPending.ton_amount_raw),ifzi_amount:fmt(latestPending.ifzi_amount_raw),created_at:latestPending.created_at}:null,latest_deposit:latestDeposit?{id:String(latestDeposit.id),status:String(latestDeposit.status),tx_hash:latestDeposit.tx_hash||null}:null,levels};
+}
+
+
+app.get('/api/lp/user/status',async c=>{
+  const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
+  if(String(user.telegram_id)!==IFZI_LP_PILOT_ADMIN_TELEGRAM_ID)return jsonError(c,'The LP program is still in private testing and is not public yet.',403);
+  try{return c.json(await getIfziLpUserSnapshot(c,user))}
+  catch(error){console.error('IFZI user LP status failed:',error);return jsonError(c,error instanceof Error?error.message:'Could not verify this wallet LP position on TON Mainnet.',503)}
+});
+app.post('/api/lp/user/prepare',async c=>{
+  const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
+  if(String(user.telegram_id)!==IFZI_LP_PILOT_ADMIN_TELEGRAM_ID)return jsonError(c,'The LP program is still in private testing and is not public yet.',403);
+  if(user.wallet_status!=='approved')return jsonError(c,'Your IFZI wallet account must be approved before preparing an LP deposit.',403);
+  const body=await c.req.json().catch(()=>({}));
+  let walletRaw='';try{walletRaw=Address.parse(String(body.walletAddress||'')).toRawString()}catch{return jsonError(c,'Connect your registered TON wallet before preparing an LP deposit.',400)}
+  const registeredWallet=Address.parse(String(user.wallet_raw||'')).toRawString();
+  if(walletRaw!==registeredWallet)return jsonError(c,'The connected wallet does not match this IFZI account. No transaction was prepared.',403);
+  const mode=String(body.depositMode||''),tonRaw=String(body.tonAmountRaw||'0'),ifziRaw=String(body.ifziAmountRaw||'0'),minLpRaw=String(body.minLpUnits||'');
+  if(!['TON','IFZI','BOTH'].includes(mode)||!(/^[0-9]{1,78}$/.test(tonRaw))||!(/^[0-9]{1,78}$/.test(ifziRaw))||!(/^[0-9]{1,78}$/.test(minLpRaw)))return jsonError(c,'Choose a valid deposit mode and positive amounts.',400);
+  const ton=BigInt(tonRaw),ifzi=BigInt(ifziRaw),minLp=BigInt(minLpRaw);
+  if(minLp<=0n||(mode==='TON'&&(ton<=0n||ifzi!==0n))||(mode==='IFZI'&&(ifzi<=0n||ton!==0n))||(mode==='BOTH'&&(ton<=0n||ifzi<=0n)))return jsonError(c,'The selected deposit mode and asset amounts do not match.',400);
+  if(ton>10n**30n||ifzi>10n**38n)return jsonError(c,'The deposit amount is above the supported safe range.',400);
+  try{
+    const pending=await c.env.DB.prepare("SELECT id FROM ifzi_lp_user_deposits WHERE user_id=? AND status='pending' LIMIT 1").bind(String(user.id)).first() as any;
+    if(pending)return jsonError(c,'A previous LP deposit is still awaiting on-chain verification. Refresh its status before trying again.',409);
+    const current=await getVerifiedJettonBalanceRaw(c.env,registeredWallet,IFZI_LP_PILOT_MASTER_RAW),userCode=await getIfziPublicUserCode(String(user.id)),id=crypto.randomUUID();
+    await c.env.DB.prepare("INSERT INTO ifzi_lp_user_deposits(id,user_id,telegram_id,wallet_raw,deposit_mode,ton_amount_raw,ifzi_amount_raw,min_lp_raw,lp_balance_before_raw,status,user_code,created_at) VALUES(?,?,?,?,?,?,?,?,?,'pending',?,now())").bind(id,String(user.id),String(user.telegram_id),registeredWallet,mode,ton.toString(),ifzi.toString(),minLp.toString(),current.toString(),userCode).run();
+    return c.json({ok:true,id,deposit_mode:mode,ton_amount_raw:ton.toString(),ifzi_amount_raw:ifzi.toString(),min_lp_raw:minLp.toString(),lp_balance_before_raw:current.toString()});
+  }catch(error){console.error('IFZI user LP prepare failed:',error);return jsonError(c,'Could not prepare this LP deposit safely. No wallet transaction was sent.',503)}
+});
+app.post('/api/lp/user/verify',async c=>{
+  const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
+  if(String(user.telegram_id)!==IFZI_LP_PILOT_ADMIN_TELEGRAM_ID)return jsonError(c,'The LP program is still in private testing and is not public yet.',403);
+  try{return c.json(await getIfziLpUserSnapshot(c,user))}
+  catch(error){console.error('IFZI user LP verification failed:',error);return jsonError(c,error instanceof Error?error.message:'The wallet request may still be processing. Refresh LP status shortly.',503)}
+});
+app.post('/api/lp/user/cancel',async c=>{
+  const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
+  if(String(user.telegram_id)!==IFZI_LP_PILOT_ADMIN_TELEGRAM_ID)return jsonError(c,'The LP program is still in private testing and is not public yet.',403);
+  const body=await c.req.json().catch(()=>({}));
+  if(body.confirmNotBroadcast!==true)return jsonError(c,'Explicit confirmation is required before clearing a rejected wallet request.',400);
+  try{
+    const pending=await c.env.DB.prepare("SELECT id,wallet_raw,min_lp_raw,lp_balance_before_raw FROM ifzi_lp_user_deposits WHERE user_id=? AND status='pending' ORDER BY created_at DESC LIMIT 1").bind(String(user.id)).first() as any;
+    if(!pending)return jsonError(c,'There is no pending LP request to clear.',409);
+    const current=await getVerifiedJettonBalanceRaw(c.env,String(pending.wallet_raw),IFZI_LP_PILOT_MASTER_RAW);
+    if(current>=BigInt(String(pending.lp_balance_before_raw||'0'))+BigInt(String(pending.min_lp_raw||'0')))return jsonError(c,'LP tokens are already visible on-chain. Refresh verification instead of clearing this request.',409);
+    await c.env.DB.prepare("UPDATE ifzi_lp_user_deposits SET status='rejected' WHERE id=? AND status='pending'").bind(String(pending.id)).run();
+    return c.json({ok:true,cleared:true});
+  }catch(error){console.error('IFZI user LP cancel failed:',error);return jsonError(c,'Could not safely clear the pending LP request.',503)}
+});
+app.get('/api/deposits/public',async c=>{
+  try{
+    const result=await c.env.DB.prepare("SELECT category,user_code,left(wallet_raw,8)||'…'||right(wallet_raw,6) AS wallet_short,tx_hash,amount_label,verified_at FROM ifzi_public_deposit_feed ORDER BY verified_at DESC LIMIT 50").all() as any;
+    return c.json({ok:true,items:result.results||[]});
+  }catch(error){console.error('IFZI public deposit feed unavailable:',error);return jsonError(c,'Public deposit history is temporarily unavailable.',503)}
+});
 
 app.get('/api/lp/pilot/price',async c=>{
   const user=await getUser(c);
@@ -1467,18 +1655,18 @@ app.post('/api/referrals/:telegramId/remind',async c=>{
 });
 app.get('/api/mining/status',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
-  let cycle=await c.env.DB.prepare("SELECT id,level,daily_rate_raw,gross_reward_raw,started_at,ends_at,status,holding_bonus_percent,balance_snapshot_raw,holding_snapshot_at FROM mining_cycles WHERE user_id=? AND status IN ('running','completed') ORDER BY started_at DESC LIMIT 1").bind(user.id).first() as any;
+  let cycle=await c.env.DB.prepare("SELECT id,level,daily_rate_raw,gross_reward_raw,started_at,ends_at,status,holding_bonus_percent,lp_bonus_percent,balance_snapshot_raw,holding_snapshot_at FROM mining_cycles WHERE user_id=? AND status IN ('running','completed') ORDER BY started_at DESC LIMIT 1").bind(user.id).first() as any;
   if(!cycle)return c.json({status:'idle'});
   cycle=await ensureCycleHoldingSnapshot(c,user,cycle);
   const rateTokens=BigInt(cycle.daily_rate_raw||'0')/UNIT;
   const bonus=Number(Number(cycle.holding_snapshot_at||0)>0?cycle.holding_bonus_percent:(Number(cycle.level)>=11&&rateTokens>60_000n?(rateTokens-60_000n)/600n:0n));
-  return c.json({status:cycle.ends_at<=nowSec()?'ready':'active',ends_at:cycle.ends_at*1000,level:cycle.level,reward:fmt(cycle.gross_reward_raw),daily_rate:fmt(cycle.daily_rate_raw),holding_bonus_percent:bonus});
+  return c.json({status:cycle.ends_at<=nowSec()?'ready':'active',ends_at:cycle.ends_at*1000,level:cycle.level,reward:fmt(cycle.gross_reward_raw),daily_rate:fmt(cycle.daily_rate_raw),holding_bonus_percent:bonus,lp_bonus_percent:Number(cycle.lp_bonus_percent||0)});
 });
 app.post('/api/mining/start',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
   if(user.wallet_status!=='approved')return jsonError(c,'Wallet account is not active.',403);
-  let existing=await c.env.DB.prepare("SELECT id,level,daily_rate_raw,gross_reward_raw,started_at,ends_at,status,holding_bonus_percent,balance_snapshot_raw,holding_snapshot_at FROM mining_cycles WHERE user_id=? AND status IN ('running','completed') ORDER BY started_at DESC LIMIT 1").bind(user.id).first() as any;
-  const existingResponse=(cycle:any)=>c.json({ok:true,already_running:true,status:cycle.ends_at<=nowSec()?'ready':'active',cycle_id:cycle.id,ends_at:cycle.ends_at*1000,reward:fmt(cycle.gross_reward_raw),level:cycle.level,daily_rate:fmt(cycle.daily_rate_raw),holding_bonus_percent:Number(Number(cycle.holding_snapshot_at||0)>0?cycle.holding_bonus_percent:(Number(cycle.level)>=11&&BigInt(cycle.daily_rate_raw||'0')>60_000n*UNIT?(BigInt(cycle.daily_rate_raw)-60_000n*UNIT)/(600n*UNIT):0n))});
+  let existing=await c.env.DB.prepare("SELECT id,level,daily_rate_raw,gross_reward_raw,started_at,ends_at,status,holding_bonus_percent,lp_bonus_percent,balance_snapshot_raw,holding_snapshot_at FROM mining_cycles WHERE user_id=? AND status IN ('running','completed') ORDER BY started_at DESC LIMIT 1").bind(user.id).first() as any;
+  const existingResponse=(cycle:any)=>c.json({ok:true,already_running:true,status:cycle.ends_at<=nowSec()?'ready':'active',cycle_id:cycle.id,ends_at:cycle.ends_at*1000,reward:fmt(cycle.gross_reward_raw),level:cycle.level,daily_rate:fmt(cycle.daily_rate_raw),holding_bonus_percent:Number(cycle.holding_bonus_percent||0),lp_bonus_percent:Number(cycle.lp_bonus_percent||0)});
   if(existing){
     existing=await ensureCycleHoldingSnapshot(c,user,existing);
     return existingResponse(existing);
@@ -1490,17 +1678,22 @@ app.post('/api/mining/start',async c=>{
   const wholeBalance=snapshot.levelBalanceRaw/UNIT;
   let level=1,baseRateTokens=200n;
   for(let i=0;i<levels.length;i++){if(wholeBalance>=levels[i][0]){level=i+1;baseRateTokens=levels[i][1]}}
-  const bonus=level>=11?holdingBonusPercent(snapshot.levelBalanceRaw):0n;
+  const lpTier=getIfziLpTier(BigInt(snapshot.lpTonEquivalentRaw||0));
+  const lpLevel=11+lpTier;
+  if(lpTier>0&&lpLevel>level){level=lpLevel;baseRateTokens=IFZI_LP_USER_LEVEL_RATES[lpTier]||0n}
+  const holdingBonus=level>=11?holdingBonusPercent(snapshot.levelBalanceRaw):0n;
+  const lpBonus=BigInt(snapshot.lpBonusPercent||0);
+  const bonus=holdingBonus+lpBonus;
   const rate=baseRateTokens*(100n+bonus)/100n*UNIT,reward=rate,started=nowSec(),ends=started+DAY,id=crypto.randomUUID();
   try{
-    const insert=await c.env.DB.prepare("INSERT INTO mining_cycles(id,user_id,level,daily_rate_raw,gross_reward_raw,started_at,ends_at,status,holding_bonus_percent,balance_snapshot_raw,holding_snapshot_at) VALUES(?,?,?,?,?,?,?,'running',?,?,?)").bind(id,user.id,level,rate.toString(),reward.toString(),started,ends,Number(bonus),snapshot.levelBalanceRaw.toString(),snapshotUsable?started:0).run();
+    const insert=await c.env.DB.prepare("INSERT INTO mining_cycles(id,user_id,level,daily_rate_raw,gross_reward_raw,started_at,ends_at,status,holding_bonus_percent,lp_bonus_percent,balance_snapshot_raw,holding_snapshot_at) VALUES(?,?,?,?,?,?,?,'running',?,?,?,?)").bind(id,user.id,level,rate.toString(),reward.toString(),started,ends,Number(holdingBonus),Number(lpBonus),snapshot.levelBalanceRaw.toString(),snapshotUsable?started:0).run();
     if(insert.meta.changes!==1)return jsonError(c,'Could not start mining cycle',500);
   }catch(error){
-    const raced=await c.env.DB.prepare("SELECT id,level,daily_rate_raw,gross_reward_raw,started_at,ends_at,status,holding_bonus_percent,balance_snapshot_raw,holding_snapshot_at FROM mining_cycles WHERE user_id=? AND status IN ('running','completed') ORDER BY started_at DESC LIMIT 1").bind(user.id).first() as any;
+    const raced=await c.env.DB.prepare("SELECT id,level,daily_rate_raw,gross_reward_raw,started_at,ends_at,status,holding_bonus_percent,lp_bonus_percent,balance_snapshot_raw,holding_snapshot_at FROM mining_cycles WHERE user_id=? AND status IN ('running','completed') ORDER BY started_at DESC LIMIT 1").bind(user.id).first() as any;
     if(raced)return existingResponse(raced);
     console.error('IFZI mining cycle insert failed',error);return jsonError(c,'Could not start mining cycle. Please retry.',500);
   }
-  return c.json({ok:true,already_running:false,status:'active',cycle_id:id,ends_at:ends*1000,reward:fmt(reward),level,daily_rate:fmt(rate),base_daily_rate:fmt(baseRateTokens*UNIT),holding_bonus_percent:Number(bonus),balance_verified:snapshot.balanceVerified||snapshot.cacheUsed,balance_source:snapshot.balanceVerified?'live':snapshot.cacheUsed?'recent_cache':'internal',verified_balance:fmt(snapshot.chainBalanceRaw),site_rewards_balance:fmt(snapshot.siteBalanceRaw),level_balance:fmt(snapshot.levelBalanceRaw)});
+  return c.json({ok:true,already_running:false,status:'active',cycle_id:id,ends_at:ends*1000,reward:fmt(reward),level,daily_rate:fmt(rate),base_daily_rate:fmt(baseRateTokens*UNIT),holding_bonus_percent:Number(holdingBonus),lp_bonus_percent:Number(lpBonus),lp_ton_equivalent:fmt(snapshot.lpTonEquivalentRaw),balance_verified:snapshot.balanceVerified||snapshot.cacheUsed,balance_source:snapshot.balanceVerified?'live':snapshot.cacheUsed?'recent_cache':'internal',verified_balance:fmt(snapshot.chainBalanceRaw),site_rewards_balance:fmt(snapshot.siteBalanceRaw),level_balance:fmt(snapshot.levelBalanceRaw)});
 });
 app.post('/api/mining/claim',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
