@@ -2029,7 +2029,7 @@ body{background-color:#07111d!important}
    <p><b>1 · Your wallet.</b> Only the wallet already linked to your IFZI Telegram account is checked. A different wallet cannot claim your LP level.</p>
    <p><b>2 · Choose an asset.</b> You can add TON only, IFZI only, or both together. Enter any amount; there is no fixed 1 TON transaction size.</p>
    <p><b>3 · Review the preview.</b> STON.fi simulates the exact operation, including the estimated LP output and minimum output after slippage. Combined mode sends the TON and IFZI messages in one wallet approval request.</p>
-   <p><b>4 · Automatic level check.</b> Your current LP value is checked against four thresholds: 1, 3, 7 and 15 TON equivalent. Each level is credited once after ownership is verified.</p>
+   <p><b>4 · Automatic level check.</b> Your current LP value is checked against four cumulative thresholds: 1, 2, 3 and 4 TON equivalent (each next level adds 1 TON equivalent). Each level is credited once after ownership is verified.</p>
    <p><b>Mining-cycle timing.</b> A newly verified LP level sets the rate for your next mining cycle. An already-running cycle is not rewritten, so rewards already in progress are preserved.</p>
    <p><b>5 · You keep control.</b> LP tokens remain in your own wallet. You may withdraw them whenever you choose. If your remaining LP value falls below a threshold, the corresponding LP level and its mining boost can decrease.</p>
    <p class="ifzi-lp-help-warning">This is a private test for the account owner only. Other users will not see or use the LP program until you explicitly approve public release.</p>
@@ -2583,6 +2583,8 @@ $('claimBtn').onclick=async()=>{
  $('claimBtn').disabled=true;let d;
  try{d=await api('/api/mining/claim','POST',{})}catch(e){msg('mineMsg','err',e.message);$('claimBtn').disabled=false;syncMineAction();return}
  if(!d.already)showRewardCelebration(d.reward,'پاداش استخراج ۲۴ ساعته');
+  if(d.available_rewards!==undefined)$('availableVault').textContent=String(d.available_rewards)+' IFZI';
+  if(d.lifetime_mined!==undefined)$('lifetime').textContent=String(d.lifetime_mined)+' IFZI';
  // Start the next cycle immediately after a successful claim. A secondary
  // profile/status refresh must never block the next mining cycle.
  let next;
@@ -5522,7 +5524,7 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
  }
  function renderLevels(){
   const grid=$id('ifziLpLevelGrid');if(!grid)return;
-  const tier=Number(lpState?.unlocked_tier||0),names=['LP I','LP II','LP III','LP IV'],thresholds=['1 TON VALUE','3 TON VALUE','7 TON VALUE','15 TON VALUE'];
+  const tier=Number(lpState?.unlocked_tier||0),names=['LP I','LP II','LP III','LP IV'],thresholds=['1 TON VALUE','2 TON VALUE','3 TON VALUE','4 TON VALUE'];
   grid.replaceChildren();
   for(let i=1;i<=4;i++){
    const card=document.createElement('div'),isUnlocked=i<=tier,isReady=i===tier+1;
@@ -5694,7 +5696,7 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
    const walletResult=await walletClient.sendTransaction({
     validUntil:Math.floor(Date.now()/1000)+300,network:'-239',messages:prepared.messages
    },{
-    enableEmbeddedRequest:true,
+    enableEmbeddedRequest:true,skipRedirectToWallet:'never',
     onRequestSent:()=>{requestDispatched=true;setStatus('Wallet request sent. Confirm it in your wallet, then return to IFZI.')}
    });
    let sent=walletResult;
@@ -5743,7 +5745,7 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
   for(const id of ['ifziLpTonAmount','ifziLpIfziAmount']){
    $id(id)?.addEventListener('input',()=>{
     if(lpDebounce)clearTimeout(lpDebounce);
-    lpDebounce=setTimeout(()=>void loadQuote(),450);
+    lpDebounce=setTimeout(()=>void loadQuote(),120);
    });
   }
   $id('ifziLpConfirmBtn')?.addEventListener('click',()=>{void confirmLp()});
