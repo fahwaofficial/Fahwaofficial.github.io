@@ -774,17 +774,26 @@ app.post('/api/cron/mining-ready-reminders',async c=>{
     const bot=normalizeTelegramBotToken(c.env.TELEGRAM_BOT_TOKEN||'');
     if(!bot)return jsonError(c,'Telegram bot token is not configured.',503);
     const now=nowSec();
-    const rows=await c.env.DB.prepare("SELECT m.id AS cycle_id,u.telegram_id FROM mining_cycles m JOIN users u ON u.id=m.user_id WHERE m.status='running' AND m.ends_at<=? AND u.telegram_id IS NOT NULL AND u.telegram_id<>'' AND NOT EXISTS(SELECT 1 FROM telegram_bot_events e WHERE e.telegram_id=u.telegram_id AND e.event_key='mining-ready:'||m.id) ORDER BY m.ends_at ASC LIMIT 100").bind(now).all() as any;
+    const rows=await c.env.DB.prepare("SELECT m.id AS cycle_id,m.gross_reward_raw,u.id AS user_id,u.telegram_id FROM mining_cycles m JOIN users u ON u.id=m.user_id WHERE m.status='running' AND m.ends_at<=? AND u.telegram_id IS NOT NULL AND u.telegram_id<>'' AND NOT EXISTS(SELECT 1 FROM telegram_bot_events e WHERE e.telegram_id=u.telegram_id AND e.event_key='mining-ready:'||m.id) ORDER BY m.ends_at ASC LIMIT 100").bind(now).all() as any;
     let sent=0,failed=0,skipped=0;
     const message="⛏️ Your IFZI vault is full!\n\nYour 24-hour mining cycle has ended. Don't forget to claim your reward and start the next cycle:\nhttps://t.me/ifzi_bot";
     for(const row of (rows.results||[]) as any[]){
-      const telegramId=String(row.telegram_id||''),eventKey='mining-ready:'+String(row.cycle_id||'');
-      if(!/^[0-9]{5,20}$/.test(telegramId)||!row.cycle_id){skipped++;continue;}
+      const telegramId=String(row.telegram_id||''),cycleId=String(row.cycle_id||''),userId=String(row.user_id||''),eventKey='mining-ready:'+cycleId;
+      if(!/^[0-9]{5,20}$/.test(telegramId)||!cycleId||!userId){skipped++;continue;}
+      const rewardTokens=fmt(row.gross_reward_raw||'0');
+      const preference=await c.env.DB.prepare('SELECT preferred_language FROM telegram_user_preferences WHERE telegram_id=?').bind(telegramId).first() as any;
+      const isFa=String(preference?.preferred_language||'en')==='fa';
+      const title=isFa?'پاداش استخراج IFZI آماده است':'IFZI mining reward is ready';
+      const body=isFa
+        ? 'چرخه استخراج ۲۴ ساعته شما به پایان رسیده است. مخزن پاداش شما پر است؛ '+rewardTokens+' IFZI را دریافت کنید و چرخه بعدی را شروع کنید. https://t.me/ifzi_bot'
+        : 'Your 24-hour mining cycle has ended. Your reward vault is full: '+rewardTokens+' IFZI. Claim it and start the next cycle: https://t.me/ifzi_bot';
+      await c.env.DB.prepare("INSERT INTO user_notifications(id,user_id,event_key,kind,title,body,amount_tokens,created_at) VALUES(?,?,?,'mining_ready',?,?,?,?) ON CONFLICT DO NOTHING").bind(crypto.randomUUID(),userId,eventKey,title,body,rewardTokens,now).run();
       const reserved=await c.env.DB.prepare('INSERT INTO telegram_bot_events(telegram_id,event_key,chat_id,created_at) VALUES(?,?,?,?) ON CONFLICT(telegram_id,event_key) DO NOTHING').bind(telegramId,eventKey,telegramId,now).run();
       if(reserved.meta.changes!==1){skipped++;continue;}
       if(await sendIfziTelegramMessage(bot,telegramId,message,c.env.DB)){sent++;}
       else{
-        await c.env.DB.prepare('DELETE FROM telegram_bot_events WHERE telegram_id=? AND event_key=?').bind(telegramId,eventKey).run();
+        // Keep the event reservation: the in-app notification is already saved,
+        // and repeated Telegram attempts would spam logs for blocked/non-started chats.
         failed++;
       }
     }
