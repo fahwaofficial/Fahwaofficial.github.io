@@ -1993,7 +1993,7 @@ body{background-color:#07111d!important}
  </div>
  <div class="ifzi-lp-feature-strip"><span>✦</span><div><b>ADMIN PILOT · FIXED TREASURY WALLET</b><small>Only LP tokens held by the fixed IFZI treasury wallet count toward this private pilot.</small></div><strong>4 LEVELS</strong></div>
  <div class="ifzi-lp-mining-boost" id="ifziLpMiningBoost" aria-live="polite">Checking your wallet's LP position…</div>
- <div class="ifzi-lp-safety"><span class="ifzi-lp-shield">✓</span><div><b>SELF-CUSTODY · PER-USER VERIFICATION</b><span>This private admin pilot verifies LP Jetton balance in the fixed IFZI treasury wallet. The treasury wallet signs every transaction; IFZI never receives its seed phrase or private key.</span></div></div>
+ <div class="ifzi-lp-safety"><span class="ifzi-lp-shield">✓</span><div><b>NO LOCKUP · WITHDRAW WHENEVER YOU WANT</b><span>Your LP tokens remain in your connected wallet. You can remove liquidity and withdraw at any time; IFZI does not lock your deposit. The amount you receive can change with pool prices, fees and impermanent loss, so the returned value is not guaranteed to equal the original deposit.</span></div></div>
  <div class="ifzi-lp-wallet-row">
   <div class="ifzi-lp-wallet-info"><small>ADMIN PILOT TREASURY WALLET</small><strong id="ifziLpTreasuryAddress">—</strong><span id="ifziLpWalletStatus">Checking the connected wallet…</span></div>
  </div>
@@ -2031,7 +2031,7 @@ body{background-color:#07111d!important}
    <p><b>3 · Review the preview.</b> STON.fi simulates the exact operation, including the estimated LP output and minimum output after slippage. Combined mode sends the TON and IFZI messages in one wallet approval request.</p>
    <p><b>4 · Automatic level check.</b> Your current LP value is checked against four cumulative thresholds: 1, 2, 3 and 5 TON equivalent. Each level is credited once after ownership is verified.</p>
    <p><b>Mining-cycle timing.</b> A newly verified LP level sets the rate for your next mining cycle. An already-running cycle is not rewritten, so rewards already in progress are preserved.</p>
-   <p><b>5 · You keep control.</b> LP tokens remain in your own wallet. You may withdraw them whenever you choose. If your remaining LP value falls below a threshold, the corresponding LP level and its mining boost can decrease.</p>
+   <p><b>5 · No lockup.</b> LP tokens remain in your connected wallet. You can remove liquidity and withdraw whenever you choose; there is no fixed lock period. The returned token amounts and value depend on the pool price, fees and impermanent loss, and may differ from your original deposit. If your remaining LP value falls below a threshold, the corresponding LP level and its mining boost can decrease.</p>
    <p class="ifzi-lp-help-warning">This is a private test for the account owner only. Other users will not see or use the LP program until you explicitly approve public release.</p>
   </div>
  </details>
@@ -5834,6 +5834,9 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
  }
  async function init(profile){
   const section=$id('ifziGoldLpPilot');if(!section)return;
+  // Keep the LP panel immediately above the campaign marketplace without changing either feature's logic.
+  const campaignSection=$id('missionMarket');
+  if(campaignSection?.parentNode)campaignSection.parentNode.insertBefore(section,campaignSection);
   if(!hasAdminSession(profile)){section.hidden=true;return}
   section.hidden=false;bindEvents();updateModeFields();
   // Start STON.fi SDK, pool metadata and token metadata downloads immediately,
