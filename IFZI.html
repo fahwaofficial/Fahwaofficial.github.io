@@ -1986,55 +1986,63 @@ body{background-color:#07111d!important}
  <div class="mission-section-title"><span>MY CAMPAIGNS / کمپین‌های من</span><small>Funding & status</small></div><div id="missionMyCampaigns" class="mission-grid"><div class="mission-empty">برای دیدن کمپین‌های خود کیف پول را متصل کنید.</div></div>
  <div class="mission-section-title"><span>MY SUBMISSIONS / مأموریت‌های من</span><small>Review history</small></div><div id="missionMySubmissions" class="mission-grid"><div class="mission-empty">پس از ارسال مأموریت، وضعیت بررسی اینجا نمایش داده می‌شود.</div></div>
 </div>
-<section class="panel ifzi-gold-lp-pilot" id="ifziGoldLpPilot" data-screen="tasks">
+<section class="panel ifzi-gold-lp-pilot" id="ifziGoldLpPilot" data-screen="tasks" hidden>
  <div class="ifzi-lp-head">
-  <div><div class="eyebrow">IFZI · GOLD LIQUIDITY PROGRAM</div><h2>GOLD LP CHALLENGE</h2><p>Build verified IFZI liquidity, unlock Gold Mining Levels 7–11 and earn 5,000 IFZI for every confirmed Gold level. Private test mode · administrator only.</p></div>
-  <span class="ifzi-lp-admin-tag">ADMIN PILOT</span>
+  <div><div class="eyebrow">IFZI · LIQUIDITY LEVELS</div><h2>LP MINING PROGRAM</h2><p>Four LP levels · Levels 12–15. Your own connected wallet is checked directly on TON Mainnet. Private admin test; not public yet.</p></div>
+  <span class="ifzi-lp-admin-tag">PRIVATE TEST</span>
  </div>
- <div class="ifzi-lp-feature-strip"><span>✦</span><div><b>THE GOLD LIQUIDITY CHALLENGE</b><small>5,000 IFZI reward per verified level · one wallet approval per level</small></div><strong>5 × 5,000</strong></div>
- <div class="ifzi-lp-mining-boost" id="ifziLpMiningBoost" aria-live="polite">Verifying your LP position and mining boost…</div>
- <div class="ifzi-lp-safety"><span class="ifzi-lp-shield">✓</span><div><b>SELF-CUSTODY · TREASURY ONLY</b><span>Your mining wallet and mining records are not used here. The LP transaction is sent only from the verified IFZI treasury wallet. IFZI never receives your seed phrase or private key.</span></div></div>
+ <div class="ifzi-lp-feature-strip"><span>✦</span><div><b>YOUR LP POSITION · YOUR WALLET</b><small>Hold LP tokens in your connected wallet to qualify. Withdrawals remain under your control.</small></div><strong>4 LEVELS</strong></div>
+ <div class="ifzi-lp-mining-boost" id="ifziLpMiningBoost" aria-live="polite">Checking your wallet's LP position…</div>
+ <div class="ifzi-lp-safety"><span class="ifzi-lp-shield">✓</span><div><b>SELF-CUSTODY · PER-USER VERIFICATION</b><span>IFZI checks the LP Jetton balance of the wallet linked to your own Telegram account. LP tokens are not transferred to the IFZI treasury. If you withdraw LP, your qualifying level can decrease at the next on-chain check.</span></div></div>
  <div class="ifzi-lp-wallet-row">
-  <div class="ifzi-lp-wallet-info"><small>PROTECTED TREASURY WALLET</small><strong id="ifziLpTreasuryAddress">UQAzPsvm…E4Lb40D</strong><span id="ifziLpWalletStatus">Using the wallet already connected to the app.</span></div>
-  <button class="btn" type="button" id="ifziLpConnectBtn" hidden disabled>CONNECT TREASURY WALLET</button>
+  <div class="ifzi-lp-wallet-info"><small>YOUR REGISTERED TON WALLET</small><strong id="ifziLpTreasuryAddress">—</strong><span id="ifziLpWalletStatus">Checking the connected wallet…</span></div>
  </div>
  <div class="ifzi-lp-stats">
-  <div><small>ON-CHAIN LP BALANCE</small><b id="ifziLpBalance">— LP</b><span>Verified from TON Mainnet</span></div>
-  <div><small>GOLD PROGRESS</small><b id="ifziLpProgress">0 / 5</b><span id="ifziLpNextLabel">Next: Gold I · Mining Level 7</span></div>
+  <div><small>YOUR ON-CHAIN LP BALANCE</small><b id="ifziLpBalance">— LP</b><span>Verified from TON Mainnet</span></div>
+  <div><small>LP LEVEL PROGRESS</small><b id="ifziLpProgress">0 / 4</b><span id="ifziLpNextLabel">Next: LP I · Mining Level 12</span></div>
  </div>
- <div class="ifzi-lp-level-head"><div><span class="eyebrow">YOUR GOLD LADDER</span><h3>Unlock each level in sequence</h3></div><span class="ifzi-lp-chain-label">5 LEVELS · 1 TON EACH</span></div>
+ <div class="ifzi-lp-level-head"><div><span class="eyebrow">YOUR LP LADDER</span><h3>Four ownership thresholds</h3></div><span class="ifzi-lp-chain-label">LEVELS 12–15</span></div>
  <div class="ifzi-lp-level-grid" id="ifziLpLevelGrid">
-  <div class="ifzi-lp-tier locked"><span class="ifzi-lp-tier-mark">🔒</span><div><b>GOLD I</b><small>MINING LEVEL 7</small></div><em>LOCKED</em></div>
-  <div class="ifzi-lp-tier locked"><span class="ifzi-lp-tier-mark">🔒</span><div><b>GOLD II</b><small>MINING LEVEL 8</small></div><em>LOCKED</em></div>
-  <div class="ifzi-lp-tier locked"><span class="ifzi-lp-tier-mark">🔒</span><div><b>GOLD III</b><small>MINING LEVEL 9</small></div><em>LOCKED</em></div>
-  <div class="ifzi-lp-tier locked"><span class="ifzi-lp-tier-mark">🔒</span><div><b>GOLD IV</b><small>MINING LEVEL 10</small></div><em>LOCKED</em></div>
-  <div class="ifzi-lp-tier locked"><span class="ifzi-lp-tier-mark">🔒</span><div><b>GOLD V</b><small>MINING LEVEL 11</small></div><em>LOCKED</em></div>
+  <div class="ifzi-lp-tier locked"><span class="ifzi-lp-tier-mark">🔒</span><div><b>LP I</b><small>LEVEL 12 · 1 TON VALUE</small></div><em>LOCKED</em></div>
+  <div class="ifzi-lp-tier locked"><span class="ifzi-lp-tier-mark">🔒</span><div><b>LP II</b><small>LEVEL 13 · 3 TON VALUE</small></div><em>LOCKED</em></div>
+  <div class="ifzi-lp-tier locked"><span class="ifzi-lp-tier-mark">🔒</span><div><b>LP III</b><small>LEVEL 14 · 7 TON VALUE</small></div><em>LOCKED</em></div>
+  <div class="ifzi-lp-tier locked"><span class="ifzi-lp-tier-mark">🔒</span><div><b>LP IV</b><small>LEVEL 15 · 15 TON VALUE</small></div><em>LOCKED</em></div>
  </div>
  <div class="ifzi-lp-action-card">
-  <div class="ifzi-lp-action-title"><div><div class="eyebrow">NEXT STEP</div><h3 id="ifziLpActionHeading">Gold I · Mining Level 7</h3></div><span class="ifzi-lp-step-pill" id="ifziLpStepPill">STEP 1 OF 5</span></div>
-  <label class="ifzi-lp-amount-label">CHOOSE ONE ASSET · NEVER BOTH</label>
-  <div class="ifzi-lp-mode-switch" role="group" aria-label="Liquidity deposit asset">
-   <select id="ifziLpAssetSelect" aria-label="Choose deposit asset"><option value="TON" selected>TON · 1 TON (default)</option><option value="IFZI">IFZI · equivalent to 1 TON</option></select>
+  <div class="ifzi-lp-action-title"><div><div class="eyebrow">ADD LIQUIDITY</div><h3 id="ifziLpActionHeading">LP I · Mining Level 12</h3></div><span class="ifzi-lp-step-pill" id="ifziLpStepPill">LEVEL 1 OF 4</span></div>
+  <label class="ifzi-lp-amount-label" for="ifziLpAssetSelect">CHOOSE DEPOSIT TYPE</label>
+  <div class="ifzi-lp-mode-switch" role="group" aria-label="Liquidity deposit type">
+   <select id="ifziLpAssetSelect" aria-label="Choose deposit type"><option value="TON" selected>TON only</option><option value="IFZI">IFZI only</option><option value="BOTH">TON + IFZI together</option></select>
   </div>
-  <label class="ifzi-lp-amount-label" for="ifziLpAmount">ONE TON VALUE PER GOLD LEVEL</label>
-  <div class="ifzi-lp-amount-wrap"><input id="ifziLpAmount" type="text" inputmode="none" value="1" readonly aria-label="One TON equivalent deposit"><b id="ifziLpAmountUnit">TON</b><span id="ifziLpPriceRefresh">PRICE REFRESHES EVERY 24H</span></div>
-  <div class="ifzi-lp-quote" id="ifziLpQuote">Loading the live STON.fi preview from the wallet already connected to the app…</div>
-  <button class="btn primary ifzi-lp-confirm-btn" type="button" id="ifziLpConfirmBtn" disabled>PREPARING 1 TON · PLEASE WAIT</button>
-  <p class="ifzi-lp-status" id="ifziLpStatus" role="status" aria-live="polite">Pilot access is restricted. No transaction is sent until you review and approve it in the treasury wallet.</p>
-  <p class="ifzi-lp-fee-note">Keep additional TON in the treasury wallet for network fees. The wallet shows the final transaction details before you approve.</p>
+  <div class="ifzi-lp-user-inputs">
+   <div id="ifziLpTonField"><label class="ifzi-lp-amount-label" for="ifziLpTonAmount">TON AMOUNT</label><div class="ifzi-lp-amount-wrap"><input id="ifziLpTonAmount" type="text" inputmode="decimal" value="1" autocomplete="off" spellcheck="false"><b>TON</b></div></div>
+   <div id="ifziLpIfziField" hidden><label class="ifzi-lp-amount-label" for="ifziLpIfziAmount">IFZI AMOUNT</label><div class="ifzi-lp-amount-wrap"><input id="ifziLpIfziAmount" type="text" inputmode="decimal" value="1" autocomplete="off" spellcheck="false"><b>IFZI</b></div></div>
+  </div>
+  <p class="ifzi-lp-fee-note">Enter any positive amount. In combined mode, both assets are sent together in one wallet approval. STON.fi may use slightly different amounts after its live simulation; the preview shows the actual amounts and minimum LP output before you approve.</p>
+  <div class="ifzi-lp-quote" id="ifziLpQuote">Preparing a live STON.fi preview…</div>
+  <button class="btn primary ifzi-lp-confirm-btn" type="button" id="ifziLpConfirmBtn" disabled>PREPARING WALLET TRANSACTION…</button>
+  <p class="ifzi-lp-status" id="ifziLpStatus" role="status" aria-live="polite">No transaction is sent until you tap the button and approve it in your connected wallet.</p>
  </div>
  <details class="ifzi-help-drawer ifzi-lp-help">
-  <summary><span class="ifzi-help-icon">?</span> GOLD LP · QUICK GUIDE</summary>
+  <summary><span class="ifzi-help-icon">?</span> LP LEVELS · QUICK GUIDE</summary>
   <div class="ifzi-help-content">
-   <p><b>1 · Your connected wallet.</b> The LP ladder reuses the wallet already connected to IFZI. No second connection is required.</p>
-   <p><b>2 · Choose one asset.</b> Each Gold level requires 1 TON of liquidity value, paid as TON or the daily 1 TON equivalent in IFZI. Never both.</p>
-   <p><b>3 · One approval.</b> STON.fi prepares the single-sided LP operation. Tap the deposit button once and approve the transaction in your connected wallet. IFZI never receives your seed phrase or private key.</p>
-   <p><b>4 · Automatic reward.</b> After TON Mainnet confirms the LP increase, the level unlocks automatically and 5,000 IFZI is credited once to your IFZI in-app balance.</p>
-   <p><b>5 · Your LP stays yours.</b> LP tokens remain in the connected wallet. You can manage or withdraw them from the supported LP interface; if the verified LP balance falls, Gold access may be reduced on the next check.</p>
-   <p class="ifzi-lp-help-warning">Each level is a separate 1 TON step and requires one wallet approval. Only the next level can be funded. This is a private admin test; it is not open to other users yet.</p><p><b>STON.fi attached TON:</b> the wallet may show up to 0.8 TON attached for routing/processing. Unused excess is normally returned by the protocol; the actual network/contract costs are not refundable. Always review the final wallet screen.</p>
+   <p><b>1 · Your wallet.</b> Only the wallet already linked to your IFZI Telegram account is checked. A different wallet cannot claim your LP level.</p>
+   <p><b>2 · Choose an asset.</b> You can add TON only, IFZI only, or both together. Enter any amount; there is no fixed 1 TON transaction size.</p>
+   <p><b>3 · Review the preview.</b> STON.fi simulates the exact operation, including the estimated LP output and minimum output after slippage. Combined mode sends the TON and IFZI messages in one wallet approval request.</p>
+   <p><b>4 · Automatic level check.</b> Your current LP value is checked against four thresholds: 1, 3, 7 and 15 TON equivalent. Each level is credited once after ownership is verified.</p>
+   <p><b>5 · You keep control.</b> LP tokens remain in your own wallet. You may withdraw them whenever you choose. If your remaining LP value falls below a threshold, the corresponding LP level and its mining boost can decrease.</p>
+   <p class="ifzi-lp-help-warning">This is a private test for the account owner only. Other users will not see or use the LP program until you explicitly approve public release.</p>
   </div>
  </details>
 </section>
+<style id="ifzi-lp-user-input-style">
+ .ifzi-lp-user-inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}
+ .ifzi-lp-user-inputs [hidden]{display:none!important}
+ .ifzi-lp-user-inputs .ifzi-lp-amount-wrap input{width:100%;min-width:0;background:transparent;color:#f5f8fb;border:0;outline:none;font:800 18px "Space Grotesk",sans-serif}
+ .ifzi-lp-user-inputs .ifzi-lp-amount-wrap{display:flex;align-items:center;gap:8px}
+ .ifzi-lp-user-inputs .ifzi-lp-amount-wrap b{white-space:nowrap}
+ @media(max-width:540px){.ifzi-lp-user-inputs{grid-template-columns:1fr}}
+</style>
 </section><section class="panel screen-hidden" id="paidAdsPanel" data-screen="tasks"><h2>08 / PUBLISH YOUR COMMUNITY TASK</h2><p class="muted">Paid campaigns are listed above the regular tasks after the TON payment is confirmed. Your order form is here at the end of the task list.</p><div class="ad-buy-card" id="adMarketplace">
  <div class="ad-buy-head"><div class="ad-buy-title">✦ IFZI COMMUNITY ADVERTISING</div><div class="ad-price">10 TON / 30 DAYS</div></div>
  <p class="muted" style="line-height:1.8">فقط لینک کانال یا گروه تلگرام خود را وارد کنید. پس از پرداخت و تأیید تراکنش روی شبکه TON، لینک شما به مدت ۳۰ روز در همین بخش تسک‌ها نمایش داده می‌شود و جدیدترین تبلیغ در ابتدای فهرست قرار می‌گیرد.</p>
@@ -5428,338 +5436,320 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
 .ifzi-lp-mining-boost::before{content:'✦ ';color:#e5c986}
 @media(max-width:540px){.ifzi-lp-feature-strip{align-items:flex-start}.ifzi-lp-feature-strip strong{font-size:10px}}
 </style>
-<script id="ifzi-gold-lp-pilot-v1">
+<script id="ifzi-gold-lp-pilot-v2">
 (()=>{
  'use strict';
  const ADMIN_ID='297930454';
- const TREASURY='UQAzPsvm5wnLdBiVqNV07mJvDEDZEfT1fQb08tw0oE4Lb40D';
  const TREASURY_RAW='0:333ecbe6e709cb741895a8d574ee626f0c40d911f4f57d06f4f2dc34a04e0b6f';
  const POOL='EQBjAe1hG6qi7AqSEXR7B6tueAvY5uONHDAIa8fJuX_B64f8';
  const ROUTER='EQBigMnbY4NU1uwdvzertV5mv_yI7282R-ffW7XZFWPEVRDG';
  const PTON_MASTER='EQBnGWMCf3-FZZq1W4IWcWiGAc3PHuZ0_H-7sad2oY00o83S';
  const IFZI_MASTER='EQB9KGhnd0PA00ml_eXZoVrQKWrcxRv3NN3LNWoQp_RqDaA0';
- const LP_MASTER_RAW='0:6301ed611baaa2ec0a9211747b07ab6e780bd8e6e38d1c30086bc7c9b97fc1eb';
  const TON_MASTER='EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9c';
- const STEP_NANO='1000000000';
+ const LP_API='https://ujaohrvinlqyicnkqjwi.supabase.co/functions/v1/ifzi-api-lp-test';
  const SLIPPAGE='0.01';
- let lpUI=null,lpConnector=null,lpWallet=null,lpWalletCorrect=false,lpDepositMode='TON',lpDailyPrice=null,lpState=null,lpQuote=null,lpPrepared=null,lpBusy=false,lpStatusBusy=false,lpCorePromise=null,lpSdkPromise=null,lpApiPromise=null,lpTonConnectSdkPromise=null,lpPollTimer=null,lpInitialized=false,lpSendAttempted=false;
+ let lpUI=null,lpWallet=null,lpWalletCorrect=false,lpDepositMode='TON',lpState=null,lpQuote=null,lpPrepared=null,lpBusy=false,lpStatusBusy=false,lpCorePromise=null,lpSdkPromise=null,lpApiPromise=null,lpApiSdkPromise=null,lpPollTimer=null,lpInitialized=false,lpSendAttempted=false,lpDebounce=null;
  const $id=id=>document.getElementById(id);
  const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
  function setStatus(message,error=false){const el=$id('ifziLpStatus');if(el){el.textContent=String(message||'');el.style.color=error?'#ff9b9b':'#aeb9b8'}}
  function formatRaw(raw,decimals=9){
   try{const n=BigInt(String(raw||'0')),base=10n**BigInt(decimals),whole=n/base,frac=(n%base).toString().padStart(decimals,'0').replace(/0+$/,'');return whole.toLocaleString('en-US')+(frac?'.'+frac:'')}catch{return '—'}
  }
- function currentTierName(tier){return ['Gold I','Gold II','Gold III','Gold IV','Gold V'][tier-1]||'Gold'}
- function setQuote(message){const el=$id('ifziLpQuote');if(el)el.textContent=String(message||'');}
- function setQuoteHtml(message){const el=$id('ifziLpQuote');if(el)el.innerHTML=message;}
+ function parseRaw(value){
+  const text=String(value||'').trim();
+  if(!/^\d+(?:\.\d{1,9})?$/.test(text))throw new Error('Enter a positive amount with up to 9 decimal places.');
+  const parts=text.split('.'),fraction=(parts[1]||'').padEnd(9,'0');
+  const raw=BigInt(parts[0])*1000000000n+BigInt(fraction||'0');
+  if(raw<=0n)throw new Error('Deposit amount must be greater than zero.');
+  return raw.toString();
+ }
+ async function lpApi(path,method='GET',body){
+  const headers={...(token?{Authorization:'Bearer '+token}:{})};
+  if(body!==undefined&&body!==null)headers['content-type']='application/json';
+  let response;
+  try{response=await fetch(LP_API+path,{method,headers,body:body!==undefined&&body!==null?JSON.stringify(body):undefined})}
+  catch(error){throw new Error('LP test API network error: '+(error?.message||String(error)))}
+  const raw=await response.text();let data={};
+  try{data=raw?JSON.parse(raw):{}}catch{data={error:'The LP test API returned a non-JSON response.'}}
+  if(!response.ok){const error=new Error(path+' · HTTP '+response.status+' · '+(data.error||'LP request failed'));error.status=response.status;throw error}
+  return data;
+ }
  async function core(){if(!lpCorePromise)lpCorePromise=import('https://esm.sh/@ton/core@0.62.0');return lpCorePromise}
  async function sdk(){if(!lpSdkPromise)lpSdkPromise=import('https://esm.sh/@ston-fi/sdk@2.7.0?bundle');return lpSdkPromise}
- async function apiSdk(){if(!lpApiPromise)lpApiPromise=import('https://esm.sh/@ston-fi/api@0.32.0?bundle');return lpApiPromise}
- function hasAdminSession(profile){return !!profile&&String(profile.telegram_id||'')===ADMIN_ID&&!!token}
+ async function apiSdk(){if(!lpApiSdkPromise)lpApiSdkPromise=import('https://esm.sh/@ston-fi/api@0.32.0?bundle');return lpApiSdkPromise}
  async function normalizeAddress(value){const mod=await core();return mod.Address.parse(String(value||'')).toRawString()}
- async function isTreasuryConnected(){
-  if(!lpWallet?.account?.address)return false;
-  try{return lpWallet.account.chain==='-239'&&await normalizeAddress(lpWallet.account.address)===TREASURY_RAW}catch{return false}
+ function hasAdminSession(profile){return !!profile&&String(profile.telegram_id||'')===ADMIN_ID&&!!token}
+ async function isRegisteredWalletConnected(){
+  if(!lpWallet?.account?.address||lpWallet.account.chain!=='-239')return false;
+  try{
+   const profile=window.IFZI_USER_PROFILE||{};
+   const linked=profile.address||profile.wallet_friendly||'';
+   if(!linked)return false;
+   const [connectedRaw,linkedRaw]=await Promise.all([normalizeAddress(lpWallet.account.address),normalizeAddress(linked)]);
+   return connectedRaw===linkedRaw&&connectedRaw===TREASURY_RAW;
+  }catch{return false}
  }
  async function ensureLpTonConnect(){
-  // Reuse the app's already-connected TonConnectUI session. A second
-  // connector caused the LP panel to request another wallet connection.
   await ensureTonConnectUI();
   lpUI=ui;
   if(!lpUI)throw new Error('The main TON Connect session is not available.');
   lpWallet=wallet||lpUI.wallet||null;
-  lpUI.onStatusChange(nextWallet=>{
-   lpWallet=nextWallet||null;
-   lpQuote=null;
-   void (async()=>{await renderWallet();await refreshStatus();if(lpWalletCorrect)await loadQuote()})();
-  },error=>setStatus('TON wallet session error: '+(error?.message||String(error)),true));
+  if(!lpInitialized){
+   lpUI.onStatusChange(nextWallet=>{
+    lpWallet=nextWallet||null;lpQuote=null;lpPrepared=null;lpSendAttempted=false;
+    void (async()=>{await renderWallet();await refreshStatus();if(lpWalletCorrect&&!lpState?.pending_deposit)await loadQuote()})();
+   },error=>setStatus('TON wallet session error: '+(error?.message||String(error)),true));
+  }
   await renderWallet();
   return lpUI;
  }
  async function renderWallet(){
-  const button=$id('ifziLpConnectBtn'),label=$id('ifziLpWalletStatus');
-  if(button){button.hidden=true;button.disabled=true;}
+  const label=$id('ifziLpWalletStatus'),address=$id('ifziLpTreasuryAddress');
   if(!label)return;
   if(!lpWallet?.account?.address){
-   lpWalletCorrect=false;
-   label.textContent='No TON wallet session found. Connect the treasury wallet using the main wallet button above; this panel reuses it.';
-   updateControls();
-   return;
+   lpWalletCorrect=false;if(address)address.textContent='—';
+   label.textContent='No connected TON wallet. Connect the wallet already linked to your IFZI account above.';
+   updateControls();return;
   }
-  let correct=false,shortAddress=String(lpWallet.account.address);
-  try{
-   correct=await isTreasuryConnected();
-   const coreMod=await core();
-   shortAddress=coreMod.Address.parse(lpWallet.account.address).toString({urlSafe:true,bounceable:true,testOnly:false});
-  }catch{}
-  lpWalletCorrect=correct;
-  label.textContent=correct?'Using the already-connected treasury wallet · TON Mainnet':('Connected wallet '+shortAddress+' is not the registered IFZI treasury wallet. No LP transaction is enabled.');
+  let shortAddress=String(lpWallet.account.address);
+  try{const mod=await core();shortAddress=mod.Address.parse(lpWallet.account.address).toString({urlSafe:true,bounceable:true,testOnly:false})}catch{}
+  lpWalletCorrect=await isRegisteredWalletConnected();
+  if(address)address.textContent=shortAddress;
+  label.textContent=lpWalletCorrect?'Registered IFZI wallet matched · TON Mainnet':('This wallet does not match your registered IFZI wallet. No LP transaction is enabled.');
   updateControls();
  }
  function renderLevels(){
   const grid=$id('ifziLpLevelGrid');if(!grid)return;
-  const tier=Number(lpState?.unlocked_tier||0),pending=Number(lpState?.pending_tier||0),next=Number(lpState?.next_tier||0);
-  const names=['Gold I','Gold II','Gold III','Gold IV','Gold V'];
+  const tier=Number(lpState?.unlocked_tier||0),names=['LP I','LP II','LP III','LP IV'],thresholds=['1 TON VALUE','3 TON VALUE','7 TON VALUE','15 TON VALUE'];
   grid.replaceChildren();
-  for(let i=1;i<=5;i++){
-   const card=document.createElement('div');
-   const isUnlocked=i<=tier,isPending=i===pending,isReady=i===next&&!isUnlocked&&!isPending;
-   card.className='ifzi-lp-tier '+(isUnlocked?'unlocked':isPending?'pending':isReady?'ready':'locked');
-   const mark=document.createElement('span');mark.className='ifzi-lp-tier-mark';mark.textContent=isUnlocked?'✓':isPending?'◷':isReady?'✦':'🔒';
-   const details=document.createElement('div');
-   const title=document.createElement('b');title.textContent=names[i-1].toUpperCase();
-   const sub=document.createElement('small');sub.textContent='MINING LEVEL '+(i+6);
-   details.append(title,sub);
-   const state=document.createElement('em');state.textContent=isUnlocked?'UNLOCKED · +5,000 IFZI':isPending?'VERIFYING':isReady?'READY FOR 1 TON':'LOCKED';
-   card.append(mark,details,state);grid.append(card);
+  for(let i=1;i<=4;i++){
+   const card=document.createElement('div'),isUnlocked=i<=tier,isReady=i===tier+1;
+   card.className='ifzi-lp-tier '+(isUnlocked?'unlocked':isReady?'ready':'locked');
+   const mark=document.createElement('span');mark.className='ifzi-lp-tier-mark';mark.textContent=isUnlocked?'✓':isReady?'✦':'🔒';
+   const details=document.createElement('div'),title=document.createElement('b'),sub=document.createElement('small'),state=document.createElement('em');
+   title.textContent=names[i-1];sub.textContent='MINING LEVEL '+(11+i)+' · '+thresholds[i-1];
+   state.textContent=isUnlocked?'UNLOCKED · +5,000 IFZI':isReady?'NEXT AVAILABLE':'LOCKED';
+   details.append(title,sub);card.append(mark,details,state);grid.append(card);
   }
-  const progress=$id('ifziLpProgress'),nextLabel=$id('ifziLpNextLabel'),heading=$id('ifziLpActionHeading'),pill=$id('ifziLpStepPill');
-  if(progress)progress.textContent=tier+' / 5';
-  if(nextLabel)nextLabel.textContent=tier>=5?'All five Gold levels unlocked.':('Next: '+names[tier]+' · Mining Level '+(tier+7));
-  if(heading)heading.textContent=tier>=5?'All Gold levels unlocked':(names[Math.max(0,next-1)]+' · Mining Level '+(next+6));
-  if(pill)pill.textContent=tier>=5?'COMPLETE':'STEP '+(next||5)+' OF 5';
+  const progress=$id('ifziLpProgress'),next=$id('ifziLpNextLabel'),heading=$id('ifziLpActionHeading'),pill=$id('ifziLpStepPill');
+  if(progress)progress.textContent=tier+' / 4';
+  if(next)next.textContent=tier>=4?'All four LP levels unlocked.':('Next: '+names[tier]+' · Mining Level '+(12+tier));
+  if(heading)heading.textContent=tier>=4?'All LP levels unlocked':(names[tier]+' · Mining Level '+(12+tier));
+  if(pill)pill.textContent=tier>=4?'COMPLETE':'LEVEL '+(tier+1)+' OF 4';
  }
  async function refreshStatus(){
   if(!token||!hasAdminSession(window.IFZI_USER_PROFILE)||lpStatusBusy)return;
   lpStatusBusy=true;
   try{
-   const previousTier=Number(lpState?.unlocked_tier||0);
-   const state=await api('/api/lp/pilot/status');
+   const previousTier=Number(lpState?.unlocked_tier||0),state=await lpApi('/api/lp/user/status');
    lpState=state;
-   const boostLabel=$id('ifziLpMiningBoost');
-   if(boostLabel)boostLabel.textContent='Verified LP value: '+(state.lp_ton_equivalent||'0')+' TON equivalent · Mining bonus: +'+Number(state.lp_bonus_percent||0)+'% (3% per full TON, up to 30%).';
-   if(Number(state.unlocked_tier||0)>previousTier){try{const updatedUser=await api('/api/user');$('availableVault').textContent=(updatedUser.available_rewards||'0')+' IFZI';$('lifetime').textContent=(updatedUser.lifetime_mined||'0')+' IFZI';}catch{}}
-   const balance=$id('ifziLpBalance');
-   if(balance)balance.textContent=formatRaw(state.current_lp_raw)+' LP';
+   const boost=$id('ifziLpMiningBoost');
+   if(boost)boost.textContent='Verified LP value: '+(state.lp_ton_equivalent||'0')+' TON equivalent · additional mining bonus: +'+Number(state.lp_bonus_percent||0)+'% (3% per full TON, capped at 30%).';
+   const balance=$id('ifziLpBalance');if(balance)balance.textContent=formatRaw(state.current_lp_raw)+' LP';
    renderLevels();
-   if(state.pending_tier){
-    setStatus('Waiting for TON Mainnet to confirm the LP tokens for Gold '+state.pending_tier+'. Do not send another deposit. Refresh again shortly.');
-   }else if(Number(state.unlocked_tier)>=5){
-    setStatus('All five Gold levels are unlocked. LP balance is monitored on-chain; withdrawing LP can lock levels again.');
+   if(state.pending_deposit){
+    setStatus('A previous LP deposit is still awaiting TON Mainnet confirmation. Do not send another deposit yet.');
+   }else if(Number(state.unlocked_tier)>=4){
+    setStatus('All four LP levels are unlocked. Your LP tokens remain in your wallet; withdrawing can reduce your level.');
    }else{
-    setStatus('On-chain status verified. Gold '+(Number(state.next_tier)||1)+' is the next available step. Each step requires one separate 1 TON transaction.');
+    setStatus('Wallet ownership verified. Add any amount of TON, IFZI, or both to increase your LP value and qualify for the next level.');
+   }
+   if(lpPrepared&&state.latest_deposit?.id===lpPrepared.prep.id&&state.latest_deposit.status==='confirmed'){
+    lpPrepared=null;lpQuote=null;lpSendAttempted=false;
+    try{const updatedUser=await api('/api/user');$('availableVault').textContent=(updatedUser.available_rewards||'0')+' IFZI';$('lifetime').textContent=(updatedUser.lifetime_mined||'0')+' IFZI'}catch{}
+   }
+   if(Number(state.unlocked_tier)>previousTier){
+    try{const updatedUser=await api('/api/user');$('availableVault').textContent=(updatedUser.available_rewards||'0')+' IFZI';$('lifetime').textContent=(updatedUser.lifetime_mined||'0')+' IFZI'}catch{}
    }
    updateControls();
   }catch(error){
-   if(error?.status===403||/HTTP 403/.test(error?.message||'')){$id('ifziGoldLpPilot').hidden=true;return}
-   setStatus('LP status could not be verified: '+(error?.message||String(error))+'. No Gold level was changed.',true);
+   if(error?.status===403){$id('ifziGoldLpPilot').hidden=true;return}
+   setStatus('LP status could not be verified: '+(error?.message||String(error))+'. No level was changed.',true);
    updateControls();
   }finally{lpStatusBusy=false}
  }
  function updateControls(){
-  const confirm=$id('ifziLpConfirmBtn');
-  const pending=Number(lpState?.pending_tier||0),tier=Number(lpState?.unlocked_tier||0);
-  const connected=!!lpWallet?.account?.address;
-  const walletOk=connected&&lpWallet.account.chain==='-239'&&!!lpState?.treasury_wallet;
-  const canWallet=connected&&lpWalletCorrect&&walletOk;
-  if(confirm){
-   // Never open a second connection modal. Require the existing verified
-   // treasury wallet and a fresh STON.fi preview before enabling deposit.
-   confirm.disabled=lpBusy||lpSendAttempted||!lpPrepared||!lpQuote||!canWallet||pending>0||tier>=5;
-   confirm.textContent=lpBusy?'PLEASE WAIT…':(lpPrepared?(lpDepositMode==='TON'?'DEPOSIT 1 TON · OPEN WALLET':'DEPOSIT IFZI · OPEN WALLET'):'PLEASE WAIT…');
+  const button=$id('ifziLpConfirmBtn'),pending=lpState?.pending_deposit;
+  const ownPrepared=!!(pending&&lpPrepared&&String(pending.id)===String(lpPrepared.prep.id));
+  const pendingOther=!!pending&&!ownPrepared;
+  const tier=Number(lpState?.unlocked_tier||0);
+  if(button){
+   button.disabled=lpBusy||lpSendAttempted||!lpPrepared||!lpQuote||!lpWalletCorrect||pendingOther||tier>=4;
+   button.textContent=lpBusy?'PLEASE WAIT…':lpPrepared?'OPEN WALLET · CONFIRM LP DEPOSIT':'PREPARING WALLET TRANSACTION…';
   }
+ }
+ function updateModeFields(){
+  const ton=$id('ifziLpTonField'),ifzi=$id('ifziLpIfziField');
+  if(ton)ton.hidden=lpDepositMode==='IFZI';
+  if(ifzi)ifzi.hidden=lpDepositMode==='TON';
  }
  async function loadQuote(){
   if(lpBusy)return;
-  // A prepared request can be cleared only if sendTransaction was never invoked.
-  // If a wallet request was attempted, keep it locked until on-chain status resolves.
   if(lpPrepared){
-   if(lpSendAttempted){await refreshStatus();setStatus('A previous wallet request may already have been submitted. Checking the chain; do not retry or create another deposit yet.',true);return}
-   try{await api('/api/lp/pilot/cancel','POST',{confirmNotBroadcast:true})}
-   catch(error){setStatus('Previous LP request could not be safely cleared. Refresh on-chain status before preparing another one.',true);return}
+   if(lpSendAttempted){setStatus('A wallet request was already dispatched. Refresh on-chain status before preparing another deposit.',true);return}
+   try{await lpApi('/api/lp/user/cancel','POST',{confirmNotBroadcast:true})}
+   catch(error){setStatus('The previous LP request could not be cleared safely: '+error.message,true);return}
   }
   lpPrepared=null;lpQuote=null;lpSendAttempted=false;
   try{
-   if(!(await isTreasuryConnected()))throw new Error('Connect the exact IFZI treasury wallet on TON Mainnet first.');
-   const price=lpDepositMode==='IFZI'?await api('/api/lp/pilot/price'):null;
-   if(price)lpDailyPrice=price;
-   const depositAmountRaw=lpDepositMode==='TON'?STEP_NANO:String(price?.ifzi_amount_raw||'');
-   if(!/^[0-9]+$/.test(depositAmountRaw)||BigInt(depositAmountRaw)<=0n)throw new Error('The daily IFZI/TON price quote is unavailable or invalid.');
-   const amountInput=$id('ifziLpAmount');if(amountInput)amountInput.value=lpDepositMode==='TON'?'1':formatRaw(depositAmountRaw).replace(/,/g,'');
-   if(lpDepositMode==='IFZI')setQuote('Please wait… loading the live IFZI amount and preparing your secure preview.');
-   lpBusy=true;updateControls();setStatus('Please wait while STON.fi prepares the secure preview.');
+   if(!lpWalletCorrect)throw new Error('Connect the registered IFZI wallet on TON Mainnet first.');
+   const tonRaw=lpDepositMode==='IFZI'?'0':parseRaw($id('ifziLpTonAmount')?.value);
+   const ifziRaw=lpDepositMode==='TON'?'0':parseRaw($id('ifziLpIfziAmount')?.value);
+   if(lpDepositMode==='TON'&&BigInt(tonRaw)<=0n)throw new Error('Enter a TON amount greater than zero.');
+   if(lpDepositMode==='IFZI'&&BigInt(ifziRaw)<=0n)throw new Error('Enter an IFZI amount greater than zero.');
+   if(lpDepositMode==='BOTH'&&(BigInt(tonRaw)<=0n||BigInt(ifziRaw)<=0n))throw new Error('Enter a positive TON amount and a positive IFZI amount.');
+   lpBusy=true;updateControls();setStatus('Please wait… calculating the live STON.fi liquidity preview.');
+   setQuote('Please wait… checking pool reserves and calculating your LP output.');
    const [apiMod,coreMod]=await Promise.all([apiSdk(),core()]);
-   const client=new apiMod.StonApiClient();
-   const pool=await client.getPool(POOL);
+   const client=new apiMod.StonApiClient(),pool=await client.getPool(POOL);
    if(!pool)throw new Error('The configured IFZI liquidity pool could not be found.');
    const poolAddress=pool.address||pool.poolAddress;
    if(await normalizeAddress(poolAddress)!==await normalizeAddress(POOL))throw new Error('STON.fi returned a different pool address. No transaction was prepared.');
    const poolRouter=pool.routerAddress||pool.router_address;
    if(poolRouter&&await normalizeAddress(poolRouter)!==await normalizeAddress(ROUTER))throw new Error('The IFZI pool router changed. No transaction was prepared.');
    const poolToken0=pool.token0Address||pool.token0_address,poolToken1=pool.token1Address||pool.token1_address;
-   if(!poolToken0||!poolToken1)throw new Error('STON.fi did not return the IFZI pool token pair. No transaction was prepared.');
+   if(!poolToken0||!poolToken1)throw new Error('STON.fi did not return the IFZI pool token pair.');
    const poolPair=[await normalizeAddress(poolToken0),await normalizeAddress(poolToken1)];
-   if(!poolPair.includes(await normalizeAddress(TON_MASTER))||!poolPair.includes(await normalizeAddress(IFZI_MASTER)))throw new Error('The configured pool is not the verified TON/IFZI pair. No transaction was prepared.');
+   if(!poolPair.includes(await normalizeAddress(TON_MASTER))||!poolPair.includes(await normalizeAddress(IFZI_MASTER)))throw new Error('The configured pool is not the verified TON/IFZI pair.');
    const [tonAsset,ifziAsset]=await Promise.all([client.getAsset(TON_MASTER),client.getAsset(IFZI_MASTER)]);
-   const tonAddress=tonAsset.contractAddress||tonAsset.address;
-   const ifziAddress=ifziAsset.contractAddress||ifziAsset.address;
-   if(await normalizeAddress(tonAddress)!==await normalizeAddress(TON_MASTER))throw new Error('STON.fi native TON asset metadata did not match the expected TON master.');
-   if(await normalizeAddress(ifziAddress)!==await normalizeAddress(IFZI_MASTER))throw new Error('STON.fi returned a different IFZI asset. No transaction was prepared.');
+   const tonAddress=tonAsset.contractAddress||tonAsset.address,ifziAddress=ifziAsset.contractAddress||ifziAsset.address;
+   if(await normalizeAddress(tonAddress)!==await normalizeAddress(TON_MASTER))throw new Error('STON.fi returned unexpected TON asset metadata.');
+   if(await normalizeAddress(ifziAddress)!==await normalizeAddress(IFZI_MASTER))throw new Error('STON.fi returned an unexpected IFZI asset.');
    const simulation=await client.simulateLiquidityProvision({
-    provisionType:'Arbitrary',
-    poolAddress:POOL,
-    slippageTolerance:SLIPPAGE,
-    tokenA:tonAddress,
-    tokenB:ifziAddress,
-    tokenAUnits:lpDepositMode==='TON'?depositAmountRaw:'0',
-    tokenBUnits:lpDepositMode==='IFZI'?depositAmountRaw:'0',
+    provisionType:'Arbitrary',poolAddress:POOL,slippageTolerance:SLIPPAGE,
+    tokenA:tonAddress,tokenB:ifziAddress,tokenAUnits:tonRaw,tokenBUnits:ifziRaw,
     walletAddress:lpWallet.account.address
    });
-   if(simulation.provisionType!=='Arbitrary')throw new Error('STON.fi did not return an Arbitrary single-sided liquidity preview.');
-   if(await normalizeAddress(simulation.tokenA)!==await normalizeAddress(tonAddress)||await normalizeAddress(simulation.tokenB)!==await normalizeAddress(ifziAddress))throw new Error('The liquidity preview returned a different token pair. No transaction was prepared.');
-   const expectedTonUnits=lpDepositMode==='TON'?depositAmountRaw:'0';
-   const expectedIfziUnits=lpDepositMode==='IFZI'?depositAmountRaw:'0';
-   if(String(simulation.tokenAUnits)!==expectedTonUnits||String(simulation.tokenBUnits)!==expectedIfziUnits)throw new Error('The liquidity preview did not preserve the selected single-sided asset. No transaction was prepared.');
-   const routerInfo=simulation?.router;
-   if(!routerInfo?.address||await normalizeAddress(routerInfo.address)!==await normalizeAddress(ROUTER))throw new Error('The simulation did not return the verified STON.fi V2.2 router for the IFZI pool.');
-   const ptonMaster=routerInfo.ptonMasterAddress||routerInfo.pton_master_address;
-   const ptonVersion=routerInfo.ptonVersion||routerInfo.pton_version;
-   if(!ptonMaster||await normalizeAddress(ptonMaster)!==await normalizeAddress(PTON_MASTER))throw new Error('The simulation returned an unexpected proxy TON contract. No transaction was prepared.');
-   if(String(ptonVersion||'')!=='2.1')throw new Error('The proxy TON version did not match the verified pool router. No transaction was prepared.');
-   const minLp=String(simulation.minLpUnits||'');
-   if(!/^[0-9]+$/.test(minLp)||BigInt(minLp)<=0n)throw new Error('STON.fi did not return a valid minimum LP output.');
-   const estimatedLp=String(simulation.estimatedLpUnits||minLp);
-   // Build unsigned STON.fi payload before the final tap. On mobile browsers,
-   // awaits after a tap can consume user activation and block wallet deep-links.
-   const sdkMod=await sdk();
-   const tonClient=new sdkMod.Client({endpoint:'https://toncenter.com/api/v2/jsonRPC'});
-   const dexContracts=sdkMod.dexFactory(routerInfo);
-   const router=tonClient.open(dexContracts.Router.create(routerInfo.address));
+   if(simulation.provisionType!=='Arbitrary')throw new Error('STON.fi did not return an Arbitrary liquidity preview.');
+   if(await normalizeAddress(simulation.tokenA)!==await normalizeAddress(tonAddress)||await normalizeAddress(simulation.tokenB)!==await normalizeAddress(ifziAddress))throw new Error('The simulation returned a different token pair.');
+   const actualTon=String(simulation.tokenAUnits||'0'),actualIfzi=String(simulation.tokenBUnits||'0');
+   if(!/^\d+$/.test(actualTon)||!/^\d+$/.test(actualIfzi))throw new Error('STON.fi returned invalid asset amounts.');
+   if(BigInt(actualTon)>BigInt(tonRaw)||BigInt(actualIfzi)>BigInt(ifziRaw))throw new Error('STON.fi preview exceeds the amounts you entered. No transaction was prepared.');
+   if(lpDepositMode==='TON'&&(BigInt(actualTon)<=0n||BigInt(actualIfzi)!==0n))throw new Error('The TON-only preview did not preserve the selected asset.');
+   if(lpDepositMode==='IFZI'&&(BigInt(actualIfzi)<=0n||BigInt(actualTon)!==0n))throw new Error('The IFZI-only preview did not preserve the selected asset.');
+   if(lpDepositMode==='BOTH'&&(BigInt(actualTon)<=0n||BigInt(actualIfzi)<=0n))throw new Error('The combined preview must include both TON and IFZI.');
+   const routerInfo=simulation.router;
+   if(!routerInfo?.address||await normalizeAddress(routerInfo.address)!==await normalizeAddress(ROUTER))throw new Error('The simulation did not return the verified STON.fi router.');
+   const ptonMaster=routerInfo.ptonMasterAddress||routerInfo.pton_master_address,ptonVersion=routerInfo.ptonVersion||routerInfo.pton_version;
+   if(!ptonMaster||await normalizeAddress(ptonMaster)!==await normalizeAddress(PTON_MASTER))throw new Error('The simulation returned an unexpected proxy TON contract.');
+   if(String(ptonVersion||'')!=='2.1')throw new Error('The proxy TON version does not match the verified pool router.');
+   const minLp=String(simulation.minLpUnits||''),estimatedLp=String(simulation.estimatedLpUnits||minLp);
+   if(!/^\d+$/.test(minLp)||BigInt(minLp)<=0n)throw new Error('STON.fi did not return a valid minimum LP output.');
+   const sdkMod=await sdk(),tonClient=new sdkMod.Client({endpoint:'https://toncenter.com/api/v2/jsonRPC'});
+   const dexContracts=sdkMod.dexFactory(routerInfo),router=tonClient.open(dexContracts.Router.create(routerInfo.address));
    const proxyTon=dexContracts.pTON.create(routerInfo.ptonMasterAddress);
-   let txParams;
-   if(lpDepositMode==='TON'){
-    if(typeof router.getSingleSideProvideLiquidityTonTxParams!=='function')throw new Error('The verified router does not expose single-sided TON liquidity.');
-    txParams=await router.getSingleSideProvideLiquidityTonTxParams({userWalletAddress:lpWallet.account.address,sendAmount:simulation.tokenAUnits,otherTokenAddress:simulation.tokenB,minLpOut:simulation.minLpUnits,proxyTon,queryId:BigInt(Date.now())});
-   }else{
-    if(typeof router.getSingleSideProvideLiquidityJettonTxParams!=='function')throw new Error('The verified router does not expose single-sided IFZI Jetton liquidity.');
-    txParams=await router.getSingleSideProvideLiquidityJettonTxParams({userWalletAddress:lpWallet.account.address,sendTokenAddress:simulation.tokenB,otherTokenAddress:proxyTon.address.toString(),sendAmount:simulation.tokenBUnits,minLpOut:simulation.minLpUnits,queryId:BigInt(Date.now())});
-   }
-   const destinationRaw=String(txParams?.to||''),amount=String(txParams?.value||'');
-   if(!destinationRaw||!/^[0-9]+$/.test(amount)||BigInt(amount)<=0n||!txParams.body)throw new Error('STON.fi returned an invalid transaction payload. No wallet request was prepared.');
-   const destination=coreMod.Address.parse(destinationRaw).toString({urlSafe:true,bounceable:true,testOnly:false});
-   const messages=[{address:destination,amount,payload:txParams.body.toBoc().toString('base64')}];
-   if(messages.length!==1)throw new Error('The pilot requires exactly one wallet message per 1 TON level.');
-   const prep=await api('/api/lp/pilot/prepare','POST',{walletAddress:lpWallet.account.address,depositMode:lpDepositMode,depositAmountRaw,quoteIfziPerTonRaw:price?.ifzi_amount_raw||null,quoteUpdatedAt:price?.fetched_at||null,minLpUnits:minLp});
+   const shared={userWalletAddress:lpWallet.account.address,minLpOut:minLp};
+   const txsArgs=[
+    {...shared,sendTokenAddress:tonAddress,sendAmount:actualTon,otherTokenAddress:ifziAddress},
+    {...shared,sendTokenAddress:ifziAddress,sendAmount:actualIfzi,otherTokenAddress:tonAddress}
+   ].filter(item=>BigInt(item.sendAmount)>0n);
+   const isSingleSide=txsArgs.length===1;
+   const txParams=await Promise.all(txsArgs.map(args=>{
+    if(normalizeAddress(args.sendTokenAddress)===normalizeAddress(tonAddress)){
+     const tonArgs={...args,proxyTon};
+     return isSingleSide?router.getSingleSideProvideLiquidityTonTxParams(tonArgs):router.getProvideLiquidityTonTxParams(tonArgs);
+    }
+    const jettonArgs={...args,otherTokenAddress:args.otherTokenAddress===tonAddress?proxyTon.address.toString():args.otherTokenAddress};
+    return isSingleSide?router.getSingleSideProvideLiquidityJettonTxParams(jettonArgs):router.getProvideLiquidityJettonTxParams(jettonArgs);
+   }));
+   const messages=txParams.map(params=>{
+    const destination=coreMod.Address.parse(String(params?.to||'')).toString({urlSafe:true,bounceable:true,testOnly:false});
+    const amount=String(params?.value||'');
+    if(!destination||!/^\d+$/.test(amount)||BigInt(amount)<=0n||!params.body)throw new Error('STON.fi returned an invalid transaction payload.');
+    return {address:destination,amount,payload:params.body.toBoc().toString('base64')};
+   });
+   if(messages.length!==(lpDepositMode==='BOTH'?2:1))throw new Error('The wallet request does not contain the expected number of STON.fi messages.');
+   const prep=await lpApi('/api/lp/user/prepare','POST',{walletAddress:lpWallet.account.address,depositMode:lpDepositMode,tonAmountRaw:actualTon,ifziAmountRaw:actualIfzi,minLpUnits:minLp});
    lpPrepared={messages,prep,createdAt:Date.now(),walletAddress:lpWallet.account.address};
-   lpQuote={simulation,minLp,createdAt:Date.now(),routerInfo,depositMode:lpDepositMode,depositAmountRaw,price};
-   const amountLabel=lpDepositMode==='TON'?'1 TON':(formatRaw(depositAmountRaw)+' IFZI · daily 1 TON equivalent');
-   setQuoteHtml('Live preview ready · <strong>'+amountLabel+'</strong> · estimated output <strong>'+formatRaw(estimatedLp)+' LP</strong> · minimum after slippage <strong>'+formatRaw(minLp)+' LP</strong> · maximum slippage <strong>1%</strong>.');
-   setStatus('Ready. One tap on the single deposit button will open your treasury wallet for approval.');
+   lpQuote={simulation,minLp,createdAt:Date.now(),depositMode:lpDepositMode,tonAmountRaw:actualTon,ifziAmountRaw:actualIfzi};
+   if(lpState)lpState.pending_deposit={id:prep.id};
+   const amountLabel=[BigInt(actualTon)>0n?formatRaw(actualTon)+' TON':'',BigInt(actualIfzi)>0n?formatRaw(actualIfzi)+' IFZI':''].filter(Boolean).join(' + ');
+   const quote=$id('ifziLpQuote');
+   if(quote)quote.textContent='Preview ready · '+amountLabel+' · estimated '+formatRaw(estimatedLp)+' LP · minimum after 1% slippage '+formatRaw(minLp)+' LP · '+messages.length+' wallet message(s).';
+   setStatus('Preview ready. Tap once to open your registered wallet and approve the transaction.');
   }catch(error){
-   lpQuote=null;lpPrepared=null;setQuote('No valid LP preview is available. '+(error?.message||String(error)));
+   lpQuote=null;lpPrepared=null;
+   setQuote('No valid LP preview is available. '+(error?.message||String(error)));
    setStatus('LP preview failed: '+(error?.message||String(error))+'. No wallet transaction was sent.',true);
-  }finally{
-   lpBusy=false;updateControls();
-  }
+  }finally{lpBusy=false;updateControls()}
  }
+ function setQuote(message){const el=$id('ifziLpQuote');if(el)el.textContent=String(message||'')}
  async function confirmLp(){
-  if(lpBusy)return;
-  if(lpSendAttempted){await refreshStatus();setStatus('A wallet request was already started. Checking on-chain status; do not submit it a second time.',true);return}
-  let prepared=!!lpPrepared,requestDispatched=false;
+  if(lpBusy||!lpPrepared||!lpQuote)return;
+  if(lpSendAttempted){setStatus('A wallet request was already sent. Checking TON Mainnet; do not submit it again.',true);return}
+  const prepared=lpPrepared,depositId=String(prepared.prep.id);
+  let requestDispatched=false;
   try{
-   if(!lpQuote||!lpPrepared||Date.now()-lpQuote.createdAt>300000||Date.now()-lpPrepared.createdAt>300000)throw new Error('The preview expired. Request a fresh LP preview before confirming.');
-   // Send through TonConnectUI, not the low-level connector. The UI wrapper
-   // owns the selected-wallet bridge and opens the wallet approval/deep-link.
-   // Keep this call in the original button gesture; do not await anything first.
+   if(Date.now()-lpQuote.createdAt>300000||Date.now()-prepared.createdAt>300000)throw new Error('The preview expired. Refresh the preview before confirming.');
    const walletClient=lpUI;
-   if(!walletClient||!walletClient.wallet?.account?.address||!lpWalletCorrect)throw new Error('The already-connected main treasury wallet session is not ready. No second wallet connection will be opened.');
-   if(walletClient.wallet.account.address!==lpPrepared.walletAddress)throw new Error('The connected wallet changed after preview. Request a fresh preview.');
-   lpBusy=true;updateControls();
-   const button=$id('ifziLpConfirmBtn');if(button)button.textContent='PLEASE WAIT…';
-   setStatus('Opening the connected wallet approval request…');
-   const preparedTier=Number(lpPrepared.prep?.tier||0);
-   lpSendAttempted=true;
-   // On mobile Telegram webviews, use TON Connect's embedded action so the
-   // already-connected wallet receives the transaction in the same hand-off.
-   // This avoids a second connect round-trip and reports whether the request
-   // was actually dispatched before deciding whether a retry is safe.
+   if(!walletClient?.wallet?.account?.address||!lpWalletCorrect)throw new Error('Your registered TON wallet session is not ready.');
+   if(walletClient.wallet.account.address!==prepared.walletAddress)throw new Error('The connected wallet changed after preview. Prepare a new preview.');
+   lpBusy=true;lpSendAttempted=true;updateControls();
+   setStatus('Opening the wallet approval request…');
    const walletResult=await walletClient.sendTransaction({
-    validUntil:Math.floor(Date.now()/1000)+300,
-    network:'-239',
-    messages:lpPrepared.messages
+    validUntil:Math.floor(Date.now()/1000)+300,network:'-239',messages:prepared.messages
    },{
     enableEmbeddedRequest:true,
-    onRequestSent:()=>{requestDispatched=true;setStatus('Wallet request sent. Confirm the transaction in your connected wallet, then return to IFZI.');}
+    onRequestSent:()=>{requestDispatched=true;setStatus('Wallet request sent. Confirm it in your wallet, then return to IFZI.')}
    });
    let sent=walletResult;
    if(walletResult&&typeof walletResult==='object'&&'hasResponse' in walletResult){
     if(walletResult.hasResponse===true)sent=walletResult.response;
     else if(walletResult.hasResponse===false){
      requestDispatched=!!walletResult.connectResult?.dispatched;
-     if(!requestDispatched)throw new Error('TON Connect could not dispatch the transaction to your wallet. No deposit was sent. Tap again to retry.');
+     if(!requestDispatched)throw new Error('TON Connect could not dispatch the transaction. No deposit was sent.');
      sent=null;
-     setStatus('The wallet received the transaction request. Approve it in your wallet, then return here; IFZI is checking the blockchain.');
     }
    }
-   if(!sent?.boc&&!requestDispatched)throw new Error('The wallet did not confirm delivery of the request. No transaction was sent; you can safely retry.');
-   if(!sent?.boc&&requestDispatched){
-    setStatus('The wallet received the request, but did not return a receipt to IFZI. Checking TON Mainnet before allowing any retry.');
-   }
-   lpQuote=null;lpPrepared=null;lpSendAttempted=false;
-   setQuote('Wallet approval received. Waiting for the LP Jettons to appear in the treasury wallet.');
-   setStatus('Wallet approved the LP request. Waiting for TON Mainnet confirmation. No Gold level is granted until the LP balance is verified.');
-   for(let i=0;i<18;i++){
+   if(!sent?.boc&&!requestDispatched)throw new Error('The wallet did not confirm delivery. No transaction was sent; you can safely retry.');
+   setStatus('Wallet request delivered. Waiting for TON Mainnet to verify the LP tokens in your wallet.');
+   for(let i=0;i<24;i++){
     await delay(5000);
-    const state=await api('/api/lp/pilot/verify','POST',{});
-    lpState=state;
-    const balance=$id('ifziLpBalance');if(balance)balance.textContent=formatRaw(state.current_lp_raw)+' LP';
-    renderLevels();updateControls();
-    if(Number(state.unlocked_tier)>=preparedTier){try{const updatedUser=await api('/api/user');$('availableVault').textContent=(updatedUser.available_rewards||'0')+' IFZI';$('lifetime').textContent=(updatedUser.lifetime_mined||'0')+' IFZI';}catch{}setStatus('ON-CHAIN VERIFIED · Gold level unlocked · 5,000 IFZI reward credited. The next level requires another 1 TON deposit.');break;}
-    setStatus('TON Mainnet is still processing the LP operation. Current confirmed LP balance: '+formatRaw(state.current_lp_raw)+' LP. Do not send another transaction.');
+    const state=await lpApi('/api/lp/user/verify','POST',{});
+    lpState=state;renderLevels();updateControls();
+    if(state.latest_deposit?.id===depositId&&state.latest_deposit.status==='confirmed'){
+     lpPrepared=null;lpQuote=null;lpSendAttempted=false;
+     setStatus('ON-CHAIN VERIFIED · Your LP deposit is confirmed. Your level and one-time 5,000 IFZI reward have been updated.');
+     try{const updatedUser=await api('/api/user');$('availableVault').textContent=(updatedUser.available_rewards||'0')+' IFZI';$('lifetime').textContent=(updatedUser.lifetime_mined||'0')+' IFZI'}catch{}
+     break;
+    }
+    setStatus('TON Mainnet is still indexing the LP operation. Your request remains locked against duplicate deposits; do not send it again.');
    }
   }catch(error){
    const message=error?.message||String(error);
    const rejected=error?.name==='UserRejectsError'||error?.code==='USER_REJECTS_ERROR'||/user rejected|rejected by user|request was rejected/i.test(message);
-   if(prepared&&rejected){
-    try{await api('/api/lp/pilot/cancel','POST',{confirmNotBroadcast:true});await refreshStatus()}catch{}
+   if(rejected||!requestDispatched){
+    try{await lpApi('/api/lp/user/cancel','POST',{confirmNotBroadcast:true})}catch{}
     lpPrepared=null;lpQuote=null;lpSendAttempted=false;
-    setStatus('Wallet request was rejected. No LP deposit was submitted; preparing a fresh request is safe.',true);
-   }else if(prepared&&!requestDispatched){
-    // A definite pre-dispatch failure cannot have reached the wallet.
-    try{await api('/api/lp/pilot/cancel','POST',{confirmNotBroadcast:true})}catch{}
-    lpPrepared=null;lpQuote=null;lpSendAttempted=false;
-    setStatus('The wallet request did not leave IFZI, so no transaction was sent. '+message+' Reconnecting or preparing again is safe.',true);
+    setStatus(rejected?'Wallet request rejected. No LP deposit was submitted; you can safely prepare again.':'The request did not reach your wallet. No deposit was sent; you can safely retry. '+message,true);
    }else{
-    setStatus(message+(prepared?' The request reached the wallet transport or its delivery is uncertain. Do not submit again until on-chain status is checked.':' No transaction was sent.'),true);
+    setStatus(message+' The request may have reached your wallet. Do not retry until on-chain status is checked.',true);
    }
-  }finally{
-   lpBusy=false;if($id('ifziLpConfirmBtn'))$id('ifziLpConfirmBtn').textContent='PLEASE WAIT…';updateControls();
-  }
+  }finally{lpBusy=false;updateControls()}
  }
- async function bindEvents(){
+ function bindEvents(){
   if(lpInitialized)return;lpInitialized=true;
-  const lpConnectButton=$id('ifziLpConnectBtn');
-  if(lpConnectButton){lpConnectButton.hidden=true;lpConnectButton.disabled=true;}
-  const setMode=async mode=>{
-   if(!['TON','IFZI'].includes(mode))return;
-   lpDepositMode=mode;lpQuote=null;
-   const unit=$id('ifziLpAmountUnit'),priceLabel=$id('ifziLpPriceRefresh'),input=$id('ifziLpAmount');
-   if(unit)unit.textContent=mode;
-   if(input)input.value=mode==='TON'?'1':(lpDailyPrice?formatRaw(lpDailyPrice.ifzi_amount_raw).replace(/,/g,''):'Loading daily quote');
-   if(priceLabel)priceLabel.textContent=mode==='TON'?'FIXED AT 1 TON':'DAILY 1 TON VALUE · 24H CACHE';
-   setQuote(mode==='TON'?'1 TON selected · preparing the live STON.fi preview…':'IFZI selected · loading the daily 1 TON equivalent…');
-   updateControls();
-   if(lpWalletCorrect)await loadQuote();
-  };
-  $id('ifziLpAssetSelect')?.addEventListener('change',event=>void setMode(event.target.value));
-  $id('ifziLpConfirmBtn')?.addEventListener('click',()=>{
-   // One tap sends the prepared STON.fi request to the wallet already
-   // connected in the main app. This action never opens a connect modal.
-   if(!lpWalletCorrect){setStatus('The connected main wallet is not the registered IFZI treasury wallet. No transaction was sent.',true);return}
-   void confirmLp();
+  $id('ifziLpAssetSelect')?.addEventListener('change',event=>{
+   const mode=String(event.target.value||'TON');
+   if(!['TON','IFZI','BOTH'].includes(mode))return;
+   lpDepositMode=mode;updateModeFields();void loadQuote();
   });
+  for(const id of ['ifziLpTonAmount','ifziLpIfziAmount']){
+   $id(id)?.addEventListener('input',()=>{
+    if(lpDebounce)clearTimeout(lpDebounce);
+    lpDebounce=setTimeout(()=>void loadQuote(),450);
+   });
+  }
+  $id('ifziLpConfirmBtn')?.addEventListener('click',()=>{void confirmLp()});
  }
  async function init(profile){
-  const section=$id('ifziGoldLpPilot');
-  if(!section)return;
+  const section=$id('ifziGoldLpPilot');if(!section)return;
   if(!hasAdminSession(profile)){section.hidden=true;return}
-  section.hidden=false;
-  bindEvents();
+  section.hidden=false;bindEvents();updateModeFields();
   try{
-   setStatus('Please wait… restoring the connected wallet and preparing your 1 TON deposit.');
-   await ensureLpTonConnect();
-   await refreshStatus();
-   if(lpWalletCorrect)await loadQuote();
+   setStatus('Please wait… restoring your registered wallet and preparing the STON.fi preview.');
+   await ensureLpTonConnect();await refreshStatus();
+   if(lpWalletCorrect&&!lpState?.pending_deposit)await loadQuote();
   }catch(error){setStatus('Wallet setup failed: '+(error?.message||String(error)),true)}
   if(!lpPollTimer)lpPollTimer=setInterval(()=>{if(!document.hidden&&token&&hasAdminSession(window.IFZI_USER_PROFILE))void refreshStatus()},20000);
  }
