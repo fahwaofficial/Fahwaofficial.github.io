@@ -5448,7 +5448,7 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
  const TON_MASTER='EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9c';
  const LP_API='https://ujaohrvinlqyicnkqjwi.supabase.co/functions/v1/ifzi-api-lp-test';
  const SLIPPAGE='0.01';
- let lpUI=null,lpWallet=null,lpWalletCorrect=false,lpDepositMode='TON',lpState=null,lpQuote=null,lpPrepared=null,lpBusy=false,lpStatusBusy=false,lpCorePromise=null,lpSdkPromise=null,lpApiPromise=null,lpApiSdkPromise=null,lpPollTimer=null,lpInitialized=false,lpSendAttempted=false,lpDebounce=null;
+ let lpUI=null,lpWallet=null,lpWalletCorrect=false,lpDepositMode='TON',lpState=null,lpQuote=null,lpPrepared=null,lpBusy=false,lpStatusBusy=false,lpCorePromise=null,lpSdkPromise=null,lpApiPromise=null,lpApiSdkPromise=null,lpPollTimer=null,lpInitialized=false,lpWalletListenerBound=false,lpSendAttempted=false,lpDebounce=null;
  const $id=id=>document.getElementById(id);
  const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
  function setStatus(message,error=false){const el=$id('ifziLpStatus');if(el){el.textContent=String(message||'');el.style.color=error?'#ff9b9b':'#aeb9b8'}}
@@ -5494,7 +5494,8 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
   lpUI=ui;
   if(!lpUI)throw new Error('The main TON Connect session is not available.');
   lpWallet=wallet||lpUI.wallet||null;
-  if(!lpInitialized){
+  if(!lpWalletListenerBound){
+   lpWalletListenerBound=true;
    lpUI.onStatusChange(nextWallet=>{
     lpWallet=nextWallet||null;lpQuote=null;lpPrepared=null;lpSendAttempted=false;
     void (async()=>{await renderWallet();await refreshStatus();if(lpWalletCorrect&&!lpState?.pending_deposit)await loadQuote()})();
@@ -5587,9 +5588,10 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
   if(lpBusy)return;
   if(lpPrepared){
    if(lpSendAttempted){setStatus('A wallet request was already dispatched. Refresh on-chain status before preparing another deposit.',true);return}
-   try{await lpApi('/api/lp/user/cancel','POST',{confirmNotBroadcast:true})}
+   try{await lpApi('/api/lp/user/cancel','POST',{confirmNotBroadcast:true});if(lpState)lpState.pending_deposit=null}
    catch(error){setStatus('The previous LP request could not be cleared safely: '+error.message,true);return}
   }
+  if(lpState?.pending_deposit&&!lpPrepared)throw new Error('A previous LP deposit is still awaiting on-chain verification. Refresh its status before trying again.');
   lpPrepared=null;lpQuote=null;lpSendAttempted=false;
   try{
    if(!lpWalletCorrect)throw new Error('Connect the registered IFZI wallet on TON Mainnet first.');
@@ -5644,12 +5646,14 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
     {...shared,sendTokenAddress:ifziAddress,sendAmount:actualIfzi,otherTokenAddress:tonAddress}
    ].filter(item=>BigInt(item.sendAmount)>0n);
    const isSingleSide=txsArgs.length===1;
-   const txParams=await Promise.all(txsArgs.map(args=>{
-    if(normalizeAddress(args.sendTokenAddress)===normalizeAddress(tonAddress)){
+   const txParams=await Promise.all(txsArgs.map(async args=>{
+    const sendIsTon=await normalizeAddress(args.sendTokenAddress)===await normalizeAddress(tonAddress);
+    if(sendIsTon){
      const tonArgs={...args,proxyTon};
      return isSingleSide?router.getSingleSideProvideLiquidityTonTxParams(tonArgs):router.getProvideLiquidityTonTxParams(tonArgs);
     }
-    const jettonArgs={...args,otherTokenAddress:args.otherTokenAddress===tonAddress?proxyTon.address.toString():args.otherTokenAddress};
+    const otherIsTon=await normalizeAddress(args.otherTokenAddress)===await normalizeAddress(tonAddress);
+    const jettonArgs={...args,otherTokenAddress:otherIsTon?proxyTon.address.toString():args.otherTokenAddress};
     return isSingleSide?router.getSingleSideProvideLiquidityJettonTxParams(jettonArgs):router.getProvideLiquidityJettonTxParams(jettonArgs);
    }));
    const messages=txParams.map(params=>{
@@ -5702,6 +5706,7 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
     }
    }
    if(!sent?.boc&&!requestDispatched)throw new Error('The wallet did not confirm delivery. No transaction was sent; you can safely retry.');
+   if(sent?.boc)requestDispatched=true;
    setStatus('Wallet request delivered. Waiting for TON Mainnet to verify the LP tokens in your wallet.');
    for(let i=0;i<24;i++){
     await delay(5000);
