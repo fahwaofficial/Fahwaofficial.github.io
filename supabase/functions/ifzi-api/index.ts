@@ -761,11 +761,11 @@ async function localizeIfziTelegramMessage(db:D1DatabaseCompat|undefined,chatId:
   return output;
  }catch{return message}
 }
-async function sendIfziTelegramMessage(botToken:string,chatId:string,message:string,db?:D1DatabaseCompat):Promise<boolean>{
+async async function sendIfziTelegramMessage(botToken:string,chatId:string,message:string,db?:D1DatabaseCompat,replyMarkup?:{inline_keyboard:Array<Array<{text:string;url:string}>>}):Promise<boolean>{
  if(!/^\d{5,20}$/.test(String(chatId)))return false;
  try{
   const localized=await localizeIfziTelegramMessage(db,String(chatId),message);
-  const r=await fetch('https://api.telegram.org/bot'+botToken+'/sendMessage',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({chat_id:String(chatId),text:localized,disable_web_page_preview:true}),signal:AbortSignal.timeout(7000)});
+  const r=await fetch('https://api.telegram.org/bot'+botToken+'/sendMessage',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({chat_id:String(chatId),text:localized,disable_web_page_preview:true,...(replyMarkup?{reply_markup:replyMarkup}:{})}),signal:AbortSignal.timeout(7000)});
   const d=await r.json().catch(()=>({}));if(!r.ok||d?.ok!==true){console.warn('IFZI Telegram notice failed:',d?.description||r.status);return false}return true;
  }catch(e){console.warn('IFZI Telegram notice error:',e instanceof Error?e.message:String(e));return false}
 }
@@ -793,7 +793,8 @@ app.post('/api/cron/mining-ready-reminders',async c=>{
       await c.env.DB.prepare("INSERT INTO user_notifications(id,user_id,event_key,kind,title,body,amount_tokens,created_at) VALUES(?,?,?,'mining_ready',?,?,?,?) ON CONFLICT DO NOTHING").bind(crypto.randomUUID(),userId,eventKey,title,body,rewardTokens,now).run();
       const reserved=await c.env.DB.prepare('INSERT INTO telegram_bot_events(telegram_id,event_key,chat_id,created_at) VALUES(?,?,?,?) ON CONFLICT(telegram_id,event_key) DO NOTHING').bind(telegramId,eventKey,telegramId,now).run();
       if(reserved.meta.changes!==1){skipped++;continue;}
-      if(await sendIfziTelegramMessage(bot,telegramId,message,c.env.DB)){sent++;}
+      const keyboard={inline_keyboard:[[{text:isFa?'ورود به ربات · دریافت پاداش':'Open IFZI · Claim reward',url:'https://t.me/ifzi_bot'}]]};
+      if(await sendIfziTelegramMessage(bot,telegramId,body,c.env.DB,keyboard)){sent++;}
       else{
         // Keep the event reservation: the in-app notification is already saved,
         // and repeated Telegram attempts would spam logs for blocked/non-started chats.
@@ -1193,6 +1194,21 @@ async function getIfziLpUserSnapshot(c:any,user:User){
     if(current>=before+minLp){
       await c.env.DB.prepare("UPDATE ifzi_lp_user_deposits SET status='confirmed',confirmed_at=COALESCE(confirmed_at,now()) WHERE id=? AND status='pending'").bind(pending.id).run();
       pending.status='confirmed';pending.confirmed_at=new Date().toISOString();
+    }else{
+      const createdAt=pending.created_at?Math.floor(new Date(String(pending.created_at)).getTime()/1000):nowSec();
+      // A stale request is released only after 15 minutes, a fresh verified
+      // LP balance still equals its pre-request baseline, and TONAPI cannot
+      // find a successful wallet-to-router event. A real on-chain request
+      // remains pending and is never cleared by this recovery path.
+      if(!pending.tx_hash&&nowSec()-createdAt>=15*60){
+        const eventHash=await findRecentIfziLpEventHash(c.env,walletRaw,createdAt);
+        if(eventHash){
+          await c.env.DB.prepare("UPDATE ifzi_lp_user_deposits SET tx_hash=? WHERE id=? AND status='pending' AND tx_hash IS NULL").bind(eventHash,pending.id).run();
+        }else{
+          await c.env.DB.prepare("UPDATE ifzi_lp_user_deposits SET status='rejected' WHERE id=? AND status='pending' AND tx_hash IS NULL").bind(pending.id).run();
+          pending.status='rejected';
+        }
+      }
     }
   }
   const confirmedResult=await c.env.DB.prepare("SELECT id,user_id,user_code,wallet_raw,ton_amount_raw,ifzi_amount_raw,created_at,confirmed_at,tx_hash FROM ifzi_lp_user_deposits WHERE user_id=? AND status='confirmed' AND tx_hash IS NULL ORDER BY confirmed_at DESC LIMIT 10").bind(String(user.id)).all() as any;
@@ -1720,7 +1736,7 @@ app.get('/api/mining/status',async c=>{
   cycle=await ensureCycleHoldingSnapshot(c,user,cycle);
   const rateTokens=BigInt(cycle.daily_rate_raw||'0')/UNIT;
   const bonus=Number(Number(cycle.holding_snapshot_at||0)>0?cycle.holding_bonus_percent:(Number(cycle.level)>=11&&rateTokens>60_000n?(rateTokens-60_000n)/600n:0n));
-  return c.json({status:cycle.ends_at<=nowSec()?'ready':'active',ends_at:cycle.ends_at*1000,level:cycle.level,reward:fmt(cycle.gross_reward_raw),daily_rate:fmt(cycle.daily_rate_raw),holding_bonus_percent:bonus,lp_bonus_percent:Number(cycle.lp_bonus_percent||0)});
+  return c.json({status:cycle.ends_at<=nowSec()?'ready':'active',ends_at:cycle.ends_at*1000,level:cycle.level,reward:fmt(cycle.gross_reward_raw),reward_raw:String(cycle.gross_reward_raw||'0'),daily_rate:fmt(cycle.daily_rate_raw),holding_bonus_percent:bonus,lp_bonus_percent:Number(cycle.lp_bonus_percent||0)});
 });
 app.post('/api/mining/start',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
