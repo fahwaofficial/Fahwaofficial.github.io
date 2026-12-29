@@ -494,13 +494,21 @@ async function getVerifiedJettonBalanceRaw(env:Bindings,walletRaw:string,jettonM
   if(Number(data.jetton.decimals)!==9)throw new Error('Unexpected LP Jetton decimals; LP verification stopped');
   return BigInt(data.balance||'0');
 }
+async function getIfziLpPoolData(env:Bindings):Promise<any>{
+  const response=await fetch('https://api.ston.fi/v1/pools/by_market/'+encodeURIComponent('EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9c')+'/'+encodeURIComponent('EQB9KGhnd0PA00ml_eXZoVrQKWrcxRv3NN3LNWoQp_RqDaA0'),{signal:AbortSignal.timeout(10000)});
+  if(!response.ok)throw new Error('STON.fi IFZI/TON pool lookup unavailable (HTTP '+response.status+')');
+  const payload=await response.json() as any;
+  const pools=payload?.pool_list||payload?.poolList||[];
+  const pool=pools.find((candidate:any)=>{
+    try{return Address.parse(String(candidate.address||'')).toRawString()===Address.parse(IFZI_LP_PILOT_POOL).toRawString()}catch{return false}
+  });
+  if(!pool)throw new Error('STON.fi did not return the configured IFZI/TON pool for the exact asset pair');
+  if(Address.parse(String(pool.token0_address||'')).toRawString()!==Address.parse('EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9c').toRawString()||Address.parse(String(pool.token1_address||'')).toRawString()!==Address.parse('EQB9KGhnd0PA00ml_eXZoVrQKWrcxRv3NN3LNWoQp_RqDaA0').toRawString())throw new Error('IFZI/TON LP pair changed; LP valuation stopped');
+  return pool;
+}
 async function getLpMiningBoostFromBalance(env:Bindings,lpBalanceRaw:bigint):Promise<{tonEquivalentRaw:bigint,bonusPercent:number}>{
   if(lpBalanceRaw<=0n)return {tonEquivalentRaw:0n,bonusPercent:0};
-  const response=await fetch('https://api.ston.fi/v1/pools/'+encodeURIComponent(IFZI_LP_PILOT_POOL),{signal:AbortSignal.timeout(10000)});
-  if(!response.ok)throw new Error('STON.fi LP pool quote unavailable (HTTP '+response.status+')');
-  const payload=await response.json() as any,pool=payload?.pool;
-  if(!pool||Address.parse(String(pool.address||'')).toRawString()!==Address.parse(IFZI_LP_PILOT_POOL).toRawString())throw new Error('STON.fi returned a different LP pool');
-  if(Address.parse(String(pool.token0_address||'')).toRawString()!==Address.parse('EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9c').toRawString()||Address.parse(String(pool.token1_address||'')).toRawString()!==Address.parse('EQB9KGhnd0PA00ml_eXZoVrQKWrcxRv3NN3LNWoQp_RqDaA0').toRawString())throw new Error('IFZI/TON LP pair changed; mining boost verification stopped');
+  const pool=await getIfziLpPoolData(env);
   const reserveTon=BigInt(String(pool.reserve0||'0'));
   const totalSupply=BigInt(String(pool.lp_total_supply||'0'));
   if(reserveTon<=0n||totalSupply<=0n)throw new Error('STON.fi LP reserve or total supply is unavailable');
@@ -522,12 +530,7 @@ async function getLpDailyPriceQuote(env:Bindings){
       if(Number(quote.fetched_at)>0&&nowSec()-Number(quote.fetched_at)<DAY&&Number(quote.fetched_at)<=nowSec()+60)return quote;
     }catch{}
   }
-  const response=await fetch('https://api.ston.fi/v1/pools/'+encodeURIComponent(IFZI_LP_PILOT_POOL),{signal:AbortSignal.timeout(10000)});
-  if(!response.ok)throw new Error('Unable to refresh the daily IFZI/TON pool price (HTTP '+response.status+')');
-  const payload=await response.json() as any;
-  const pool=payload?.pool;
-  if(!pool||Address.parse(String(pool.address||'')).toRawString()!==Address.parse(IFZI_LP_PILOT_POOL).toRawString())throw new Error('STON.fi returned a different pool for the daily IFZI price');
-  if(Address.parse(String(pool.token0_address||'')).toRawString()!==Address.parse('EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9c').toRawString()||Address.parse(String(pool.token1_address||'')).toRawString()!==Address.parse('EQB9KGhnd0PA00ml_eXZoVrQKWrcxRv3NN3LNWoQp_RqDaA0').toRawString())throw new Error('The IFZI/TON pool token pair changed; price refresh stopped');
+  const pool=await getIfziLpPoolData(env);
   const reserveTon=BigInt(String(pool.reserve0||'0'));
   const reserveIfzi=BigInt(String(pool.reserve1||'0'));
   if(reserveTon<=0n||reserveIfzi<=0n)throw new Error('The IFZI/TON pool has no usable reserves for a price quote');
@@ -1160,15 +1163,29 @@ async function addIfziLpPublicFeedRow(c:any,deposit:any,eventHash:string){
   await c.env.DB.prepare("INSERT INTO ifzi_public_deposit_feed(id,user_id,user_code,category,wallet_raw,tx_hash,amount_label,verified_at) VALUES(?,?,?,'LP',?,?,?,now()) ON CONFLICT(tx_hash) DO NOTHING").bind(crypto.randomUUID(),deposit.user_id,deposit.user_code,wallet,eventHash,label).run();
   await c.env.DB.prepare("UPDATE ifzi_lp_user_deposits SET tx_hash=? WHERE id=? AND status='confirmed' AND tx_hash IS NULL").bind(eventHash,deposit.id).run();
 }
+async function getIfziLpPrepareBaseline(c:any,userId:string,walletRaw:string):Promise<bigint>{
+  const cached=await c.env.DB.prepare('SELECT verified_lp_balance_raw,balance_verified_at FROM ifzi_lp_user_positions WHERE user_id=? AND wallet_raw=? AND lp_jetton_master_raw=?').bind(userId,walletRaw,IFZI_LP_PILOT_MASTER_RAW).first() as any;
+  const verifiedAt=cached?.balance_verified_at?Math.floor(new Date(String(cached.balance_verified_at)).getTime()/1000):0;
+  if(cached?.verified_lp_balance_raw!==null&&cached?.verified_lp_balance_raw!==undefined&&verifiedAt>0&&nowSec()>=verifiedAt&&nowSec()-verifiedAt<=45){
+    return BigInt(String(cached.verified_lp_balance_raw));
+  }
+  const current=await getVerifiedJettonBalanceRaw(c.env,walletRaw,IFZI_LP_PILOT_MASTER_RAW);
+  await c.env.DB.prepare('UPDATE ifzi_lp_user_positions SET verified_lp_balance_raw=?,balance_verified_at=now(),updated_at=now() WHERE user_id=? AND wallet_raw=?').bind(current.toString(),userId,walletRaw).run();
+  return current;
+}
 async function getIfziLpUserSnapshot(c:any,user:User){
   if(user.wallet_status!=='approved')throw new Error('Your IFZI wallet account must be approved before using LP levels.');
   const telegramId=String(user.telegram_id||'');
   if(!telegramId)throw new Error('A verified Telegram account is required for LP ownership records.');
-  const walletRaw=Address.parse(String(user.wallet_raw||'')).toRawString();
+  const registeredWallet=Address.parse(String(user.wallet_raw||'')).toRawString();
+  // During the private owner-only pilot, use the fixed treasury wallet that
+  // actually holds the test LP tokens. Public users remain bound to wallet_raw.
+  const walletRaw=telegramId===IFZI_LP_PILOT_ADMIN_TELEGRAM_ID?IFZI_LP_PILOT_TREASURY_RAW:registeredWallet;
   const current=await getVerifiedJettonBalanceRaw(c.env,walletRaw,IFZI_LP_PILOT_MASTER_RAW);
   const boost=await getLpMiningBoostFromBalance(c.env,current);
   const userCode=await getIfziPublicUserCode(String(user.id));
   await c.env.DB.prepare('INSERT INTO ifzi_lp_user_positions(user_id,telegram_id,wallet_raw,lp_jetton_master_raw) VALUES(?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET telegram_id=EXCLUDED.telegram_id,wallet_raw=EXCLUDED.wallet_raw,lp_jetton_master_raw=EXCLUDED.lp_jetton_master_raw,updated_at=now()').bind(String(user.id),telegramId,walletRaw,IFZI_LP_PILOT_MASTER_RAW).run();
+  await c.env.DB.prepare('UPDATE ifzi_lp_user_positions SET verified_lp_balance_raw=?,balance_verified_at=now(),updated_at=now() WHERE user_id=?').bind(current.toString(),String(user.id)).run();
   const pendingResult=await c.env.DB.prepare("SELECT id,user_id,user_code,wallet_raw,deposit_mode,ton_amount_raw,ifzi_amount_raw,min_lp_raw,lp_balance_before_raw,status,tx_hash,created_at,confirmed_at FROM ifzi_lp_user_deposits WHERE user_id=? AND status='pending' ORDER BY created_at DESC LIMIT 1").bind(String(user.id)).all() as any;
   const pending=(pendingResult.results||[])[0]||null;
   if(pending){
@@ -1213,7 +1230,9 @@ app.post('/api/lp/user/prepare',async c=>{
   const body=await c.req.json().catch(()=>({}));
   let walletRaw='';try{walletRaw=Address.parse(String(body.walletAddress||'')).toRawString()}catch{return jsonError(c,'Connect your registered TON wallet before preparing an LP deposit.',400)}
   const registeredWallet=Address.parse(String(user.wallet_raw||'')).toRawString();
-  if(walletRaw!==registeredWallet)return jsonError(c,'The connected wallet does not match this IFZI account. No transaction was prepared.',403);
+  const adminTreasuryWallet=String(user.telegram_id)===IFZI_LP_PILOT_ADMIN_TELEGRAM_ID&&walletRaw===IFZI_LP_PILOT_TREASURY_RAW;
+  if(walletRaw!==registeredWallet&&!adminTreasuryWallet)return jsonError(c,'The connected wallet does not match this IFZI account. No transaction was prepared.',403);
+  const depositWallet=adminTreasuryWallet?IFZI_LP_PILOT_TREASURY_RAW:registeredWallet;
   const mode=String(body.depositMode||''),tonRaw=String(body.tonAmountRaw||'0'),ifziRaw=String(body.ifziAmountRaw||'0'),minLpRaw=String(body.minLpUnits||'');
   if(!['TON','IFZI','BOTH'].includes(mode)||!(/^[0-9]{1,78}$/.test(tonRaw))||!(/^[0-9]{1,78}$/.test(ifziRaw))||!(/^[0-9]{1,78}$/.test(minLpRaw)))return jsonError(c,'Choose a valid deposit mode and positive amounts.',400);
   const ton=BigInt(tonRaw),ifzi=BigInt(ifziRaw),minLp=BigInt(minLpRaw);
@@ -1222,8 +1241,8 @@ app.post('/api/lp/user/prepare',async c=>{
   try{
     const pending=await c.env.DB.prepare("SELECT id FROM ifzi_lp_user_deposits WHERE user_id=? AND status='pending' LIMIT 1").bind(String(user.id)).first() as any;
     if(pending)return jsonError(c,'A previous LP deposit is still awaiting on-chain verification. Refresh its status before trying again.',409);
-    const current=await getVerifiedJettonBalanceRaw(c.env,registeredWallet,IFZI_LP_PILOT_MASTER_RAW),userCode=await getIfziPublicUserCode(String(user.id)),id=crypto.randomUUID();
-    await c.env.DB.prepare("INSERT INTO ifzi_lp_user_deposits(id,user_id,telegram_id,wallet_raw,deposit_mode,ton_amount_raw,ifzi_amount_raw,min_lp_raw,lp_balance_before_raw,status,user_code,created_at) VALUES(?,?,?,?,?,?,?,?,?,'pending',?,now())").bind(id,String(user.id),String(user.telegram_id),registeredWallet,mode,ton.toString(),ifzi.toString(),minLp.toString(),current.toString(),userCode).run();
+    const current=await getIfziLpPrepareBaseline(c,String(user.id),depositWallet),userCode=await getIfziPublicUserCode(String(user.id)),id=crypto.randomUUID();
+    await c.env.DB.prepare("INSERT INTO ifzi_lp_user_deposits(id,user_id,telegram_id,wallet_raw,deposit_mode,ton_amount_raw,ifzi_amount_raw,min_lp_raw,lp_balance_before_raw,status,user_code,created_at) VALUES(?,?,?,?,?,?,?,?,?,'pending',?,now())").bind(id,String(user.id),String(user.telegram_id),depositWallet,mode,ton.toString(),ifzi.toString(),minLp.toString(),current.toString(),userCode).run();
     return c.json({ok:true,id,deposit_mode:mode,ton_amount_raw:ton.toString(),ifzi_amount_raw:ifzi.toString(),min_lp_raw:minLp.toString(),lp_balance_before_raw:current.toString()});
   }catch(error){console.error('IFZI user LP prepare failed:',error);return jsonError(c,'Could not prepare this LP deposit safely. No wallet transaction was sent.',503)}
 });
