@@ -5489,6 +5489,25 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
  async function sdk(){if(!lpSdkPromise)lpSdkPromise=import('https://esm.sh/@ston-fi/sdk@2.7.0?bundle');return lpSdkPromise}
  async function ton(){if(!lpTonPromise)lpTonPromise=import('https://esm.sh/@ton/ton@15.0.0?bundle');return lpTonPromise}
  async function apiSdk(){if(!lpApiSdkPromise)lpApiSdkPromise=import('https://esm.sh/@ston-fi/api@0.32.0?bundle');return lpApiSdkPromise}
+ async function warmLpDependencies(){
+  const [apiMod,tonMod]=await Promise.all([apiSdk(),ton()]);
+  await Promise.all([core(),sdk()]);
+  if(!lpTonClient)lpTonClient=new tonMod.TonClient({endpoint:'https://toncenter.com/api/v2/jsonRPC'});
+  const client=new apiMod.StonApiClient();
+  if(!lpAssetMetaPromise)lpAssetMetaPromise=Promise.all([client.getAsset(TON_MASTER),client.getAsset(IFZI_MASTER)]).catch(error=>{lpAssetMetaPromise=null;throw error});
+  if(!lpPoolMetaPromise)lpPoolMetaPromise=(async()=>{
+   const response=await fetch('https://api.ston.fi/v1/pools/by_market/'+encodeURIComponent(TON_MASTER)+'/'+encodeURIComponent(IFZI_MASTER));
+   if(!response.ok)throw new Error('STON.fi pool lookup failed with HTTP '+response.status+'.');
+   const data=await response.json();
+   const pools=Array.isArray(data?.pool_list)?data.pool_list:(Array.isArray(data?.poolList)?data.poolList:[]);
+   const wanted=await normalizeAddress(POOL);let match=null;
+   for(const item of pools){const address=String(item.address||item.poolAddress||'');if(!address)continue;try{if(await normalizeAddress(address)===wanted){match=item;break}}catch{}}
+   if(!match)throw new Error('STON.fi did not return the configured IFZI/TON pool for this asset pair.');
+   return match;
+  })().catch(error=>{lpPoolMetaPromise=null;throw error});
+  await Promise.all([lpAssetMetaPromise,lpPoolMetaPromise]);
+  return true;
+ }
  async function normalizeAddress(value){const mod=await core();return mod.Address.parse(String(value||'')).toRawString()}
  function hasAdminSession(profile){return !!profile&&String(profile.telegram_id||'')===ADMIN_ID&&!!token}
  async function isRegisteredWalletConnected(){
@@ -5745,7 +5764,6 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
    if(sent?.boc)requestDispatched=true;
    setStatus('Wallet request delivered. Waiting for TON Mainnet to verify the LP tokens in your wallet.');
    for(let i=0;i<24;i++){
-    await delay(5000);
     const state=await lpApi('/api/lp/user/verify','POST',{});
     lpState=state;renderLevels();updateControls();
     if(state.latest_deposit?.id===depositId&&state.latest_deposit.status==='confirmed'){
@@ -5755,6 +5773,7 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
      break;
     }
     setStatus('TON Mainnet is still indexing the LP operation. Your request remains locked against duplicate deposits; do not send it again.');
+    if(i<23)await delay(2500);
    }
   }catch(error){
    const message=error?.message||String(error);
@@ -5796,14 +5815,19 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
   const section=$id('ifziGoldLpPilot');if(!section)return;
   if(!hasAdminSession(profile)){section.hidden=true;return}
   section.hidden=false;bindEvents();updateModeFields();
+  // Start STON.fi SDK, pool metadata and token metadata downloads immediately,
+  // in parallel with TON Connect restoration and the first on-chain balance check.
+  const warmPromise=warmLpDependencies().catch(error=>{lpApiSdkPromise=null;lpCorePromise=null;lpSdkPromise=null;lpTonPromise=null;lpPoolMetaPromise=null;lpAssetMetaPromise=null;lpTonClient=null;console.warn('LP dependencies will retry on demand:',error);return false});
+  const pricePromise=ensureIfziAmountForOneTon().catch(error=>{lpIfziPriceQuotePromise=null;console.warn('IFZI default amount will retry on selection:',error)});
   try{
-   setStatus('Please wait… restoring your registered wallet and preparing the STON.fi preview.');
+   setStatus('Restoring your TON wallet and preparing the live LP quote…');
    await ensureLpTonConnect();
-   // Warm the 1 TON-equivalent IFZI amount without blocking the default TON quote.
-   void ensureIfziAmountForOneTon().catch(()=>{lpIfziPriceQuotePromise=null});
-   const statusCheck=refreshStatus();
-   if(lpWalletCorrect)await loadQuote();
-   await statusCheck;
+   await refreshStatus();
+   await pricePromise;
+   if(lpWalletCorrect&&!lpState?.pending_deposit){
+    await warmPromise;
+    await loadQuote();
+   }
   }catch(error){setStatus('Wallet setup failed: '+(error?.message||String(error)),true)}
   if(!lpPollTimer)lpPollTimer=setInterval(()=>{if(!document.hidden&&token&&hasAdminSession(window.IFZI_USER_PROFILE))void refreshStatus()},20000);
  }
