@@ -5669,15 +5669,32 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
    setStatus('Opening the connected wallet approval request…');
    const preparedTier=Number(lpPrepared.prep?.tier||0);
    lpSendAttempted=true;
-   const walletPromise=walletClient.sendTransaction({
+   // On mobile Telegram webviews, use TON Connect's embedded action so the
+   // already-connected wallet receives the transaction in the same hand-off.
+   // This avoids a second connect round-trip and reports whether the request
+   // was actually dispatched before deciding whether a retry is safe.
+   const walletResult=await walletClient.sendTransaction({
     validUntil:Math.floor(Date.now()/1000)+300,
     network:'-239',
     messages:lpPrepared.messages
    },{
-    onRequestSent:()=>{requestDispatched=true;setStatus('Wallet approval opened. Confirm the LP deposit in your wallet, then return to IFZI.');}
+    enableEmbeddedRequest:true,
+    onRequestSent:()=>{requestDispatched=true;setStatus('Wallet request sent. Confirm the transaction in your connected wallet, then return to IFZI.');}
    });
-   const sent=await walletPromise;
-   if(!sent?.boc)throw new Error('The wallet did not return a signed transaction result. The request remains pending; refresh on-chain status before retrying.');
+   let sent=walletResult;
+   if(walletResult&&typeof walletResult==='object'&&'hasResponse' in walletResult){
+    if(walletResult.hasResponse===true)sent=walletResult.response;
+    else if(walletResult.hasResponse===false){
+     requestDispatched=!!walletResult.connectResult?.dispatched;
+     if(!requestDispatched)throw new Error('TON Connect could not dispatch the transaction to your wallet. No deposit was sent. Tap again to retry.');
+     sent=null;
+     setStatus('The wallet received the transaction request. Approve it in your wallet, then return here; IFZI is checking the blockchain.');
+    }
+   }
+   if(!sent?.boc&&!requestDispatched)throw new Error('The wallet did not confirm delivery of the request. No transaction was sent; you can safely retry.');
+   if(!sent?.boc&&requestDispatched){
+    setStatus('The wallet received the request, but did not return a receipt to IFZI. Checking TON Mainnet before allowing any retry.');
+   }
    lpQuote=null;lpPrepared=null;lpSendAttempted=false;
    setQuote('Wallet approval received. Waiting for the LP Jettons to appear in the treasury wallet.');
    setStatus('Wallet approved the LP request. Waiting for TON Mainnet confirmation. No Gold level is granted until the LP balance is verified.');
