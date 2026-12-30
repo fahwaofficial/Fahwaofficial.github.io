@@ -5948,17 +5948,12 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
   // Start STON.fi SDK, pool metadata and token metadata downloads immediately,
   // in parallel with TON Connect restoration and the first on-chain balance check.
   const warmPromise=warmLpDependencies().catch(error=>{lpApiSdkPromise=null;lpCorePromise=null;lpSdkPromise=null;lpTonPromise=null;lpPoolMetaPromise=null;lpAssetMetaPromise=null;lpTonClient=null;console.warn('LP dependencies will retry on demand:',error);return false});
-  const pricePromise=ensureIfziAmountForOneTon().catch(error=>{lpIfziPriceQuotePromise=null;console.warn('IFZI side quote will retry when selected:',error);return false});
   try{
    setStatus('Restoring your TON wallet and preparing the live LP quote…');
    await ensureLpTonConnect();
    await refreshStatus();
-   // TON-only deposits do not depend on the separate IFZI price quote.
-   // IFZI and combined modes await that quote inside loadQuote when required.
-   void pricePromise;
    if(lpWalletCorrect&&!lpState?.pending_deposit){
     await warmPromise;
-    await pricePromise;
     await loadQuote();
     // The private owner-only LP pilot supports TON-only, IFZI-only and combined deposits.
    }
