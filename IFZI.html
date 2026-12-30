@@ -2008,18 +2008,17 @@ body{background-color:#07111d!important}
 </div>
 <section class="panel ifzi-gold-lp-pilot" id="ifziGoldLpPilot" data-screen="tasks" hidden>
  <div class="ifzi-lp-head">
-  <div><div class="eyebrow">IFZI · LIQUIDITY LEVELS</div><h2>LP MINING PROGRAM</h2><p>Four LP levels · Levels 12–15. The fixed IFZI treasury wallet is checked directly on TON Mainnet. Private admin test; not public yet.</p></div>
-  <span class="ifzi-lp-admin-tag">PRIVATE TEST</span>
+  <div><div class="eyebrow">IFZI · LIQUIDITY LEVELS</div><h2>LP MINING PROGRAM</h2><p>Four LP levels · Levels 12–15. Your registered TON wallet is checked directly on TON Mainnet. LP tokens stay in your wallet and can be withdrawn at any time.</p></div>
+  <span class="ifzi-lp-admin-tag">PUBLIC</span>
  </div>
- <div class="ifzi-lp-feature-strip"><span>✦</span><div><b>ADMIN PILOT · FIXED TREASURY WALLET</b><small>Only LP tokens held by the fixed IFZI treasury wallet count toward this private pilot.</small></div><strong>4 LEVELS</strong></div>
+ <div class="ifzi-lp-feature-strip"><span>✦</span><div><b>PUBLIC LP LEVELS · YOUR REGISTERED WALLET</b><small>Only LP tokens held in the TON wallet linked to your IFZI account count toward your level.</small></div><strong>4 LEVELS</strong></div>
  <div class="ifzi-lp-mining-boost" id="ifziLpMiningBoost" aria-live="polite">Checking your wallet's LP position…</div>
  <div class="ifzi-lp-safety"><span class="ifzi-lp-shield">✓</span><div><b>NO LOCKUP · WITHDRAW WHENEVER YOU WANT</b><span>Your LP tokens remain in your connected wallet. You can remove liquidity and withdraw at any time; IFZI does not lock your deposit. The amount you receive can change with pool prices, fees and impermanent loss, so the returned value is not guaranteed to equal the original deposit.</span></div></div>
- <div class="ifzi-lp-capital-note" role="note">LP tokens stay in your connected TON wallet. IFZI does not custody or lock your LP position. You can remove liquidity at any time through STON.fi; the value you receive depends on pool reserves and fees, and removing liquidity may lower your LP level and mining bonus.</div>
  <div class="ifzi-lp-wallet-row">
   <div class="ifzi-lp-wallet-info"><small>YOUR REGISTERED TON WALLET</small><strong id="ifziLpTreasuryAddress">—</strong><span id="ifziLpWalletStatus">Checking the connected wallet…</span></div>
  </div>
  <div class="ifzi-lp-stats">
-  <div><small>TREASURY ON-CHAIN LP BALANCE</small><b id="ifziLpBalance">— LP</b><span>Verified from TON Mainnet</span></div>
+  <div><small>YOUR ON-CHAIN LP BALANCE</small><b id="ifziLpBalance">— LP</b><span>Verified from TON Mainnet</span></div>
   <div><small>LP LEVEL PROGRESS</small><b id="ifziLpProgress">0 / 4</b><span id="ifziLpNextLabel">Next: LP I · Mining Level 12</span></div>
  </div>
  <div class="ifzi-lp-level-head"><div><span class="eyebrow">YOUR LP LADDER</span><h3>Four ownership thresholds</h3></div><span class="ifzi-lp-chain-label">LEVELS 12–15</span></div>
@@ -5698,6 +5697,8 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
    renderLevels();
    if(state.pending_deposit){
     setStatus('A previous LP deposit is still awaiting TON Mainnet confirmation. Do not send another deposit yet.');
+   }else if(state.reward_pending){
+    setStatus('Your LP level is verified. The 5,000 IFZI tier reward is waiting for available reward-pool allocation; your LP position remains active.');
    }else if(Number(state.unlocked_tier)>=4){
     setStatus('All four LP levels are unlocked. Your LP tokens remain in your wallet; withdrawing can reduce your level.');
    }else{
