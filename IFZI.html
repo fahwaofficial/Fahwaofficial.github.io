@@ -5942,4 +5942,31 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
 })();
 </script>
 
+
+<style id="ifzi-adsgram-button-state-fix">
+/* Keep the AdsGram reward button's own states above the later global button theme. */
+#ifziAdsgramWatchBtn.ifzi-adsgram-button:not(:disabled){
+  background:linear-gradient(110deg,#1688e8,#229fe9)!important;
+  border:1px solid rgba(112,205,246,.62)!important;
+  color:#fff!important;
+  box-shadow:0 7px 22px rgba(34,158,217,.28),inset 0 1px rgba(255,255,255,.2)!important;
+  opacity:1!important;
+  filter:none!important;
+  cursor:pointer!important;
+}
+#ifziAdsgramWatchBtn.ifzi-adsgram-button:not(:disabled):hover{
+  background:linear-gradient(110deg,#0877d6,#168fdc)!important;
+  border-color:rgba(150,220,255,.85)!important;
+}
+#ifziAdsgramWatchBtn.ifzi-adsgram-button:disabled,
+#ifziAdsgramWatchBtn.ifzi-adsgram-button.task-completed{
+  background:linear-gradient(145deg,#171a1e,#090b0e)!important;
+  border:1px solid rgba(210,220,230,.16)!important;
+  color:#89939d!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.035)!important;
+  opacity:1!important;
+  filter:grayscale(1)!important;
+  cursor:not-allowed!important;
+}
+</style>
 </body></html>
