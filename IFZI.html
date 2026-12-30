@@ -917,8 +917,8 @@ body{background:radial-gradient(ellipse at 50% -18%,#284b72 0%,#101e35 37%,#080e
 .ifzi-adsgram-payout{display:grid;justify-items:end;line-height:1}
 .ifzi-adsgram-payout strong{color:#f6fbff;font:900 22px/1 'Space Grotesk',sans-serif}
 .ifzi-adsgram-payout span{margin-top:5px;color:#9fcaff;font-size:10px;font-weight:900;letter-spacing:.12em}
-.ifzi-adsgram-button{position:relative;z-index:1;width:100%;margin-top:15px;padding:13px 16px;border:1px solid rgba(153,205,255,.32);border-radius:13px;background:linear-gradient(100deg,#147fe0,#289af2);color:white;font-size:12px;font-weight:900;letter-spacing:.06em;box-shadow:0 7px 18px rgba(26,111,191,.28)}
-.ifzi-adsgram-button:disabled{opacity:.68;filter:saturate(.55);cursor:not-allowed}
+.ifzi-adsgram-button{position:relative;z-index:1;width:100%;margin-top:15px;padding:13px 16px;border:1px solid rgba(153,205,255,.32);border-radius:13px;background:linear-gradient(100deg,#147fe0,#289af2)!important;color:white!important;font-size:12px;font-weight:900;letter-spacing:.06em;box-shadow:0 7px 18px rgba(26,111,191,.28)}
+.ifzi-adsgram-button:disabled{background:linear-gradient(100deg,#147fe0,#289af2)!important;color:#fff!important;opacity:.48;filter:saturate(.65);cursor:not-allowed}
 .ifzi-adsgram-status{margin:9px 0 0;color:#8ea4bd;text-align:center;font-size:10px;line-height:1.5}
 @media(max-width:390px){.ifzi-adsgram-main{grid-template-columns:48px minmax(0,1fr) auto;gap:9px}.ifzi-adsgram-art{width:48px;height:48px;border-radius:14px}.ifzi-adsgram-copy h3{font-size:13px}.ifzi-adsgram-payout strong{font-size:19px}}
 </style></style><script defer src="https://telegram.org/js/telegram-web-app.js?65"></script><style id="ifzi-feedline-visual-refresh">
@@ -3856,7 +3856,7 @@ setInterval(()=>{if(token)void loadNotifications()},20000);
   const button=$('ifziAdsgramWatchBtn'),status=$('ifziAdsgramStatus');
   if(!button||!status)return;
   const ready=!!token&&!!adsgramController;
-  button.disabled=!ready||button.dataset.busy==='true';
+  button.disabled=!ready||button.dataset.busy==='true'||button.dataset.dailyComplete==='true';
   if(!token)status.textContent='Connect your wallet and Telegram account to watch a sponsored video.';
   else if(!adsgramController)status.textContent='AdsGram is loading. Please wait a moment.';
   else status.textContent='Watch the full sponsored video. Up to 2 videos per day earn 1,000 IFZI each.';
@@ -3918,7 +3918,14 @@ setInterval(()=>{if(token)void loadNotifications()},20000);
      setStatus('The video finished, but AdsGram server confirmation did not arrive. Check the Reward URL in AdsGram settings.',true);
     }
    }catch(error){setStatus(error?.message||String(error),true)}
-   finally{button.dataset.busy='false';button.textContent='WATCH VIDEO · EARN UP TO 2,000 IFZI / DAY';button.disabled=!token||!adsgramController}
+   finally{
+    button.dataset.busy='false';
+    const state=await api('/api/adsgram/status').catch(()=>null);
+    const exhausted=!!state&&Number(state.remaining)<=0;
+    button.dataset.dailyComplete=exhausted?'true':'false';
+    button.textContent=exhausted?'DAILY VIDEO REWARDS COMPLETED':'WATCH VIDEO · EARN UP TO 2,000 IFZI / DAY';
+    button.disabled=!token||!adsgramController||exhausted;
+   }
   });
   const previousTokenSetter=window.IFZI_ADSGRAM_REFRESH;
   window.IFZI_ADSGRAM_REFRESH=()=>{if(typeof previousTokenSetter==='function')previousTokenSetter();initAdsgramController();refreshAdsgramButton()};
@@ -5859,6 +5866,8 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
     network:'-239',
     messages:prepared.messages
    },{
+    // Quote and payload are prepared before the tap; hand off directly to the connected wallet.
+    skipRedirectToWallet:'never',
     onRequestSent:()=>{requestDispatched=true;setStatus('Wallet approval request sent. Confirm it in your wallet, then return to IFZI.')}
    });
    if(!sent?.boc)throw new Error('The connected wallet did not return a signed transaction. Check the wallet before retrying.');
@@ -5936,15 +5945,11 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
     // 1 TON preview is ready. Switching modes then reuses these cached quotes.
     const tonRaw=parseRaw($id('ifziLpTonAmount')?.value);
     const ifziRaw=parseRaw($id('ifziLpIfziAmount')?.value);
-    lpBusy=true;updateControls();setStatus('Please wait… preparing IFZI-only and combined LP previews.');
-    try{
-     await Promise.all([
-      getLpSimulation('IFZI','0',ifziRaw),
-      getLpSimulation('BOTH',tonRaw,ifziRaw)
-     ]);
-     setStatus('All three LP options are pre-calculated. Choose a mode and open your wallet.');
-    }catch(error){console.warn('An alternative LP preview will retry when selected:',error);setStatus('TON preview is ready. An alternative preview will finish when selected.')}
-    finally{lpBusy=false;updateControls()}
+    // Warm alternative quote simulations without locking the LP action button.
+    void Promise.all([
+     getLpSimulation('IFZI','0',ifziRaw),
+     getLpSimulation('BOTH',tonRaw,ifziRaw)
+    ]).catch(error=>console.warn('An alternative LP preview will retry when selected:',error));
    }
   }catch(error){setStatus('Wallet setup failed: '+(error?.message||String(error)),true)}
   if(!lpPollTimer)lpPollTimer=setInterval(()=>{if(!document.hidden&&token&&hasAdminSession(window.IFZI_USER_PROFILE))void refreshStatus()},20000);
