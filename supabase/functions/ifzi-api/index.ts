@@ -1230,7 +1230,7 @@ async function getIfziLpUserSnapshot(c:any,user:User){
       c.env.DB.prepare("INSERT INTO reward_balances(user_id,available_raw,total_earned_raw,total_referral_raw) SELECT ?,?,?,'0' WHERE changes()=1 ON CONFLICT(user_id) DO UPDATE SET available_raw=(COALESCE(NULLIF(reward_balances.available_raw,''),'0')::numeric+EXCLUDED.available_raw::numeric)::text,total_earned_raw=(COALESCE(NULLIF(reward_balances.total_earned_raw,''),'0')::numeric+EXCLUDED.total_earned_raw::numeric)::text").bind(String(user.id),rewardRaw,rewardRaw),
       c.env.DB.prepare('UPDATE ifzi_lp_user_positions SET rewarded_tier=GREATEST(rewarded_tier,?),updated_at=now() WHERE user_id=? AND changes()=1').bind(tier,String(user.id))
     ]);
-    if(rewardResults.every(result=>result.meta.changes===1))rewardedTier=tier;
+    if(rewardResults.every((result:D1RunResult)=>result.meta.changes===1))rewardedTier=tier;
     else{
       console.warn('IFZI LP tier unlocked but 5,000 IFZI reward is waiting for available reward-pool allocation.',{userId:String(user.id),tier});
       break;
