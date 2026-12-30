@@ -2030,15 +2030,10 @@ body{background-color:#07111d!important}
  </div>
  <div class="ifzi-lp-action-card">
   <div class="ifzi-lp-action-title"><div><div class="eyebrow">ADD LIQUIDITY</div><h3 id="ifziLpActionHeading">LP I · Mining Level 12</h3></div><span class="ifzi-lp-step-pill" id="ifziLpStepPill">LEVEL 1 OF 4</span></div>
-  <label class="ifzi-lp-amount-label" for="ifziLpAssetSelect">CHOOSE DEPOSIT TYPE</label>
-  <div class="ifzi-lp-mode-switch" role="group" aria-label="Liquidity deposit type">
-   <select id="ifziLpAssetSelect" aria-label="Choose deposit type"><option value="TON" selected>TON only</option><option value="IFZI">IFZI only</option><option value="BOTH">TON + IFZI together</option></select>
-  </div>
   <div class="ifzi-lp-user-inputs">
    <div id="ifziLpTonField"><label class="ifzi-lp-amount-label" for="ifziLpTonAmount">TON AMOUNT</label><div class="ifzi-lp-amount-wrap"><input id="ifziLpTonAmount" type="text" inputmode="decimal" value="1" autocomplete="off" spellcheck="false"><b>TON</b></div></div>
-   <div id="ifziLpIfziField" hidden><label class="ifzi-lp-amount-label" for="ifziLpIfziAmount">IFZI AMOUNT</label><div class="ifzi-lp-amount-wrap"><input id="ifziLpIfziAmount" type="text" inputmode="decimal" value="1" autocomplete="off" spellcheck="false"><b>IFZI</b></div></div>
   </div>
-  <p class="ifzi-lp-fee-note">Enter any positive amount. In combined mode, both assets are sent together in one wallet approval. STON.fi may use slightly different amounts after its live simulation; the preview shows the actual amounts and minimum LP output before you approve.</p>
+  <p class="ifzi-lp-fee-note">Deposit TON only. Enter the amount to add; STON.fi prepares the live liquidity preview and sends the TON transaction to your connected wallet for approval.</p>
   <div class="ifzi-lp-quote" id="ifziLpQuote">Preparing a live STON.fi preview…</div>
   <button class="btn primary ifzi-lp-confirm-btn" type="button" id="ifziLpConfirmBtn" disabled>PREPARING WALLET TRANSACTION…</button>
   <p class="ifzi-lp-status" id="ifziLpStatus" role="status" aria-live="polite">No transaction is sent until you tap the button and approve it in your connected wallet.</p>
@@ -2047,8 +2042,8 @@ body{background-color:#07111d!important}
   <summary><span class="ifzi-help-icon">?</span> LP LEVELS · QUICK GUIDE</summary>
   <div class="ifzi-help-content">
    <p><b>1 · Your wallet.</b> Only the fixed IFZI treasury wallet can send deposits in this private admin pilot.</p>
-   <p><b>2 · Choose an asset.</b> You can add TON only, IFZI only, or both together. Enter any amount; there is no fixed 1 TON transaction size.</p>
-   <p><b>3 · Review the preview.</b> STON.fi simulates the exact operation, including the estimated LP output and minimum output after slippage. Combined mode sends the TON and IFZI messages in one wallet approval request.</p>
+   <p><b>2 · Enter TON.</b> This pilot accepts TON deposits only. Enter any positive amount; there is no fixed 1 TON transaction size.</p>
+   <p><b>3 · Review the preview.</b> STON.fi simulates the TON-only operation and shows the estimated LP output and minimum output after slippage before the wallet approval.</p>
    <p><b>4 · Automatic level check.</b> Your current LP value is checked against four cumulative thresholds: 1, 2, 3 and 5 TON equivalent. Each level is credited once after ownership is verified.</p>
    <p><b>Mining-cycle timing.</b> A newly verified LP level sets the rate for your next mining cycle. An already-running cycle is not rewritten, so rewards already in progress are preserved.</p>
    <p><b>5 · No lockup.</b> LP tokens remain in your connected wallet. You can remove liquidity and withdraw whenever you choose; there is no fixed lock period. The returned token amounts and value depend on the pool price, fees and impermanent loss, and may differ from your original deposit. If your remaining LP value falls below a threshold, the corresponding LP level and its mining boost can decrease.</p>
@@ -3897,7 +3892,6 @@ setInterval(()=>{if(token)void loadNotifications()},20000);
   },300);
   button.addEventListener('click',async()=>{
    if(button.disabled||button.dataset.busy==='true')return;
-   let rewardCredited=false;
    button.dataset.busy='true';button.disabled=true;button.textContent='LOADING SPONSORED VIDEO…';
    try{
     if(!token)throw new Error('Connect your wallet and Telegram account first.');
@@ -3910,7 +3904,6 @@ setInterval(()=>{if(token)void loadNotifications()},20000);
     setStatus('Video completed. Waiting for AdsGram server confirmation…');
     const after=await waitForAdsgramCredit(before.rewarded_today,15000);
     if(after&&Number(after.rewarded_today)>Number(before.rewarded_today)){
-     rewardCredited=true;
      showRewardCelebration('1,000','AdsGram rewarded video');
      try{await refresh()}catch(refreshError){console.warn('Balance refresh after AdsGram reward failed:',refreshError)}
      setStatus('Success! 1,000 IFZI credited. Daily rewards used: '+after.rewarded_today+'/2.');
@@ -3923,7 +3916,7 @@ setInterval(()=>{if(token)void loadNotifications()},20000);
    finally{
     button.dataset.busy='false';
     const state=await api('/api/adsgram/status').catch(()=>null);
-    const exhausted=rewardCredited||!!state&&Number(state.remaining)<=0;
+    const exhausted=!!state&&Number(state.remaining)<=0;
     button.dataset.dailyComplete=exhausted?'true':'false';
     button.classList.toggle('task-completed',exhausted);
     button.textContent=exhausted?'✓ VIDEO REWARD COMPLETED':'WATCH VIDEO · EARN UP TO 2,000 IFZI / DAY';
@@ -5757,9 +5750,9 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
   lpBusy=true;updateControls();setStatus('Please wait… preparing your LP preview.');
   try{
    if(!lpWalletCorrect)throw new Error('Connect the registered IFZI wallet on TON Mainnet first.');
-   if(lpDepositMode!=='TON'&&!lpIfziAmountTouched)await ensureIfziAmountForOneTon();
-   const tonRaw=lpDepositMode==='IFZI'?'0':parseRaw($id('ifziLpTonAmount')?.value);
-   const ifziRaw=lpDepositMode==='TON'?'0':parseRaw($id('ifziLpIfziAmount')?.value);
+   lpDepositMode='TON';
+   const tonRaw=parseRaw($id('ifziLpTonAmount')?.value);
+   const ifziRaw='0';
    if(lpDepositMode==='TON'&&BigInt(tonRaw)<=0n)throw new Error('Enter a TON amount greater than zero.');
    if(lpDepositMode==='IFZI'&&BigInt(ifziRaw)<=0n)throw new Error('Enter an IFZI amount greater than zero.');
    if(lpDepositMode==='BOTH'&&(BigInt(tonRaw)<=0n||BigInt(ifziRaw)<=0n))throw new Error('Enter a positive TON amount and a positive IFZI amount.');
@@ -5856,7 +5849,7 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
   let requestDispatched=false;
   try{
    if(Date.now()-lpQuote.createdAt>300000||Date.now()-prepared.createdAt>300000)throw new Error('The preview expired. Refresh the preview before confirming.');
-   const walletClient=lpUI;
+   const walletClient=ui;
    if(!walletClient?.wallet?.account?.address||!lpWalletCorrect)throw new Error('Your registered TON wallet session is not ready.');
    if(walletClient.wallet.account.address!==prepared.walletAddress)throw new Error('The connected wallet changed after preview. Prepare a new preview.');
    lpBusy=true;lpSendAttempted=true;updateControls();
@@ -5901,12 +5894,8 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
  }
  function bindEvents(){
   if(lpInitialized)return;lpInitialized=true;
-  $id('ifziLpAssetSelect')?.addEventListener('change',event=>{
-   const mode=String(event.target.value||'TON');
-   if(!['TON','IFZI','BOTH'].includes(mode))return;
-   lpDepositMode=mode;updateModeFields();void loadQuote();
-  });
-  for(const id of ['ifziLpTonAmount','ifziLpIfziAmount']){
+  lpDepositMode='TON';
+  for(const id of ['ifziLpTonAmount']){
    $id(id)?.addEventListener('input',()=>{
     if(id==='ifziLpIfziAmount')lpIfziAmountTouched=true;
     if(lpDebounce)clearTimeout(lpDebounce);
@@ -5933,7 +5922,7 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
   // Start STON.fi SDK, pool metadata and token metadata downloads immediately,
   // in parallel with TON Connect restoration and the first on-chain balance check.
   const warmPromise=warmLpDependencies().catch(error=>{lpApiSdkPromise=null;lpCorePromise=null;lpSdkPromise=null;lpTonPromise=null;lpPoolMetaPromise=null;lpAssetMetaPromise=null;lpTonClient=null;console.warn('LP dependencies will retry on demand:',error);return false});
-  const pricePromise=ensureIfziAmountForOneTon().catch(error=>{lpIfziPriceQuotePromise=null;console.warn('IFZI default amount will retry on selection:',error)});
+  const pricePromise=Promise.resolve();
   try{
    setStatus('Restoring your TON wallet and preparing the live LP quote…');
    await ensureLpTonConnect();
