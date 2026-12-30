@@ -175,7 +175,7 @@ app.get('/health/ready',async c=>{
     let boostReceiverConfigured=false;
     try{Address.parse(c.env.TON_BOOST_RECEIVER);boostReceiverConfigured=true}catch{}
     const ready=jwtSecretConfigured&&adminSecretConfigured;
-    return c.json({ok:ready,service:'ifzi-mining-api',database:true,migrations:'ready',jwt_secret_configured:jwtSecretConfigured,admin_secret_configured:adminSecretConfigured,boost_receiver_configured:boostReceiverConfigured,ts:Date.now()},ready?200:503);
+    return c.json({ok:ready,service:'ifzi-mining-api',database:true,migrations:'ready',jwt_secret_configured:jwtSecretConfigured,admin_secret_configured:adminSecretConfigured,boost_receiver_configured:boostReceiverConfigured,telegram_bot_configured:!!normalizeTelegramBotToken(c.env.TELEGRAM_BOT_TOKEN||''),ts:Date.now()},ready?200:503);
   }catch(e){
     return c.json({ok:false,service:'ifzi-mining-api',database:false,error:e instanceof Error?e.message:'PostgreSQL readiness check failed',ts:Date.now()},503);
   }
