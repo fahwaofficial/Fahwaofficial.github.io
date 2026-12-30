@@ -146,6 +146,8 @@ app.get('/health/ready',async c=>{
     await c.env.DB.prepare('SELECT user_id,cycle_start_date,milestone_day,reward_raw,created_at FROM streak_rewards LIMIT 0').all();
     await c.env.DB.prepare('SELECT user_id,cycle_start_date,badge_code,awarded_at FROM monthly_badges LIMIT 0').all();
     await c.env.DB.prepare('SELECT id,event_type,user_id,amount_raw,reference_id,created_at FROM pool_ledger LIMIT 0').all();
+    await c.env.DB.prepare('SELECT user_id,reward_date,rewarded_count,last_rewarded_at FROM adsgram_reward_days LIMIT 0').all();
+    await c.env.DB.prepare('SELECT id,user_id,amount_raw,created_at,verified_at,consumed_at,withdrawal_id FROM withdrawal_ad_challenges LIMIT 0').all();
     await c.env.DB.prepare('SELECT month_key,spin_budget_raw,spin_distributed_raw,jackpot_reserved_raw,jackpot_awarded_user_id FROM wheel_months LIMIT 0').all();
     await c.env.DB.prepare('SELECT month_key,user_id,created_at FROM wheel_entries LIMIT 0').all();
     await c.env.DB.prepare('SELECT id,user_id,month_key,reward_tokens,reward_raw,spin_at FROM wheel_spins LIMIT 0').all();
@@ -1854,6 +1856,20 @@ app.post('/api/mining/claim',async c=>{
   if(weeklyRewardDue&&weeklyRewardStart>=0&&(results[weeklyRewardStart]?.meta?.changes!==1||results[weeklyRewardStart+1]?.meta?.changes!==1||results[weeklyRewardStart+2]?.meta?.changes!==1||results[weeklyRewardStart+3]?.meta?.changes!==1))return jsonError(c,'Seven-day 5,000 IFZI streak reward could not be credited. Please contact support.',500);
   const updatedBalance=await c.env.DB.prepare('SELECT available_raw,total_earned_raw FROM reward_balances WHERE user_id=?').bind(user.id).first() as any;
   const streakAfter=await readStreak(c,user.id);
+  const bot=normalizeTelegramBotToken(c.env.TELEGRAM_BOT_TOKEN||'');
+  if(bot&&user.telegram_id){
+    const eventKey='mining-claim:'+cycle.id;
+    const event=await c.env.DB.prepare("INSERT INTO telegram_bot_events(telegram_id,event_key,chat_id,created_at) VALUES(?,?,?,?) ON CONFLICT(telegram_id,event_key) DO NOTHING").bind(String(user.telegram_id),eventKey,String(user.telegram_id),now).run();
+    if(event.meta.changes===1){
+      const pref=await c.env.DB.prepare('SELECT preferred_language FROM telegram_user_preferences WHERE telegram_id=?').bind(String(user.telegram_id)).first() as any;
+      const isFa=String(pref?.preferred_language||'en')==='fa';
+      const claimText=isFa
+        ? '🧾 فاکتور دریافت پاداش استخراج IFZI\\n\\nشناسه چرخه: '+String(cycle.id)+'\\nپاداش استخراج: +'+fmt(own)+' IFZI\\nپاداش استمرار روزانه: +'+(!alreadyCheckedInToday?'50':'0')+' IFZI\\nپاداش هفتگی: +'+(weeklyRewardDue?'5,000':'0')+' IFZI\\nمجموع پاداش این دریافت: '+fmt(own+(weeklyRewardDue?5000n*UNIT:0n)+(!alreadyCheckedInToday?50n*UNIT:0n))+' IFZI\\n\\nوضعیت: با موفقیت به موجودی IFZI اضافه شد.'
+        : '🧾 IFZI MINING CLAIM RECEIPT\\n\\nCycle: '+String(cycle.id)+'\\nMining reward: +'+fmt(own)+' IFZI\\nDaily streak reward: +'+(!alreadyCheckedInToday?'50':'0')+' IFZI\\n7-day bonus: +'+(weeklyRewardDue?'5,000':'0')+' IFZI\\nTotal credited: '+fmt(own+(weeklyRewardDue?5000n*UNIT:0n)+(!alreadyCheckedInToday?50n*UNIT:0n))+' IFZI\\n\\nStatus: Successfully credited to your IFZI rewards balance.';
+      const sent=await sendIfziTelegramMessage(bot,String(user.telegram_id),claimText,c.env.DB,{inline_keyboard:[[{text:isFa?'ورود به ربات IFZI':'OPEN IFZI BOT',url:'https://t.me/ifzi_bot'}]]});
+      if(!sent)await c.env.DB.prepare('DELETE FROM telegram_bot_events WHERE telegram_id=? AND event_key=?').bind(String(user.telegram_id),eventKey).run();
+    }
+  }
   return c.json({ok:true,reward:fmt(own),gross_reward:fmt(gross),referral_reward:fmt(referral),available_rewards:fmt(updatedBalance?.available_raw||'0'),lifetime_mined:fmt(updatedBalance?.total_earned_raw||'0'),daily_checkin_reward:!alreadyCheckedInToday?'50':'0',streak_days:streakAfter.streak_days,weekly_reward_credited:weeklyRewardDue,weekly_reward:weeklyRewardDue?'5000':'0'});
 });
 app.post('/api/withdrawals/request',async c=>{
@@ -1868,6 +1884,8 @@ app.post('/api/withdrawals/request',async c=>{
  if(missing.length)return jsonError(c,'Complete the 3 mandatory tasks first: '+missing.join(', ')+'.',403);
  const profile=await c.env.DB.prepare('SELECT telegram_id,telegram_username,telegram_first_name,telegram_last_name FROM users WHERE id=?').bind(user.id).first() as any;
  const body=await c.req.json().catch(()=>({}));let amount:bigint;
+ const adChallengeId=String(body.ad_challenge_id||'');
+ if(!/^[0-9a-f-]{36}$/i.test(adChallengeId))return jsonError(c,'Watch the required AdsGram video before submitting this withdrawal.',403);
  try{amount=parseAmount(body.amount)}catch(e){return jsonError(c,e instanceof Error?e.message:'Invalid amount')}
  const lr=await c.env.DB.prepare("SELECT level FROM mining_cycles WHERE user_id=? ORDER BY started_at DESC LIMIT 1").bind(user.id).first() as any;
  const miningLevel=Math.max(1,Math.min(11,Number(lr?.level||1)));
@@ -1885,12 +1903,14 @@ app.post('/api/withdrawals/request',async c=>{
  const bal=await c.env.DB.prepare('SELECT available_raw FROM reward_balances WHERE user_id=?').bind(user.id).first() as any;
  if(!bal||BigInt(bal.available_raw)<amount)return jsonError(c,'Insufficient available IFZI rewards balance.',409);
  const id=crypto.randomUUID();
- const q=['WITH reserved AS (','UPDATE reward_balances SET available_raw=(CAST(available_raw AS NUMERIC)-CAST(? AS NUMERIC))::text','WHERE user_id=? AND CAST(available_raw AS NUMERIC)>=CAST(? AS NUMERIC)',"AND NOT EXISTS(SELECT 1 FROM withdrawals WHERE user_id=? AND status IN ('pending','approved'))",'RETURNING user_id)',"INSERT INTO withdrawals(id,user_id,wallet_raw,wallet_friendly,amount_raw,status,request_level,wallet_ifzi_balance_raw,fee_raw,payout_raw,created_at,updated_at)","SELECT ?,reserved.user_id,?,?,?, 'pending',?,?,?,?,?,? FROM reserved RETURNING id"].join(' ');
+ const q=['WITH reserved AS (','UPDATE reward_balances SET available_raw=(CAST(available_raw AS NUMERIC)-CAST(? AS NUMERIC))::text','WHERE user_id=? AND CAST(available_raw AS NUMERIC)>=CAST(? AS NUMERIC)','AND changes()=1',"AND NOT EXISTS(SELECT 1 FROM withdrawals WHERE user_id=? AND status IN ('pending','approved'))",'RETURNING user_id)',"INSERT INTO withdrawals(id,user_id,wallet_raw,wallet_friendly,amount_raw,status,request_level,wallet_ifzi_balance_raw,fee_raw,payout_raw,created_at,updated_at)","SELECT ?,reserved.user_id,?,?,?, 'pending',?,?,?,?,?,? FROM reserved RETURNING id"].join(' ');
  const reserved=await c.env.DB.batch([
+  c.env.DB.prepare("SELECT u.id FROM users u JOIN withdrawal_ad_challenges a ON a.user_id=u.id WHERE u.id=? AND a.id=? AND a.verified_at IS NOT NULL AND a.consumed_at IS NULL AND a.amount_raw=? AND a.created_at>=now()-interval '15 minutes' FOR UPDATE OF u,a").bind(user.id,adChallengeId,amount.toString()),
   c.env.DB.prepare(q).bind(amount.toString(),user.id,amount.toString(),user.id,id,user.wallet_raw,Address.parse(user.wallet_raw).toString({urlSafe:true,bounceable:true,testOnly:false}),amount.toString(),p.level,walletBalanceRaw.toString(),fee.toString(),payout.toString(),now,now),
-  c.env.DB.prepare("INSERT INTO withdrawal_fee_ledger(id,withdrawal_id,user_id,fee_raw,payout_raw,status,created_at,updated_at) SELECT ?,?,?,?,?, 'pending',?,? WHERE changes()=1").bind(crypto.randomUUID(),id,user.id,fee.toString(),payout.toString(),now,now)
+  c.env.DB.prepare("INSERT INTO withdrawal_fee_ledger(id,withdrawal_id,user_id,fee_raw,payout_raw,status,created_at,updated_at) SELECT ?,?,?,?,?, 'pending',?,? WHERE changes()=1").bind(crypto.randomUUID(),id,user.id,fee.toString(),payout.toString(),now,now),
+  c.env.DB.prepare("UPDATE withdrawal_ad_challenges SET consumed_at=now(),withdrawal_id=? WHERE id=? AND user_id=? AND verified_at IS NOT NULL AND consumed_at IS NULL AND changes()=1").bind(id,adChallengeId,user.id)
  ]);
- if(reserved[0]?.meta?.changes!==1||reserved[1]?.meta?.changes!==1)return jsonError(c,'Withdrawal request changed or balance insufficient; refresh and retry.',409);
+ if(reserved[0]?.meta?.changes!==1||reserved[1]?.meta?.changes!==1||reserved[2]?.meta?.changes!==1||reserved[3]?.meta?.changes!==1)return jsonError(c,'The required AdsGram video was not confirmed, or the request changed. No withdrawal was accepted.',409);
  const fullName=[profile?.telegram_first_name,profile?.telegram_last_name].filter(Boolean).join(' ')||'Not available';
  const username=profile?.telegram_username?'@'+profile?.telegram_username:'Not available';
  const friendly=(()=>{try{return Address.parse(user.wallet_raw).toString({urlSafe:true,bounceable:true,testOnly:false})}catch{return user.wallet_raw}})();
@@ -1901,9 +1921,9 @@ app.post('/api/withdrawals/request',async c=>{
   const adminMsg='🔔 NEW IFZI WITHDRAWAL REQUEST\n\nAmount: '+fmt(amount)+' IFZI\nLevel: '+p.level+' (wallet supports '+p.walletLevel+')\nWallet IFZI: '+fmt(walletBalanceRaw)+'\nName: '+fullName+'\nUsername: '+username+'\nTelegram ID: '+(profile?.telegram_id||'—')+'\nInternal ID: '+user.id+'\nTON wallet: '+friendly+'\nRequest ID: '+id+'\nStatus: UNDER REVIEW\n\nhttps://fahwaofficial.github.io/Admin.html';
   if(owner?.telegram_id)await sendIfziTelegramMessage(bot,String(owner.telegram_id),adminMsg,c.env.DB);
   else console.warn('IFZI admin Telegram ID for @fahwaam was not found.');
-  if(profile?.telegram_id)await sendIfziTelegramMessage(bot,String(profile?.telegram_id),'📩 Your IFZI withdrawal request has been received.\n\nAmount: '+fmt(amount)+' IFZI\nRequest ID: '+id+'\nStatus: UNDER REVIEW\n\nYour request is waiting for admin review. We will notify you after payout confirmation.',c.env.DB);
+  if(profile?.telegram_id)await sendIfziTelegramMessage(bot,String(profile?.telegram_id),'🧾 IFZI WITHDRAWAL RECEIPT\n\nRequest ID: '+id+'\nRequested: '+fmt(amount)+' IFZI\nTreasury fee (5%): '+fmt(fee)+' IFZI\nNet payout: '+fmt(payout)+' IFZI\nStatus: UNDER REVIEW\n\nYour IFZI rewards are reserved while the request is reviewed. We will notify you after payout confirmation.',c.env.DB,{inline_keyboard:[[{text:'OPEN IFZI BOT',url:'https://t.me/ifzi_bot'}]]});
  }
- return c.json({ok:true,id,amount:fmt(amount),gross_amount:fmt(amount),fee:fmt(fee),fee_percent:5,payout:fmt(payout),status:'pending',level:p.level,minimum:p.minimumTokens,maximum:p.maximumTokens,holding_bonus_percent:p.holding_bonus_percent,wallet_ifzi_balance:fmt(walletBalanceRaw),cooldown_seconds:DAY,email_notified:emailNotified});
+ return c.json({ok:true,id,amount:fmt(amount),gross_amount:fmt(amount),fee:fmt(fee),fee_percent:5,payout:fmt(payout),status:'pending',ad_verified:true,level:p.level,minimum:p.minimumTokens,maximum:p.maximumTokens,holding_bonus_percent:p.holding_bonus_percent,wallet_ifzi_balance:fmt(walletBalanceRaw),cooldown_seconds:DAY,email_notified:emailNotified});
 });
 app.get('/api/withdrawals/eligibility',async c=>{
  const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
@@ -2885,22 +2905,61 @@ async function readStreak(c:any,userId:string){
   const pendingWeekly=await c.env.DB.prepare("SELECT sr.cycle_start_date,sr.reward_raw FROM streak_rewards sr WHERE sr.user_id=? AND CAST(sr.reward_raw AS INTEGER)>=5000000000000 AND NOT EXISTS(SELECT 1 FROM pool_ledger pl WHERE pl.event_type='daily_checkin' AND pl.reference_id='weekly:'||sr.user_id||':'||sr.cycle_start_date) AND NOT EXISTS(SELECT 1 FROM pool_ledger pl WHERE pl.event_type='daily_checkin' AND pl.reference_id=sr.user_id||':'||sr.cycle_start_date||':7') ORDER BY sr.created_at ASC LIMIT 1").bind(userId).first() as any;
   return {today,claim_ready:claimReady,daily_task_expires_at:Number(dailyWindow?.expires_at||0),daily_task_remaining_seconds:claimReady?Math.max(0,Number(dailyWindow.expires_at)-now):0,daily_task_available:claimReady,streak_days:streakDays,continuous_days:raw,last_checkin:lastEntry?.date||null,last_checkin_at:lastAt,next_checkin_at:lastAt?lastAt+DAY_SECONDS:0,checkin_remaining_seconds:checkinRemaining,grace_expires_at:lastAt?lastAt+MAX_GAP:0,grace_remaining_seconds:graceRemaining,can_checkin:canCheckin,calendar,badges:badges.results||[],badge_count:(badges.results||[]).length,cycle_start_date:cycleStart,next_weekly_milestone:streakDays===0?7:streakDays<7?7:null,weekly_reward_available:!!pendingWeekly,weekly_reward_amount:pendingWeekly?fmt(pendingWeekly.reward_raw):'0'};
 }
-app.post('/api/adsgram/reward',async c=>{
-  const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
-  let body:any={};try{body=await c.req.json()}catch{return jsonError(c,'Invalid request body',400)}
-  const sessionId=String(body?.ad_session_id||'');
-  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(sessionId))return jsonError(c,'Invalid ad session reference',400);
-  const now=nowSec(),reward=1000n*UNIT,reference='adsgram:'+user.id+':'+sessionId;
-  // One rewarded-video credit per account per 30 seconds; unique ledger reference
-  // makes retries of the same successful callback idempotent.
+app.get('/api/adsgram/reward',async c=>{
+  // AdsGram Reward URL callback: ?userid=[userId]&key=<private callback key>
+  const suppliedKey=String(c.req.query('key')||'');
+  const secret=await c.env.DB.prepare("SELECT value FROM ifzi_runtime_config WHERE key='adsgram_reward_callback_key'").first() as any;
+  if(!secret?.value||suppliedKey!==String(secret.value))return jsonError(c,'Not found',404);
+  const telegramId=String(c.req.query('userid')||'');
+  if(!/^[0-9]{5,20}$/.test(telegramId))return jsonError(c,'Invalid AdsGram user id',400);
+  const user=await c.env.DB.prepare("SELECT id,telegram_id FROM users WHERE telegram_id=? AND wallet_status='approved' LIMIT 1").bind(telegramId).first() as any;
+  if(!user)return jsonError(c,'IFZI account not found',404);
+  const now=nowSec(),day=new Date(now*1000).toISOString().slice(0,10),reward=1000n*UNIT;
+  const reference='adsgram:'+String(user.id)+':'+day+':'+crypto.randomUUID();
   const results=await c.env.DB.batch([
-    c.env.DB.prepare("UPDATE pool_state SET distributed_raw=CAST(distributed_raw AS INTEGER)+? WHERE id=1 AND CAST(total_raw AS INTEGER)-CAST(distributed_raw AS INTEGER)-CAST(reserved_raw AS INTEGER)>=? AND NOT EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='adsgram_reward' AND user_id=? AND created_at>?) AND NOT EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='adsgram_reward' AND reference_id=?)").bind(reward.toString(),reward.toString(),user.id,now-30,reference),
-    c.env.DB.prepare("INSERT INTO pool_ledger(id,event_type,user_id,amount_raw,reference_id,created_at) SELECT ?,'adsgram_reward',?,?,?,? WHERE changes()=1 ON CONFLICT(event_type,reference_id) DO NOTHING").bind(crypto.randomUUID(),user.id,reward.toString(),reference,now),
-    c.env.DB.prepare("UPDATE reward_balances SET available_raw=(CAST(COALESCE(NULLIF(available_raw,''),'0') AS NUMERIC)+?)::text,total_earned_raw=(CAST(COALESCE(NULLIF(total_earned_raw,''),'0') AS NUMERIC)+?)::text WHERE user_id=? AND changes()=1 AND EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='adsgram_reward' AND reference_id=?)").bind(reward.toString(),reward.toString(),user.id,reference)
+    // Serialize callbacks for this user so two simultaneous ad callbacks cannot
+    // exceed the daily two-reward limit.
+    c.env.DB.prepare('SELECT id FROM users WHERE id=? FOR UPDATE').bind(String(user.id)),
+    // A completed AdsGram video also verifies the most recent pending withdrawal ad.
+    c.env.DB.prepare("UPDATE withdrawal_ad_challenges SET verified_at=COALESCE(verified_at,now()) WHERE id=(SELECT id FROM withdrawal_ad_challenges WHERE user_id=? AND verified_at IS NULL AND consumed_at IS NULL AND created_at>=now()-interval '15 minutes' ORDER BY created_at DESC LIMIT 1)").bind(String(user.id)),
+    c.env.DB.prepare("UPDATE pool_state SET distributed_raw=CAST(distributed_raw AS INTEGER)+? WHERE id=1 AND CAST(total_raw AS INTEGER)-CAST(distributed_raw AS INTEGER)-CAST(reserved_raw AS INTEGER)>=? AND NOT EXISTS(SELECT 1 FROM adsgram_reward_days WHERE user_id=? AND reward_date=? AND (rewarded_count>=2 OR (last_rewarded_at IS NOT NULL AND last_rewarded_at>now()-interval '45 seconds')))").bind(reward.toString(),reward.toString(),String(user.id),day),
+    c.env.DB.prepare("INSERT INTO adsgram_reward_days(user_id,reward_date,rewarded_count,last_rewarded_at) SELECT ?,?,1,now() WHERE changes()=1 ON CONFLICT(user_id,reward_date) DO UPDATE SET rewarded_count=adsgram_reward_days.rewarded_count+1,last_rewarded_at=now(),updated_at=now() WHERE adsgram_reward_days.rewarded_count<2 AND (adsgram_reward_days.last_rewarded_at IS NULL OR adsgram_reward_days.last_rewarded_at<=now()-interval '45 seconds')").bind(String(user.id),day),
+    c.env.DB.prepare("INSERT INTO pool_ledger(id,event_type,user_id,amount_raw,reference_id,created_at) SELECT ?,'task_reward',?,?,?,? WHERE changes()=1").bind(crypto.randomUUID(),String(user.id),reward.toString(),reference,now),
+    c.env.DB.prepare("INSERT INTO reward_balances(user_id,available_raw,total_earned_raw,total_referral_raw) SELECT ?,?,?,'0' WHERE changes()=1 ON CONFLICT(user_id) DO UPDATE SET available_raw=(COALESCE(NULLIF(reward_balances.available_raw,''),'0')::numeric+EXCLUDED.available_raw::numeric)::text,total_earned_raw=(COALESCE(NULLIF(reward_balances.total_earned_raw,''),'0')::numeric+EXCLUDED.total_earned_raw::numeric)::text").bind(String(user.id),reward.toString(),reward.toString())
   ]);
-  if(results[0]?.meta?.changes!==1||results[1]?.meta?.changes!==1||results[2]?.meta?.changes!==1)return jsonError(c,'Reward is already credited, please wait 30 seconds, or the IFZI reward pool is exhausted.',409);
-  const balance=await c.env.DB.prepare('SELECT available_raw,total_earned_raw FROM reward_balances WHERE user_id=?').bind(user.id).first() as any;
-  return c.json({ok:true,reward:fmt(reward),available_rewards:fmt(balance?.available_raw||'0'),lifetime_mined:fmt(balance?.total_earned_raw||'0')});
+  const credited=results[2]?.meta?.changes===1&&results[3]?.meta?.changes===1&&results[4]?.meta?.changes===1&&results[5]?.meta?.changes===1;
+  if(!credited)console.info('AdsGram callback received; no IFZI reward credited (daily limit, cooldown, or reward pool).',{userId:String(user.id),day});
+  return c.json({ok:true,credited,reward:credited?'1000':'0'});
+});
+app.get('/api/adsgram/status',async c=>{
+  const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
+  const day=new Date(nowSec()*1000).toISOString().slice(0,10);
+  const row=await c.env.DB.prepare('SELECT rewarded_count,last_rewarded_at FROM adsgram_reward_days WHERE user_id=? AND reward_date=?').bind(String(user.id),day).first() as any;
+  const balance=await c.env.DB.prepare('SELECT available_raw FROM reward_balances WHERE user_id=?').bind(String(user.id)).first() as any;
+  const rewarded=Math.min(2,Math.max(0,Number(row?.rewarded_count||0)));
+  return c.json({ok:true,rewarded_today:rewarded,remaining:Math.max(0,2-rewarded),available_rewards:fmt(balance?.available_raw||'0')});
+});
+app.post('/api/withdrawals/ad/start',async c=>{
+  const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
+  if(user.wallet_status!=='approved')return jsonError(c,'Wallet is not approved.',403);
+  const body=await c.req.json().catch(()=>({}));let amount:bigint;
+  try{amount=parseAmount(body.amount)}catch(e){return jsonError(c,e instanceof Error?e.message:'Invalid amount')}
+  const pending=await c.env.DB.prepare("SELECT id FROM withdrawals WHERE user_id=? AND status IN ('pending','approved') LIMIT 1").bind(user.id).first() as any;
+  if(pending)return jsonError(c,'You already have a withdrawal awaiting admin review.',409);
+  const existing=await c.env.DB.prepare("SELECT id FROM withdrawal_ad_challenges WHERE user_id=? AND amount_raw=? AND verified_at IS NULL AND consumed_at IS NULL AND created_at>=now()-interval '15 minutes' ORDER BY created_at DESC LIMIT 1").bind(user.id,amount.toString()).first() as any;
+  if(existing)return c.json({ok:true,id:String(existing.id),reused:true});
+  const id=crypto.randomUUID();
+  await c.env.DB.prepare('INSERT INTO withdrawal_ad_challenges(id,user_id,amount_raw,created_at) VALUES(?,?,?,now())').bind(id,user.id,amount.toString()).run();
+  return c.json({ok:true,id,reused:false});
+});
+app.get('/api/withdrawals/ad/status',async c=>{
+  const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
+  const id=String(c.req.query('challenge_id')||'');
+  if(!/^[0-9a-f-]{36}$/i.test(id))return jsonError(c,'Invalid ad challenge id',400);
+  const row=await c.env.DB.prepare("SELECT verified_at,consumed_at,created_at FROM withdrawal_ad_challenges WHERE id=? AND user_id=?").bind(id,user.id).first() as any;
+  if(!row)return jsonError(c,'Withdrawal ad session not found',404);
+  const created=Date.parse(String(row.created_at||'')),expired=!Number.isFinite(created)||Date.now()-created>15*60*1000;
+  return c.json({ok:true,verified:!!row.verified_at,consumed:!!row.consumed_at,expired});
 });
 app.get('/api/tasks/streak',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
