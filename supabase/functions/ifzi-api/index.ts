@@ -1237,13 +1237,13 @@ async function getIfziLpUserSnapshot(c:any,user:User){
 
 app.get('/api/lp/user/status',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
-  if(String(user.telegram_id)!==IFZI_LP_PILOT_ADMIN_TELEGRAM_ID)return jsonError(c,'The LP program is still in private testing and is not public yet.',403);
+  // Public LP route: each approved account is checked against its own registered TON wallet.
   try{return c.json(await getIfziLpUserSnapshot(c,user))}
   catch(error){console.error('IFZI user LP status failed:',error);return jsonError(c,error instanceof Error?error.message:'Could not verify this wallet LP position on TON Mainnet.',503)}
 });
 app.post('/api/lp/user/prepare',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
-  if(String(user.telegram_id)!==IFZI_LP_PILOT_ADMIN_TELEGRAM_ID)return jsonError(c,'The LP program is still in private testing and is not public yet.',403);
+  // Public LP route: each approved account is checked against its own registered TON wallet.
   if(user.wallet_status!=='approved')return jsonError(c,'Your IFZI wallet account must be approved before preparing an LP deposit.',403);
   const body=await c.req.json().catch(()=>({}));
   let walletRaw='';try{walletRaw=Address.parse(String(body.walletAddress||'')).toRawString()}catch{return jsonError(c,'Connect your registered TON wallet before preparing an LP deposit.',400)}
@@ -1267,13 +1267,13 @@ app.post('/api/lp/user/prepare',async c=>{
 });
 app.post('/api/lp/user/verify',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
-  if(String(user.telegram_id)!==IFZI_LP_PILOT_ADMIN_TELEGRAM_ID)return jsonError(c,'The LP program is still in private testing and is not public yet.',403);
+  // Public LP route: each approved account is checked against its own registered TON wallet.
   try{return c.json(await getIfziLpUserSnapshot(c,user))}
   catch(error){console.error('IFZI user LP verification failed:',error);return jsonError(c,error instanceof Error?error.message:'The wallet request may still be processing. Refresh LP status shortly.',503)}
 });
 app.post('/api/lp/user/cancel',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
-  if(String(user.telegram_id)!==IFZI_LP_PILOT_ADMIN_TELEGRAM_ID)return jsonError(c,'The LP program is still in private testing and is not public yet.',403);
+  // Public LP route: each approved account is checked against its own registered TON wallet.
   const body=await c.req.json().catch(()=>({}));
   if(body.confirmNotBroadcast!==true)return jsonError(c,'Explicit confirmation is required before clearing a rejected wallet request.',400);
   try{
