@@ -3918,7 +3918,7 @@ setInterval(()=>{if(token)void loadNotifications()},20000);
      setStatus('The video finished, but AdsGram server confirmation did not arrive. Check the Reward URL in AdsGram settings.',true);
     }
    }catch(error){setStatus(error?.message||String(error),true)}
-   finally{button.dataset.busy='false';button.textContent='WATCH VIDEO · EARN UP TO 2,000 IFZI / DAY';refreshAdsgramButton()}
+   finally{button.dataset.busy='false';button.textContent='WATCH VIDEO · EARN UP TO 2,000 IFZI / DAY';button.disabled=!token||!adsgramController}
   });
   const previousTokenSetter=window.IFZI_ADSGRAM_REFRESH;
   window.IFZI_ADSGRAM_REFRESH=()=>{if(typeof previousTokenSetter==='function')previousTokenSetter();initAdsgramController();refreshAdsgramButton()};
