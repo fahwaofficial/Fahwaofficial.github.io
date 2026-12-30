@@ -5859,7 +5859,7 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
   let requestDispatched=false;
   try{
    if(Date.now()-lpQuote.createdAt>300000||Date.now()-prepared.createdAt>300000)throw new Error('The preview expired. Refresh the preview before confirming.');
-   const walletClient=ui;
+   const walletClient=lpUI; // use the LP module's restored TonConnectUI instance
    if(!walletClient?.wallet?.account?.address||!lpWalletCorrect)throw new Error('Your registered TON wallet session is not ready.');
    if(walletClient.wallet.account.address!==prepared.walletAddress)throw new Error('The connected wallet changed after preview. Prepare a new preview.');
    lpBusy=true;lpSendAttempted=true;updateControls();
