@@ -3020,7 +3020,7 @@ app.post('/api/tasks/weekly-claim',async c=>{
 app.get('/api/boost/config',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
   let receiver:string;try{receiver=Address.parse(c.env.TON_BOOST_RECEIVER).toString({urlSafe:true,bounceable:true,testOnly:false})}catch{return jsonError(c,'Boost receiver is not configured',503)}
-  const existing=await c.env.DB.prepare("SELECT id,status FROM ton_boost_payments WHERE user_id=? AND status IN ('pending_manual','paid','verified') LIMIT 1").bind(user.id).first() as any;
+  const existing=await c.env.DB.prepare("SELECT id,status FROM ton_boost_payments WHERE user_id=? AND status IN ('pending_manual','paid','verified') ORDER BY CASE WHEN status='pending_manual' THEN 0 ELSE 1 END,created_at DESC LIMIT 1").bind(user.id).first() as any;
   const ledger=await c.env.DB.prepare("SELECT id FROM pool_ledger WHERE event_type='boost_task' AND user_id=? LIMIT 1").bind(user.id).first();
   const isAdminBoostTest=String(user.telegram_id)==='297930454';
   const credited=!isAdminBoostTest&&(existing?.status==='paid'||existing?.status==='verified'||!!ledger);
@@ -3148,6 +3148,8 @@ app.post('/api/boost/verify-recent',async c=>{
   const wallet=user.wallet_raw,requiredAmount=50_000_000n,transactions:any[]=[];
   // Scan several TONAPI pages. A fixed first-page-only scan can miss a real payment
   // when the wallet has been active since the task was introduced.
+  const usedRows=await c.env.DB.prepare("SELECT tx_hash FROM ton_boost_payments WHERE user_id=? AND tx_hash IS NOT NULL").bind(user.id).all() as any;
+  const usedHashes=new Set((usedRows.results||[]).map((row:any)=>String(row.tx_hash||'').toLowerCase()));
   let beforeLt='';
   try{
     for(let page=0;page<5;page++){
@@ -3175,6 +3177,8 @@ app.post('/api/boost/verify-recent',async c=>{
   let match:any=null;
   for(const tx of transactions){
     if(tx?.success!==true||tx?.aborted===true||Number(tx.utime||0)<earliestEligibleAt)continue;
+    const candidateHash=String(tx.hash||tx.transaction_id?.hash||'').toLowerCase();
+    if(isAdminBoostTest&&candidateHash&&usedHashes.has(candidateHash))continue;
     const outputs=Array.isArray(tx.out_msgs)?tx.out_msgs:[];
     for(const output of outputs){
       try{
