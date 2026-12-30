@@ -3135,7 +3135,19 @@ $('boostPay').onclick=async()=>{
   const config=boostConfigCache||await preloadBoostConfig();
   const currentBoostReward=Number(config.reward||5000);
   $('boostPay').textContent=ifziRuntimeText('boostPay').replace(/5[,.٬]?000|5000/g,currentBoostReward.toLocaleString());
-Store pending state only after signed payment BOC
+  if(config.pendingVerification){try{localStorage.setItem('ifzi_boost_pending_since',String(Date.now()))}catch{}boostBusy=false;await retryPendingBoostOnReturn();return}
+  if(config.claimed&&!pendingBoostBoc)throw new Error('This one-time boost has already been claimed by this wallet.');
+  let boc=pendingBoostBoc;
+  if(!boc){
+   // Call TonConnect synchronously from the tap; never include the unsupported `from` field.
+   const walletRequest=client.sendTransaction({validUntil:Math.floor(Date.now()/1000)+300,network:'-239',messages:[{address:config.receiver,amount:config.amountNano}]});
+   const sent=await walletRequest;
+   if(!sent?.boc){
+    msg('boostMsg','err','The wallet did not return a signed transaction. No payment was recorded; tap again to retry.');
+    return;
+   }
+   boc=sent.boc;pendingBoostBoc=boc;localStorage.setItem('ifzi_pending_boost_boc',boc);localStorage.setItem('ifzi_boost_pending_since',String(Date.now()));
+  }
   $('boostPay').textContent='PAYMENT SENT · VERIFYING TON…';
   let verified=null,lastError=null;
   for(let attempt=0;attempt<8;attempt++){
