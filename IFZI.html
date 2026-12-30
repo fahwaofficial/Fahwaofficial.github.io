@@ -2014,8 +2014,9 @@ body{background-color:#07111d!important}
  <div class="ifzi-lp-feature-strip"><span>✦</span><div><b>ADMIN PILOT · FIXED TREASURY WALLET</b><small>Only LP tokens held by the fixed IFZI treasury wallet count toward this private pilot.</small></div><strong>4 LEVELS</strong></div>
  <div class="ifzi-lp-mining-boost" id="ifziLpMiningBoost" aria-live="polite">Checking your wallet's LP position…</div>
  <div class="ifzi-lp-safety"><span class="ifzi-lp-shield">✓</span><div><b>NO LOCKUP · WITHDRAW WHENEVER YOU WANT</b><span>Your LP tokens remain in your connected wallet. You can remove liquidity and withdraw at any time; IFZI does not lock your deposit. The amount you receive can change with pool prices, fees and impermanent loss, so the returned value is not guaranteed to equal the original deposit.</span></div></div>
+ <div class="ifzi-lp-capital-note" role="note">LP tokens stay in your connected TON wallet. IFZI does not custody or lock your LP position. You can remove liquidity at any time through STON.fi; the value you receive depends on pool reserves and fees, and removing liquidity may lower your LP level and mining bonus.</div>
  <div class="ifzi-lp-wallet-row">
-  <div class="ifzi-lp-wallet-info"><small>ADMIN PILOT TREASURY WALLET</small><strong id="ifziLpTreasuryAddress">—</strong><span id="ifziLpWalletStatus">Checking the connected wallet…</span></div>
+  <div class="ifzi-lp-wallet-info"><small>YOUR REGISTERED TON WALLET</small><strong id="ifziLpTreasuryAddress">—</strong><span id="ifziLpWalletStatus">Checking the connected wallet…</span></div>
  </div>
  <div class="ifzi-lp-stats">
   <div><small>TREASURY ON-CHAIN LP BALANCE</small><b id="ifziLpBalance">— LP</b><span>Verified from TON Mainnet</span></div>
@@ -5452,6 +5453,7 @@ window.IFZI_INLINE_I18N={
 .ifzi-lp-safety{display:flex;gap:11px;align-items:center;margin:17px 0;padding:13px;border:1px solid #8cd9c52b;border-radius:15px;background:linear-gradient(110deg,#8cd9c510,#d5ad5d09)}
 .ifzi-lp-shield{display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;border-radius:11px;background:#8cd9c51b;color:#9ce7d4;font-size:17px;font-weight:900}
 .ifzi-lp-safety b,.ifzi-lp-safety span{display:block}.ifzi-lp-safety b{color:#c9e8dc;font-size:10px;letter-spacing:.09em}.ifzi-lp-safety span{margin-top:3px;color:#9da9ad;font-size:10px;line-height:1.6}
+.ifzi-lp-capital-note{margin:12px 0;padding:12px 14px;border:1px solid rgba(47,145,232,.28);border-radius:13px;background:rgba(28,111,190,.11);color:#c6ddf7;font-size:11px;line-height:1.6}
 .ifzi-lp-wallet-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px;border:1px solid #ffffff17;border-radius:16px;background:#05080c66}
 .ifzi-lp-wallet-info{min-width:0}.ifzi-lp-wallet-info small,.ifzi-lp-wallet-info strong,.ifzi-lp-wallet-info span{display:block}.ifzi-lp-wallet-info small{color:#bda56f;font-size:9px;font-weight:900;letter-spacing:.1em}.ifzi-lp-wallet-info strong{margin:5px 0;color:#edf1ed;font:700 12px 'Space Grotesk',sans-serif;overflow-wrap:anywhere}.ifzi-lp-wallet-info span{color:#89969d;font-size:9px;overflow-wrap:anywhere}
 #ifziLpConnectBtn{flex:0 0 auto;min-height:42px;border-color:#d5ad5d66;color:#f0d99d;font-size:9px}
@@ -5623,17 +5625,16 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
   return simulation;
  }
  async function normalizeAddress(value){const mod=await core();return mod.Address.parse(String(value||'')).toRawString()}
- function hasAdminSession(profile){return !!profile&&String(profile.telegram_id||'')===ADMIN_ID&&!!token}
+ function hasAdminSession(profile){return !!profile&&/^[0-9]{5,20}$/.test(String(profile.telegram_id||''))&&!!profile.address&&!!token}
  async function isRegisteredWalletConnected(){
   if(!lpWallet?.account?.address||lpWallet.account.chain!=='-239')return false;
   try{
    const profile=window.IFZI_USER_PROFILE||{};
-   if(String(profile.telegram_id||'')!==ADMIN_ID)return false;
-   // The private admin pilot reads and credits LP only from this exact treasury.
-   // A registered personal wallet must never be accepted for this treasury flow.
+   if(!profile.address)return false;
+   // Every LP position is verified against the TON wallet already registered to this Telegram account.
    const connectedRaw=await normalizeAddress(lpWallet.account.address);
-   const treasuryRaw=await normalizeAddress('UQAzPsvm5wnLdBiVqNV07mJvDEDZEfT1fQb08tw0oE4Lb40D');
-   return connectedRaw===treasuryRaw;
+   const registeredRaw=await normalizeAddress(profile.address);
+   return connectedRaw===registeredRaw;
   }catch{return false}
  }
  async function ensureLpTonConnect(){
@@ -5656,14 +5657,14 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
   if(!label)return;
   if(!lpWallet?.account?.address){
    lpWalletCorrect=false;if(address)address.textContent='—';
-   label.textContent='No TON wallet connected. Connect the fixed IFZI treasury wallet using the wallet control above.';
+   label.textContent='No TON wallet connected. Connect the TON wallet registered to this IFZI account.';
    updateControls();return;
   }
   let shortAddress=String(lpWallet.account.address);
   try{const mod=await core();shortAddress=mod.Address.parse(lpWallet.account.address).toString({urlSafe:true,bounceable:true,testOnly:false})}catch{}
   lpWalletCorrect=await isRegisteredWalletConnected();
   if(address)address.textContent=shortAddress;
-  label.textContent=lpWalletCorrect?'Treasury wallet matched · private admin pilot · TON Mainnet':('This is not the fixed IFZI treasury wallet. No LP transaction is enabled.');
+  label.textContent=lpWalletCorrect?'Registered wallet matched · TON Mainnet':('This wallet does not match your IFZI account’s registered wallet. No LP transaction is enabled.');
   updateControls();
  }
  function renderLevels(){
@@ -5700,7 +5701,7 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
    }else if(Number(state.unlocked_tier)>=4){
     setStatus('All four LP levels are unlocked. Your LP tokens remain in your wallet; withdrawing can reduce your level.');
    }else{
-    setStatus('Treasury wallet verified. Add TON, IFZI, or both to increase the verified LP value and qualify for the next level.');
+    setStatus('Your registered wallet is verified. Add TON, IFZI, or both to increase your verified LP value and qualify for the next level.');
    }
    if(lpPrepared&&state.latest_deposit?.id===lpPrepared.prep.id&&state.latest_deposit.status==='confirmed'){
     lpPrepared=null;lpQuote=null;lpSendAttempted=false;
