@@ -1245,13 +1245,13 @@ async function getIfziLpUserSnapshot(c:any,user:User){
 
 app.get('/api/lp/user/status',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
-  // Public LP route: each approved account is checked against its own registered TON wallet.
+  if(String(user.telegram_id)!==IFZI_LP_PILOT_ADMIN_TELEGRAM_ID)return jsonError(c,'The private LP pilot is not available for this account.',403);
   try{return c.json(await getIfziLpUserSnapshot(c,user))}
   catch(error){console.error('IFZI user LP status failed:',error);return jsonError(c,error instanceof Error?error.message:'Could not verify this wallet LP position on TON Mainnet.',503)}
 });
 app.post('/api/lp/user/prepare',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
-  // Public LP route: each approved account is checked against its own registered TON wallet.
+  if(String(user.telegram_id)!==IFZI_LP_PILOT_ADMIN_TELEGRAM_ID)return jsonError(c,'The private LP pilot is not available for this account.',403);
   if(user.wallet_status!=='approved')return jsonError(c,'Your IFZI wallet account must be approved before preparing an LP deposit.',403);
   const body=await c.req.json().catch(()=>({}));
   let walletRaw='';try{walletRaw=Address.parse(String(body.walletAddress||'')).toRawString()}catch{return jsonError(c,'Connect your registered TON wallet before preparing an LP deposit.',400)}
@@ -1275,13 +1275,13 @@ app.post('/api/lp/user/prepare',async c=>{
 });
 app.post('/api/lp/user/verify',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
-  // Public LP route: each approved account is checked against its own registered TON wallet.
+  if(String(user.telegram_id)!==IFZI_LP_PILOT_ADMIN_TELEGRAM_ID)return jsonError(c,'The private LP pilot is not available for this account.',403);
   try{return c.json(await getIfziLpUserSnapshot(c,user))}
   catch(error){console.error('IFZI user LP verification failed:',error);return jsonError(c,error instanceof Error?error.message:'The wallet request may still be processing. Refresh LP status shortly.',503)}
 });
 app.post('/api/lp/user/cancel',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
-  // Public LP route: each approved account is checked against its own registered TON wallet.
+  if(String(user.telegram_id)!==IFZI_LP_PILOT_ADMIN_TELEGRAM_ID)return jsonError(c,'The private LP pilot is not available for this account.',403);
   const body=await c.req.json().catch(()=>({}));
   if(body.confirmNotBroadcast!==true)return jsonError(c,'Explicit confirmation is required before clearing a rejected wallet request.',400);
   try{
@@ -2925,13 +2925,13 @@ app.get('/api/adsgram/reward',async c=>{
   const now=nowSec(),day=new Date(now*1000).toISOString().slice(0,10),reward=1000n*UNIT;
   const reference='adsgram:'+String(user.id)+':'+day+':'+crypto.randomUUID();
   const results=await c.env.DB.batch([
-    // Serialize callbacks for this user so two simultaneous ad callbacks cannot
-    // exceed the daily two-reward limit.
+    // Serialize callbacks for this user so simultaneous callbacks cannot
+    // exceed the one-reward-per-24-hour limit.
     c.env.DB.prepare('SELECT id FROM users WHERE id=? FOR UPDATE').bind(String(user.id)),
     // A completed AdsGram video also verifies the most recent pending withdrawal ad.
     c.env.DB.prepare("UPDATE withdrawal_ad_challenges SET verified_at=COALESCE(verified_at,now()) WHERE id=(SELECT id FROM withdrawal_ad_challenges WHERE user_id=? AND verified_at IS NULL AND consumed_at IS NULL AND created_at>=now()-interval '15 minutes' ORDER BY created_at DESC LIMIT 1)").bind(String(user.id)),
-    c.env.DB.prepare("UPDATE pool_state SET distributed_raw=CAST(distributed_raw AS INTEGER)+? WHERE id=1 AND CAST(total_raw AS INTEGER)-CAST(distributed_raw AS INTEGER)-CAST(reserved_raw AS INTEGER)>=? AND NOT EXISTS(SELECT 1 FROM adsgram_reward_days WHERE user_id=? AND reward_date=? AND (rewarded_count>=2 OR (last_rewarded_at IS NOT NULL AND last_rewarded_at>now()-interval '45 seconds')))").bind(reward.toString(),reward.toString(),String(user.id),day),
-    c.env.DB.prepare("INSERT INTO adsgram_reward_days(user_id,reward_date,rewarded_count,last_rewarded_at) SELECT ?,?,1,now() WHERE changes()=1 ON CONFLICT(user_id,reward_date) DO UPDATE SET rewarded_count=adsgram_reward_days.rewarded_count+1,last_rewarded_at=now(),updated_at=now() WHERE adsgram_reward_days.rewarded_count<2 AND (adsgram_reward_days.last_rewarded_at IS NULL OR adsgram_reward_days.last_rewarded_at<=now()-interval '45 seconds')").bind(String(user.id),day),
+    c.env.DB.prepare("UPDATE pool_state SET distributed_raw=CAST(distributed_raw AS INTEGER)+? WHERE id=1 AND CAST(total_raw AS INTEGER)-CAST(distributed_raw AS INTEGER)-CAST(reserved_raw AS INTEGER)>=? AND NOT EXISTS(SELECT 1 FROM adsgram_reward_days WHERE user_id=? AND last_rewarded_at>now()-interval '24 hours'))").bind(reward.toString(),reward.toString(),String(user.id)),
+    c.env.DB.prepare("INSERT INTO adsgram_reward_days(user_id,reward_date,rewarded_count,last_rewarded_at) SELECT ?,?,1,now() WHERE changes()=1 ON CONFLICT(user_id,reward_date) DO UPDATE SET rewarded_count=adsgram_reward_days.rewarded_count+1,last_rewarded_at=now(),updated_at=now() WHERE adsgram_reward_days.last_rewarded_at IS NULL OR adsgram_reward_days.last_rewarded_at<=now()-interval '24 hours'").bind(String(user.id),day),
     c.env.DB.prepare("INSERT INTO pool_ledger(id,event_type,user_id,amount_raw,reference_id,created_at) SELECT ?,'task_reward',?,?,?,? WHERE changes()=1").bind(crypto.randomUUID(),String(user.id),reward.toString(),reference,now),
     c.env.DB.prepare("INSERT INTO reward_balances(user_id,available_raw,total_earned_raw,total_referral_raw) SELECT ?,?,?,'0' WHERE changes()=1 ON CONFLICT(user_id) DO UPDATE SET available_raw=(COALESCE(NULLIF(reward_balances.available_raw,''),'0')::numeric+EXCLUDED.available_raw::numeric)::text,total_earned_raw=(COALESCE(NULLIF(reward_balances.total_earned_raw,''),'0')::numeric+EXCLUDED.total_earned_raw::numeric)::text").bind(String(user.id),reward.toString(),reward.toString())
   ]);
@@ -2941,11 +2941,34 @@ app.get('/api/adsgram/reward',async c=>{
 });
 app.get('/api/adsgram/status',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
-  const day=new Date(nowSec()*1000).toISOString().slice(0,10);
-  const row=await c.env.DB.prepare('SELECT rewarded_count,last_rewarded_at FROM adsgram_reward_days WHERE user_id=? AND reward_date=?').bind(String(user.id),day).first() as any;
+  const row=await c.env.DB.prepare("SELECT rewarded_count,last_rewarded_at FROM adsgram_reward_days WHERE user_id=? AND last_rewarded_at>now()-interval '24 hours' ORDER BY last_rewarded_at DESC LIMIT 1").bind(String(user.id)).first() as any;
   const balance=await c.env.DB.prepare('SELECT available_raw FROM reward_balances WHERE user_id=?').bind(String(user.id)).first() as any;
-  const rewarded=Math.min(2,Math.max(0,Number(row?.rewarded_count||0)));
-  return c.json({ok:true,rewarded_today:rewarded,remaining:Math.max(0,2-rewarded),available_rewards:fmt(balance?.available_raw||'0')});
+  const rewarded=row?1:0;
+  return c.json({ok:true,rewarded_today:rewarded,remaining:Math.max(0,1-rewarded),available_rewards:fmt(balance?.available_raw||'0')});
+});
+app.post('/api/adsgram/claim',async c=>{
+  const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
+  if(user.wallet_status!=='approved')return jsonError(c,'Wallet is not approved.',403);
+  const body=await c.req.json().catch(()=>({}));
+  const challengeId=String(body.withdrawal_ad_challenge_id||'');
+  if(challengeId&&!/^[0-9a-f-]{36}$/i.test(challengeId))return jsonError(c,'Invalid withdrawal ad challenge id',400);
+  const now=nowSec(),day=new Date(now*1000).toISOString().slice(0,10),reward=1000n*UNIT;
+  const reference='adsgram:'+String(user.id)+':'+day+':'+crypto.randomUUID();
+  const statements=[c.env.DB.prepare('SELECT id FROM users WHERE id=? FOR UPDATE').bind(String(user.id))];
+  if(challengeId)statements.push(c.env.DB.prepare("UPDATE withdrawal_ad_challenges SET verified_at=COALESCE(verified_at,now()) WHERE id=? AND user_id=? AND consumed_at IS NULL AND created_at>=now()-interval '15 minutes'").bind(challengeId,String(user.id)));
+  statements.push(
+    c.env.DB.prepare("UPDATE pool_state SET distributed_raw=CAST(distributed_raw AS INTEGER)+? WHERE id=1 AND changes()=1 AND CAST(total_raw AS INTEGER)-CAST(distributed_raw AS INTEGER)-CAST(reserved_raw AS INTEGER)>=? AND NOT EXISTS(SELECT 1 FROM adsgram_reward_days WHERE user_id=? AND last_rewarded_at>now()-interval '24 hours')").bind(reward.toString(),reward.toString(),String(user.id)),
+    c.env.DB.prepare("INSERT INTO adsgram_reward_days(user_id,reward_date,rewarded_count,last_rewarded_at) SELECT ?,?,1,now() WHERE changes()=1 ON CONFLICT(user_id,reward_date) DO UPDATE SET rewarded_count=adsgram_reward_days.rewarded_count+1,last_rewarded_at=now(),updated_at=now() WHERE adsgram_reward_days.last_rewarded_at IS NULL OR adsgram_reward_days.last_rewarded_at<=now()-interval '24 hours'").bind(String(user.id),day),
+    c.env.DB.prepare("INSERT INTO pool_ledger(id,event_type,user_id,amount_raw,reference_id,created_at) SELECT ?,'task_reward',?,?,?,? WHERE changes()=1").bind(crypto.randomUUID(),String(user.id),reward.toString(),reference,now),
+    c.env.DB.prepare("INSERT INTO reward_balances(user_id,available_raw,total_earned_raw,total_referral_raw) SELECT ?,?,?,'0' WHERE changes()=1 ON CONFLICT(user_id) DO UPDATE SET available_raw=(COALESCE(NULLIF(reward_balances.available_raw,''),'0')::numeric+EXCLUDED.available_raw::numeric)::text,total_earned_raw=(COALESCE(NULLIF(reward_balances.total_earned_raw,''),'0')::numeric+EXCLUDED.total_earned_raw::numeric)::text").bind(String(user.id),reward.toString(),reward.toString())
+  );
+  const results=await c.env.DB.batch(statements);
+  const offset=challengeId?2:1;
+  const withdrawalVerified=challengeId?results[1]?.meta?.changes===1:false;
+  if(challengeId&&!withdrawalVerified)return jsonError(c,'The withdrawal ad session expired or could not be verified. No withdrawal was submitted.',409);
+  const credited=results[offset]?.meta?.changes===1&&results[offset+1]?.meta?.changes===1&&results[offset+2]?.meta?.changes===1&&results[offset+3]?.meta?.changes===1;
+  if(!credited)console.info('AdsGram video completed; reward not credited (24-hour limit or reward pool).',{userId:String(user.id),day,withdrawalVerified});
+  return c.json({ok:true,credited,reward:credited?'1000':'0',withdrawal_verified:withdrawalVerified,reason:credited?null:'reward_already_claimed_or_pool_empty'});
 });
 app.post('/api/withdrawals/ad/start',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
