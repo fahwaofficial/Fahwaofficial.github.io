@@ -2415,7 +2415,7 @@ async function renderMiningVaultPreview(user,status){
 }
 async function refresh(){
  if(!token)return;
- const u=await api('/api/user');window.IFZI_USER_PROFILE=u;if(typeof window.IFZI_GOLD_LP_INIT==='function')void window.IFZI_GOLD_LP_INIT(u);
+ const u=await api('/api/user');window.IFZI_USER_PROFILE=u;void preloadBoostConfig().catch(error=>console.warn('0.05 TON payment config preload failed:',error?.message||String(error)));if(typeof window.IFZI_GOLD_LP_INIT==='function')void window.IFZI_GOLD_LP_INIT(u);
  // Sync the user's explicit language choice after authentication so bot broadcasts
  // can respect the same preference across devices.
  try{const preferred=localStorage.getItem('ifzi_language')||'en',telegramLanguageInitData=window.Telegram?.WebApp?.initData||'';await api('/api/user/language','POST',{language:preferred,telegramInitData:telegramLanguageInitData})}catch{}
@@ -3056,7 +3056,7 @@ $('shareRef')?.addEventListener('click',async event=>{
 
 const walletWithdrawJump=$('walletWithdrawJump');if(walletWithdrawJump)walletWithdrawJump.onclick=()=>{$('withdrawPanel')?.scrollIntoView({behavior:'smooth',block:'start'});};
 
-let boostBusy=false,pendingBoostBoc=localStorage.getItem('ifzi_pending_boost_boc')||null;
+let boostBusy=false,pendingBoostBoc=localStorage.getItem('ifzi_pending_boost_boc')||null,boostConfigCache=null,boostConfigPromise=null;
 let boostAutoCheckAt=0;
 function clearPendingBoost(){
  pendingBoostBoc=null;
@@ -3069,6 +3069,12 @@ async function handleVerifiedBoost(result,automatic=false){
  if(!already)showRewardCelebration(result.reward||5000,'Mandatory TON task completed');
  await refresh();
  await loadWithdrawalEligibility();
+}
+async function preloadBoostConfig(){
+ if(!token)return null;
+ if(boostConfigCache)return boostConfigCache;
+ if(!boostConfigPromise)boostConfigPromise=api('/api/boost/config').then(config=>(boostConfigCache=config,config)).catch(error=>{boostConfigPromise=null;throw error});
+ return boostConfigPromise;
 }
 async function verifyBoostPayment(boc=null){
  let bocResult=null;
@@ -3124,9 +3130,9 @@ $('boostPay').onclick=async()=>{
   // Recover a payment that reached TON even if the wallet callback was interrupted.
   const previousSince=Number(localStorage.getItem('ifzi_boost_pending_since')||0);
   if(pendingBoostBoc||previousSince){boostBusy=false;await retryPendingBoostOnReturn();return}
-  const client=await ensureTonConnectUI();
-  if(!client.wallet?.account?.address)throw new Error('Reconnect your TON wallet, then try again.');assertLinkedWallet(client);
-  const config=await api('/api/boost/config');
+  const client=ui;
+  if(!client?.wallet?.account?.address)throw new Error('Reconnect your TON wallet, then try again.');assertLinkedWallet(client);
+  const config=boostConfigCache||await preloadBoostConfig();
   const currentBoostReward=Number(config.reward||5000);
   $('boostPay').textContent=ifziRuntimeText('boostPay').replace(/5[,.٬]?000|5000/g,currentBoostReward.toLocaleString());
   if(config.pendingVerification){try{localStorage.setItem('ifzi_boost_pending_since',String(Date.now()))}catch{}boostBusy=false;await retryPendingBoostOnReturn();return}
@@ -3134,7 +3140,9 @@ $('boostPay').onclick=async()=>{
   let boc=pendingBoostBoc;
   if(!boc){
    try{localStorage.setItem('ifzi_boost_pending_since',String(Date.now()))}catch(e){}
-   const sent=await client.sendTransaction({validUntil:Math.floor(Date.now()/1000)+300,network:'-239',from:client.wallet.account.address,messages:[{address:config.receiver,amount:config.amountNano}]});
+   // Call TonConnect synchronously from the tap; never include the unsupported `from` field.
+   const walletRequest=client.sendTransaction({validUntil:Math.floor(Date.now()/1000)+300,network:'-239',messages:[{address:config.receiver,amount:config.amountNano}]});
+   const sent=await walletRequest;
    if(!sent?.boc){
     msg('boostMsg','ok','Wallet returned without a BOC. IFZI will automatically check the connected wallet’s recent TON payments when you return.');
     return;
