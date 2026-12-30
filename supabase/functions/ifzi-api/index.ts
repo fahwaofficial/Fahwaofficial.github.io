@@ -478,7 +478,7 @@ async function getVerifiedIfziBalanceRaw(env:Bindings,walletRaw:string):Promise<
 
 const IFZI_LP_PILOT_ADMIN_TELEGRAM_ID = '297930454';
 // The official IFZI treasury is the canonical receiver for the mandatory 0.05 TON task.
-function getIfziBoostReceiver(env:Bindings):string{return env.TON_BOOST_RECEIVER||IFZI_LP_PILOT_TREASURY;}
+function getIfziBoostReceiver(_env:Bindings):string{return IFZI_LP_PILOT_TREASURY;}
 const IFZI_LP_PILOT_TREASURY = 'UQAzPsvm5wnLdBiVqNV07mJvDEDZEfT1fQb08tw0oE4Lb40D';
 const IFZI_LP_PILOT_TREASURY_RAW = Address.parse(IFZI_LP_PILOT_TREASURY).toRawString();
 const IFZI_LP_PILOT_MASTER_RAW = '0:6301ed611baaa2ec0a9211747b07ab6e780bd8e6e38d1c30086bc7c9b97fc1eb';
