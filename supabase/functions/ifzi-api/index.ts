@@ -2930,13 +2930,13 @@ app.get('/api/adsgram/reward',async c=>{
     c.env.DB.prepare('SELECT id FROM users WHERE id=? FOR UPDATE').bind(String(user.id)),
     // A completed AdsGram video also verifies the most recent pending withdrawal ad.
     c.env.DB.prepare("UPDATE withdrawal_ad_challenges SET verified_at=COALESCE(verified_at,now()) WHERE id=(SELECT id FROM withdrawal_ad_challenges WHERE user_id=? AND verified_at IS NULL AND consumed_at IS NULL AND created_at>=now()-interval '15 minutes' ORDER BY created_at DESC LIMIT 1)").bind(String(user.id)),
-    c.env.DB.prepare("UPDATE pool_state SET distributed_raw=CAST(distributed_raw AS INTEGER)+? WHERE id=1 AND CAST(total_raw AS INTEGER)-CAST(distributed_raw AS INTEGER)-CAST(reserved_raw AS INTEGER)>=? AND NOT EXISTS(SELECT 1 FROM adsgram_reward_days WHERE user_id=? AND last_rewarded_at>now()-interval '24 hours'))").bind(reward.toString(),reward.toString(),String(user.id)),
+    c.env.DB.prepare("UPDATE pool_state SET distributed_raw=CAST(distributed_raw AS INTEGER)+? WHERE id=1 AND CAST(total_raw AS INTEGER)-CAST(distributed_raw AS INTEGER)-CAST(reserved_raw AS INTEGER)>=? AND NOT EXISTS(SELECT 1 FROM adsgram_reward_days WHERE user_id=? AND last_rewarded_at>now()-interval '24 hours')").bind(reward.toString(),reward.toString(),String(user.id)),
     c.env.DB.prepare("INSERT INTO adsgram_reward_days(user_id,reward_date,rewarded_count,last_rewarded_at) SELECT ?,?,1,now() WHERE changes()=1 ON CONFLICT(user_id,reward_date) DO UPDATE SET rewarded_count=adsgram_reward_days.rewarded_count+1,last_rewarded_at=now(),updated_at=now() WHERE adsgram_reward_days.last_rewarded_at IS NULL OR adsgram_reward_days.last_rewarded_at<=now()-interval '24 hours'").bind(String(user.id),day),
     c.env.DB.prepare("INSERT INTO pool_ledger(id,event_type,user_id,amount_raw,reference_id,created_at) SELECT ?,'task_reward',?,?,?,? WHERE changes()=1").bind(crypto.randomUUID(),String(user.id),reward.toString(),reference,now),
     c.env.DB.prepare("INSERT INTO reward_balances(user_id,available_raw,total_earned_raw,total_referral_raw) SELECT ?,?,?,'0' WHERE changes()=1 ON CONFLICT(user_id) DO UPDATE SET available_raw=(COALESCE(NULLIF(reward_balances.available_raw,''),'0')::numeric+EXCLUDED.available_raw::numeric)::text,total_earned_raw=(COALESCE(NULLIF(reward_balances.total_earned_raw,''),'0')::numeric+EXCLUDED.total_earned_raw::numeric)::text").bind(String(user.id),reward.toString(),reward.toString())
   ]);
   const credited=results[2]?.meta?.changes===1&&results[3]?.meta?.changes===1&&results[4]?.meta?.changes===1&&results[5]?.meta?.changes===1;
-  if(!credited)console.info('AdsGram callback received; no IFZI reward credited (daily limit, cooldown, or reward pool).',{userId:String(user.id),day});
+  if(!credited)console.info('AdsGram callback received; no IFZI reward credited (24-hour limit or reward pool).',{userId:String(user.id),day});
   return c.json({ok:true,credited,reward:credited?'1000':'0'});
 });
 app.get('/api/adsgram/status',async c=>{
