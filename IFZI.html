@@ -5851,23 +5851,18 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
    if(walletClient.wallet.account.address!==prepared.walletAddress)throw new Error('The connected wallet changed after preview. Prepare a new preview.');
    lpBusy=true;lpSendAttempted=true;updateControls();
    setStatus('Opening the wallet approval request…');
-   const walletResult=await walletClient.sendTransaction({
-    validUntil:Math.floor(Date.now()/1000)+300,network:'-239',messages:prepared.messages
+   // The wallet is already connected before this button is enabled.
+   // Use the normal TonConnectUI bridge flow (not the connect-and-act embedded flow).
+   // This is the same stable path used by the earlier working LP approval handler.
+   const sent=await walletClient.sendTransaction({
+    validUntil:Math.floor(Date.now()/1000)+300,
+    network:'-239',
+    messages:prepared.messages
    },{
-    enableEmbeddedRequest:true,skipRedirectToWallet:'ios',
-    onRequestSent:()=>{requestDispatched=true;setStatus('Wallet request sent. Confirm it in your wallet, then return to IFZI.')}
+    onRequestSent:()=>{requestDispatched=true;setStatus('Wallet approval request sent. Confirm it in your wallet, then return to IFZI.')}
    });
-   let sent=walletResult;
-   if(walletResult&&typeof walletResult==='object'&&'hasResponse' in walletResult){
-    if(walletResult.hasResponse===true)sent=walletResult.response;
-    else if(walletResult.hasResponse===false){
-     requestDispatched=!!walletResult.connectResult?.dispatched;
-     if(!requestDispatched)throw new Error('TON Connect could not dispatch the transaction. No deposit was sent.');
-     sent=null;
-    }
-   }
-   if(!sent?.boc&&!requestDispatched)throw new Error('The wallet did not confirm delivery. No transaction was sent; you can safely retry.');
-   if(sent?.boc)requestDispatched=true;
+   if(!sent?.boc)throw new Error('The connected wallet did not return a signed transaction. Check the wallet before retrying.');
+   requestDispatched=true;
    setStatus('Wallet request delivered. Waiting for TON Mainnet to verify the LP tokens in your wallet.');
    for(let i=0;i<24;i++){
     const state=await lpApi('/api/lp/user/verify','POST',{});
