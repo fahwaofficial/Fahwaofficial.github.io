@@ -3853,7 +3853,8 @@ setInterval(()=>{if(token)void loadNotifications()},20000);
   }catch(error){console.error('AdsGram initialization failed:',error);setStatus('AdsGram could not initialize. Please refresh and try again.',true)}
   const start=Date.now();
   const poll=setInterval(()=>{
-   if(Date.now()-start>15000){clearInterval(poll);refreshButton();return}
+   refreshButton();
+   if(Date.now()-start>15000){clearInterval(poll);return}
    if(!controller&&window.Adsgram&&typeof window.Adsgram.init==='function'){
     try{controller=window.Adsgram.init({blockId:ADSGRAM_REWARD_BLOCK_ID,debug:false})}catch(error){console.warn('AdsGram init retry failed:',error)}
    }
@@ -3868,11 +3869,11 @@ setInterval(()=>{if(token)void loadNotifications()},20000);
    setStatus('Loading an available sponsored video…');
    try{
     const result=await controller.show();
-    if(result?.error||result?.done===false)throw new Error('The video was not completed. No reward was issued.');
+    if(result?.error||result?.done!==true)throw new Error('AdsGram did not confirm full video completion. No reward was issued.');
     setStatus('Video completed. Crediting 1,000 IFZI…');
     const claim=await api('/api/adsgram/reward','POST',{ad_session_id:crypto.randomUUID()});
     if(!claim?.ok)throw new Error('The reward could not be confirmed by IFZI.');
-    showRewardCelebration('1,000','AdsGram · پاداش تماشای ویدئو');
+    showRewardCelebration('1,000','AdsGram rewarded video');
     try{await refresh()}catch(refreshError){console.warn('Balance refresh after AdsGram reward failed:',refreshError)}
     setStatus('Success! 1,000 IFZI has been added to your reward balance.');
    }catch(error){
@@ -3883,6 +3884,7 @@ setInterval(()=>{if(token)void loadNotifications()},20000);
    }
   });
   refreshButton();
+  setInterval(refreshButton,1000);
   const previousTokenSetter=window.IFZI_ADSGRAM_REFRESH;
   window.IFZI_ADSGRAM_REFRESH=()=>{if(typeof previousTokenSetter==='function')previousTokenSetter();refreshButton()};
  })();
