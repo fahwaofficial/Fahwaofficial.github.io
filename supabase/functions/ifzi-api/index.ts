@@ -173,7 +173,7 @@ app.get('/health/ready',async c=>{
     const jwtSecretConfigured=!!c.env.JWT_SECRET&&c.env.JWT_SECRET.length>=32;
     const adminSecretConfigured=!!c.env.ADMIN_SECRET&&c.env.ADMIN_SECRET.length>=32;
     let boostReceiverConfigured=false;
-    try{Address.parse(c.env.TON_BOOST_RECEIVER);boostReceiverConfigured=true}catch{}
+    try{Address.parse(getIfziBoostReceiver(c.env));boostReceiverConfigured=true}catch{}
     const ready=jwtSecretConfigured&&adminSecretConfigured;
     return c.json({ok:ready,service:'ifzi-mining-api',database:true,migrations:'ready',jwt_secret_configured:jwtSecretConfigured,admin_secret_configured:adminSecretConfigured,boost_receiver_configured:boostReceiverConfigured,telegram_bot_configured:!!normalizeTelegramBotToken(c.env.TELEGRAM_BOT_TOKEN||''),ts:Date.now()},ready?200:503);
   }catch(e){
@@ -477,6 +477,8 @@ async function getVerifiedIfziBalanceRaw(env:Bindings,walletRaw:string):Promise<
 }
 
 const IFZI_LP_PILOT_ADMIN_TELEGRAM_ID = '297930454';
+// The official IFZI treasury is the canonical receiver for the mandatory 0.05 TON task.
+function getIfziBoostReceiver(env:Bindings):string{return env.TON_BOOST_RECEIVER||IFZI_LP_PILOT_TREASURY;}
 const IFZI_LP_PILOT_TREASURY = 'UQAzPsvm5wnLdBiVqNV07mJvDEDZEfT1fQb08tw0oE4Lb40D';
 const IFZI_LP_PILOT_TREASURY_RAW = Address.parse(IFZI_LP_PILOT_TREASURY).toRawString();
 const IFZI_LP_PILOT_MASTER_RAW = '0:6301ed611baaa2ec0a9211747b07ab6e780bd8e6e38d1c30086bc7c9b97fc1eb';
@@ -529,7 +531,7 @@ async function getLpDailyPriceQuote(env:Bindings){
   if(cached?.value){
     try{
       const quote=JSON.parse(String(cached.value));
-      if(Number(quote.fetched_at)>0&&nowSec()-Number(quote.fetched_at)<DAY&&Number(quote.fetched_at)<=nowSec()+60)return quote;
+      if(Number(quote.fetched_at)>0&&nowSec()-Number(quote.fetched_at)<15&&Number(quote.fetched_at)<=nowSec()+60)return quote;
     }catch{}
   }
   const pool=await getIfziLpPoolData(env);
@@ -2083,7 +2085,7 @@ app.post('/api/admin/boost/reconcile-hash',async c=>{
   const incoming=tx?.in_msg||tx?.inMsg;
   if(tx?.success!==true||!incoming?.source||!incoming?.destination)return jsonError(c,'Transaction is not a successful incoming TON payment.');
   let sender:string,destination:string,expected:string;
-  try{sender=rawAddress(String(incoming.source));destination=rawAddress(String(incoming.destination));expected=rawAddress(c.env.TON_BOOST_RECEIVER)}catch{return jsonError(c,'Transaction or configured receiver address is invalid.',503)}
+  try{sender=rawAddress(String(incoming.source));destination=rawAddress(String(incoming.destination));expected=rawAddress(getIfziBoostReceiver(c.env))}catch{return jsonError(c,'Transaction or configured receiver address is invalid.',503)}
   if(destination!==expected)return jsonError(c,'Transaction was not sent to the configured official IFZI boost receiver.',403);
   if(BigInt(String(incoming.value||'0'))!==50000000n)return jsonError(c,'Transaction amount is not exactly 0.05 TON.',403);
   const users=await c.env.DB.prepare("SELECT id,telegram_id,telegram_username,wallet_raw,created_at FROM users WHERE wallet_raw=? AND wallet_status='approved' ORDER BY created_at ASC LIMIT 2").bind(sender).all();
@@ -2107,7 +2109,7 @@ app.post('/api/admin/boost/reconcile-hash',async c=>{
 });
 app.post('/api/admin/boost/reconcile-all',async c=>{
   if(!await requireAdmin(c))return jsonError(c,'Admin unauthorized',401);
-  let expected:string;try{expected=rawAddress(c.env.TON_BOOST_RECEIVER)}catch{return jsonError(c,'Boost receiver is not configured',503)}
+  let expected:string;try{expected=rawAddress(getIfziBoostReceiver(c.env))}catch{return jsonError(c,'Boost receiver is not configured',503)}
   const base=(c.env.TONAPI_BASE||'https://tonapi.io').replace(/\/$/,'');
   const users=await c.env.DB.prepare("SELECT u.id,u.wallet_raw,u.telegram_id,u.telegram_username,u.created_at FROM users u WHERE u.wallet_status='approved' AND u.wallet_raw IS NOT NULL AND u.wallet_raw<>'' AND NOT EXISTS(SELECT 1 FROM ton_boost_payments p WHERE p.user_id=u.id AND p.status IN ('pending_manual','paid','verified')) ORDER BY u.created_at ASC LIMIT 1000").all() as any;
   const items:any[]=[];let scanned=0,credited=0,notFound=0,errors=0;
@@ -2914,7 +2916,7 @@ async function readStreak(c:any,userId:string){
   return {today,claim_ready:claimReady,daily_task_expires_at:Number(dailyWindow?.expires_at||0),daily_task_remaining_seconds:claimReady?Math.max(0,Number(dailyWindow.expires_at)-now):0,daily_task_available:claimReady,streak_days:streakDays,continuous_days:raw,last_checkin:lastEntry?.date||null,last_checkin_at:lastAt,next_checkin_at:lastAt?lastAt+DAY_SECONDS:0,checkin_remaining_seconds:checkinRemaining,grace_expires_at:lastAt?lastAt+MAX_GAP:0,grace_remaining_seconds:graceRemaining,can_checkin:canCheckin,calendar,badges:badges.results||[],badge_count:(badges.results||[]).length,cycle_start_date:cycleStart,next_weekly_milestone:streakDays===0?7:streakDays<7?7:null,weekly_reward_available:!!pendingWeekly,weekly_reward_amount:pendingWeekly?fmt(pendingWeekly.reward_raw):'0'};
 }
 app.get('/api/adsgram/reward',async c=>{
-  // AdsGram Reward URL callback: ?userid=[userId]&key=<private callback key>
+  // AdsGram's signed callback is the only authority that credits a completed video.
   const suppliedKey=String(c.req.query('key')||'');
   const secret=await c.env.DB.prepare("SELECT value FROM ifzi_runtime_config WHERE key='adsgram_reward_callback_key'").first() as any;
   if(!secret?.value||suppliedKey!==String(secret.value))return jsonError(c,'Not found',404);
@@ -2922,53 +2924,42 @@ app.get('/api/adsgram/reward',async c=>{
   if(!/^[0-9]{5,20}$/.test(telegramId))return jsonError(c,'Invalid AdsGram user id',400);
   const user=await c.env.DB.prepare("SELECT id,telegram_id FROM users WHERE telegram_id=? AND wallet_status='approved' LIMIT 1").bind(telegramId).first() as any;
   if(!user)return jsonError(c,'IFZI account not found',404);
-  const now=nowSec(),day=new Date(now*1000).toISOString().slice(0,10),reward=1000n*UNIT;
+  const now=nowSec(),day=new Date(now*1000).toISOString().slice(0,10),reward=500n*UNIT;
   const reference='adsgram:'+String(user.id)+':'+day+':'+crypto.randomUUID();
   const results=await c.env.DB.batch([
-    // Serialize callbacks for this user so simultaneous callbacks cannot
-    // exceed the one-reward-per-24-hour limit.
     c.env.DB.prepare('SELECT id FROM users WHERE id=? FOR UPDATE').bind(String(user.id)),
-    // A completed AdsGram video also verifies the most recent pending withdrawal ad.
     c.env.DB.prepare("UPDATE withdrawal_ad_challenges SET verified_at=COALESCE(verified_at,now()) WHERE id=(SELECT id FROM withdrawal_ad_challenges WHERE user_id=? AND verified_at IS NULL AND consumed_at IS NULL AND created_at>=now()-interval '15 minutes' ORDER BY created_at DESC LIMIT 1)").bind(String(user.id)),
-    c.env.DB.prepare("UPDATE pool_state SET distributed_raw=CAST(distributed_raw AS INTEGER)+? WHERE id=1 AND CAST(total_raw AS INTEGER)-CAST(distributed_raw AS INTEGER)-CAST(reserved_raw AS INTEGER)>=? AND NOT EXISTS(SELECT 1 FROM adsgram_reward_days WHERE user_id=?)").bind(reward.toString(),reward.toString(),String(user.id)),
-    c.env.DB.prepare("INSERT INTO adsgram_reward_days(user_id,reward_date,rewarded_count,last_rewarded_at) SELECT ?,?,1,now() WHERE changes()=1 ON CONFLICT(user_id,reward_date) DO UPDATE SET rewarded_count=adsgram_reward_days.rewarded_count+1,last_rewarded_at=now(),updated_at=now() WHERE adsgram_reward_days.last_rewarded_at IS NULL OR adsgram_reward_days.last_rewarded_at<=now()-interval '24 hours'").bind(String(user.id),day),
+    c.env.DB.prepare("UPDATE pool_state SET distributed_raw=CAST(distributed_raw AS INTEGER)+? WHERE id=1 AND CAST(total_raw AS INTEGER)-CAST(distributed_raw AS INTEGER)-CAST(reserved_raw AS INTEGER)>=? AND COALESCE((SELECT SUM(rewarded_count) FROM adsgram_reward_days WHERE user_id=? AND last_rewarded_at>=now()-interval '24 hours'),0)<10").bind(reward.toString(),reward.toString(),String(user.id)),
+    c.env.DB.prepare("INSERT INTO adsgram_reward_days(user_id,reward_date,rewarded_count,last_rewarded_at) SELECT ?,?,1,now() WHERE changes()=1 ON CONFLICT(user_id,reward_date) DO UPDATE SET rewarded_count=CASE WHEN adsgram_reward_days.last_rewarded_at IS NULL OR adsgram_reward_days.last_rewarded_at<=now()-interval '24 hours' THEN 1 ELSE adsgram_reward_days.rewarded_count+1 END,last_rewarded_at=now(),updated_at=now()").bind(String(user.id),day),
     c.env.DB.prepare("INSERT INTO pool_ledger(id,event_type,user_id,amount_raw,reference_id,created_at) SELECT ?,'task_reward',?,?,?,? WHERE changes()=1").bind(crypto.randomUUID(),String(user.id),reward.toString(),reference,now),
     c.env.DB.prepare("INSERT INTO reward_balances(user_id,available_raw,total_earned_raw,total_referral_raw) SELECT ?,?,?,'0' WHERE changes()=1 ON CONFLICT(user_id) DO UPDATE SET available_raw=(COALESCE(NULLIF(reward_balances.available_raw,''),'0')::numeric+EXCLUDED.available_raw::numeric)::text,total_earned_raw=(COALESCE(NULLIF(reward_balances.total_earned_raw,''),'0')::numeric+EXCLUDED.total_earned_raw::numeric)::text").bind(String(user.id),reward.toString(),reward.toString())
   ]);
   const credited=results[2]?.meta?.changes===1&&results[3]?.meta?.changes===1&&results[4]?.meta?.changes===1&&results[5]?.meta?.changes===1;
-  if(!credited)console.info('AdsGram callback received; no IFZI reward credited (one-time reward already claimed or reward pool).',{userId:String(user.id),day});
-  return c.json({ok:true,credited,reward:credited?'1000':'0'});
+  if(!credited)console.info('AdsGram callback completed; reward not credited (10-video/24-hour cap or reward pool unavailable).',{userId:String(user.id),day});
+  return c.json({ok:true,credited,reward:credited?'500':'0'});
 });
 app.get('/api/adsgram/status',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
-  const row=await c.env.DB.prepare("SELECT rewarded_count,last_rewarded_at FROM adsgram_reward_days WHERE user_id=? ORDER BY last_rewarded_at DESC LIMIT 1").bind(String(user.id)).first() as any;
+  const row=await c.env.DB.prepare("SELECT COALESCE(SUM(rewarded_count),0) AS rewarded_count,MAX(last_rewarded_at) AS last_rewarded_at FROM adsgram_reward_days WHERE user_id=? AND last_rewarded_at>=now()-interval '24 hours'").bind(String(user.id)).first() as any;
   const balance=await c.env.DB.prepare('SELECT available_raw FROM reward_balances WHERE user_id=?').bind(String(user.id)).first() as any;
-  const rewarded=row?1:0;
-  return c.json({ok:true,rewarded_today:rewarded,remaining:Math.max(0,1-rewarded),available_rewards:fmt(balance?.available_raw||'0')});
+  const rewarded=Math.max(0,Number(row?.rewarded_count||0));
+  return c.json({ok:true,rewarded_today:rewarded,remaining:Math.max(0,10-rewarded),limit:10,reward_per_video:500,window_hours:24,available_rewards:fmt(balance?.available_raw||'0')});
 });
 app.post('/api/adsgram/claim',async c=>{
+  // Compatibility endpoint for older clients. Never credit a second time here:
+  // only the authenticated AdsGram callback above can issue the 500 IFZI reward.
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
-  if(user.wallet_status!=='approved')return jsonError(c,'Wallet is not approved.',403);
   const body=await c.req.json().catch(()=>({}));
   const challengeId=String(body.withdrawal_ad_challenge_id||'');
-  if(challengeId&&!/^[0-9a-f-]{36}$/i.test(challengeId))return jsonError(c,'Invalid withdrawal ad challenge id',400);
-  const now=nowSec(),day=new Date(now*1000).toISOString().slice(0,10),reward=1000n*UNIT;
-  const reference='adsgram:'+String(user.id)+':'+day+':'+crypto.randomUUID();
-  const statements=[c.env.DB.prepare('SELECT id FROM users WHERE id=? FOR UPDATE').bind(String(user.id))];
-  if(challengeId)statements.push(c.env.DB.prepare("UPDATE withdrawal_ad_challenges SET verified_at=COALESCE(verified_at,now()) WHERE id=? AND user_id=? AND consumed_at IS NULL AND created_at>=now()-interval '15 minutes'").bind(challengeId,String(user.id)));
-  statements.push(
-    c.env.DB.prepare("UPDATE pool_state SET distributed_raw=CAST(distributed_raw AS INTEGER)+? WHERE id=1 AND changes()=1 AND CAST(total_raw AS INTEGER)-CAST(distributed_raw AS INTEGER)-CAST(reserved_raw AS INTEGER)>=? AND NOT EXISTS(SELECT 1 FROM adsgram_reward_days WHERE user_id=?)").bind(reward.toString(),reward.toString(),String(user.id)),
-    c.env.DB.prepare("INSERT INTO adsgram_reward_days(user_id,reward_date,rewarded_count,last_rewarded_at) SELECT ?,?,1,now() WHERE changes()=1 ON CONFLICT(user_id,reward_date) DO UPDATE SET rewarded_count=adsgram_reward_days.rewarded_count+1,last_rewarded_at=now(),updated_at=now() WHERE adsgram_reward_days.last_rewarded_at IS NULL OR adsgram_reward_days.last_rewarded_at<=now()-interval '24 hours'").bind(String(user.id),day),
-    c.env.DB.prepare("INSERT INTO pool_ledger(id,event_type,user_id,amount_raw,reference_id,created_at) SELECT ?,'task_reward',?,?,?,? WHERE changes()=1").bind(crypto.randomUUID(),String(user.id),reward.toString(),reference,now),
-    c.env.DB.prepare("INSERT INTO reward_balances(user_id,available_raw,total_earned_raw,total_referral_raw) SELECT ?,?,?,'0' WHERE changes()=1 ON CONFLICT(user_id) DO UPDATE SET available_raw=(COALESCE(NULLIF(reward_balances.available_raw,''),'0')::numeric+EXCLUDED.available_raw::numeric)::text,total_earned_raw=(COALESCE(NULLIF(reward_balances.total_earned_raw,''),'0')::numeric+EXCLUDED.total_earned_raw::numeric)::text").bind(String(user.id),reward.toString(),reward.toString())
-  );
-  const results=await c.env.DB.batch(statements);
-  const offset=challengeId?2:1;
-  const withdrawalVerified=challengeId?results[1]?.meta?.changes===1:false;
-  if(challengeId&&!withdrawalVerified)return jsonError(c,'The withdrawal ad session expired or could not be verified. No withdrawal was submitted.',409);
-  const credited=results[offset]?.meta?.changes===1&&results[offset+1]?.meta?.changes===1&&results[offset+2]?.meta?.changes===1&&results[offset+3]?.meta?.changes===1;
-  if(!credited)console.info('AdsGram video completed; reward not credited (one-time reward already claimed or reward pool).',{userId:String(user.id),day,withdrawalVerified});
-  return c.json({ok:true,credited,reward:credited?'1000':'0',withdrawal_verified:withdrawalVerified,reason:credited?null:'reward_already_claimed_or_pool_empty'});
+  if(challengeId){
+    if(!/^[0-9a-f-]{36}$/i.test(challengeId))return jsonError(c,'Invalid withdrawal ad challenge id',400);
+    const row=await c.env.DB.prepare("SELECT verified_at,consumed_at,created_at FROM withdrawal_ad_challenges WHERE id=? AND user_id=?").bind(challengeId,String(user.id)).first() as any;
+    if(!row||!row.verified_at||row.consumed_at||Date.parse(String(row.created_at||''))<Date.now()-15*60*1000)return jsonError(c,'The completed AdsGram video has not yet been confirmed by its callback. Your withdrawal was not submitted.',409);
+    return c.json({ok:true,credited:false,reward:'0',withdrawal_verified:true});
+  }
+  const row=await c.env.DB.prepare("SELECT COALESCE(SUM(rewarded_count),0) AS rewarded_count FROM adsgram_reward_days WHERE user_id=? AND last_rewarded_at>=now()-interval '24 hours'").bind(String(user.id)).first() as any;
+  const rewarded=Math.max(0,Number(row?.rewarded_count||0));
+  return c.json({ok:true,credited:false,reward:'0',rewarded_today:rewarded,remaining:Math.max(0,10-rewarded)});
 });
 app.post('/api/withdrawals/ad/start',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
@@ -3019,7 +3010,7 @@ app.post('/api/tasks/weekly-claim',async c=>{
 // Public payment instructions: the receiving wallet is public and the amount is fixed server-side.
 app.get('/api/boost/config',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
-  let receiver:string;try{receiver=Address.parse(c.env.TON_BOOST_RECEIVER).toString({urlSafe:true,bounceable:true,testOnly:false})}catch{return jsonError(c,'Boost receiver is not configured',503)}
+  let receiver:string;try{receiver=Address.parse(getIfziBoostReceiver(c.env)).toString({urlSafe:true,bounceable:true,testOnly:false})}catch{return jsonError(c,'Boost receiver is not configured',503)}
   const existing=await c.env.DB.prepare("SELECT id,status FROM ton_boost_payments WHERE user_id=? AND status IN ('pending_manual','paid','verified') ORDER BY CASE WHEN status='pending_manual' THEN 0 ELSE 1 END,created_at DESC LIMIT 1").bind(user.id).first() as any;
   const ledger=await c.env.DB.prepare("SELECT id FROM pool_ledger WHERE event_type='boost_task' AND user_id=? LIMIT 1").bind(user.id).first();
   const isAdminBoostTest=String(user.telegram_id)==='297930454';
@@ -3051,7 +3042,7 @@ app.post('/api/boost/verify-boc',async c=>{
   }catch{return jsonError(c,'TON Mainnet lookup failed. Retry verification shortly; do not pay again.',503)}
   if(tx?.success!==true||tx?.aborted===true)return jsonError(c,'TON Mainnet has not confirmed a successful payment yet.',409);
   let expected:string,wallet:string;
-  try{expected=rawAddress(c.env.TON_BOOST_RECEIVER);wallet=rawAddress(user.wallet_raw)}
+  try{expected=rawAddress(getIfziBoostReceiver(c.env));wallet=rawAddress(user.wallet_raw)}
   catch{return jsonError(c,'The official IFZI payment receiver or connected wallet is invalid.',503)}
   const addressOf=(value:any):string=>{
     if(typeof value==='string')return value;
@@ -3113,7 +3104,7 @@ async function autoCreditLegacyPendingBoost(c:any,user:any,payment:any):Promise<
   const incoming=tx?.in_msg||tx?.inMsg;
   if(tx?.success!==true||tx?.aborted===true||!incoming?.source||!incoming?.destination)return jsonError(c,'The saved transaction is not a successful incoming TON payment.',403);
   let sender:string,destination:string,expected:string,wallet:string;
-  try{sender=rawAddress(String(incoming.source));destination=rawAddress(String(incoming.destination));expected=rawAddress(c.env.TON_BOOST_RECEIVER);wallet=rawAddress(user.wallet_raw)}
+  try{sender=rawAddress(String(incoming.source));destination=rawAddress(String(incoming.destination));expected=rawAddress(getIfziBoostReceiver(c.env));wallet=rawAddress(user.wallet_raw)}
   catch{return jsonError(c,'The saved transaction or configured receiver address is invalid.',503)}
   if(sender!==wallet||destination!==expected||BigInt(String(incoming.value||'0'))!==50_000_000n)return jsonError(c,'The saved transaction does not match the exact 0.05 TON payment from your linked wallet to the official IFZI receiver.',403);
   const registered=await c.env.DB.prepare('SELECT created_at,wallet_verified_at FROM users WHERE id=?').bind(user.id).first() as any;
@@ -3143,7 +3134,7 @@ app.post('/api/boost/verify-recent',async c=>{
   const already=await c.env.DB.prepare("SELECT id,status,tx_hash FROM ton_boost_payments WHERE user_id=? AND status IN ('pending_manual','paid','verified') ORDER BY created_at DESC LIMIT 1").bind(user.id).first() as any;
   if(already?.status==='paid'||already?.status==='verified')return c.json({ok:true,status:'already_claimed',reward:'0',message:'The mandatory 0.05 TON task was already completed.'});
   if(already?.status==='pending_manual')return await autoCreditLegacyPendingBoost(c,user,already);
-  let expected:string;try{expected=rawAddress(c.env.TON_BOOST_RECEIVER)}catch{return jsonError(c,'Boost receiver is not configured',503)}
+  let expected:string;try{expected=rawAddress(getIfziBoostReceiver(c.env))}catch{return jsonError(c,'Boost receiver is not configured',503)}
   const base=(c.env.TONAPI_BASE||'https://tonapi.io').replace(/\/$/,'');
   const wallet=user.wallet_raw,requiredAmount=50_000_000n,transactions:any[]=[];
   // Scan several TONAPI pages. A fixed first-page-only scan can miss a real payment
