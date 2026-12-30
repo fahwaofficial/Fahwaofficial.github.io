@@ -2315,6 +2315,9 @@ async function onWallet(w){
   await loadChainBalance(accountWalletAddress||a.address);
   await loadPoolStatus();
   void loadNotifications();
+  // AdsGram may have initialized before wallet authentication finished.
+  // Refresh its gate now that the Telegram+wallet session token is available.
+  window.IFZI_ADSGRAM_REFRESH?.();
  }catch(e){
   $('startBtn').disabled=!token;$('claimBtn').disabled=true;$('withdrawBtn').disabled=!token;
   const walletConflict=String(e?.message||e).includes('HTTP 409');
@@ -2326,6 +2329,7 @@ async function onWallet(w){
    msg('walletMsg','err','Wallet is connected, but IFZI account setup failed: '+e.message);
   }
   syncMineAction();
+  window.IFZI_ADSGRAM_REFRESH?.();
  }
 }
 
@@ -5569,6 +5573,7 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
  let lpUI=null,lpWallet=null,lpWalletCorrect=false,lpDepositMode='TON',lpState=null,lpQuote=null,lpPrepared=null,lpBusy=false,lpStatusBusy=false,lpPreviewFailed=false,lpCorePromise=null,lpSdkPromise=null,lpTonPromise=null,lpApiPromise=null,lpApiSdkPromise=null,lpTonClient=null,lpPoolMetaPromise=null,lpAssetMetaPromise=null,lpPollTimer=null,lpInitialized=false,lpWalletListenerBound=false,lpSendAttempted=false,lpDebounce=null,lpIfziPriceQuotePromise=null,lpIfziAmountTouched=false,lpSimulationCache=new Map();
  const $id=id=>document.getElementById(id);
  const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+ const withLpTimeout=(promise,ms,label)=>new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error(label+' timed out. Please retry the live preview.')),ms);Promise.resolve(promise).then(value=>{clearTimeout(timer);resolve(value)},error=>{clearTimeout(timer);reject(error)})});
  function setStatus(message,error=false){const el=$id('ifziLpStatus');if(el){el.textContent=String(message||'');el.style.color=error?'#ff9b9b':'#aeb9b8'}}
  function formatRaw(raw,decimals=9){
   try{const n=BigInt(String(raw||'0')),base=10n**BigInt(decimals),whole=n/base,frac=(n%base).toString().padStart(decimals,'0').replace(/0+$/,'');return whole.toLocaleString('en-US')+(frac?'.'+frac:'')}catch{return '—'}
@@ -5777,7 +5782,7 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
    if(lpDepositMode==='IFZI'&&BigInt(ifziRaw)<=0n)throw new Error('Enter an IFZI amount greater than zero.');
    if(lpDepositMode==='BOTH'&&(BigInt(tonRaw)<=0n||BigInt(ifziRaw)<=0n))throw new Error('Enter a positive TON amount and a positive IFZI amount.');
    setQuote('Please wait… finalizing the STON.fi preview.');
-   const [apiMod,coreMod,sdkMod,tonMod]=await Promise.all([apiSdk(),core(),sdk(),ton()]);
+   const [apiMod,coreMod,sdkMod,tonMod]=await withLpTimeout(Promise.all([apiSdk(),core(),sdk(),ton()]),15000,'STON.fi SDK loading');
    const client=new apiMod.StonApiClient();
    if(!lpPoolMetaPromise)lpPoolMetaPromise=(async()=>{
     const response=await fetch('https://api.ston.fi/v1/pools/by_market/'+encodeURIComponent(TON_MASTER)+'/'+encodeURIComponent(IFZI_MASTER));
@@ -5790,7 +5795,7 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
     return match;
    })().catch(error=>{lpPoolMetaPromise=null;throw error});
    if(!lpAssetMetaPromise)lpAssetMetaPromise=Promise.all([client.getAsset(TON_MASTER),client.getAsset(IFZI_MASTER)]).catch(error=>{lpAssetMetaPromise=null;throw error});
-   const [pool,assetPair]=await Promise.all([lpPoolMetaPromise,lpAssetMetaPromise]);
+   const [pool,assetPair]=await withLpTimeout(Promise.all([lpPoolMetaPromise,lpAssetMetaPromise]),15000,'STON.fi pool and asset lookup');
    if(!pool)throw new Error('The configured IFZI liquidity pool could not be found.');
    const poolAddress=pool.address||pool.poolAddress;
    if(await normalizeAddress(poolAddress)!==await normalizeAddress(POOL))throw new Error('STON.fi returned a different pool address. No transaction was prepared.');
@@ -5804,7 +5809,7 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
    const tonAddress=tonAsset.contractAddress||tonAsset.address,ifziAddress=ifziAsset.contractAddress||ifziAsset.address;
    if(await normalizeAddress(tonAddress)!==await normalizeAddress(TON_MASTER))throw new Error('STON.fi returned unexpected TON asset metadata.');
    if(await normalizeAddress(ifziAddress)!==await normalizeAddress(IFZI_MASTER))throw new Error('STON.fi returned an unexpected IFZI asset.');
-   const simulation=await getLpSimulation(lpDepositMode,tonRaw,ifziRaw);
+   const simulation=await withLpTimeout(getLpSimulation(lpDepositMode,tonRaw,ifziRaw),15000,'STON.fi liquidity simulation');
    if(simulation.provisionType!=='Arbitrary')throw new Error('STON.fi did not return an Arbitrary liquidity preview.');
    if(await normalizeAddress(simulation.tokenA)!==await normalizeAddress(tonAddress)||await normalizeAddress(simulation.tokenB)!==await normalizeAddress(ifziAddress))throw new Error('The simulation returned a different token pair.');
    const actualTon=String(simulation.tokenAUnits||'0'),actualIfzi=String(simulation.tokenBUnits||'0');
@@ -5830,7 +5835,7 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
     {...shared,sendTokenAddress:ifziAddress,sendAmount:actualIfzi,otherTokenAddress:tonAddress}
    ].filter(item=>BigInt(item.sendAmount)>0n);
    const isSingleSide=txsArgs.length===1;
-   const txParams=await Promise.all(txsArgs.map(async args=>{
+   const txParams=await withLpTimeout(Promise.all(txsArgs.map(async args=>{
     const sendIsTon=await normalizeAddress(args.sendTokenAddress)===await normalizeAddress(tonAddress);
     if(sendIsTon){
      const tonArgs={...args,proxyTon};
@@ -5839,7 +5844,7 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
     const otherIsTon=await normalizeAddress(args.otherTokenAddress)===await normalizeAddress(tonAddress);
     const jettonArgs={...args,otherTokenAddress:otherIsTon?proxyTon.address.toString():args.otherTokenAddress};
     return isSingleSide?router.getSingleSideProvideLiquidityJettonTxParams(jettonArgs):router.getProvideLiquidityJettonTxParams(jettonArgs);
-   }));
+   })),15000,'STON.fi wallet transaction preparation');
    const messages=txParams.map(params=>{
     const destination=coreMod.Address.parse(String(params?.to||'')).toString({urlSafe:true,bounceable:true,testOnly:false});
     const amount=String(params?.value||'');
@@ -5856,6 +5861,8 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
    if(quote)quote.textContent='Preview ready · '+amountLabel+' · estimated '+formatRaw(estimatedLp)+' LP · minimum after 1% slippage '+formatRaw(minLp)+' LP · '+messages.length+' wallet message(s).';
    setStatus('Preview ready. Tap once to open your registered wallet and approve the transaction.');
   }catch(error){
+   // Clear potentially stalled CDN/API promises so RETRY starts with fresh requests.
+   lpCorePromise=null;lpSdkPromise=null;lpTonPromise=null;lpApiSdkPromise=null;lpPoolMetaPromise=null;lpAssetMetaPromise=null;lpTonClient=null;
    lpQuote=null;lpPrepared=null;lpPreviewFailed=true;
    setQuote('No valid LP preview is available. '+(error?.message||String(error)));
    setStatus('LP preview failed: '+(error?.message||String(error))+'. No wallet transaction was sent. Tap RETRY LP PREVIEW after checking the amount.',true);
@@ -5953,7 +5960,8 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
    await ensureLpTonConnect();
    await refreshStatus();
    if(lpWalletCorrect&&!lpState?.pending_deposit){
-    await warmPromise;
+    // Warm-up runs in parallel; never let a stalled CDN request block the first quote forever.
+    void warmPromise;
     await loadQuote();
     // The private owner-only LP pilot supports TON-only, IFZI-only and combined deposits.
    }
