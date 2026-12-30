@@ -2584,6 +2584,7 @@ $('claimBtn').onclick=async()=>{
  $('claimBtn').disabled=true;let d;
  try{d=await api('/api/mining/claim','POST',{})}catch(e){msg('mineMsg','err',e.message);$('claimBtn').disabled=false;syncMineAction();return}
  if(!d.already)showRewardCelebration(d.reward,'پاداش استخراج ۲۴ ساعته');
+ const streakNotice=d.weekly_reward_credited?' · 7-day streak bonus +5,000 IFZI':(d.streak_days?' · automatic streak '+d.streak_days+'/7':'');
   if(d.available_rewards!==undefined)$('availableVault').textContent=String(d.available_rewards)+' IFZI';
   if(d.lifetime_mined!==undefined)$('lifetime').textContent=String(d.lifetime_mined)+' IFZI';
  // Start the next cycle immediately after a successful claim. A secondary
@@ -2608,7 +2609,7 @@ $('claimBtn').onclick=async()=>{
  try{
   await refresh();
   $('mineStatus').textContent='Next 24-hour cycle started';
-  msg('mineMsg','ok','Claimed '+d.reward+' IFZI. Next cycle started.');
+  msg('mineMsg','ok','Claimed '+d.reward+' IFZI. Next cycle started.'+streakNotice);
  }catch(e){
   // The cycle is already running; only the secondary account display failed.
   cycleEnd=next.ends_at;
@@ -2618,7 +2619,7 @@ $('claimBtn').onclick=async()=>{
   $('claimBtn').disabled=true;
   countdown();
   $('mineStatus').textContent='Mining is active. Account details could not refresh.';
-  msg('mineMsg','ok','Claimed '+d.reward+' IFZI. The next cycle is active; account details refresh failed: '+e.message);
+  msg('mineMsg','ok','Claimed '+d.reward+' IFZI. The next cycle is active'+streakNotice+'; account details refresh failed: '+e.message);
  }
  syncMineAction();
 };
