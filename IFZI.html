@@ -2031,9 +2031,12 @@ body{background-color:#07111d!important}
  <div class="ifzi-lp-action-card">
   <div class="ifzi-lp-action-title"><div><div class="eyebrow">ADD LIQUIDITY</div><h3 id="ifziLpActionHeading">LP I · Mining Level 12</h3></div><span class="ifzi-lp-step-pill" id="ifziLpStepPill">LEVEL 1 OF 4</span></div>
   <div class="ifzi-lp-user-inputs">
+   <label class="ifzi-lp-amount-label" for="ifziLpDepositMode">DEPOSIT TYPE</label>
+   <div class="ifzi-lp-mode-switch"><select id="ifziLpDepositMode" aria-label="LP deposit type"><option value="TON" selected>TON only</option><option value="IFZI">IFZI only</option><option value="BOTH">TON + IFZI</option></select></div>
    <div id="ifziLpTonField"><label class="ifzi-lp-amount-label" for="ifziLpTonAmount">TON AMOUNT</label><div class="ifzi-lp-amount-wrap"><input id="ifziLpTonAmount" type="text" inputmode="decimal" value="1" autocomplete="off" spellcheck="false"><b>TON</b></div></div>
+   <div id="ifziLpIfziField" hidden><label class="ifzi-lp-amount-label" for="ifziLpIfziAmount">IFZI AMOUNT</label><div class="ifzi-lp-amount-wrap"><input id="ifziLpIfziAmount" type="text" inputmode="decimal" value="" placeholder="Enter IFZI amount" autocomplete="off" spellcheck="false"><b>IFZI</b></div></div>
   </div>
-  <p class="ifzi-lp-fee-note">Deposit TON only. Enter the amount to add; STON.fi prepares the live liquidity preview and sends the TON transaction to your connected wallet for approval.</p>
+  <p class="ifzi-lp-fee-note" id="ifziLpFeeNote">TON only: enter any positive amount. The live STON.fi preview is prepared before confirmation; tapping the button opens your connected wallet.</p>
   <div class="ifzi-lp-quote" id="ifziLpQuote">Preparing a live STON.fi preview…</div>
   <button class="btn primary ifzi-lp-confirm-btn" type="button" id="ifziLpConfirmBtn" disabled>PREPARING WALLET TRANSACTION…</button>
   <p class="ifzi-lp-status" id="ifziLpStatus" role="status" aria-live="polite">No transaction is sent until you tap the button and approve it in your connected wallet.</p>
@@ -5737,6 +5740,12 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
   const ton=$id('ifziLpTonField'),ifzi=$id('ifziLpIfziField');
   if(ton)ton.hidden=lpDepositMode==='IFZI';
   if(ifzi)ifzi.hidden=lpDepositMode==='TON';
+  const note=$id('ifziLpFeeNote');
+  if(note)note.textContent=lpDepositMode==='TON'
+   ?'TON only: enter any positive amount. The live STON.fi preview is prepared before confirmation; tapping the button opens your connected wallet.'
+   :lpDepositMode==='IFZI'
+   ?'IFZI only: enter the IFZI amount. A small TON balance is still required in your wallet for network fees.'
+   :'TON + IFZI: enter both positive amounts. One wallet approval will contain the two STON.fi deposit messages.';
  }
  async function loadQuote(){
   if(lpBusy){if(lpDebounce)clearTimeout(lpDebounce);lpDebounce=setTimeout(()=>void loadQuote(),100);return;}
@@ -5750,9 +5759,8 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
   lpBusy=true;updateControls();setStatus('Please wait… preparing your LP preview.');
   try{
    if(!lpWalletCorrect)throw new Error('Connect the registered IFZI wallet on TON Mainnet first.');
-   lpDepositMode='TON';
-   const tonRaw=parseRaw($id('ifziLpTonAmount')?.value);
-   const ifziRaw='0';
+   const tonRaw=lpDepositMode==='IFZI'?'0':parseRaw($id('ifziLpTonAmount')?.value);
+   const ifziRaw=lpDepositMode==='TON'?'0':parseRaw($id('ifziLpIfziAmount')?.value);
    if(lpDepositMode==='TON'&&BigInt(tonRaw)<=0n)throw new Error('Enter a TON amount greater than zero.');
    if(lpDepositMode==='IFZI'&&BigInt(ifziRaw)<=0n)throw new Error('Enter an IFZI amount greater than zero.');
    if(lpDepositMode==='BOTH'&&(BigInt(tonRaw)<=0n||BigInt(ifziRaw)<=0n))throw new Error('Enter a positive TON amount and a positive IFZI amount.');
@@ -5894,8 +5902,14 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
  }
  function bindEvents(){
   if(lpInitialized)return;lpInitialized=true;
-  lpDepositMode='TON';
-  for(const id of ['ifziLpTonAmount']){
+  lpDepositMode=$id('ifziLpDepositMode')?.value||'TON';
+  $id('ifziLpDepositMode')?.addEventListener('change',()=>{
+   lpDepositMode=$id('ifziLpDepositMode').value;
+   updateModeFields();
+   if(lpDebounce)clearTimeout(lpDebounce);
+   void loadQuote();
+  });
+  for(const id of ['ifziLpTonAmount','ifziLpIfziAmount']){
    $id(id)?.addEventListener('input',()=>{
     if(id==='ifziLpIfziAmount')lpIfziAmountTouched=true;
     if(lpDebounce)clearTimeout(lpDebounce);
@@ -5932,7 +5946,7 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
     await warmPromise;
     await pricePromise;
     await loadQuote();
-    // The LP pilot is TON-only; no IFZI or combined simulations are started.
+    // The private owner-only LP pilot supports TON-only, IFZI-only and combined deposits.
    }
   }catch(error){setStatus('Wallet setup failed: '+(error?.message||String(error)),true)}
   if(!lpPollTimer)lpPollTimer=setInterval(()=>{if(!document.hidden&&token&&hasAdminSession(window.IFZI_USER_PROFILE))void refreshStatus()},20000);
