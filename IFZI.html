@@ -5907,12 +5907,12 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
    // This is the same stable path used by the earlier working LP approval handler.
    // Match the exact one-argument TonConnect call already used by the working
    // payment buttons elsewhere in this app. Do not pass redirect options here.
+   requestDispatched=true; // From this point the wallet may have received the request; never clear it as unsent.
    const sent=await walletClient.sendTransaction({
     validUntil:Math.floor(Date.now()/1000)+300,
     network:'-239',
     messages:prepared.messages
    });
-   requestDispatched=true;
    if(!sent?.boc)throw new Error('The connected wallet did not return a signed transaction. Check the wallet before retrying.');
    requestDispatched=true;
    setStatus('Wallet request delivered. Waiting for TON Mainnet to verify the LP tokens in your wallet.');
