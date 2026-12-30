@@ -918,7 +918,7 @@ body{background:radial-gradient(ellipse at 50% -18%,#284b72 0%,#101e35 37%,#080e
 .ifzi-adsgram-payout strong{color:#f6fbff;font:900 22px/1 'Space Grotesk',sans-serif}
 .ifzi-adsgram-payout span{margin-top:5px;color:#9fcaff;font-size:10px;font-weight:900;letter-spacing:.12em}
 .ifzi-adsgram-button{position:relative;z-index:1;width:100%;margin-top:15px;padding:13px 16px;border:1px solid rgba(153,205,255,.32);border-radius:13px;background:linear-gradient(100deg,#147fe0,#289af2)!important;color:white!important;font-size:12px;font-weight:900;letter-spacing:.06em;box-shadow:0 7px 18px rgba(26,111,191,.28)}
-.ifzi-adsgram-button:disabled{background:linear-gradient(100deg,#147fe0,#289af2)!important;color:#fff!important;opacity:.48;filter:saturate(.65);cursor:not-allowed}
+.ifzi-adsgram-button:disabled,.ifzi-adsgram-button.task-completed{background:linear-gradient(145deg,rgba(103,112,122,.35),rgba(57,64,72,.38))!important;color:#b8c0c8!important;border:1px solid rgba(190,200,210,.2)!important;box-shadow:none!important;opacity:.82;filter:grayscale(1);cursor:not-allowed}
 .ifzi-adsgram-status{margin:9px 0 0;color:#8ea4bd;text-align:center;font-size:10px;line-height:1.5}
 @media(max-width:390px){.ifzi-adsgram-main{grid-template-columns:48px minmax(0,1fr) auto;gap:9px}.ifzi-adsgram-art{width:48px;height:48px;border-radius:14px}.ifzi-adsgram-copy h3{font-size:13px}.ifzi-adsgram-payout strong{font-size:19px}}
 </style></style><script defer src="https://telegram.org/js/telegram-web-app.js?65"></script><style id="ifzi-feedline-visual-refresh">
@@ -3897,6 +3897,7 @@ setInterval(()=>{if(token)void loadNotifications()},20000);
   },300);
   button.addEventListener('click',async()=>{
    if(button.disabled||button.dataset.busy==='true')return;
+   let rewardCredited=false;
    button.dataset.busy='true';button.disabled=true;button.textContent='LOADING SPONSORED VIDEO…';
    try{
     if(!token)throw new Error('Connect your wallet and Telegram account first.');
@@ -3909,6 +3910,7 @@ setInterval(()=>{if(token)void loadNotifications()},20000);
     setStatus('Video completed. Waiting for AdsGram server confirmation…');
     const after=await waitForAdsgramCredit(before.rewarded_today,15000);
     if(after&&Number(after.rewarded_today)>Number(before.rewarded_today)){
+     rewardCredited=true;
      showRewardCelebration('1,000','AdsGram rewarded video');
      try{await refresh()}catch(refreshError){console.warn('Balance refresh after AdsGram reward failed:',refreshError)}
      setStatus('Success! 1,000 IFZI credited. Daily rewards used: '+after.rewarded_today+'/2.');
@@ -3921,9 +3923,10 @@ setInterval(()=>{if(token)void loadNotifications()},20000);
    finally{
     button.dataset.busy='false';
     const state=await api('/api/adsgram/status').catch(()=>null);
-    const exhausted=!!state&&Number(state.remaining)<=0;
+    const exhausted=rewardCredited||!!state&&Number(state.remaining)<=0;
     button.dataset.dailyComplete=exhausted?'true':'false';
-    button.textContent=exhausted?'DAILY VIDEO REWARDS COMPLETED':'WATCH VIDEO · EARN UP TO 2,000 IFZI / DAY';
+    button.classList.toggle('task-completed',exhausted);
+    button.textContent=exhausted?'✓ VIDEO REWARD COMPLETED':'WATCH VIDEO · EARN UP TO 2,000 IFZI / DAY';
     button.disabled=!token||!adsgramController||exhausted;
    }
   });
@@ -5861,15 +5864,14 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
    // The wallet is already connected before this button is enabled.
    // Use the normal TonConnectUI bridge flow (not the connect-and-act embedded flow).
    // This is the same stable path used by the earlier working LP approval handler.
+   // Match the exact one-argument TonConnect call already used by the working
+   // payment buttons elsewhere in this app. Do not pass redirect options here.
    const sent=await walletClient.sendTransaction({
     validUntil:Math.floor(Date.now()/1000)+300,
     network:'-239',
     messages:prepared.messages
-   },{
-    // Quote and payload are prepared before the tap; hand off directly to the connected wallet.
-    skipRedirectToWallet:'never',
-    onRequestSent:()=>{requestDispatched=true;setStatus('Wallet approval request sent. Confirm it in your wallet, then return to IFZI.')}
    });
+   requestDispatched=true;
    if(!sent?.boc)throw new Error('The connected wallet did not return a signed transaction. Check the wallet before retrying.');
    requestDispatched=true;
    setStatus('Wallet request delivered. Waiting for TON Mainnet to verify the LP tokens in your wallet.');
