@@ -5705,7 +5705,7 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
    }else if(Number(state.unlocked_tier)>=4){
     setStatus('All four LP levels are unlocked. Your LP tokens remain in your wallet; withdrawing can reduce your level.');
    }else{
-    setStatus('Your registered wallet is verified. Add TON, IFZI, or both to increase your verified LP value and qualify for the next level.');
+    setStatus('Your registered wallet is verified. Add TON to increase your verified LP value and qualify for the next level.');
    }
    if(lpPrepared&&state.latest_deposit?.id===lpPrepared.prep.id&&state.latest_deposit.status==='confirmed'){
     lpPrepared=null;lpQuote=null;lpSendAttempted=false;
@@ -5932,15 +5932,7 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
     await warmPromise;
     await pricePromise;
     await loadQuote();
-    // Simulate the two alternative modes in the background while the default
-    // 1 TON preview is ready. Switching modes then reuses these cached quotes.
-    const tonRaw=parseRaw($id('ifziLpTonAmount')?.value);
-    const ifziRaw=parseRaw($id('ifziLpIfziAmount')?.value);
-    // Warm alternative quote simulations without locking the LP action button.
-    void Promise.all([
-     getLpSimulation('IFZI','0',ifziRaw),
-     getLpSimulation('BOTH',tonRaw,ifziRaw)
-    ]).catch(error=>console.warn('An alternative LP preview will retry when selected:',error));
+    // The LP pilot is TON-only; no IFZI or combined simulations are started.
    }
   }catch(error){setStatus('Wallet setup failed: '+(error?.message||String(error)),true)}
   if(!lpPollTimer)lpPollTimer=setInterval(()=>{if(!document.hidden&&token&&hasAdminSession(window.IFZI_USER_PROFILE))void refreshStatus()},20000);
