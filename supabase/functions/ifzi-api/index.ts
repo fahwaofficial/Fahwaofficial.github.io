@@ -1224,14 +1224,22 @@ async function getIfziLpUserSnapshot(c:any,user:User){
   let rewardedTier=Number(position?.rewarded_tier||0);
   for(let tier=rewardedTier+1;tier<=unlockedTier;tier++){
     const rewardRaw=(5_000n*UNIT).toString(),rewardRef='ifzi-lp-user:'+String(user.id)+':'+tier;
-    await c.env.DB.prepare("WITH inserted AS (INSERT INTO pool_ledger(id,event_type,user_id,amount_raw,reference_id,created_at) VALUES(?,'task_reward',?,?,?,?) ON CONFLICT(event_type,reference_id) DO NOTHING RETURNING amount_raw) INSERT INTO reward_balances(user_id,available_raw,total_earned_raw,total_referral_raw) SELECT ?,amount_raw,amount_raw,'0' FROM inserted ON CONFLICT(user_id) DO UPDATE SET available_raw=(COALESCE(NULLIF(reward_balances.available_raw,''),'0')::numeric+EXCLUDED.available_raw::numeric)::text,total_earned_raw=(COALESCE(NULLIF(reward_balances.total_earned_raw,''),'0')::numeric+EXCLUDED.total_earned_raw::numeric)::text").bind(crypto.randomUUID(),String(user.id),rewardRaw,rewardRef,nowSec(),String(user.id)).run();
-    await c.env.DB.prepare('UPDATE ifzi_lp_user_positions SET rewarded_tier=GREATEST(rewarded_tier,?),updated_at=now() WHERE user_id=?').bind(tier,String(user.id)).run();
-    rewardedTier=tier;
+    const rewardResults=await c.env.DB.batch([
+      c.env.DB.prepare("UPDATE pool_state SET distributed_raw=CAST(distributed_raw AS INTEGER)+? WHERE id=1 AND CAST(total_raw AS INTEGER)-CAST(distributed_raw AS INTEGER)-CAST(reserved_raw AS INTEGER)>=? AND NOT EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='task_reward' AND reference_id=?)").bind(rewardRaw,rewardRaw,rewardRef),
+      c.env.DB.prepare("INSERT INTO pool_ledger(id,event_type,user_id,amount_raw,reference_id,created_at) SELECT ?,'task_reward',?,?,?,? WHERE changes()=1 ON CONFLICT(event_type,reference_id) DO NOTHING").bind(crypto.randomUUID(),String(user.id),rewardRaw,rewardRef,nowSec()),
+      c.env.DB.prepare("INSERT INTO reward_balances(user_id,available_raw,total_earned_raw,total_referral_raw) SELECT ?,?,?,'0' WHERE changes()=1 ON CONFLICT(user_id) DO UPDATE SET available_raw=(COALESCE(NULLIF(reward_balances.available_raw,''),'0')::numeric+EXCLUDED.available_raw::numeric)::text,total_earned_raw=(COALESCE(NULLIF(reward_balances.total_earned_raw,''),'0')::numeric+EXCLUDED.total_earned_raw::numeric)::text").bind(String(user.id),rewardRaw,rewardRaw),
+      c.env.DB.prepare('UPDATE ifzi_lp_user_positions SET rewarded_tier=GREATEST(rewarded_tier,?),updated_at=now() WHERE user_id=? AND changes()=1').bind(tier,String(user.id))
+    ]);
+    if(rewardResults.every(result=>result.meta.changes===1))rewardedTier=tier;
+    else{
+      console.warn('IFZI LP tier unlocked but 5,000 IFZI reward is waiting for available reward-pool allocation.',{userId:String(user.id),tier});
+      break;
+    }
   }
   const latestPending=await c.env.DB.prepare("SELECT id,deposit_mode,ton_amount_raw,ifzi_amount_raw,created_at FROM ifzi_lp_user_deposits WHERE user_id=? AND status='pending' ORDER BY created_at DESC LIMIT 1").bind(String(user.id)).first() as any;
   const latestDeposit=await c.env.DB.prepare("SELECT id,status,tx_hash,created_at,confirmed_at FROM ifzi_lp_user_deposits WHERE user_id=? ORDER BY created_at DESC LIMIT 1").bind(String(user.id)).first() as any;
   const levels=IFZI_LP_USER_TIER_THRESHOLDS.map((threshold,index)=>({tier:index+1,level:12+index,threshold_ton:fmt(threshold),unlocked:unlockedTier>=index+1}));
-  return {telegram_id:telegramId,wallet_raw:walletRaw,lp_jetton_master:IFZI_LP_PILOT_MASTER_RAW,current_lp_raw:current.toString(),lp_ton_equivalent:fmt(tonEquivalentRaw),lp_bonus_percent:boost.bonusPercent,unlocked_tier:unlockedTier,next_tier:unlockedTier<4?unlockedTier+1:null,rewarded_tier:rewardedTier,pending_deposit:latestPending?{id:String(latestPending.id),deposit_mode:String(latestPending.deposit_mode),ton_amount:fmt(latestPending.ton_amount_raw),ifzi_amount:fmt(latestPending.ifzi_amount_raw),created_at:latestPending.created_at}:null,latest_deposit:latestDeposit?{id:String(latestDeposit.id),status:String(latestDeposit.status),tx_hash:latestDeposit.tx_hash||null}:null,levels};
+  return {telegram_id:telegramId,wallet_raw:walletRaw,lp_jetton_master:IFZI_LP_PILOT_MASTER_RAW,current_lp_raw:current.toString(),lp_ton_equivalent:fmt(tonEquivalentRaw),lp_bonus_percent:boost.bonusPercent,unlocked_tier:unlockedTier,next_tier:unlockedTier<4?unlockedTier+1:null,rewarded_tier:rewardedTier,reward_pending:rewardedTier<unlockedTier,pending_deposit:latestPending?{id:String(latestPending.id),deposit_mode:String(latestPending.deposit_mode),ton_amount:fmt(latestPending.ton_amount_raw),ifzi_amount:fmt(latestPending.ifzi_amount_raw),created_at:latestPending.created_at}:null,latest_deposit:latestDeposit?{id:String(latestDeposit.id),status:String(latestDeposit.status),tx_hash:latestDeposit.tx_hash||null}:null,levels};
 }
 
 
