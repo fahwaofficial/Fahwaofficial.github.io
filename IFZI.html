@@ -3129,7 +3129,9 @@ $('boostVerifyRecent').onclick=async()=>{
  }catch(e){msg('boostMsg','err',e.message)}
  finally{$('boostVerifyRecent').disabled=false;$('boostVerifyRecent').textContent=ifziRuntimeText('boostVerifyAction');boostBusy=false;void loadWithdrawalEligibility()}
 };
-$('boostPay').onclick=async()=>{
+$('boostPay').onclick=async(event)=>{
+ // This payment button must never bubble into any surrounding social-task click handler.
+ event?.preventDefault?.();event?.stopPropagation?.();
  if(boostBusy)return;
  boostBusy=true;$('boostPay').disabled=true;$('boostPay').textContent=ifziRuntimeText('boostVerify');
  try{
@@ -3137,8 +3139,11 @@ $('boostPay').onclick=async()=>{
   // Only a signed BOC or a server-confirmed pending payment may block a new wallet request.
   // A stale local timestamp from a rejected click must never suppress future payment taps.
   if(pendingBoostBoc){boostBusy=false;await retryPendingBoostOnReturn();return}
-  const client=ui;
+  // Always obtain the canonical TON Connect UI instance used by the wallet button.
+  // Do not use a social-link fallback or navigate away from the mini-app.
+  const client=await ensureTonConnectUI();
   if(!client?.wallet?.account?.address)throw new Error('Reconnect your TON wallet, then try again.');assertLinkedWallet(client);
+  if(client.wallet.account.chain&&String(client.wallet.account.chain)!=='-239')throw new Error('Switch your connected wallet to TON Mainnet, then retry.');
   const config=boostConfigCache||await preloadBoostConfig();
   const currentBoostReward=Number(config.reward||5000);
   $('boostPay').textContent=ifziRuntimeText('boostPay').replace(/5[,.٬]?000|5000/g,currentBoostReward.toLocaleString());
@@ -3147,7 +3152,9 @@ $('boostPay').onclick=async()=>{
   let boc=pendingBoostBoc;
   if(!boc){
    // Call TonConnect synchronously from the tap; never include the unsupported `from` field.
-   const walletRequest=client.sendTransaction({validUntil:Math.floor(Date.now()/1000)+300,network:'-239',messages:[{address:config.receiver,amount:config.amountNano}]});
+   if(!config?.receiver||!/^\d+$/.test(String(config.amountNano||''))||BigInt(String(config.amountNano))!==50000000n)throw new Error('The official 0.05 TON payment request is not valid. No wallet request was sent.');
+   // TonConnect opens the user's connected wallet for explicit approval. The app never signs or sends by itself.
+   const walletRequest=client.sendTransaction({validUntil:Math.floor(Date.now()/1000)+300,network:'-239',messages:[{address:config.receiver,amount:'50000000'}]});
    const sent=await walletRequest;
    if(!sent?.boc){
     msg('boostMsg','err','The wallet did not return a signed transaction. No payment was recorded; tap again to retry.');
