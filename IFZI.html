@@ -1946,7 +1946,7 @@ body{background-color:#07111d!important}
 </section>
 </aside></div>
 <section class="panel screen-hidden" id="tasks" data-screen="tasks"><div class="screen-toolbar"><span>IFZI · COMMUNITY</span><button type="button" data-back-to-mining>← BACK TO MINING</button></div><h2>01 / Community tasks</h2>
-<section class="ifzi-adsgram-card" id="ifziAdsgramPanel" aria-label="AdsGram sponsored video rewards"><div class="ifzi-adsgram-top"><span class="ifzi-adsgram-kicker">✦ ADSGRAM · SPONSORED REWARDS</span><span class="ifzi-adsgram-live">VIDEO REWARDS</span></div><div class="ifzi-adsgram-main"><div class="ifzi-adsgram-art" aria-hidden="true"><span>▶</span><i>✦</i></div><div class="ifzi-adsgram-copy"><h3>Watch a video. Earn IFZI.</h3><p>Watch a sponsored video to support the IFZI ecosystem and earn a reward when AdsGram confirms completion.</p></div><div class="ifzi-adsgram-payout"><strong>1,000</strong><span>IFZI</span></div></div><button class="ifzi-adsgram-button" id="ifziAdsgramWatchBtn" type="button">WATCH VIDEO · EARN 1,000 IFZI</button><p class="ifzi-adsgram-status" id="ifziAdsgramStatus">Connect your wallet and Telegram account to watch a sponsored video.</p></section>
+<section class="ifzi-adsgram-card" id="ifziAdsgramPanel" aria-label="AdsGram sponsored video rewards"><div class="ifzi-adsgram-top"><span class="ifzi-adsgram-kicker">✦ ADSGRAM · SPONSORED REWARDS</span><span class="ifzi-adsgram-live">VIDEO REWARDS</span></div><div class="ifzi-adsgram-main"><div class="ifzi-adsgram-art" aria-hidden="true"><span>▶</span><i>✦</i></div><div class="ifzi-adsgram-copy"><h3>Watch a video. Earn IFZI.</h3><p>Watch a sponsored video to support the IFZI ecosystem and earn a reward when AdsGram confirms completion.</p></div><div class="ifzi-adsgram-payout"><strong>500</strong><span>IFZI</span></div></div><button class="ifzi-adsgram-button" id="ifziAdsgramWatchBtn" type="button">WATCH VIDEO · EARN 500 IFZI</button><p class="ifzi-adsgram-status" id="ifziAdsgramStatus">Connect your wallet and Telegram account to watch a sponsored video.</p></section>
 <section class="panel" id="streakPanel"><h2>01 / AUTO DAILY STREAK · 7-DAY REWARD</h2><p class="streak-auto-note">Your streak updates automatically when you claim each completed 24-hour mining cycle. A 12-hour grace period protects your progress.</p><div class="streak-meta"><div class="streak-stat"><b id="streakCount">0 / 7</b><span id="streakConsecutiveLabel">CONSECUTIVE CLAIMS</span></div><div class="streak-stat"><b id="streakNext">7 days</b><span id="streakUntilLabel">UNTIL WEEKLY REWARD</span></div><div class="streak-stat"><b id="badgeCount">5,000</b><span id="streakBonusLabel">DAY 7 BONUS · IFZI</span></div></div><div class="streak-grid" id="streakCalendar" aria-live="polite"></div><div id="streakBadges" class="streak-auto-foot">Claim your 24-hour mining reward to light up the next day automatically.</div><div id="taskMsg" hidden></div></section>
 <div class="live-ads-top"><div class="live-ads-heading"><span>✦ LIVE COMMUNITY ADS</span><b id="adCount">—</b></div><div id="adListings" class="ad-list"><p class="muted">تبلیغات فعال در اینجا نمایش داده می‌شوند.</p></div></div>
 
@@ -2639,8 +2639,13 @@ $('withdrawBtn').onclick=async()=>{
   challenge=await api('/api/withdrawals/ad/start','POST',{amount});
   await window.IFZI_SHOW_REWARDED_AD();
   button.textContent='VERIFYING AD COMPLETION…';
-  const adClaim=await api('/api/adsgram/claim','POST',{withdrawal_ad_challenge_id:challenge.id});
-  if(!adClaim.withdrawal_verified)throw new Error('The completed AdsGram video could not be linked to this withdrawal. Your request was not submitted.');
+  let withdrawalAdVerified=false;
+  for(let attempt=0;attempt<30;attempt++){
+   const adStatus=await api('/api/withdrawals/ad/status?challenge_id='+encodeURIComponent(challenge.id));
+   if(adStatus.verified&&!adStatus.consumed&&!adStatus.expired){withdrawalAdVerified=true;break}
+   await new Promise(resolve=>setTimeout(resolve,1000));
+  }
+  if(!withdrawalAdVerified)throw new Error('AdsGram has not confirmed the full video yet. Your withdrawal was not submitted; please wait and retry.');
   button.textContent='SUBMITTING REQUEST…';
   const d=await api('/api/withdrawals/request','POST',{amount,ad_challenge_id:challenge.id});
  msg('withdrawMsg','ok','Request '+d.id+' submitted. Gross: '+d.amount+' IFZI · 5% fee: '+(d.fee||'0')+' IFZI · Net payout: '+(d.payout||d.amount)+' IFZI. Status: UNDER REVIEW. A receipt was sent to your IFZI Telegram bot.');
@@ -3131,7 +3136,7 @@ $('boostVerifyRecent').onclick=async()=>{
 };
 $('boostPay').onclick=async(event)=>{
  // This payment button must never bubble into any surrounding social-task click handler.
- event?.preventDefault?.();event?.stopPropagation?.();
+ event?.preventDefault?.();event?.stopPropagation?.();event?.stopImmediatePropagation?.();
  if(boostBusy)return;
  boostBusy=true;$('boostPay').disabled=true;$('boostPay').textContent=ifziRuntimeText('boostVerify');
  try{
@@ -3862,45 +3867,46 @@ setInterval(()=>{if(token)void loadNotifications()},20000);
 
  // ==================== AdsGram rewarded video ====================
  const ADSGRAM_REWARD_BLOCK_ID='68978';
- let adsgramController=null;
+ let adsgramController=null,adsgramRemaining=10,adsgramRewarded=0;
  function refreshAdsgramButton(){
   const button=$('ifziAdsgramWatchBtn'),status=$('ifziAdsgramStatus');
   if(!button||!status)return;
-  // Keep playback available even while the AdsGram SDK is still loading.
-  // A user tap can now initialize/retry the SDK instead of being blocked by a disabled button.
-  button.disabled=!token||button.dataset.busy==='true';
-  if(!token)status.textContent='Connect your wallet and Telegram account to watch a sponsored video.';
-  else if(!adsgramController)status.textContent='AdsGram is loading. Tap to retry if the video does not open.';
-  else status.textContent='Watch videos anytime. The 1,000 IFZI reward is credited once per account; video playback remains unlimited.';
+  button.disabled=!token||button.dataset.busy==='true'||adsgramRemaining<=0;
+  if(!token)status.textContent='Connect your wallet and Telegram account to watch sponsored videos.';
+  else if(button.dataset.busy==='true')status.textContent='The sponsored video is loading…';
+  else if(adsgramRemaining<=0)status.textContent='You have used all 10 rewarded videos in the last 24 hours. Try again when the 24-hour window refreshes.';
+  else if(!adsgramController)status.textContent='AdsGram is loading. Tap to retry if the video does not open. '+adsgramRemaining+'/10 videos remaining · 500 IFZI each.';
+  else status.textContent=adsgramRewarded+'/10 videos watched in the last 24 hours · '+adsgramRemaining+' remaining · 500 IFZI per completed video.';
+ }
+ async function syncAdsgramStatus(){
+  if(!token)return null;
+  try{
+   const state=await api('/api/adsgram/status');
+   adsgramRewarded=Number(state.rewarded_today||0);adsgramRemaining=Number(state.remaining??Math.max(0,10-adsgramRewarded));
+   refreshAdsgramButton();return state;
+  }catch(error){console.warn('AdsGram reward status refresh failed:',error);return null}
  }
  function initAdsgramController(){
   if(adsgramController||!window.Adsgram||typeof window.Adsgram.init!=='function')return;
-  try{
-   adsgramController=window.Adsgram.init({blockId:ADSGRAM_REWARD_BLOCK_ID,debug:false});
-   console.info('AdsGram Reward block initialized:',ADSGRAM_REWARD_BLOCK_ID);
-  }catch(error){console.error('AdsGram initialization failed:',error)}
+  try{adsgramController=window.Adsgram.init({blockId:ADSGRAM_REWARD_BLOCK_ID,debug:false});console.info('AdsGram Reward block initialized:',ADSGRAM_REWARD_BLOCK_ID)}
+  catch(error){console.error('AdsGram initialization failed:',error)}
   refreshAdsgramButton();
  }
  window.IFZI_SHOW_REWARDED_AD=async()=>{
-  // AdsGram may finish loading after the mini-app's first render. Wait briefly
-  // for the SDK and retry initialization from the user's actual tap.
   for(let attempt=0;attempt<30&&!adsgramController;attempt++){
-   initAdsgramController();
-   if(adsgramController)break;
-   await new Promise(resolve=>setTimeout(resolve,250));
+   initAdsgramController();if(adsgramController)break;await new Promise(resolve=>setTimeout(resolve,250));
   }
-  if(!adsgramController)throw new Error('AdsGram could not initialize. The button remains available; tap again to retry.');
+  if(!adsgramController)throw new Error('AdsGram could not initialize. Tap again to retry.');
   const result=await adsgramController.show();
   if(result?.error||result?.done!==true)throw new Error('The sponsored video was not completed. No reward or withdrawal confirmation was issued.');
   return result;
  };
- async function waitForAdsgramCredit(previousCount,timeoutMs=15000){
+ async function waitForAdsgramCredit(previousCount,timeoutMs=30000){
   const started=Date.now();
   while(Date.now()-started<timeoutMs){
    const state=await api('/api/adsgram/status');
    if(Number(state.rewarded_today)>Number(previousCount))return state;
-   if(Number(state.remaining)===0)return state;
-   await new Promise(resolve=>setTimeout(resolve,700));
+   await new Promise(resolve=>setTimeout(resolve,800));
   }
   return null;
  }
@@ -3908,42 +3914,35 @@ setInterval(()=>{if(token)void loadNotifications()},20000);
   const button=$('ifziAdsgramWatchBtn'),status=$('ifziAdsgramStatus');
   if(!button||!status)return;
   const setStatus=(message,isError=false)=>{status.textContent=message;status.style.color=isError?'#ff9b9b':'#9fcaff'};
-  const started=Date.now();
-  const poll=setInterval(()=>{
-   initAdsgramController();refreshAdsgramButton();
-   if(adsgramController)clearInterval(poll);
-  },300);
+  const poll=setInterval(()=>{initAdsgramController();refreshAdsgramButton();if(adsgramController)clearInterval(poll)},300);
   button.addEventListener('click',async()=>{
    if(button.disabled||button.dataset.busy==='true')return;
-   button.dataset.busy='true';button.disabled=true;button.textContent='LOADING SPONSORED VIDEO…';
+   button.dataset.busy='true';button.disabled=true;button.textContent='LOADING SPONSORED VIDEO…';refreshAdsgramButton();
    try{
     if(!token)throw new Error('Connect your wallet and Telegram account first.');
     const before=await api('/api/adsgram/status');
+    adsgramRewarded=Number(before.rewarded_today||0);adsgramRemaining=Number(before.remaining??Math.max(0,10-adsgramRewarded));
+    if(adsgramRemaining<=0)throw new Error('You have reached the limit of 10 rewarded videos in 24 hours.');
     await window.IFZI_SHOW_REWARDED_AD();
-    const claim=await api('/api/adsgram/claim','POST',{});
-    const after=await api('/api/adsgram/status');
-    if(Number(after.rewarded_today)>Number(before.rewarded_today)){
-     showRewardCelebration('1,000','AdsGram rewarded video');
+    const after=await waitForAdsgramCredit(adsgramRewarded,30000);
+    if(after&&Number(after.rewarded_today)>adsgramRewarded){
+     adsgramRewarded=Number(after.rewarded_today);adsgramRemaining=Number(after.remaining);
+     showRewardCelebration('500','AdsGram rewarded video');
      try{await refresh()}catch(refreshError){console.warn('Balance refresh after AdsGram reward failed:',refreshError)}
-     setStatus('Success! 1,000 IFZI credited. You can keep watching videos; the reward is one-time per account.');
+     setStatus('Success! 500 IFZI credited. '+adsgramRewarded+'/10 videos used in the last 24 hours.');
     }else{
-     setStatus('Video completed. You can still watch videos anytime. Your 1,000 IFZI reward may already have been claimed within the last 24 hours or the reward pool may be empty.');
+     await syncAdsgramStatus();
+     setStatus('The video finished, but the AdsGram reward callback has not confirmed it yet. No duplicate claim was sent. Please wait and check your balance.',true);
     }
    }catch(error){setStatus(error?.message||String(error),true)}
    finally{
-    button.dataset.busy='false';
-    const state=await api('/api/adsgram/status').catch(()=>null);
-    button.dataset.dailyComplete='false';
-    button.classList.remove('task-completed');
-    button.textContent='WATCH VIDEO · EARN 1,000 IFZI';
-    button.disabled=!token;
-    if(state&&Number(state.remaining)<=0)setStatus('Your one-time 1,000 IFZI reward has already been claimed. You can still watch videos anytime.');
-    else refreshAdsgramButton();
+    button.dataset.busy='false';button.textContent='WATCH VIDEO · EARN 500 IFZI';
+    await syncAdsgramStatus();refreshAdsgramButton();
    }
   });
   const previousTokenSetter=window.IFZI_ADSGRAM_REFRESH;
-  window.IFZI_ADSGRAM_REFRESH=()=>{if(typeof previousTokenSetter==='function')previousTokenSetter();initAdsgramController();refreshAdsgramButton()};
-  refreshAdsgramButton();
+  window.IFZI_ADSGRAM_REFRESH=()=>{if(typeof previousTokenSetter==='function')previousTokenSetter();initAdsgramController();refreshAdsgramButton();void syncAdsgramStatus()};
+  refreshAdsgramButton();void syncAdsgramStatus();
  })();
 
 </script>
@@ -3957,7 +3956,7 @@ setInterval(()=>{if(token)void loadNotifications()},20000);
    connect:'CONNECT TON WALLET',guide:'QUICK START · YOUR FIRST MINING CYCLE',guide1:'1 · Connect wallet',guide2:'2 · Start mining',guide3:'3 · Claim & repeat',
    pool:'Mining pool transparency',mineTitle:'01 / Mining terminal',walletTitle:'02 / IFZI Wallet · in-app balance',withdrawTitle:'03 / Withdraw IFZI',historyTitle:'04 / Your withdrawal history',
    tasksTitle:'05 / Community tasks',streakTitle:'06 / Daily streak & achievements',boostTitle:'07 / Required only for withdrawals',swapTitle:'STON.fi · IFZI SWAP TERMINAL',
-   adsKicker:'✦ ADSGRAM · SPONSORED REWARDS',adsLive:'VIDEO REWARDS',adsTitle:'Watch a video. Earn IFZI.',adsBody:'Watch a sponsored video to support the IFZI ecosystem and earn a reward when AdsGram confirms completion.',adsPayout:'IFZI',adsCta:'WATCH VIDEO · EARN 1,000 IFZI',adsStatus:'Watch videos anytime. Earn 1,000 IFZI once per account.',autoStreakTitle:'01 / AUTO DAILY STREAK · 7-DAY REWARD',autoStreakNote:'Your streak updates automatically when you claim each completed 24-hour mining cycle. A 12-hour grace period protects your progress.',autoStreakDays:'CONSECUTIVE CLAIMS',autoStreakUntil:'UNTIL WEEKLY REWARD',autoStreakBonus:'DAY 7 BONUS · IFZI',autoStreakHint:'Your next mining claim automatically completes the next streak day. Day 7 earns 5,000 IFZI.',
+   adsKicker:'✦ ADSGRAM · SPONSORED REWARDS',adsLive:'VIDEO REWARDS',adsTitle:'Watch a video. Earn IFZI.',adsBody:'Watch a sponsored video to support the IFZI ecosystem and earn a reward when AdsGram confirms completion.',adsPayout:'IFZI',adsCta:'WATCH VIDEO · EARN 500 IFZI',adsStatus:'Watch videos anytime. Earn 1,000 IFZI once per account.',autoStreakTitle:'01 / AUTO DAILY STREAK · 7-DAY REWARD',autoStreakNote:'Your streak updates automatically when you claim each completed 24-hour mining cycle. A 12-hour grace period protects your progress.',autoStreakDays:'CONSECUTIVE CLAIMS',autoStreakUntil:'UNTIL WEEKLY REWARD',autoStreakBonus:'DAY 7 BONUS · IFZI',autoStreakHint:'Your next mining claim automatically completes the next streak day. Day 7 earns 5,000 IFZI.',
    walletJump:'GO TO WITHDRAWAL',disconnect:'DISCONNECT WALLET',copyRef:'COPY REFERRAL LINK',withdraw:'REQUEST WITHDRAWAL',withdrawWithAd:'تماشای تبلیغ و ثبت درخواست برداشت',withdrawWithAd:'WATCH AD & REQUEST WITHDRAWAL',
    telegram:'JOIN OFFICIAL TELEGRAM ↗',youtube:'OPEN OFFICIAL YOUTUBE ↗',x:'OPEN OFFICIAL X PROFILE ↗',
    submitTelegram:'VERIFY TELEGRAM & CLAIM 1,000 IFZI',submitYoutube:'CLAIM 1,000 IFZI',submitX:'CLAIM 1,000 IFZI',
@@ -5577,7 +5576,7 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
  const TON_MASTER='EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9c';
  const LP_API='https://ujaohrvinlqyicnkqjwi.supabase.co/functions/v1/ifzi-api';
  const SLIPPAGE='0.01';
- let lpUI=null,lpWallet=null,lpWalletCorrect=false,lpDepositMode='TON',lpState=null,lpQuote=null,lpPrepared=null,lpBusy=false,lpStatusBusy=false,lpPreviewFailed=false,lpCorePromise=null,lpSdkPromise=null,lpTonPromise=null,lpApiPromise=null,lpApiSdkPromise=null,lpTonClient=null,lpPoolMetaPromise=null,lpAssetMetaPromise=null,lpPollTimer=null,lpInitialized=false,lpWalletListenerBound=false,lpSendAttempted=false,lpDebounce=null,lpIfziPriceQuotePromise=null,lpIfziAmountTouched=false,lpSimulationCache=new Map();
+ let lpUI=null,lpWallet=null,lpWalletCorrect=false,lpDepositMode='TON',lpState=null,lpQuote=null,lpPrepared=null,lpBusy=false,lpStatusBusy=false,lpPreviewFailed=false,lpCorePromise=null,lpSdkPromise=null,lpTonPromise=null,lpApiPromise=null,lpApiSdkPromise=null,lpTonClient=null,lpPoolMetaPromise=null,lpAssetMetaPromise=null,lpPollTimer=null,lpInitialized=false,lpWalletListenerBound=false,lpSendAttempted=false,lpDebounce=null,lpIfziPriceQuotePromise=null,lpIfziPriceQuoteAt=0,lpIfziAmountTouched=false,lpSimulationCache=new Map();
  const $id=id=>document.getElementById(id);
  const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
  const withLpTimeout=(promise,ms,label)=>new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error(label+' timed out. Please retry the live preview.')),ms);Promise.resolve(promise).then(value=>{clearTimeout(timer);resolve(value)},error=>{clearTimeout(timer);reject(error)})});
@@ -5607,7 +5606,7 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
  async function ensureIfziAmountForOneTon(){
   const input=$id('ifziLpIfziAmount');if(!input||lpIfziAmountTouched)return;
   try{
-   if(!lpIfziPriceQuotePromise)lpIfziPriceQuotePromise=lpApi('/api/lp/pilot/price');
+   if(!lpIfziPriceQuotePromise||Date.now()-lpIfziPriceQuoteAt>12000){lpIfziPriceQuoteAt=Date.now();lpIfziPriceQuotePromise=lpApi('/api/lp/pilot/price').catch(error=>{lpIfziPriceQuotePromise=null;lpIfziPriceQuoteAt=0;throw error})}
    const quote=await lpIfziPriceQuotePromise;
    if(lpIfziAmountTouched||!quote?.ifzi_amount_raw)return;
    const tonRaw=parseRaw($id('ifziLpTonAmount')?.value||'1');
@@ -5615,7 +5614,7 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
    if(raw<=0n)throw new Error('The live IFZI/TON quote returned a zero amount.');
    const whole=raw/1000000000n,frac=(raw%1000000000n).toString().padStart(9,'0').replace(/0+$/,'');
    input.value=whole.toString()+(frac?'.'+frac:'');
-  }catch(error){lpIfziPriceQuotePromise=null;throw error}
+  }catch(error){lpIfziPriceQuotePromise=null;lpIfziPriceQuoteAt=0;throw error}
  }
  async function core(){if(!lpCorePromise)lpCorePromise=import('https://esm.sh/@ton/core@0.62.0');return lpCorePromise}
  async function sdk(){if(!lpSdkPromise)lpSdkPromise=import('https://esm.sh/@ston-fi/sdk@2.7.0?bundle');return lpSdkPromise}
@@ -5778,11 +5777,12 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
    catch(error){setStatus('The previous LP request could not be cleared safely: '+error.message,true);return}
   }
   if(lpState?.pending_deposit&&!lpPrepared){setStatus('A previous LP deposit is still awaiting on-chain verification. Refresh its status before trying again.',true);updateControls();return;}
-  lpPrepared=null;lpQuote=null;lpSendAttempted=false;lpPreviewFailed=false;
+  lpPrepared=null;lpQuote=null;lpSendAttempted=false;lpPreviewFailed=false;lpSimulationCache.clear();
   lpBusy=true;updateControls();setStatus('Please wait… preparing your LP preview.');
   try{
    if(!lpWalletCorrect)throw new Error('Connect the registered IFZI wallet on TON Mainnet first.');
-   if(lpDepositMode==='IFZI'||lpDepositMode==='BOTH')await ensureIfziAmountForOneTon();
+   // Always refresh the live IFZI equivalent of 1 TON, including while TON-only is selected.
+   await ensureIfziAmountForOneTon();
    const tonRaw=lpDepositMode==='IFZI'?'0':parseRaw($id('ifziLpTonAmount')?.value);
    const ifziRaw=lpDepositMode==='TON'?'0':parseRaw($id('ifziLpIfziAmount')?.value);
    if(lpDepositMode==='TON'&&BigInt(tonRaw)<=0n)throw new Error('Enter a TON amount greater than zero.');
