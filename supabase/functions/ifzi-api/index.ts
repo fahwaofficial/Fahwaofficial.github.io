@@ -2885,6 +2885,23 @@ async function readStreak(c:any,userId:string){
   const pendingWeekly=await c.env.DB.prepare("SELECT sr.cycle_start_date,sr.reward_raw FROM streak_rewards sr WHERE sr.user_id=? AND CAST(sr.reward_raw AS INTEGER)>=5000000000000 AND NOT EXISTS(SELECT 1 FROM pool_ledger pl WHERE pl.event_type='daily_checkin' AND pl.reference_id='weekly:'||sr.user_id||':'||sr.cycle_start_date) AND NOT EXISTS(SELECT 1 FROM pool_ledger pl WHERE pl.event_type='daily_checkin' AND pl.reference_id=sr.user_id||':'||sr.cycle_start_date||':7') ORDER BY sr.created_at ASC LIMIT 1").bind(userId).first() as any;
   return {today,claim_ready:claimReady,daily_task_expires_at:Number(dailyWindow?.expires_at||0),daily_task_remaining_seconds:claimReady?Math.max(0,Number(dailyWindow.expires_at)-now):0,daily_task_available:claimReady,streak_days:streakDays,continuous_days:raw,last_checkin:lastEntry?.date||null,last_checkin_at:lastAt,next_checkin_at:lastAt?lastAt+DAY_SECONDS:0,checkin_remaining_seconds:checkinRemaining,grace_expires_at:lastAt?lastAt+MAX_GAP:0,grace_remaining_seconds:graceRemaining,can_checkin:canCheckin,calendar,badges:badges.results||[],badge_count:(badges.results||[]).length,cycle_start_date:cycleStart,next_weekly_milestone:streakDays===0?7:streakDays<7?7:null,weekly_reward_available:!!pendingWeekly,weekly_reward_amount:pendingWeekly?fmt(pendingWeekly.reward_raw):'0'};
 }
+app.post('/api/adsgram/reward',async c=>{
+  const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
+  let body:any={};try{body=await c.req.json()}catch{return jsonError(c,'Invalid request body',400)}
+  const sessionId=String(body?.ad_session_id||'');
+  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(sessionId))return jsonError(c,'Invalid ad session reference',400);
+  const now=nowSec(),reward=1000n*UNIT,reference='adsgram:'+user.id+':'+sessionId;
+  // One rewarded-video credit per account per 30 seconds; unique ledger reference
+  // makes retries of the same successful callback idempotent.
+  const results=await c.env.DB.batch([
+    c.env.DB.prepare("UPDATE pool_state SET distributed_raw=CAST(distributed_raw AS INTEGER)+? WHERE id=1 AND CAST(total_raw AS INTEGER)-CAST(distributed_raw AS INTEGER)-CAST(reserved_raw AS INTEGER)>=? AND NOT EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='adsgram_reward' AND user_id=? AND created_at>?) AND NOT EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='adsgram_reward' AND reference_id=?)").bind(reward.toString(),reward.toString(),user.id,now-30,reference),
+    c.env.DB.prepare("INSERT INTO pool_ledger(id,event_type,user_id,amount_raw,reference_id,created_at) SELECT ?,'adsgram_reward',?,?,?,? WHERE changes()=1 ON CONFLICT(event_type,reference_id) DO NOTHING").bind(crypto.randomUUID(),user.id,reward.toString(),reference,now),
+    c.env.DB.prepare("UPDATE reward_balances SET available_raw=(CAST(COALESCE(NULLIF(available_raw,''),'0') AS INTEGER)+?)::text,total_earned_raw=(CAST(COALESCE(NULLIF(total_earned_raw,''),'0') AS INTEGER)+?)::text WHERE user_id=? AND changes()=1 AND EXISTS(SELECT 1 FROM pool_ledger WHERE event_type='adsgram_reward' AND reference_id=?)").bind(reward.toString(),reward.toString(),user.id,reference)
+  ]);
+  if(results[0]?.meta?.changes!==1||results[1]?.meta?.changes!==1||results[2]?.meta?.changes!==1)return jsonError(c,'Reward is already credited, please wait 30 seconds, or the IFZI reward pool is exhausted.',409);
+  const balance=await c.env.DB.prepare('SELECT available_raw,total_earned_raw FROM reward_balances WHERE user_id=?').bind(user.id).first() as any;
+  return c.json({ok:true,reward:fmt(reward),available_rewards:fmt(balance?.available_raw||'0'),lifetime_mined:fmt(balance?.total_earned_raw||'0')});
+});
 app.get('/api/tasks/streak',async c=>{
   const user=await getUser(c);if(!user)return jsonError(c,'Unauthorized',401);
   return c.json(await readStreak(c,user.id));
