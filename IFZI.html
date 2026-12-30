@@ -5981,15 +5981,18 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
   try{
    setStatus('Restoring your TON wallet and preparing the live LP quote…');
    await ensureLpTonConnect();
-   await refreshStatus();
+   // Do not make the first LP quote wait for the slow on-chain position scan.
+   // The server's prepare endpoint still blocks duplicate deposits if one is pending.
+   const statusRefresh=refreshStatus();
    // Prefill the IFZI equivalent of the default 1 TON without blocking TON-only preview.
    void ensureIfziAmountForOneTon().catch(error=>console.warn('Live IFZI amount prefill will retry when selected:',error));
-   if(lpWalletCorrect&&!lpState?.pending_deposit){
-    // Warm-up runs in parallel; never let a stalled CDN request block the first quote forever.
+   if(lpWalletCorrect){
+    // Warm-up, price prefill, and first executable preview run in parallel.
     void warmPromise;
     await loadQuote();
     // The private owner-only LP pilot supports TON-only, IFZI-only and combined deposits.
    }
+   await statusRefresh;
   }catch(error){setStatus('Wallet setup failed: '+(error?.message||String(error)),true)}
   if(!lpPollTimer)lpPollTimer=setInterval(()=>{if(!document.hidden&&token&&hasAdminSession(window.IFZI_USER_PROFILE))void refreshStatus()},20000);
  }
