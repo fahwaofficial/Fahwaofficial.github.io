@@ -2306,6 +2306,9 @@ async function onWallet(w){
    ?'Telegram account paired with its TON wallet'
    :'Mining account restored · reconnect the linked wallet for TON transactions';
   $('startBtn').disabled=false;$('withdrawBtn').disabled=true;$('withdrawBtn').textContent='CHECKING LEVEL & WALLET LIMITS…';
+  // Restore the user's existing balance, cycle and task state before any new cycle request.
+  // This keeps the previously saved IFZI balance visible before mining initialization.
+  try{await refresh()}catch(e){msg('walletMsg','err','Saved balances could not be loaded yet: '+e.message)}
   await ensureMiningStarted();
   $('connectWalletBtn').textContent=walletAccountMatches?'WALLET CONNECTED':'ACCOUNT RESTORED';
   $('connectWalletBtn').disabled=true;
@@ -3972,6 +3975,49 @@ setInterval(()=>{if(token)void loadNotifications()},20000);
   window.IFZI_ADSGRAM_REFRESH=()=>{if(typeof previousTokenSetter==='function')previousTokenSetter();initAdsgramController();refreshAdsgramButton();void syncAdsgramStatus()};
   refreshAdsgramButton();void syncAdsgramStatus();
  })();
+
+
+// Restore an already-linked Telegram account as soon as the Mini App opens.
+// The saved server session is read-only until the existing account is restored;
+// the mining endpoint itself is idempotent and will not create a second active cycle.
+async function restoreIfziAccountOnOpen(){
+ const tg=window.Telegram?.WebApp;
+ const telegramId=String(tg?.initDataUnsafe?.user?.id||'');
+ const initData=tg?.initData||'';
+ if(!telegramId||!initData)return;
+ let savedToken='',savedWallet='';
+ try{
+  savedToken=localStorage.getItem('ifzi_session_token_'+telegramId)||'';
+  savedWallet=localStorage.getItem('ifzi_session_wallet_'+telegramId)||'';
+ }catch(e){}
+ if(savedToken){
+  token=savedToken;currentTelegramId=telegramId;accountWalletAddress=savedWallet||null;
+  try{
+   const renewed=await api('/api/session/refresh','POST',{});
+   token=renewed.token||savedToken;
+   accountWalletAddress=renewed.wallet_address||savedWallet||null;
+   walletAccountMatches=!wallet?.account?.address||!accountWalletAddress||wallet.account.address===accountWalletAddress;
+   if(accountWalletAddress)saveSession(accountWalletAddress,token,telegramId);
+   // Existing IFZI, mining and task balances are rendered first.
+   await refresh();
+   // Start only if the server says there is no existing active/ready cycle.
+   await ensureMiningStarted();
+  }catch(error){
+   console.warn('IFZI saved account auto-restore:',error?.message||String(error));
+   msg('walletMsg','err','Your saved IFZI account could not be fully restored: '+(error?.message||String(error)));
+  }
+ }
+ // Initialize TON Connect during app startup so a previously connected wallet is
+ // restored before the user taps any payment/LP action.
+ try{
+  const client=await ensureTonConnectUI();
+  if(client.wallet?.account?.address&&!wallet)await onWallet(client.wallet);
+ }catch(error){
+  console.warn('IFZI TON Connect startup restore:',error?.message||String(error));
+ }
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{void restoreIfziAccountOnOpen()},{once:true});
+else void restoreIfziAccountOnOpen();
 
 </script>
 <script>
