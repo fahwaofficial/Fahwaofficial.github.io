@@ -2256,7 +2256,7 @@ async function ensureTonConnectUI(){
 }
 
 // ==================== Telegram ID + TON wallet paired account session ====================
-async function processWalletStatus(w){
+async function onWallet(w){
  if(!w){
   // A null status can arrive before TON Connect has finished restoring the
   // persisted connection. It is not a user-requested disconnect.
@@ -2447,21 +2447,6 @@ async function processWalletStatus(w){
  }
 }
 
-// TON Connect can emit the selected wallet status while openModal() is still
-// resolving. Serialize account setup per address so the modal handler and the
-// status callback never clear/replace each other's session state.
-function onWallet(w){
- if(!w?.account?.address)return processWalletStatus(w);
- const address=w.account.address;
- if(walletSetupPromise&&walletSetupAddress===address)return walletSetupPromise;
- if(wallet&&token&&wallet.account?.address===address&&accountWalletAddress===address)return Promise.resolve();
- walletSetupAddress=address;
- const task=processWalletStatus(w);
- walletSetupPromise=task;
- return task.finally(()=>{
-  if(walletSetupPromise===task){walletSetupPromise=null;walletSetupAddress=''}
- });
-}
 
 async function ensureMiningStarted(){
  try{
@@ -2816,16 +2801,8 @@ $('connectWalletBtn').onclick=async()=>{
   if(wallet&&!token){await onWallet(wallet);return}
   b.textContent='OPENING TON WALLET…';
   await client.openModal();
-  // openModal may resolve before the asynchronous onStatusChange account
-  // restoration has completed. Await that same serialized setup before the
-  // button can fall back to RETRY ACCOUNT SETUP.
-  const selectedWallet=client.wallet;
-  if(selectedWallet?.account?.address&&(!token||wallet?.account?.address!==selectedWallet.account.address))await onWallet(selectedWallet);
  }catch(e){msg('walletMsg','err',e?.message||String(e))}
- finally{
-  b.disabled=!!(wallet&&token);
-  if(!walletSetupPromise)b.textContent=wallet?(token?'WALLET CONNECTED':'RETRY ACCOUNT SETUP'):'CONNECT TON WALLET';
- }
+ finally{b.disabled=!!(wallet&&token);b.textContent=wallet?(token?'WALLET CONNECTED':'RETRY ACCOUNT SETUP'):'CONNECT TON WALLET'}
 };
 
 $('disconnectWalletBtn').onclick=async()=>{try{await ui.disconnect();clearSession()}catch(e){msg('walletMsg','err','Disconnect failed: '+e.message)}};
