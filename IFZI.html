@@ -6392,4 +6392,30 @@ document.addEventListener('click',event=>{
 
 
 
+
+<style id="ifzi-tonconnect-modal-layer-fix">
+/* When TON Connect is open, the persistent app navigation must not cover wallet tiles. */
+body.ifzi-tonconnect-modal-open .app-nav,
+body.ifzi-tonconnect-modal-open .app-nav button[data-screen-nav]{
+ z-index:0!important;
+ pointer-events:none!important;
+}
+body.ifzi-tonconnect-modal-open .app-nav{visibility:hidden!important}
+body.ifzi-tonconnect-modal-open #tc-widget-root{pointer-events:auto!important}
+</style>
+<script id="ifzi-tonconnect-modal-layer-fix-js">
+(()=>{
+ if(window.__ifziTonConnectModalLayerFix)return;
+ window.__ifziTonConnectModalLayerFix=true;
+ const modalSelector='[data-tc-modal="true"],[data-tc-wallets-modal-container="true"],[data-tc-actions-modal-container="true"]';
+ const sync=()=>{
+  const open=!!document.querySelector(modalSelector);
+  document.body.classList.toggle('ifzi-tonconnect-modal-open',open);
+ };
+ const observer=new MutationObserver(sync);
+ observer.observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class','aria-hidden']});
+ sync();
+})();
+</script>
+
 </body></html>
