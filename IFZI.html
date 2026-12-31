@@ -2795,8 +2795,10 @@ $('connectWalletBtn').onclick=async()=>{
   // Reuse the already-created TON Connect instance immediately. Waiting for
   // connectionRestored or a network-loaded SDK inside a tap handler can consume
   // the browser's transient user activation and silently block the wallet UI.
-  let client=ui;
-  if(!client)client=await ensureTonConnectUI();
+  // The connect button is enabled only after TON Connect has finished initializing.
+  // Never await SDK loading or connection restoration inside a user tap.
+  const client=ui;
+  if(!client)throw new Error('TON wallet is still preparing. Please tap Connect again in a moment.');
   const activeWallet=client.wallet;
   if(activeWallet?.account?.address){await onWallet(activeWallet);return}
   if(wallet&&!token){await onWallet(wallet);return}
@@ -4158,6 +4160,23 @@ async function restoreIfziAccountOnOpen(){
   syncBoostPayButton();
  }catch(error){console.warn('IFZI TON Connect startup restore:',error?.message||String(error))}
 }
+// Prepare TON Connect independently of account API restoration. The button stays
+// disabled until the SDK and its persisted connection state are ready, so the
+// eventual openModal() call happens directly inside a fresh user tap.
+$('connectWalletBtn').disabled=true;
+$('connectWalletBtn').textContent='PREPARING TON WALLET…';
+void ensureTonConnectUI().then(()=>{
+ if(!(wallet&&token)){
+  $('connectWalletBtn').disabled=false;
+  $('connectWalletBtn').textContent=accountWalletAddress?'RESTORE TON WALLET':'CONNECT TON WALLET';
+ }
+ syncBoostPayButton();
+}).catch(error=>{
+ $('connectWalletBtn').disabled=false;
+ $('connectWalletBtn').textContent=accountWalletAddress?'RESTORE TON WALLET':'CONNECT TON WALLET';
+ msg('walletMsg','err','TON Connect could not initialize: '+(error?.message||String(error)));
+ console.warn('IFZI early TON Connect initialization:',error?.message||String(error));
+});
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{void restoreIfziAccountOnOpen()},{once:true});
 else void restoreIfziAccountOnOpen();
 
