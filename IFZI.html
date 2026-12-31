@@ -2835,6 +2835,10 @@ $('connectWalletBtn').onclick=()=>{
   return;
  }
  try{
+  // Restore the original TON Connect request state used by the working Dec 26 flow.
+  // Without an explicit ready state, the wallet list can render while selection handoff is not initialized.
+  if(typeof ui.setConnectRequestParameters!=='function')throw new Error('TON Connect request setup is unavailable.');
+  ui.setConnectRequestParameters({state:'ready',value:{}});
   const opening=ui.openModal();
   Promise.resolve(opening).catch(e=>{
    console.error('IFZI TON Connect openModal failed:',e);
