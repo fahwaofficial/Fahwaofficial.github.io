@@ -2257,6 +2257,20 @@ async function ensureTonConnectUI(){
 void ensureTonConnectUI().catch(e=>console.warn('TON Connect preload:',e?.message||String(e)));
 
 // ==================== Telegram ID + TON wallet paired account session ====================
+async function waitForTelegramWebApp(maxWaitMs=5000){
+ const deadline=Date.now()+maxWaitMs;
+ while(Date.now()<deadline){
+  const app=window.Telegram?.WebApp;
+  if(app?.initData&&app?.initDataUnsafe?.user?.id)return app;
+  await new Promise(resolve=>setTimeout(resolve,100));
+ }
+ const app=window.Telegram?.WebApp;
+ if(!app?.initData||!app?.initDataUnsafe?.user?.id){
+  throw new Error('Telegram Mini App authentication data is not available. Close this page and reopen IFZI using the Mini App button inside @ifzi_bot; wallet connection cannot be linked securely without Telegram initData.');
+ }
+ return app;
+}
+
 async function onWallet(w){
  if(!w){
   const active=ui?.wallet;
@@ -2280,9 +2294,11 @@ async function onWallet(w){
   msg('walletMsg','err','Please switch your wallet to TON Mainnet.');syncMineAction();return;
  }
  try{
-  const tgApp=window.Telegram?.WebApp;
-  const telegramInitData=tgApp?.initData||'';
-  const telegramId=String(tgApp?.initDataUnsafe?.user?.id||'');
+  // Telegram's external WebApp script is deferred; wait for its signed
+  // launch data instead of immediately failing wallet setup during startup.
+  const tgApp=await waitForTelegramWebApp();
+  const telegramInitData=tgApp.initData;
+  const telegramId=String(tgApp.initDataUnsafe.user.id);
   if(!telegramId||!telegramInitData)throw new Error('Open IFZI from inside @ifzi_bot in Telegram so your account can be identified separately.');
   const savedWallet=localStorage.getItem('ifzi_session_wallet_'+telegramId);
   const savedToken=localStorage.getItem('ifzi_session_token_'+telegramId);
@@ -2715,9 +2731,8 @@ $('connectWalletBtn').onclick=async()=>{
  b.disabled=true;
  try{
   const client=await ensureTonConnectUI();
-  // No TON Proof challenge is requested. Wallet address is used for an
-  // address-only IFZI session; ownership is explicitly not verified.
-  client.setConnectRequestParameters({state:'ready',value:{}});
+  // No TON Proof challenge is requested; keep TON Connect's default
+  // wallet-generated universal/deep-link flow untouched.
   // Retry account registration only when the status listener has already
   // supplied a real wallet. Do not read client.wallet before connectionRestored.
   if(wallet&&!token){await onWallet(wallet);return}
