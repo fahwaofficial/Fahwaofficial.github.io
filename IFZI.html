@@ -6436,37 +6436,4 @@ document.addEventListener('click',event=>{
 </script>
 
 
-<script id="ifzi-tonconnect-windowopen-telegram-handoff-20261231">
-(()=>{
- if(window.__ifziTonConnectWindowOpenHandoff)return;
- window.__ifziTonConnectWindowOpenHandoff=true;
- const originalOpen=window.open.bind(window);
- let walletPickerTapAt=0;
- const inTonConnectPicker=event=>{
-  const root=document.getElementById('tc-widget-root');
-  if(!root)return false;
-  const path=typeof event.composedPath==='function'?event.composedPath():[];
-  return path.includes(root)||(event.target instanceof Element&&root.contains(event.target));
- };
- document.addEventListener('click',event=>{
-  if(inTonConnectPicker(event))walletPickerTapAt=Date.now();
- },true);
- window.open=function(url,target,features){
-  const tg=window.Telegram&&window.Telegram.WebApp;
-  const recentWalletTap=Date.now()-walletPickerTapAt<1800;
-  let parsed;
-  try{parsed=new URL(String(url),location.href)}catch{return originalOpen(url,target,features)}
-  if(recentWalletTap&&parsed.protocol==='https:'&&tg&&typeof tg.openLink==='function'){
-   walletPickerTapAt=0;
-   try{
-    tg.openLink(parsed.href,{try_instant_view:false});
-    return null;
-   }catch(error){
-    console.error('IFZI TON Connect Telegram wallet handoff failed:',error);
-   }
-  }
-  return originalOpen(url,target,features);
- };
-})();
-</script>
 </body></html>
