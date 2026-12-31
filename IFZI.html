@@ -2224,120 +2224,69 @@ function fmt(n){return Number(n||0).toLocaleString(undefined,{maximumFractionDig
 
 // ==================== TON Connect ====================
 async function ensureTonConnectUI(){
- if(!tonConnectLoadPromise&&!ui)tonConnectLoadPromise=(async()=>{
-  // TON Connect is preloaded in the background during startup. Once ready,
-  // openModal() is called directly inside the original wallet-button tap.
-  if(!window.TON_CONNECT_UI?.TonConnectUI){
-   const sources=['https://cdn.jsdelivr.net/npm/@tonconnect/ui@3.0.0/dist/tonconnect-ui.min.js','https://unpkg.com/@tonconnect/ui@3.0.0/dist/tonconnect-ui.min.js'];
-   let lastError=null;
-   for(const src of sources){
-    try{
-     await new Promise((resolve,reject)=>{
-      const script=document.createElement('script');script.src=src;script.async=true;
-      const timer=setTimeout(()=>{script.remove();reject(new Error('SDK load timed out: '+src))},15000);
-      script.onload=()=>{clearTimeout(timer);resolve()};
-      script.onerror=()=>{clearTimeout(timer);script.remove();reject(new Error('SDK CDN unavailable: '+src))};
-      document.head.appendChild(script);
-     });
-     if(!window.TON_CONNECT_UI?.TonConnectUI)throw new Error('SDK loaded but TON_CONNECT_UI global is missing');
-     break;
-    }catch(e){lastError=e}
-   }
-   if(!window.TON_CONNECT_UI?.TonConnectUI)throw new Error('TON Connect SDK could not load. '+(lastError?.message||''));
+ if(ui)return ui;
+ if(!tonConnectLoadPromise)tonConnectLoadPromise=(async()=>{
+  const sources=['https://cdn.jsdelivr.net/npm/@tonconnect/ui@3.0.0/dist/tonconnect-ui.min.js','https://unpkg.com/@tonconnect/ui@3.0.0/dist/tonconnect-ui.min.js'];
+  let lastError=null;
+  for(const src of sources){
+   try{
+    await new Promise((resolve,reject)=>{
+     const script=document.createElement('script');script.src=src;script.async=true;
+     const timer=setTimeout(()=>{script.remove();reject(new Error('SDK load timed out: '+src))},15000);
+     script.onload=()=>{clearTimeout(timer);resolve()};
+     script.onerror=()=>{clearTimeout(timer);script.remove();reject(new Error('SDK CDN unavailable: '+src))};
+     document.head.appendChild(script);
+    });
+    if(!window.TON_CONNECT_UI?.TonConnectUI)throw new Error('SDK loaded but TON_CONNECT_UI global is missing');
+    break;
+   }catch(e){lastError=e}
   }
+  if(!window.TON_CONNECT_UI?.TonConnectUI)throw new Error('TON Connect SDK could not load. '+(lastError?.message||''));
   ui=new window.TON_CONNECT_UI.TonConnectUI({manifestUrl:'https://fahwaofficial.github.io/tonconnect-manifest-v2.json',network:'-239',enableAndroidBackHandler:false,restoreConnection:true});
-  // Keep the wallet picker usable while TON Connect restores an older session.
-  // connectionRestored can wait on the bridge; it must not keep Connect disabled.
-  const connectButton=document.getElementById('connectWalletBtn');
-  if(connectButton){
-   connectButton.disabled=false;
-   connectButton.textContent=accountWalletAddress?'RESTORE TON WALLET':'CONNECT TON WALLET';
-   connectButton.setAttribute('aria-busy','false');
-  }
   if(!tonConnectListenersReady){
    ui.onStatusChange(onWallet,e=>msg('walletMsg','err','TON Connect error: '+(e?.message||String(e))));
    ui.onModalStateChange(state=>{if(state.status==='opened')$('connectWalletBtn').textContent='SELECT YOUR TON WALLET'});
    tonConnectListenersReady=true;
   }
-  // Do not block the user's tap on connectionRestored. Some wallet bridges
-  // leave that promise pending while no wallet is connected; openModal must be
-  // available immediately after the SDK and listeners are initialized.
-  Promise.resolve(ui.connectionRestored).then(async()=>{
-   tonConnectRestored=true;
-   const restoredWallet=ui.wallet;
-   if(restoredWallet?.account?.address&&!wallet)await onWallet(restoredWallet);
-  }).catch(error=>{
-   console.warn('TON Connect restore check:',error?.message||String(error));
-   tonConnectRestored=true;
-  });
+  // Explicitly resume an already-connected wallet after SDK restoration.
+  // onStatusChange may also fire; onWallet sets the shared wallet synchronously,
+  // so the guard prevents scheduling a duplicate restore in the common case.
+  const restoredWallet=ui.wallet;
+  if(restoredWallet?.account?.address&&!wallet){
+   Promise.resolve().then(()=>{if(!wallet)void onWallet(restoredWallet)});
+  }
   return ui;
  })();
- try{
-  if(tonConnectLoadPromise)await tonConnectLoadPromise;
-  if(!ui)throw new Error('TON Connect UI did not initialize.');
-  return ui;
- }catch(e){tonConnectLoadPromise=null;ui=null;tonConnectRestored=false;throw e}
+ try{return await tonConnectLoadPromise}catch(e){tonConnectLoadPromise=null;throw e}
 }
-
-// Preload TON Connect before the user taps. Android WebView requires the
-// wallet deep-link to be opened during the original tap, not after an async CDN load.
-void ensureTonConnectUI().catch(error=>{
- console.error('IFZI TON Connect background preload failed:',error);
- const button=document.getElementById('connectWalletBtn');
- if(button){button.disabled=false;button.textContent='RETRY WALLET CONNECT'}
-});
 
 // ==================== Telegram ID + TON wallet paired account session ====================
 async function onWallet(w){
  if(!w){
-  // A null status can arrive before TON Connect has finished restoring the
-  // persisted connection. It is not a user-requested disconnect.
-  if(!tonConnectRestored)return;
   const active=ui?.wallet;
   if(active?.account?.address){if(wallet?.account?.address!==active.account.address)void onWallet(active);return}
-  // A null TonConnect status can be emitted while the SDK is restoring its
-  // persisted connection. Never erase the Telegram-linked IFZI session here.
-  // The explicit Disconnect button below is the only path that clears it.
-  wallet=null;
-  $('disconnectWalletBtn').style.display='none';$('topDisconnectWalletBtn')?.classList.remove('visible');
-  $('connectWalletBtn').classList.remove('wallet-connected-state');$('connectWalletBtn').disabled=false;
-  $('connectWalletBtn').textContent=accountWalletAddress?'RESTORE TON WALLET':'CONNECT TON WALLET';
+  const wasConnected=!!wallet;wallet=null;token=null;accountWalletAddress=null;walletAccountMatches=true;if(wasConnected)clearSession();
+  $('disconnectWalletBtn').style.display='none';$('topDisconnectWalletBtn')?.classList.remove('visible');$('connectWalletBtn').classList.remove('wallet-connected-state');$('connectWalletBtn').disabled=false;$('connectWalletBtn').textContent='CONNECT TON WALLET';
   if(tick)clearInterval(tick);
-  $('wallet').textContent=accountWalletAddress?short(accountWalletAddress):'Wallet not connected';$('network').textContent=accountWalletAddress?'Saved TON wallet · reconnect to approve':'—';
-  $('approval').textContent=accountWalletAddress?'IFZI account and linked wallet preserved · signing needs reconnection':'—';
-  $('startBtn').disabled=!token;$('claimBtn').disabled=!token;$('withdrawBtn').disabled=true;
-  $('mineStatus').textContent=token?'Your IFZI account and saved wallet are preserved. Reconnect only to approve wallet transactions.':'Connect your TON wallet to start mining';
+  $('wallet').textContent='Not connected';$('network').textContent='—';$('approval').textContent='—';
+  $('startBtn').disabled=$('claimBtn').disabled=$('withdrawBtn').disabled=true;
+  $('timer').textContent='--:--:--';$('mineStatus').textContent='Connect your TON wallet to start mining';
   syncMineAction();return;
  }
  wallet=w;const a=w.account;
- syncBoostPayButton();
- walletAccountMatches=!accountWalletAddress||accountWalletAddress===a.address;
- // A restored wallet that differs from the Telegram account's linked wallet
- // must not lock the only wallet-selection control.
- $('connectWalletBtn').textContent=token&&accountWalletAddress&&!walletAccountMatches?'SWITCH TON WALLET':'WALLET CONNECTED';
- $('connectWalletBtn').disabled=false;
- $('connectWalletBtn').classList.toggle('wallet-connected-state',!!(token&&accountWalletAddress&&walletAccountMatches));$('topDisconnectWalletBtn')?.classList.add('visible');
+ $('connectWalletBtn').textContent='WALLET CONNECTED';$('connectWalletBtn').disabled=!!token;$('connectWalletBtn').classList.add('wallet-connected-state');$('topDisconnectWalletBtn')?.classList.add('visible');
  $('wallet').textContent=short(a.address);$('network').textContent=a.chain==='-239'?'TON Mainnet':'Unsupported network';
  $('disconnectWalletBtn').style.display='block';$('topDisconnectWalletBtn')?.classList.add('visible');
  if(a.chain!=='-239'){
-  // Keep the existing Telegram-linked IFZI session and saved wallet intact.
-  // A wrong network blocks transactions, but must never erase the user's session.
-  walletAccountMatches=false;$('approval').textContent='Unsupported network · saved account preserved';$('connectWalletBtn').textContent='SWITCH TO TON MAINNET';
+  token=null;accountWalletAddress=null;walletAccountMatches=true;clearSession();$('approval').textContent='Unsupported network';$('connectWalletBtn').textContent='UNSUPPORTED NETWORK';
   $('startBtn').disabled=$('claimBtn').disabled=$('withdrawBtn').disabled=true;
   msg('walletMsg','err','Please switch your wallet to TON Mainnet.');syncMineAction();return;
  }
  try{
   const tgApp=window.Telegram?.WebApp;
   const telegramInitData=tgApp?.initData||'';
-  const liveTelegramId=String(tgApp?.initDataUnsafe?.user?.id||'');
-  // A direct browser visit has no Telegram initData. Reuse a saved Telegram ID
-  // only when its matching signed JWT exists; the API verifies that JWT before
-  // returning account data. This restores the existing session without pairing
-  // or creating an account from an unsigned browser identity.
-  const lastSavedTelegramId=localStorage.getItem('ifzi_last_telegram_id')||'';
-  const savedTelegramId=lastSavedTelegramId&&localStorage.getItem('ifzi_session_token_'+lastSavedTelegramId)?lastSavedTelegramId:'';
-  const telegramId=liveTelegramId||savedTelegramId;
-  if(!telegramId)throw new Error('Open IFZI from inside @ifzi_bot in Telegram to identify your account.');
+  const telegramId=String(tgApp?.initDataUnsafe?.user?.id||'');
+  if(!telegramId||!telegramInitData)throw new Error('Open IFZI from inside @ifzi_bot in Telegram so your account can be identified separately.');
   const savedWallet=localStorage.getItem('ifzi_session_wallet_'+telegramId);
   const savedToken=localStorage.getItem('ifzi_session_token_'+telegramId);
   currentTelegramId=telegramId;
@@ -2358,25 +2307,6 @@ async function onWallet(w){
    }catch(e){token=null;accountWalletAddress=null;console.warn('IFZI saved Telegram session could not be refreshed:',e?.message||String(e))}
   }
   if(!sessionRestored){
-   // A signed saved JWT is the only safe recovery path outside Telegram.
-   // If it expired, require Telegram initData rather than creating/relinking.
-   if(!telegramInitData)throw new Error('Your saved IFZI session has expired. Open IFZI from inside @ifzi_bot in Telegram to securely restore your account.');
-   // Recover the existing Telegram-linked IFZI account BEFORE attempting a
-   // wallet-connect/new-account path. This prevents a stale local JWT from
-   // making a returning user appear as a new or disconnected account.
-   try{
-    const restored=await api('/api/session/telegram-restore','POST',{telegramInitData});
-    if(restored?.token){
-     token=restored.token;accountWalletAddress=restored.wallet_address||savedWallet||a.address;
-     walletAccountMatches=accountWalletAddress===a.address;
-     saveSession(accountWalletAddress,token,telegramId);sessionRestored=true;
-    }
-   }catch(restoreError){
-    console.warn('IFZI existing Telegram account restore before wallet pairing:',restoreError?.message||String(restoreError));
-   }
-  }
-  if(!sessionRestored){
-   if(!telegramInitData)throw new Error('Open IFZI from inside @ifzi_bot in Telegram to securely pair a wallet with your account.');
    const launchParams=new URLSearchParams(location.search);
    const startParam=String(tgApp?.initDataUnsafe?.start_param||launchParams.get('tgWebAppStartParam')||launchParams.get('startapp')||'');
    const referralCode=launchParams.get('ref')||(startParam.startsWith('ref_')?startParam.slice(4):null);
@@ -2400,74 +2330,19 @@ async function onWallet(w){
    ?'Telegram account paired with its TON wallet'
    :'Mining account restored · reconnect the linked wallet for TON transactions';
   $('startBtn').disabled=false;$('withdrawBtn').disabled=true;$('withdrawBtn').textContent='CHECKING LEVEL & WALLET LIMITS…';
-  // Render the persisted balance before starting/resuming the 24-hour cycle.
-  const savedAccount=await api('/api/user');
-  window.IFZI_USER_PROFILE=savedAccount;
-  void preloadTonMiningConfig().catch(error=>console.warn('IFZI TON paid mining config:',error?.message||String(error)));
-  $('availableVault').textContent=(savedAccount.available_rewards||'0')+' IFZI';
-  $('lifetime').textContent=(savedAccount.lifetime_mined||'0')+' IFZI';
-  $('claimedMining').textContent=(savedAccount.claimed_mining_rewards||'0')+' IFZI';
   await ensureMiningStarted();
-  try{await refresh()}catch(e){msg('walletMsg','err','Mining is active; some account panels could not refresh: '+e.message)}
-  syncBoostPayButton();
-  $('connectWalletBtn').textContent=walletAccountMatches?'WALLET CONNECTED':'SWITCH TON WALLET';
-  $('connectWalletBtn').disabled=false;
+  $('connectWalletBtn').textContent=walletAccountMatches?'WALLET CONNECTED':'ACCOUNT RESTORED';
+  $('connectWalletBtn').disabled=true;
   if(walletAccountMatches)msg('walletMsg','ok','Wallet connected and IFZI mining is active.');
   else msg('walletMsg','ok','Your existing IFZI mining account is restored and mining is active. The current TonConnect wallet differs from the wallet already linked to this Telegram account; TON payments and wallet changes must use the linked wallet.');
+  try{await refresh()}catch(e){msg('walletMsg','err','Mining is active, but account details could not refresh: '+e.message)}
   await loadChainBalance(accountWalletAddress||a.address);
   await loadPoolStatus();
   void loadNotifications();
-  // AdsGram may have initialized before wallet authentication finished.
-  // Refresh its gate now that the Telegram+wallet session token is available.
-  window.IFZI_ADSGRAM_REFRESH?.();
  }catch(e){
-  // A secondary dashboard/task/widget failure must not turn a verified wallet
-  // session into "RETRY ACCOUNT SETUP". Re-check the signed account and mining
-  // state with read-only endpoints before showing a connection failure.
-  if(token){
-   try{
-    const recoveredAccount=await api('/api/user');
-    const recoveredMining=await api('/api/mining/status');
-    window.IFZI_USER_PROFILE=recoveredAccount;
-    accountWalletAddress=recoveredAccount.wallet_address||accountWalletAddress||wallet?.account?.address||null;
-    walletAccountMatches=!!wallet?.account?.address&&accountWalletAddress===wallet.account.address;
-    $('wallet').textContent=short(accountWalletAddress||wallet?.account?.address);
-    $('network').textContent=walletAccountMatches?'TON Mainnet':'TON Mainnet · account wallet saved';
-    $('approval').textContent=walletAccountMatches?'Telegram account paired with its TON wallet':'Existing IFZI account restored; use its linked wallet for payments';
-    $('availableVault').textContent=(recoveredAccount.available_rewards||'0')+' IFZI';
-    $('lifetime').textContent=(recoveredAccount.lifetime_mined||'0')+' IFZI';
-    $('claimedMining').textContent=(recoveredAccount.claimed_mining_rewards||'0')+' IFZI';
-    renderMiningVaultPreview(recoveredAccount,recoveredMining);
-    if(recoveredMining.status==='active'||recoveredMining.status==='ready'){
-     cycleEnd=recoveredMining.ends_at;
-     applyLevelStyle(recoveredMining.level);
-     $('mineLevel').textContent='LEVEL '+recoveredMining.level;
-     $('profileLevel').textContent='LEVEL '+recoveredMining.level;
-     $('dailyRate').textContent=dailyRateLabel(recoveredMining);
-     countdown();
-     $('mineStatus').textContent=recoveredMining.status==='ready'?'24-hour vault full · tap CLAIM to add the reward to your balance':'Mining active · accrued reward is shown automatically';
-     $('startBtn').disabled=true;
-     $('claimBtn').disabled=recoveredMining.status!=='ready';
-    }else{
-     $('startBtn').disabled=false;
-     $('claimBtn').disabled=true;
-     $('mineStatus').textContent='Existing account restored · tap START to resume mining';
-    }
-    $('withdrawBtn').disabled=true;
-    $('connectWalletBtn').textContent=walletAccountMatches?'WALLET CONNECTED':'SWITCH TON WALLET';
-    $('connectWalletBtn').disabled=!!walletAccountMatches;
-    void loadTelegramTaskStatus();
-    syncMineAction();
-    msg('walletMsg','ok','Your existing IFZI account and mining data are restored. A secondary panel could not refresh; the wallet session remains active.');
-    window.IFZI_ADSGRAM_REFRESH?.();
-    return;
-   }catch(recoveryError){
-    console.warn('IFZI read-only account recovery after dashboard error:',recoveryError?.message||String(recoveryError));
-   }
-  }
   $('startBtn').disabled=!token;$('claimBtn').disabled=true;$('withdrawBtn').disabled=!token;
   const walletConflict=String(e?.message||e).includes('HTTP 409');
-  $('connectWalletBtn').disabled=false;$('connectWalletBtn').textContent=walletConflict?'SWITCH THE CORRECT WALLET':'RETRY ACCOUNT SETUP';
+  $('connectWalletBtn').disabled=!!(wallet&&token);$('connectWalletBtn').textContent=walletConflict?'SELECT THE CORRECT WALLET':'RETRY ACCOUNT SETUP';
   if(walletConflict){
    $('mineStatus').textContent='This Telegram account needs its previously linked wallet';
    msg('walletMsg','err','The selected wallet belongs to another Telegram account, and no existing Telegram session could be restored. No account or mining data was changed. Reconnect the wallet previously linked to this Telegram ID.');
@@ -2475,10 +2350,8 @@ async function onWallet(w){
    msg('walletMsg','err','Wallet is connected, but IFZI account setup failed: '+e.message);
   }
   syncMineAction();
-  window.IFZI_ADSGRAM_REFRESH?.();
  }
 }
-
 
 async function ensureMiningStarted(){
  try{
@@ -2817,29 +2690,25 @@ $('withdrawBtn').onclick=async()=>{
 };
 
 // ==================== دکمه اتصال کیف پول ====================
-// Keep the SDK ready before any tap, matching the original first-week integration.
-// This shared function is called directly by real user gestures (Connect and center Claim).
-function openWalletConnectFromGesture(){
+$('connectWalletBtn').onclick=async()=>{
  const b=$('connectWalletBtn');
- if(!ui||typeof ui.openModal!=='function'){
-  msg('walletMsg','err','TON Connect is not ready yet. Reload IFZI once and retry.');
-  return;
- }
+ if(wallet&&token){msg('walletMsg','ok','Wallet already connected.');return}
+ b.disabled=true;
  try{
-  if(typeof ui.setConnectRequestParameters==='function'){
-   ui.setConnectRequestParameters({state:'ready',value:{}});
-  }
-  const opening=ui.openModal();
-  Promise.resolve(opening).catch(e=>{
-   console.error('IFZI TON Connect openModal failed:',e);
-   msg('walletMsg','err','TON Connect error: '+(e?.message||String(e)));
-  });
- }catch(e){
-  console.error('IFZI TON Connect openModal failed:',e);
-  msg('walletMsg','err','TON Connect error: '+(e?.message||String(e)));
- }
-}
-$('connectWalletBtn').onclick=()=>openWalletConnectFromGesture();
+  const client=await ensureTonConnectUI();
+  // No TON Proof challenge is requested. Wallet address is used for an
+  // address-only IFZI session; ownership is explicitly not verified.
+  client.setConnectRequestParameters({state:'ready',value:{}});
+  // TonConnect can restore a wallet even when the page's local callback state
+  // has not yet caught up. Prefer the SDK's actual active wallet.
+  const activeWallet=client.wallet;
+  if(activeWallet?.account?.address){await onWallet(activeWallet);return}
+  if(wallet&&!token){await onWallet(wallet);return}
+  b.textContent='OPENING TON WALLET…';
+  await client.openModal();
+ }catch(e){msg('walletMsg','err',e?.message||String(e))}
+ finally{b.disabled=!!(wallet&&token);b.textContent=wallet?(token?'WALLET CONNECTED':'RETRY ACCOUNT SETUP'):'CONNECT TON WALLET'}
+};
 
 $('disconnectWalletBtn').onclick=async()=>{try{await ui.disconnect();clearSession()}catch(e){msg('walletMsg','err','Disconnect failed: '+e.message)}};
 $('topDisconnectWalletBtn')?.addEventListener('click',()=>$('disconnectWalletBtn').click());
