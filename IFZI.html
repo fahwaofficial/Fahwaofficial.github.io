@@ -2729,7 +2729,7 @@ $('connectWalletBtn').onclick=async()=>{
   if(activeWallet?.account?.address){await onWallet(activeWallet);return}
   if(wallet&&!token){await onWallet(wallet);return}
   client.setConnectRequestParameters(null);
-  client.setConnectionNetwork('-239');
+  if(typeof client.setConnectionNetwork==='function')client.setConnectionNetwork('-239');
   b.textContent='OPENING TON WALLET…';
   const modalOpening=client.openModal();
   await modalOpening;
