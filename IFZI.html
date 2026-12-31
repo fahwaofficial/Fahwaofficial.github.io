@@ -2277,7 +2277,7 @@ async function onWallet(w){
   wallet=null;
   $('disconnectWalletBtn').style.display='none';$('topDisconnectWalletBtn')?.classList.remove('visible');
   $('connectWalletBtn').classList.remove('wallet-connected-state');$('connectWalletBtn').disabled=false;
-  $('connectWalletBtn').textContent='RECONNECT TON WALLET';
+  $('connectWalletBtn').textContent=accountWalletAddress?'RESTORE TON WALLET':'CONNECT TON WALLET';
   if(tick)clearInterval(tick);
   $('wallet').textContent=accountWalletAddress?short(accountWalletAddress):'Wallet not connected';$('network').textContent=accountWalletAddress?'Saved TON wallet · reconnect to approve':'—';
   $('approval').textContent=accountWalletAddress?'IFZI account and linked wallet preserved · signing needs reconnection':'—';
