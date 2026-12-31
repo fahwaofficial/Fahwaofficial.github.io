@@ -2300,8 +2300,15 @@ async function onWallet(w){
  try{
   const tgApp=window.Telegram?.WebApp;
   const telegramInitData=tgApp?.initData||'';
-  const telegramId=String(tgApp?.initDataUnsafe?.user?.id||'');
-  if(!telegramId||!telegramInitData)throw new Error('Open IFZI from inside @ifzi_bot in Telegram so your account can be identified separately.');
+  const liveTelegramId=String(tgApp?.initDataUnsafe?.user?.id||'');
+  // A direct browser visit has no Telegram initData. Reuse a saved Telegram ID
+  // only when its matching signed JWT exists; the API verifies that JWT before
+  // returning account data. This restores the existing session without pairing
+  // or creating an account from an unsigned browser identity.
+  const lastSavedTelegramId=localStorage.getItem('ifzi_last_telegram_id')||'';
+  const savedTelegramId=lastSavedTelegramId&&localStorage.getItem('ifzi_session_token_'+lastSavedTelegramId)?lastSavedTelegramId:'';
+  const telegramId=liveTelegramId||savedTelegramId;
+  if(!telegramId)throw new Error('Open IFZI from inside @ifzi_bot in Telegram to identify your account.');
   const savedWallet=localStorage.getItem('ifzi_session_wallet_'+telegramId);
   const savedToken=localStorage.getItem('ifzi_session_token_'+telegramId);
   currentTelegramId=telegramId;
@@ -2322,6 +2329,9 @@ async function onWallet(w){
    }catch(e){token=null;accountWalletAddress=null;console.warn('IFZI saved Telegram session could not be refreshed:',e?.message||String(e))}
   }
   if(!sessionRestored){
+   // A signed saved JWT is the only safe recovery path outside Telegram.
+   // If it expired, require Telegram initData rather than creating/relinking.
+   if(!telegramInitData)throw new Error('Your saved IFZI session has expired. Open IFZI from inside @ifzi_bot in Telegram to securely restore your account.');
    // Recover the existing Telegram-linked IFZI account BEFORE attempting a
    // wallet-connect/new-account path. This prevents a stale local JWT from
    // making a returning user appear as a new or disconnected account.
@@ -2337,6 +2347,7 @@ async function onWallet(w){
    }
   }
   if(!sessionRestored){
+   if(!telegramInitData)throw new Error('Open IFZI from inside @ifzi_bot in Telegram to securely pair a wallet with your account.');
    const launchParams=new URLSearchParams(location.search);
    const startParam=String(tgApp?.initDataUnsafe?.start_param||launchParams.get('tgWebAppStartParam')||launchParams.get('startapp')||'');
    const referralCode=launchParams.get('ref')||(startParam.startsWith('ref_')?startParam.slice(4):null);
