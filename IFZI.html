@@ -2273,6 +2273,14 @@ async function ensureTonConnectUI(){
  }catch(e){tonConnectLoadPromise=null;ui=null;tonConnectRestored=false;throw e}
 }
 
+// Preload TON Connect before the user taps. Android WebView requires the
+// wallet deep-link to be opened during the original tap, not after an async CDN load.
+void ensureTonConnectUI().catch(error=>{
+ console.error('IFZI TON Connect background preload failed:',error);
+ const button=document.getElementById('connectWalletBtn');
+ if(button){button.disabled=false;button.textContent='RETRY WALLET CONNECT'}
+});
+
 // ==================== Telegram ID + TON wallet paired account session ====================
 async function onWallet(w){
  if(!w){
@@ -2802,19 +2810,36 @@ $('withdrawBtn').onclick=async()=>{
 };
 
 // ==================== دکمه اتصال کیف پول ====================
-// Use the official TON Connect UI modal. Do not wrap or replace its wallet picker.
-$('connectWalletBtn').onclick=async()=>{
+// openModal must be invoked synchronously inside the real tap. Awaiting SDK
+// loading first loses Android/Telegram WebView's transient user activation.
+$('connectWalletBtn').onclick=()=>{
  const b=$('connectWalletBtn');
  b.disabled=false;
+ if(!ui||typeof ui.openModal!=='function'){
+  b.disabled=true;
+  b.textContent='LOADING WALLET CONNECT…';
+  void ensureTonConnectUI().then(client=>{
+   b.disabled=false;
+   b.textContent=accountWalletAddress?'RESTORE TON WALLET':'CONNECT TON WALLET';
+   if(!client||typeof client.openModal!=='function')throw new Error('Official TON Connect modal is unavailable.');
+  }).catch(e=>{
+   console.error('IFZI TON Connect preload failed:',e);
+   b.disabled=false;
+   b.textContent=accountWalletAddress?'RESTORE TON WALLET':'CONNECT TON WALLET';
+   msg('walletMsg','err','TON Connect failed to initialize: '+(e?.message||String(e)));
+  });
+  msg('walletMsg','err','Wallet connection is still loading. Please tap Connect again when it is ready.');
+  return;
+ }
  try{
-  const client=await ensureTonConnectUI();
-  if(!client||typeof client.openModal!=='function')throw new Error('Official TON Connect modal is unavailable.');
-  await client.openModal();
+  const opening=ui.openModal();
+  Promise.resolve(opening).catch(e=>{
+   console.error('IFZI TON Connect openModal failed:',e);
+   msg('walletMsg','err','TON Connect error: '+(e?.message||String(e)));
+  });
  }catch(e){
   console.error('IFZI TON Connect openModal failed:',e);
   msg('walletMsg','err','TON Connect error: '+(e?.message||String(e)));
-  b.disabled=false;
-  b.textContent=accountWalletAddress?'RESTORE TON WALLET':'CONNECT TON WALLET';
  }
 };
 
