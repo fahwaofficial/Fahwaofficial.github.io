@@ -6434,6 +6434,38 @@ document.addEventListener('click',event=>{
 </script>
 
 </script>
+<script id="ifzi-tonconnect-twa-wallet-handoff-v2">
+(()=>{
+ if(window.__ifziTonConnectTwaHandoffV2)return;
+ window.__ifziTonConnectTwaHandoffV2=true;
+ const nativeOpen=window.open.bind(window);
+ let pickerTapAt=0;
+ const isWalletPicker=target=>{
+  if(!(target instanceof Element))return false;
+  return !!target.closest('[data-tc-wallets-modal-container="true"],[data-tc-wallets-modal-universal-mobile="true"],[data-tc-wallets-modal-connection-mobile="true"],#tc-widget-root');
+ };
+ document.addEventListener('click',event=>{
+  if(isWalletPicker(event.target))pickerTapAt=Date.now();
+ },true);
+ window.open=function(url,target,features){
+  let parsed;
+  try{parsed=new URL(String(url),location.href)}catch{return nativeOpen(url,target,features)}
+  const recentPickerTap=Date.now()-pickerTapAt<2200;
+  const telegram=window.Telegram&&window.Telegram.WebApp;
+  if(recentPickerTap&&telegram&&typeof telegram.openLink==='function'&&parsed.protocol==='https:'){
+   pickerTapAt=0;
+   try{
+    telegram.openLink(parsed.href,{try_instant_view:false});
+    return null;
+   }catch(error){
+    console.warn('IFZI TON Connect external wallet handoff fallback:',error);
+   }
+  }
+  return nativeOpen(url,target,features);
+ };
+})();
+</script>
+
 
 
 </body></html>
