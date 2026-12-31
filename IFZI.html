@@ -2787,30 +2787,37 @@ $('withdrawBtn').onclick=async()=>{
 };
 
 // ==================== دکمه اتصال کیف پول ====================
-$('connectWalletBtn').onclick=async()=>{
+$('connectWalletBtn').onclick=()=>{
  const b=$('connectWalletBtn');
  if(wallet&&token){msg('walletMsg','ok','Wallet already connected.');return}
- b.disabled=true;
+ const client=ui;
+ if(!client){msg('walletMsg','err','TON Connect is still loading. Please wait a moment and tap again.');return}
+ if(typeof client.openModal!=='function'){msg('walletMsg','err','TON Connect wallet selector is unavailable.');console.error('IFZI TON Connect: openModal is not available');return}
+ if(client.wallet?.account?.address){void onWallet(client.wallet).catch(e=>msg('walletMsg','err',e?.message||String(e)));return}
+ if(wallet&&!token){void onWallet(wallet).catch(e=>msg('walletMsg','err',e?.message||String(e)));return}
+ // Call openModal as the first asynchronous API from the trusted tap. Do not
+ // run optional network/request setters first: they can abort the tap flow.
+ b.textContent='OPENING TON WALLET…';
  try{
-  // Reuse the already-created TON Connect instance immediately. Waiting for
-  // connectionRestored or a network-loaded SDK inside a tap handler can consume
-  // the browser's transient user activation and silently block the wallet UI.
-  // The connect button is enabled only after TON Connect has finished initializing.
-  // Never await SDK loading or connection restoration inside a user tap.
-  const client=ui;
-  if(!client)throw new Error('TON wallet is still preparing. Please tap Connect again in a moment.');
-  const activeWallet=client.wallet;
-  if(activeWallet?.account?.address){await onWallet(activeWallet);return}
-  if(wallet&&!token){await onWallet(wallet);return}
-  client.setConnectRequestParameters(null);
-  if(typeof client.setConnectionNetwork==='function')client.setConnectionNetwork('-239');
-  b.textContent='OPENING TON WALLET…';
-  // Invoke openModal before awaiting anything else so Telegram WebView and
-  // ordinary mobile browsers receive the call directly from the user's tap.
-  const modalOpening=client.openModal();
-  await modalOpening;
- }catch(e){msg('walletMsg','err',e?.message||String(e))}
- finally{b.disabled=!!(wallet&&token);b.textContent=wallet?(token?'WALLET CONNECTED':'RETRY ACCOUNT SETUP'):(accountWalletAddress?'RESTORE TON WALLET':'CONNECT TON WALLET')}
+  const opening=client.openModal();
+  Promise.resolve(opening).catch(e=>{
+   console.error('IFZI TON Connect openModal failed:',e);
+   msg('walletMsg','err','Could not open the TON wallet selector: '+(e?.message||String(e)));
+   b.textContent=accountWalletAddress?'RESTORE TON WALLET':'CONNECT TON WALLET';
+   b.disabled=false;
+  });
+  setTimeout(()=>{
+   if(!client.wallet?.account?.address&&b.textContent==='OPENING TON WALLET…'){
+    b.textContent=accountWalletAddress?'RESTORE TON WALLET':'CONNECT TON WALLET';
+    b.disabled=false;
+   }
+  },1200);
+ }catch(e){
+  console.error('IFZI TON Connect synchronous openModal error:',e);
+  msg('walletMsg','err','Could not open the TON wallet selector: '+(e?.message||String(e)));
+  b.textContent=accountWalletAddress?'RESTORE TON WALLET':'CONNECT TON WALLET';
+  b.disabled=false;
+ }
 };
 
 $('disconnectWalletBtn').onclick=async()=>{try{await ui.disconnect();clearSession()}catch(e){msg('walletMsg','err','Disconnect failed: '+e.message)}};
