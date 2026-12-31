@@ -6435,37 +6435,5 @@ document.addEventListener('click',event=>{
 
 </script>
 
-<script id="ifzi-tonconnect-telegram-link-bridge-20261231">
-(()=>{
- if(window.__ifziTonConnectTelegramBridge)return;
- window.__ifziTonConnectTelegramBridge=true;
- // Telegram Android WebViews may not hand a wallet's HTTPS universal link
- // to the installed wallet when the SDK uses a normal anchor navigation.
- // Route only links originating inside TON Connect's own modal through
- // Telegram's documented user-gesture link API.
- document.addEventListener('click',event=>{
-  const root=document.getElementById('tc-widget-root');
-  const target=event.target instanceof Element?event.target:null;
-  if(!root||!target||!root.contains(target))return;
-  const link=target.closest('a[href]');
-  if(!link||!root.contains(link))return;
-  let url;
-  try{url=new URL(link.href,location.href)}catch{return}
-  if(url.protocol!=='https:')return;
-  const tg=window.Telegram&&window.Telegram.WebApp;
-  if(!tg)return;
-  event.preventDefault();
-  event.stopPropagation();
-  event.stopImmediatePropagation();
-  try{
-   if(url.hostname==='t.me'&&typeof tg.openTelegramLink==='function')tg.openTelegramLink(url.href);
-   else if(typeof tg.openLink==='function')tg.openLink(url.href,{try_instant_view:false});
-   else window.open(url.href,'_blank','noopener');
-  }catch(error){
-   console.error('IFZI TON Connect Telegram wallet handoff:',error);
-   try{window.open(url.href,'_blank','noopener')}catch{}
-  }
- },true);
-})();
-</script>
+
 </body></html>
