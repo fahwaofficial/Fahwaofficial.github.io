@@ -2784,26 +2784,34 @@ $('withdrawBtn').onclick=async()=>{
 };
 
 // ==================== دکمه اتصال کیف پول ====================
-// openModal must be invoked synchronously inside the real tap. Awaiting SDK
-// loading first loses Android/Telegram WebView's transient user activation.
-$('connectWalletBtn').onclick=async()=>{
+// Open the picker synchronously in the user's tap. Do not await SDK loading
+// before openModal: Android/Telegram WebView drops the wallet-launch gesture.
+$('connectWalletBtn').onclick=()=>{
  const b=$('connectWalletBtn');
  if(wallet&&token){msg('walletMsg','ok','Wallet already connected.');return}
- b.disabled=true;
+ const client=ui;
+ if(!client||typeof client.openModal!=='function'){
+  b.disabled=false;
+  msg('walletMsg','err','Wallet connector is still initializing. Wait a moment and tap Connect TON Wallet again.');
+  void ensureTonConnectUI().then(()=>{b.disabled=false}).catch(e=>msg('walletMsg','err','TON Connect initialization failed: '+(e?.message||String(e))));
+  return;
+ }
  try{
-  const client=await ensureTonConnectUI();
-  // No TON Proof challenge is requested. Wallet address is used for an
-  // address-only IFZI session; ownership is explicitly not verified.
   client.setConnectRequestParameters({state:'ready',value:{}});
-  // TonConnect can restore a wallet even when the page's local callback state
-  // has not yet caught up. Prefer the SDK's actual active wallet.
   const activeWallet=client.wallet;
-  if(activeWallet?.account?.address){await onWallet(activeWallet);return}
-  if(wallet&&!token){await onWallet(wallet);return}
+  if(activeWallet?.account?.address){void onWallet(activeWallet);return}
+  if(wallet&&!token){void onWallet(wallet);return}
   b.textContent='OPENING TON WALLET…';
-  await client.openModal();
- }catch(e){msg('walletMsg','err',e?.message||String(e))}
- finally{b.disabled=!!(wallet&&token);b.textContent=wallet?(token?'WALLET CONNECTED':'RETRY ACCOUNT SETUP'):'CONNECT TON WALLET'}
+  const opening=client.openModal();
+  Promise.resolve(opening).catch(e=>msg('walletMsg','err',e?.message||String(e))).finally(()=>{
+   b.disabled=!!(wallet&&token);
+   b.textContent=wallet?(token?'WALLET CONNECTED':'RETRY ACCOUNT SETUP'):(accountWalletAddress?'RESTORE TON WALLET':'CONNECT TON WALLET');
+  });
+ }catch(e){
+  b.disabled=false;
+  b.textContent=accountWalletAddress?'RESTORE TON WALLET':'CONNECT TON WALLET';
+  msg('walletMsg','err',e?.message||String(e));
+ }
 };
 
 $('disconnectWalletBtn').onclick=async()=>{try{await ui.disconnect();clearSession()}catch(e){msg('walletMsg','err','Disconnect failed: '+e.message)}};
