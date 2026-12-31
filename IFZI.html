@@ -2255,6 +2255,10 @@ async function ensureTonConnectUI(){
  try{return await tonConnectLoadPromise}catch(e){tonConnectLoadPromise=null;throw e}
 }
 
+// Preload TON Connect before the user taps Connect. Android Telegram WebViews can
+// lose the transient user gesture if the SDK is first downloaded inside the tap handler.
+void ensureTonConnectUI().catch(e=>console.warn('TON Connect preload:',e));
+
 // ==================== Telegram ID + TON wallet paired account session ====================
 async function onWallet(w){
  if(!w){
@@ -2790,7 +2794,9 @@ $('connectWalletBtn').onclick=async()=>{
  if(wallet&&token){msg('walletMsg','ok','Wallet already connected.');return}
  b.disabled=true;
  try{
-  const client=await ensureTonConnectUI();
+  // Use the already-preloaded SDK synchronously from the tap when available.
+  // This preserves Android Telegram WebView user activation for TON Connect.
+  const client=ui||await ensureTonConnectUI();
   // No TON Proof challenge is requested. Wallet address is used for an
   // address-only IFZI session; ownership is explicitly not verified.
   client.setConnectRequestParameters({state:'ready',value:{}});
