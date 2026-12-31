@@ -2381,6 +2381,50 @@ async function onWallet(w){
   // Refresh its gate now that the Telegram+wallet session token is available.
   window.IFZI_ADSGRAM_REFRESH?.();
  }catch(e){
+  // A secondary dashboard/task/widget failure must not turn a verified wallet
+  // session into "RETRY ACCOUNT SETUP". Re-check the signed account and mining
+  // state with read-only endpoints before showing a connection failure.
+  if(token){
+   try{
+    const recoveredAccount=await api('/api/user');
+    const recoveredMining=await api('/api/mining/status');
+    window.IFZI_USER_PROFILE=recoveredAccount;
+    accountWalletAddress=recoveredAccount.wallet_address||accountWalletAddress||wallet?.account?.address||null;
+    walletAccountMatches=!!wallet?.account?.address&&accountWalletAddress===wallet.account.address;
+    $('wallet').textContent=short(accountWalletAddress||wallet?.account?.address);
+    $('network').textContent=walletAccountMatches?'TON Mainnet':'TON Mainnet · account wallet saved';
+    $('approval').textContent=walletAccountMatches?'Telegram account paired with its TON wallet':'Existing IFZI account restored; use its linked wallet for payments';
+    $('availableVault').textContent=(recoveredAccount.available_rewards||'0')+' IFZI';
+    $('lifetime').textContent=(recoveredAccount.lifetime_mined||'0')+' IFZI';
+    $('claimedMining').textContent=(recoveredAccount.claimed_mining_rewards||'0')+' IFZI';
+    renderMiningVaultPreview(recoveredAccount,recoveredMining);
+    if(recoveredMining.status==='active'||recoveredMining.status==='ready'){
+     cycleEnd=recoveredMining.ends_at;
+     applyLevelStyle(recoveredMining.level);
+     $('mineLevel').textContent='LEVEL '+recoveredMining.level;
+     $('profileLevel').textContent='LEVEL '+recoveredMining.level;
+     $('dailyRate').textContent=dailyRateLabel(recoveredMining);
+     countdown();
+     $('mineStatus').textContent=recoveredMining.status==='ready'?'24-hour vault full · tap CLAIM to add the reward to your balance':'Mining active · accrued reward is shown automatically';
+     $('startBtn').disabled=true;
+     $('claimBtn').disabled=recoveredMining.status!=='ready';
+    }else{
+     $('startBtn').disabled=false;
+     $('claimBtn').disabled=true;
+     $('mineStatus').textContent='Existing account restored · tap START to resume mining';
+    }
+    $('withdrawBtn').disabled=true;
+    $('connectWalletBtn').textContent=walletAccountMatches?'WALLET CONNECTED':'ACCOUNT RESTORED';
+    $('connectWalletBtn').disabled=true;
+    void loadTelegramTaskStatus();
+    syncMineAction();
+    msg('walletMsg','ok','Your existing IFZI account and mining data are restored. A secondary panel could not refresh; the wallet session remains active.');
+    window.IFZI_ADSGRAM_REFRESH?.();
+    return;
+   }catch(recoveryError){
+    console.warn('IFZI read-only account recovery after dashboard error:',recoveryError?.message||String(recoveryError));
+   }
+  }
   $('startBtn').disabled=!token;$('claimBtn').disabled=true;$('withdrawBtn').disabled=!token;
   const walletConflict=String(e?.message||e).includes('HTTP 409');
   $('connectWalletBtn').disabled=!!(wallet&&token);$('connectWalletBtn').textContent=walletConflict?'SELECT THE CORRECT WALLET':'RETRY ACCOUNT SETUP';
