@@ -2010,7 +2010,7 @@ body{background-color:#07111d!important}
   <div><div class="eyebrow">IFZI · LIQUIDITY LEVELS</div><h2>LP MINING PROGRAM</h2><p>Four TON-only LP levels · Levels 12–15. The fixed IFZI treasury wallet is checked directly on TON Mainnet. LP tokens stay in the wallet and can be withdrawn at any time.</p></div>
   <span class="ifzi-lp-admin-tag">OWNER ONLY · PRIVATE TEST</span>
  </div>
- <div class="ifzi-lp-feature-strip"><span>✦</span><div><b>PRIVATE OWNER PILOT · YOUR REGISTERED WALLET</b><small>Only LP tokens held in the fixed IFZI treasury wallet count toward the owner's level.</small></div><strong>4 LEVELS</strong></div>
+ <div class="ifzi-lp-feature-strip"><span>✦</span><div><b>PRIVATE OWNER PILOT · FIXED IFZI TREASURY WALLET</b><small>Only LP tokens held in the fixed IFZI treasury wallet count toward the owner's level.</small></div><strong>4 LEVELS</strong></div>
  <div class="ifzi-lp-mining-boost" id="ifziLpMiningBoost" aria-live="polite">Checking your wallet's LP position…</div>
  <div class="ifzi-lp-safety"><span class="ifzi-lp-shield">✓</span><div><b>NO LOCKUP · WITHDRAW WHENEVER YOU WANT</b><span>Your LP tokens remain in your connected wallet. You can remove liquidity and withdraw at any time; IFZI does not lock your deposit. The amount you receive can change with pool prices, fees and impermanent loss, so the returned value is not guaranteed to equal the original deposit.</span></div></div>
  <div class="ifzi-lp-wallet-row">
@@ -3006,7 +3006,7 @@ async function loadWithdrawalEligibility(){
   const boostButton=$('boostPay');
   if(boostButton){
    if(d.tasks?.ton_payment&&!adminBoostTest){boostButton.disabled=true;boostButton.textContent=ifziRuntimeText('boostDone')}
-   else if(!boostBusy){boostButton.disabled=false;boostButton.textContent=(pendingBoostBoc||localStorage.getItem('ifzi_boost_pending_since'))?ifziRuntimeText('boostVerify'):ifziRuntimeText('boostPay')}
+   else if(!boostBusy){syncBoostPayButton()}
   }
   const verifyPrevious=$('boostVerifyRecent');if(verifyPrevious){verifyPrevious.disabled=!!d.tasks?.ton_payment&&!adminBoostTest;verifyPrevious.textContent=ifziRuntimeText('boostVerifyAction')}
   const can=!!d.can_withdraw;
@@ -5794,7 +5794,7 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
   if(!label)return;
   if(!lpWallet?.account?.address){
    lpWalletCorrect=false;if(address)address.textContent='—';
-   label.textContent='No TON wallet connected. Connect the TON wallet registered to this IFZI account.';
+   label.textContent='No TON wallet connected. Connect the fixed IFZI treasury wallet for this private owner LP test.';
    updateControls();return;
   }
   let shortAddress=String(lpWallet.account.address);
@@ -5838,9 +5838,9 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
    }else if(state.reward_pending){
     setStatus('Your LP level is verified. The 5,000 IFZI tier reward is waiting for available reward-pool allocation; your LP position remains active.');
    }else if(Number(state.unlocked_tier)>=4){
-    setStatus('All five TON LP levels are unlocked. Your LP tokens remain in your wallet; withdrawing can reduce your level.');
+    setStatus('All four TON LP levels are unlocked. Your LP tokens remain in your wallet; withdrawing can reduce your level.');
    }else{
-    setStatus('Your registered wallet is verified. Add TON to increase your verified LP value and qualify for the next level.');
+    setStatus('Your fixed IFZI treasury wallet is verified. Add TON to increase the verified LP value and qualify for the next level.');
    }
    if(lpPrepared&&state.latest_deposit?.id===lpPrepared.prep.id&&state.latest_deposit.status==='confirmed'){
     lpPrepared=null;lpQuote=null;lpSendAttempted=false;
@@ -5889,7 +5889,7 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
   lpPrepared=null;lpQuote=null;lpSendAttempted=false;lpPreviewFailed=false;lpSimulationCache.clear();
   lpBusy=true;updateControls();setStatus('Please wait… preparing your LP preview.');
   try{
-   if(!lpWalletCorrect)throw new Error('Connect the registered IFZI wallet on TON Mainnet first.');
+   if(!lpWalletCorrect)throw new Error('Connect the fixed IFZI treasury wallet on TON Mainnet first.');
    // TON-only needs no IFZI price request before its STON.fi simulation.
    // Keep the 1 TON -> IFZI default warm in the background; wait for it only
    // when IFZI is one of the selected deposit assets.
@@ -6003,7 +6003,7 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
   try{
    if(Date.now()-lpQuote.createdAt>300000||Date.now()-prepared.createdAt>300000)throw new Error('The preview expired. Refresh the preview before confirming.');
    const walletClient=lpUI; // use the LP module's restored TonConnectUI instance
-   if(!walletClient?.wallet?.account?.address||!lpWalletCorrect)throw new Error('Your registered TON wallet session is not ready.');
+   if(!walletClient?.wallet?.account?.address||!lpWalletCorrect)throw new Error('Your fixed IFZI treasury wallet session is not ready.');
    if(walletClient.wallet.account.address!==prepared.walletAddress)throw new Error('The connected wallet changed after preview. Prepare a new preview.');
    lpBusy=true;lpSendAttempted=true;updateControls();
    setStatus('Opening the wallet approval request…');
