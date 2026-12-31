@@ -2241,17 +2241,20 @@ async function ensureTonConnectUI(){
    ui.onModalStateChange(state=>{if(state.status==='opened')$('connectWalletBtn').textContent='SELECT YOUR TON WALLET'});
    tonConnectListenersReady=true;
   }
-  // Explicitly resume an already-connected wallet after SDK restoration.
-  // onStatusChange may also fire; onWallet sets the shared wallet synchronously,
-  // so the guard prevents scheduling a duplicate restore in the common case.
-  const restoredWallet=ui.wallet;
-  if(restoredWallet?.account?.address&&!wallet){
-   Promise.resolve().then(()=>{if(!wallet)void onWallet(restoredWallet)});
-  }
+  // Wait for TON Connect's documented restoration signal before reading ui.wallet.
+  // The status listener above remains responsible for live connect/disconnect events.
+  Promise.resolve(ui.connectionRestored).then(()=>{
+   const restoredWallet=ui.wallet;
+   if(restoredWallet?.account?.address&&!wallet)void onWallet(restoredWallet);
+  }).catch(e=>console.warn('TON Connect restoration:',e?.message||String(e)));
   return ui;
  })();
  try{return await tonConnectLoadPromise}catch(e){tonConnectLoadPromise=null;throw e}
 }
+
+// Preload TON Connect before the user taps Connect, so Android/TMA wallet
+// handoff is not delayed by downloading the SDK inside the click gesture.
+void ensureTonConnectUI().catch(e=>console.warn('TON Connect preload:',e?.message||String(e)));
 
 // ==================== Telegram ID + TON wallet paired account session ====================
 async function onWallet(w){
@@ -2715,10 +2718,8 @@ $('connectWalletBtn').onclick=async()=>{
   // No TON Proof challenge is requested. Wallet address is used for an
   // address-only IFZI session; ownership is explicitly not verified.
   client.setConnectRequestParameters({state:'ready',value:{}});
-  // TonConnect can restore a wallet even when the page's local callback state
-  // has not yet caught up. Prefer the SDK's actual active wallet.
-  const activeWallet=client.wallet;
-  if(activeWallet?.account?.address){await onWallet(activeWallet);return}
+  // Retry account registration only when the status listener has already
+  // supplied a real wallet. Do not read client.wallet before connectionRestored.
   if(wallet&&!token){await onWallet(wallet);return}
   b.textContent='OPENING TON WALLET…';
   await client.openModal();
