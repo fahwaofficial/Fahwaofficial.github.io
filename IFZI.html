@@ -2218,7 +2218,7 @@ function fmt(n){return Number(n||0).toLocaleString(undefined,{maximumFractionDig
 // ==================== TON Connect ====================
 async function ensureTonConnectUI(){
  if(!tonConnectLoadPromise&&!ui)tonConnectLoadPromise=(async()=>{
-  const sources=['https://unpkg.com/@tonconnect/ui@5.0.0/dist/tonconnect-ui.min.js','https://cdn.jsdelivr.net/npm/@tonconnect/ui@5.0.0/dist/tonconnect-ui.min.js'];
+  const sources=['https://cdn.jsdelivr.net/npm/@tonconnect/ui@3.0.0/dist/tonconnect-ui.min.js','https://unpkg.com/@tonconnect/ui@3.0.0/dist/tonconnect-ui.min.js'];
   let lastError=null;
   for(const src of sources){
    try{
@@ -2234,10 +2234,10 @@ async function ensureTonConnectUI(){
    }catch(e){lastError=e}
   }
   if(!window.TON_CONNECT_UI?.TonConnectUI)throw new Error('TON Connect SDK could not load. '+(lastError?.message||''));
-  ui=new window.TON_CONNECT_UI.TonConnectUI({manifestUrl:'https://fahwaofficial.github.io/tonconnect-manifest-v2.json',enableAndroidBackHandler:false,restoreConnection:true,actionsConfiguration:{twaReturnUrl:'https://t.me/ifzi_bot',returnStrategy:'back'}});
-  // TON Connect UI does not configure the chain through a `network` constructor
-  // property. Set the mainnet restriction through its documented API before opening.
-  ui.setConnectionNetwork('-239');
+  ui=new window.TON_CONNECT_UI.TonConnectUI({manifestUrl:'https://fahwaofficial.github.io/tonconnect-manifest.json',enableAndroidBackHandler:false,restoreConnection:true});
+  // Keep the original TON Connect UI generation used by the previously working
+  // app sessions. Apply the documented mainnet restriction when supported.
+  if(typeof ui.setConnectionNetwork==='function')ui.setConnectionNetwork('-239');
   if(!tonConnectListenersReady){
    ui.onStatusChange(onWallet,e=>msg('walletMsg','err','TON Connect error: '+(e?.message||String(e))));
    ui.onModalStateChange(state=>{if(state.status==='opened')$('connectWalletBtn').textContent='SELECT YOUR TON WALLET'});
