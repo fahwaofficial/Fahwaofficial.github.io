@@ -2720,20 +2720,21 @@ $('connectWalletBtn').onclick=async()=>{
  if(wallet&&token){msg('walletMsg','ok','Wallet already connected.');return}
  b.disabled=true;
  try{
-  const client=await ensureTonConnectUI();
-  // No TON Proof challenge is requested. Wallet address is used for an
-  // address-only IFZI session; ownership is explicitly not verified.
-  // This app does not request ton_proof. Clear any stale request state and
-  // let TON Connect open its normal wallet chooser after restoration is settled.
-  client.setConnectRequestParameters(null);
-  // Prefer the SDK's actual active wallet after connectionRestored has settled.
+  // The app preloads TON Connect on startup. When ready, call openModal()
+  // immediately in this click handler so mobile Telegram/WebView keeps the
+  // user's activation and can open the wallet chooser reliably.
+  let client=ui&&tonConnectRestored?ui:null;
+  if(!client)client=await ensureTonConnectUI();
   const activeWallet=client.wallet;
   if(activeWallet?.account?.address){await onWallet(activeWallet);return}
   if(wallet&&!token){await onWallet(wallet);return}
+  client.setConnectRequestParameters(null);
+  client.setConnectionNetwork('-239');
   b.textContent='OPENING TON WALLET…';
-  await client.openModal();
+  const modalOpening=client.openModal();
+  await modalOpening;
  }catch(e){msg('walletMsg','err',e?.message||String(e))}
- finally{b.disabled=!!(wallet&&token);b.textContent=wallet?(token?'WALLET CONNECTED':'RETRY ACCOUNT SETUP'):'CONNECT TON WALLET'}
+ finally{b.disabled=!!(wallet&&token);b.textContent=wallet?(token?'WALLET CONNECTED':'RETRY ACCOUNT SETUP'):(accountWalletAddress?'RESTORE TON WALLET':'CONNECT TON WALLET')}
 };
 
 $('disconnectWalletBtn').onclick=async()=>{try{await ui.disconnect();clearSession()}catch(e){msg('walletMsg','err','Disconnect failed: '+e.message)}};
