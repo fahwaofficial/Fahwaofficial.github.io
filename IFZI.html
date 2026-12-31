@@ -3262,8 +3262,8 @@ function syncBoostPayButton(){
  // Keep the task tappable when its wallet is disconnected so the task itself
  // can open the wallet selector. A second tap is required for signed payment
  // approval after the user reconnects; no transaction is sent without that tap.
- button.disabled=(!configReady&&!canRetryConfig)||claimed||pending;
- button.textContent=pending?ifziRuntimeText('boostVerify'):canRetryConfig?'RETRY PAYMENT SETUP':!walletReady?'CONNECT YOUR REGISTERED TON WALLET':!configReady?'PREPARING PAYMENT…':ifziRuntimeText('boostPay');
+ button.disabled=claimed||pending||boostBusy;
+ button.textContent=pending?ifziRuntimeText('boostVerify'):canRetryConfig?'RETRY PAYMENT SETUP':!walletReady?'CONNECT TON WALLET · PAY 0.05 TON':!configReady?'PREPARING PAYMENT…':ifziRuntimeText('boostPay');
 }
 async function preloadBoostConfig(){
  if(!token)return null;
@@ -3333,12 +3333,6 @@ $('boostPay').onclick=async(event)=>{
  boostBusy=true;$('boostPay').disabled=true;$('boostPay').textContent=ifziRuntimeText('boostVerify');
  try{
   if(!token)throw new Error('IFZI account is still restoring. Keep the app open until your saved account is loaded, then tap the task again.');
-  if(!boostConfigCache){
-   await preloadBoostConfig();
-   syncBoostPayButton();
-   msg('boostMsg','ok','Payment setup loaded. Tap the payment button once more to continue; no TON was sent.');
-   return;
-  }
   if(!wallet||!ui?.wallet?.account?.address){
    const client=ui;
    if(!client||typeof client.openModal!=='function')throw new Error('TON Connect is not ready. Reopen IFZI and try again.');
@@ -3348,6 +3342,12 @@ $('boostPay').onclick=async(event)=>{
    const opening=client.openModal();
    await opening;
    msg('boostMsg','ok','Wallet selector opened. Reconnect your registered TON wallet, then tap this task again to approve the 0.05 TON payment.');
+   return;
+  }
+  if(!boostConfigCache){
+   await preloadBoostConfig();
+   syncBoostPayButton();
+   msg('boostMsg','ok','Payment setup loaded. Tap again to approve the 0.05 TON payment; no TON was sent.');
    return;
   }
   // Only a signed BOC or a server-confirmed pending payment may block a new wallet request.
