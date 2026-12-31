@@ -5793,6 +5793,7 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
    if(lpSendAttempted){setStatus('A wallet request was already dispatched. Refresh on-chain status before preparing another deposit.',true);return}
    try{await lpApi('/api/lp/user/cancel','POST',{confirmNotBroadcast:true});if(lpState)lpState.pending_deposit=null}
    catch(error){setStatus('The previous LP request could not be cleared safely: '+error.message,true);return}
+   if(!isCurrent())return;
   }
   if(lpState?.pending_deposit&&!lpPrepared){setStatus('A previous LP deposit is still awaiting on-chain verification. Refresh its status before trying again.',true);updateControls();return;}
   lpPrepared=null;lpQuote=null;lpSendAttempted=false;lpPreviewFailed=false;lpSimulationCache.clear();
@@ -5905,8 +5906,8 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
  function setQuote(message){const el=$id('ifziLpQuote');if(el)el.textContent=String(message||'')}
  async function confirmLp(){
   if(lpBusy||lpConfirming||!lpPrepared||!lpQuote)return;
-  lpConfirming=true;lpQuoteRevision++;
   if(lpSendAttempted){setStatus('A wallet request was already sent. Checking TON Mainnet; do not submit it again.',true);return}
+  lpConfirming=true;lpQuoteRevision++;
   const prepared=lpPrepared,depositId=String(prepared.prep.id);
   let requestDispatched=false;
   try{
