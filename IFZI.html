@@ -6440,4 +6440,20 @@ document.addEventListener('click',event=>{
 
 
 
+
+<style id="ifzi-tonconnect-modal-layer-fix">
+/* Keep the TON Connect picker above the persistent Telegram mini-app navigation. */
+body.ifzi-tonconnect-modal-open .app-nav{display:none!important;visibility:hidden!important;pointer-events:none!important}
+body.ifzi-tonconnect-modal-open #tc-widget-root{position:fixed!important;inset:0!important;z-index:2147483000!important;pointer-events:auto!important}
+body.ifzi-tonconnect-modal-open #tc-widget-root *{pointer-events:auto}
+</style>
+<script id="ifzi-tonconnect-modal-layer-fix-js">
+(()=>{if(window.__ifziTonConnectModalLayerFix)return;window.__ifziTonConnectModalLayerFix=true;
+const selector='[data-tc-modal="true"],[data-tc-wallets-modal-container="true"],[data-tc-actions-modal-container="true"]';
+const sync=()=>document.body.classList.toggle('ifzi-tonconnect-modal-open',!!document.querySelector(selector));
+const observer=new MutationObserver(sync);
+observer.observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class','aria-hidden']});
+sync();
+})();
+</script>
 </body></html>
