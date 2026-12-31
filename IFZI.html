@@ -2031,7 +2031,7 @@ body{background-color:#07111d!important}
   <div class="ifzi-lp-action-title"><div><div class="eyebrow">ADD LIQUIDITY</div><h3 id="ifziLpActionHeading">LP I · Mining Level 12</h3></div><span class="ifzi-lp-step-pill" id="ifziLpStepPill">LEVEL 1 OF 4</span></div>
   <div class="ifzi-lp-user-inputs">
    <label class="ifzi-lp-amount-label" for="ifziLpDepositMode">DEPOSIT TYPE</label>
-   <div class="ifzi-lp-mode-switch"><select id="ifziLpDepositMode" aria-label="LP deposit type" disabled><option value="TON" selected>TON only</option></select></div>
+   <div class="ifzi-lp-mode-switch"><select id="ifziLpDepositMode" aria-label="LP deposit type"><option value="TON" selected>TON only</option><option value="IFZI">IFZI only</option><option value="BOTH">TON + IFZI</option></select></div>
    <div id="ifziLpTonField"><label class="ifzi-lp-amount-label" for="ifziLpTonAmount">TON AMOUNT</label><div class="ifzi-lp-amount-wrap"><input id="ifziLpTonAmount" type="text" inputmode="decimal" value="1" autocomplete="off" spellcheck="false"><b>TON</b></div></div>
    <div id="ifziLpIfziField" hidden><label class="ifzi-lp-amount-label" for="ifziLpIfziAmount">IFZI AMOUNT</label><div class="ifzi-lp-amount-wrap"><input id="ifziLpIfziAmount" type="text" inputmode="decimal" value="" placeholder="Enter IFZI amount" autocomplete="off" spellcheck="false"><b>IFZI</b></div></div>
   </div>
@@ -5868,12 +5868,17 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
   }
  }
  function updateModeFields(){
-  lpDepositMode='TON';
+  lpDepositMode=String($id('ifziLpDepositMode')?.value||'TON');
+  if(!['TON','IFZI','BOTH'].includes(lpDepositMode))lpDepositMode='TON';
   const ton=$id('ifziLpTonField'),ifzi=$id('ifziLpIfziField');
-  if(ton)ton.hidden=false;
-  if(ifzi)ifzi.hidden=true;
+  if(ton)ton.hidden=lpDepositMode==='IFZI';
+  if(ifzi)ifzi.hidden=lpDepositMode==='TON';
   const note=$id('ifziLpFeeNote');
-  if(note)note.textContent='TON only: enter any positive TON amount. The live STON.fi preview is prepared in advance; tapping the button opens your connected wallet for one confirmation.';
+  if(note)note.textContent=lpDepositMode==='TON'
+   ?'TON only: enter any positive TON amount. No IFZI is required.'
+   :lpDepositMode==='IFZI'
+    ?'IFZI only: enter any positive IFZI amount. No TON is added to the liquidity amount; keep TON separately for network fees.'
+    :'TON + IFZI: enter positive amounts of both assets. Both are included in one STON.fi liquidity operation and approved together in your wallet.';
  }
  async function loadQuote(){
   if(lpConfirming)return;
@@ -6048,7 +6053,7 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
   if(lpInitialized)return;lpInitialized=true;
   lpDepositMode=$id('ifziLpDepositMode')?.value||'TON';
   $id('ifziLpDepositMode')?.addEventListener('change',()=>{
-   lpQuoteRevision++;lpDepositMode='TON';$id('ifziLpDepositMode').value='TON';updateModeFields();
+   lpQuoteRevision++;updateModeFields();
    if(lpDebounce)clearTimeout(lpDebounce);void loadQuote();
   });
   for(const id of ['ifziLpTonAmount','ifziLpIfziAmount']){
