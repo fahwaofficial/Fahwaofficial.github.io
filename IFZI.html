@@ -3081,17 +3081,21 @@ async function handleVerifiedBoost(result,automatic=false){
  await refresh();
  await loadWithdrawalEligibility();
 }
+function syncBoostPayButton(){
+ const button=$('boostPay');if(!button)return;
+ const pending=!!pendingBoostBoc||!!boostConfigCache?.pendingVerification;
+ const claimed=!!boostConfigCache?.claimed&&!pendingBoostBoc;
+ button.disabled=claimed;
+ button.textContent=pending?ifziRuntimeText('boostVerify'):ifziRuntimeText('boostPay');
+}
 async function preloadBoostConfig(){
  if(!token)return null;
  const button=$('boostPay');
- if(boostConfigCache){
-  if(button&&!boostBusy){button.disabled=!!boostConfigCache.claimed;button.textContent=boostConfigCache.pendingVerification?ifziRuntimeText('boostVerify'):ifziRuntimeText('boostPay')}
-  return boostConfigCache;
- }
+ if(boostConfigCache){if(!boostBusy)syncBoostPayButton();return boostConfigCache}
  if(button&&!boostBusy){button.disabled=true;button.textContent='PREPARING PAYMENT…'}
  if(!boostConfigPromise)boostConfigPromise=api('/api/boost/config').then(config=>{
   boostConfigCache=config;
-  if(button&&!boostBusy){button.disabled=!!config.claimed;button.textContent=config.pendingVerification?ifziRuntimeText('boostVerify'):ifziRuntimeText('boostPay')}
+  if(!boostBusy)syncBoostPayButton();
   return config;
  }).catch(error=>{
   boostConfigPromise=null;
@@ -3155,7 +3159,12 @@ $('boostPay').onclick=async(event)=>{
   if(!token||!wallet)throw new Error('Connect your TON Mainnet wallet first.');
   // Only a signed BOC or a server-confirmed pending payment may block a new wallet request.
   // A stale local timestamp from a rejected click must never suppress future payment taps.
-  if(pendingBoostBoc){boostBusy=false;await retryPendingBoostOnReturn();return}
+  if(pendingBoostBoc){
+   const previous=await verifyBoostPayment(pendingBoostBoc);
+   if(previous.status==='verified'||previous.status==='already_claimed'){await handleVerifiedBoost(previous);return}
+   msg('boostMsg','ok',ifziRuntimeText('boostPending'));
+   return;
+  }
   // Use the already-restored shared TON Connect instance. Never await SDK/config work
   // between this tap and sendTransaction: mobile wallets require the direct user gesture.
   const client=ui;
@@ -3201,6 +3210,7 @@ $('boostPay').onclick=async(event)=>{
  }catch(e){msg('boostMsg','err',e.message)}
  finally{
   boostBusy=false;
+  syncBoostPayButton();
   await loadWithdrawalEligibility();
  }
 };
