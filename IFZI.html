@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#080b14">
-<meta name="ifzi-release" content="2026-12-31-tonconnect-first-tap-fix"><title>IFZI | Community Mining</title>
+<meta name="ifzi-release" content="2026-12-31-tonconnect-native-modal-layout-fix"><title>IFZI | Community Mining</title>
 <meta name="description" content="IFZI Community Mining — join the Telegram mini app, mine IFZI, complete community tasks and earn rewards.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="IFZI Protocol">
@@ -6380,15 +6380,22 @@ button:disabled,.btn:disabled{
 }
 </style>
 <style id="ifzi-tonconnect-modal-top-layer-fix">
-/* TON Connect 6.x wallet picker must sit above IFZI's fixed bottom navigation. */
-#tc-widget-root{position:relative!important;z-index:2147483000!important;isolation:isolate!important}
+/* Keep the SDK's own modal geometry. Only lift its host above IFZI navigation. */
+#tc-widget-root{
+ position:fixed!important;inset:0!important;
+ z-index:2147483647!important;
+ pointer-events:none!important;
+ isolation:auto!important;
+}
 #tc-widget-root [data-tc-modal="true"],
 #tc-widget-root [data-tc-wallets-modal-container="true"],
-#tc-widget-root [data-tc-actions-modal-container="true"]{
- position:fixed!important;z-index:2147483647!important;pointer-events:auto!important
-}
+#tc-widget-root [data-tc-actions-modal-container="true"],
+[data-tc-modal="true"],
 [data-tc-wallets-modal-container="true"],
-[data-tc-actions-modal-container="true"]{z-index:2147483647!important;pointer-events:auto!important}
+[data-tc-actions-modal-container="true"]{
+ z-index:2147483647!important;
+ pointer-events:auto!important;
+}
 </style>
 <style id="ifzi-tonconnect-modal-layer-fix">
 /* TON Connect must be above the app's persistent bottom navigation. */
