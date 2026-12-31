@@ -2297,7 +2297,12 @@ async function onWallet(w){
  }
  wallet=w;const a=w.account;
  syncBoostPayButton();
- $('connectWalletBtn').textContent='WALLET CONNECTED';$('connectWalletBtn').disabled=!!token;$('connectWalletBtn').classList.add('wallet-connected-state');$('topDisconnectWalletBtn')?.classList.add('visible');
+ walletAccountMatches=!accountWalletAddress||accountWalletAddress===a.address;
+ // A restored wallet that differs from the Telegram account's linked wallet
+ // must not lock the only wallet-selection control.
+ $('connectWalletBtn').textContent=token&&accountWalletAddress&&!walletAccountMatches?'SWITCH TON WALLET':'WALLET CONNECTED';
+ $('connectWalletBtn').disabled=!!(token&&accountWalletAddress&&walletAccountMatches);
+ $('connectWalletBtn').classList.toggle('wallet-connected-state',!!(token&&accountWalletAddress&&walletAccountMatches));$('topDisconnectWalletBtn')?.classList.add('visible');
  $('wallet').textContent=short(a.address);$('network').textContent=a.chain==='-239'?'TON Mainnet':'Unsupported network';
  $('disconnectWalletBtn').style.display='block';$('topDisconnectWalletBtn')?.classList.add('visible');
  if(a.chain!=='-239'){
@@ -2389,8 +2394,8 @@ async function onWallet(w){
   await ensureMiningStarted();
   try{await refresh()}catch(e){msg('walletMsg','err','Mining is active; some account panels could not refresh: '+e.message)}
   syncBoostPayButton();
-  $('connectWalletBtn').textContent=walletAccountMatches?'WALLET CONNECTED':'ACCOUNT RESTORED';
-  $('connectWalletBtn').disabled=true;
+  $('connectWalletBtn').textContent=walletAccountMatches?'WALLET CONNECTED':'SWITCH TON WALLET';
+  $('connectWalletBtn').disabled=!!walletAccountMatches;
   if(walletAccountMatches)msg('walletMsg','ok','Wallet connected and IFZI mining is active.');
   else msg('walletMsg','ok','Your existing IFZI mining account is restored and mining is active. The current TonConnect wallet differs from the wallet already linked to this Telegram account; TON payments and wallet changes must use the linked wallet.');
   await loadChainBalance(accountWalletAddress||a.address);
@@ -2433,8 +2438,8 @@ async function onWallet(w){
      $('mineStatus').textContent='Existing account restored · tap START to resume mining';
     }
     $('withdrawBtn').disabled=true;
-    $('connectWalletBtn').textContent=walletAccountMatches?'WALLET CONNECTED':'ACCOUNT RESTORED';
-    $('connectWalletBtn').disabled=true;
+    $('connectWalletBtn').textContent=walletAccountMatches?'WALLET CONNECTED':'SWITCH TON WALLET';
+    $('connectWalletBtn').disabled=!!walletAccountMatches;
     void loadTelegramTaskStatus();
     syncMineAction();
     msg('walletMsg','ok','Your existing IFZI account and mining data are restored. A secondary panel could not refresh; the wallet session remains active.');
@@ -2446,7 +2451,7 @@ async function onWallet(w){
   }
   $('startBtn').disabled=!token;$('claimBtn').disabled=true;$('withdrawBtn').disabled=!token;
   const walletConflict=String(e?.message||e).includes('HTTP 409');
-  $('connectWalletBtn').disabled=!!(wallet&&token);$('connectWalletBtn').textContent=walletConflict?'SELECT THE CORRECT WALLET':'RETRY ACCOUNT SETUP';
+  $('connectWalletBtn').disabled=!!(wallet&&token&&walletAccountMatches&&!walletConflict);$('connectWalletBtn').textContent=walletConflict?'SWITCH THE CORRECT WALLET':'RETRY ACCOUNT SETUP';
   if(walletConflict){
    $('mineStatus').textContent='This Telegram account needs its previously linked wallet';
    msg('walletMsg','err','The selected wallet belongs to another Telegram account, and no existing Telegram session could be restored. No account or mining data was changed. Reconnect the wallet previously linked to this Telegram ID.');
