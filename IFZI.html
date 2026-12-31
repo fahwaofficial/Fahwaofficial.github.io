@@ -1866,8 +1866,26 @@ body{background-color:#07111d!important}
 
 
 <section class="panel screen-hidden" id="levelLadder" data-screen="mine"><h2>Mining levels · IFZI balance tiers</h2><p class="muted">Your level is recalculated from your verified IFZI balance in the connected wallet and available IFZI rewards balance whenever a new 24-hour cycle starts. Each level has a fixed daily reward; higher balance tiers unlock substantially higher rates.</p><div class="rows"><div class="row" data-level="1"><span>Level 1 · 0 IFZI</span><b>250 IFZI / day</b></div><div class="row" data-level="2"><span>Level 2 · 10,000 IFZI</span><b>1,000 IFZI / day</b></div><div class="row" data-level="3"><span>Level 3 · 25,000 IFZI</span><b>5,000 IFZI / day</b></div><div class="row" data-level="4"><span>Level 4 · 50,000 IFZI</span><b>6,500 IFZI / day</b></div><div class="row" data-level="5"><span>Level 5 · 100,000 IFZI</span><b>8,000 IFZI / day</b></div><div class="row" data-level="6"><span>Level 6 · 200,000 IFZI</span><b>10,000 IFZI / day</b></div><div class="row" data-level="7"><span>Level 7 · 350,000 IFZI</span><b>15,000 IFZI / day</b></div><div class="row" data-level="8"><span>Level 8 · 500,000 IFZI</span><b>22,000 IFZI / day</b></div><div class="row" data-level="9"><span>Level 9 · 750,000 IFZI</span><b>30,000 IFZI / day</b></div><div class="row" data-level="10"><span>Level 10 · 1,000,000 IFZI</span><b>50,000 IFZI / day</b></div><div class="row" data-level="11"><span>Level 11 · 2,000,000 IFZI</span><b>60,000 IFZI / day</b></div></div><p class="muted">The Level 11 base rate is 60,000 IFZI/day at 2,000,000 IFZI. Each additional 100,000 IFZI above that balance adds +1% (maximum +100%), so holdings above Level 11 continue to increase the daily rate. The server verifies balances at cycle start; the displayed rate is a server-accounted reward, not guaranteed income.</p></section>
-
-
+<section class="panel" id="tonPaidMining" data-screen="mine">
+ <h2>TON PAID MINING · 60 DAYS</h2>
+ <p class="muted">Choose one level. Payment is sent to the official IFZI treasury through your connected TON wallet. The selected daily rate stays active for 60 days after on-chain confirmation.</p>
+ <div class="rows">
+  <div class="row"><span>TON I · 2 TON</span><b>10,000 IFZI / day</b></div>
+  <div class="row"><span>TON II · 4 TON</span><b>20,000 IFZI / day</b></div>
+  <div class="row"><span>TON III · 6 TON</span><b>30,000 IFZI / day</b></div>
+  <div class="row"><span>TON IV · 8 TON</span><b>40,000 IFZI / day</b></div>
+  <div class="row"><span>TON V · 10 TON</span><b>50,000 IFZI / day</b></div>
+ </div>
+ <div id="tonMiningPassStatus" class="status info" aria-live="polite">Connect your approved TON Mainnet wallet to load paid mining options.</div>
+ <div id="tonMiningBuyButtons" style="display:grid;gap:9px;margin-top:12px">
+  <button class="btn primary" type="button" data-ton-mining-tier="1" disabled>BUY TON I · 2 TON</button>
+  <button class="btn primary" type="button" data-ton-mining-tier="2" disabled>BUY TON II · 4 TON</button>
+  <button class="btn primary" type="button" data-ton-mining-tier="3" disabled>BUY TON III · 6 TON</button>
+  <button class="btn primary" type="button" data-ton-mining-tier="4" disabled>BUY TON IV · 8 TON</button>
+  <button class="btn primary" type="button" data-ton-mining-tier="5" disabled>BUY TON V · 10 TON</button>
+ </div>
+ <button class="btn" id="tonMiningRetryVerify" type="button" style="width:100%;margin-top:9px" hidden>VERIFY PREVIOUS PAYMENT</button>
+</section>
 
 <section id="ifzi-liquidity-locks" style="margin:24px auto;max-width:980px;padding:20px;border:1px solid #287e7c;border-radius:16px;background:#10201f;color:#eef8f7"><h2>IFZI / GRAM LP Lock Proof · مدارک قفل نقدینگی</h2><p>STON.fi pool: <span style="overflow-wrap:anywhere;font-family:monospace">EQBjAe1hG6qi7AqSEXR7B6tueAvY5uONHDAIa8fJuX_B64f8</span></p><p><a href="https://app.ston.fi/pools/EQBjAe1hG6qi7AqSEXR7B6tueAvY5uONHDAIa8fJuX_B64f8" target="_blank" rel="noopener">Open official pool</a> · <a href="https://fahwaofficial.github.io/ifzi-liquidity-locks.html">Open all three JVault lock receipts / مشاهده مدارک سه قفل</a></p><p>Project statement: the three receipts are LP locks for this same pool; the approximately 40% six-month monthly-vesting tranche has not been claimed and remains in the lock contract. Please verify balances and claim history on-chain. Links alone do not prove an exact percentage of the total LP supply.</p><p><a href="https://tonviewer.com/EQDdGZz4VsimZV7wkgfvqHzuESTLBqbQkxS78MvergUkhRsb" target="_blank" rel="noopener">JVault receipt 1 · EQDdGZz4VsimZV7wkgfvqHzuESTLBqbQkxS78MvergUkhRsb</a></p><p><a href="https://tonviewer.com/EQBtZt6sO1Z3ICMAMq7ROdvsto6G_qPCVfzOzDcavqPxENOY" target="_blank" rel="noopener">JVault receipt 2 · EQBtZt6sO1Z3ICMAMq7ROdvsto6G_qPCVfzOzDcavqPxENOY</a></p><p><a href="https://tonviewer.com/EQC_yPkbWn9NN2oRjyzCjzZurWnXIhnBJ47zLJd3dIVCiuVn" target="_blank" rel="noopener">JVault receipt 3 · six-month monthly vesting · EQC_yPkbWn9NN2oRjyzCjzZurWnXIhnBJ47zLJd3dIVCiuVn</a></p></section></main><aside>
 
@@ -4047,6 +4065,48 @@ async function restoreIfziAccountOnOpen(){
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{void restoreIfziAccountOnOpen()},{once:true});
 else void restoreIfziAccountOnOpen();
+
+
+const tonMiningPrices=['','2','4','6','8','10'];
+let tonMiningConfig=null,tonMiningConfigPromise=null,tonMiningBusy=false;
+function tonMiningStatus(kind,message){const el=$('tonMiningPassStatus');if(el){el.className='status '+(kind==='err'?'err':kind==='ok'?'ok':'info');el.textContent=message}}
+function syncTonMiningButtons(){
+ const active=!!tonMiningConfig?.active;
+ document.querySelectorAll('[data-ton-mining-tier]').forEach(b=>{b.disabled=!token||!tonMiningConfig||active||tonMiningBusy;b.textContent='BUY TON '+['','I','II','III','IV','V'][Number(b.dataset.tonMiningTier)]+' · '+tonMiningPrices[Number(b.dataset.tonMiningTier)]+' TON'});
+ const retry=$('tonMiningRetryVerify');if(retry){let pending=false;try{pending=!!localStorage.getItem('ifzi_ton_mining_pending')}catch{}retry.hidden=!pending;retry.disabled=!token||tonMiningBusy}
+}
+async function preloadTonMiningConfig(){
+ if(!token)return null;if(tonMiningConfig)return tonMiningConfig;
+ if(!tonMiningConfigPromise)tonMiningConfigPromise=api('/api/ton-mining/config').then(d=>{tonMiningConfig=d;if(d.active)tonMiningStatus('ok','Paid TON mining level '+d.active.tier+' is active · '+new Date(d.active.ends_at).toLocaleString()+' · '+d.active.daily_ifzi+' IFZI/day.');else tonMiningStatus('info','Choose one of the five TON levels. Each confirmed purchase lasts 60 days.');syncTonMiningButtons();return d}).catch(e=>{tonMiningConfigPromise=null;tonMiningStatus('err','Could not load TON mining configuration: '+e.message);throw e});
+ return tonMiningConfigPromise;
+}
+async function verifyTonMiningPending(){
+ let pending=null;try{pending=JSON.parse(localStorage.getItem('ifzi_ton_mining_pending')||'null')}catch{}
+ if(!pending?.boc||!pending?.tier)throw new Error('No signed paid-mining transaction is saved on this device.');
+ const result=await api('/api/ton-mining/verify-boc','POST',{boc:pending.boc,tier:pending.tier});
+ if(result.status==='active'){try{localStorage.removeItem('ifzi_ton_mining_pending')}catch{}tonMiningConfig=null;tonMiningConfigPromise=null;await preloadTonMiningConfig();tonMiningStatus('ok','Payment confirmed on TON Mainnet. '+result.daily_ifzi+' IFZI/day is active for 60 days.')}
+ else tonMiningStatus('info',result.message||'Waiting for TON Mainnet confirmation. Do not pay again.');
+ return result;
+}
+async function buyTonMiningTier(tier){
+ if(tonMiningBusy)return;tonMiningBusy=true;syncTonMiningButtons();
+ try{
+  if(!token||!ui?.wallet?.account?.address)throw new Error('Connect your approved TON Mainnet wallet first.');
+  assertLinkedWallet(ui);if(ui.wallet.account.chain&&String(ui.wallet.account.chain)!=='-239')throw new Error('Switch the connected wallet to TON Mainnet.');
+  const config=tonMiningConfig||await preloadTonMiningConfig();
+  if(config.active)throw new Error('A paid TON mining level is already active. Wait until it expires.');
+  const row=config.tiers.find(x=>Number(x.tier)===tier);if(!row||String(row.amount_nano)!==String(tier*2000000000))throw new Error('The selected payment amount did not match the server quote.');
+  tonMiningStatus('info','Opening your TON wallet for '+tier*2+' TON approval…');
+  const sent=await ui.sendTransaction({validUntil:Math.floor(Date.now()/1000)+300,network:'-239',messages:[{address:config.receiver,amount:String(row.amount_nano)}]});
+  if(!sent?.boc)throw new Error('Wallet did not return a signed transaction. No paid level was activated.');
+  try{localStorage.setItem('ifzi_ton_mining_pending',JSON.stringify({tier,boc:sent.boc,created_at:Date.now()}))}catch{}
+  tonMiningStatus('info','Wallet signed the payment. Checking TON Mainnet confirmation…');
+  try{await verifyTonMiningPending()}catch(e){tonMiningStatus('info','Payment request signed. Verification is pending: '+e.message+'. Do not pay again; use VERIFY PREVIOUS PAYMENT.')}
+ }catch(e){tonMiningStatus('err',e.message||String(e))}
+ finally{tonMiningBusy=false;syncTonMiningButtons()}
+}
+document.querySelectorAll('[data-ton-mining-tier]').forEach(button=>button.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();void buyTonMiningTier(Number(button.dataset.tonMiningTier))}));
+$('tonMiningRetryVerify')?.addEventListener('click',async()=>{if(tonMiningBusy)return;tonMiningBusy=true;syncTonMiningButtons();try{await verifyTonMiningPending()}catch(e){tonMiningStatus('err',e.message)}finally{tonMiningBusy=false;syncTonMiningButtons()}});
 
 </script>
 <script>
