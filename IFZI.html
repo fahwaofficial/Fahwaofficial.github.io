@@ -2236,7 +2236,7 @@ async function ensureTonConnectUI(){
    }catch(e){lastError=e}
   }
   if(!window.TON_CONNECT_UI?.TonConnectUI)throw new Error('TON Connect SDK could not load. '+(lastError?.message||''));
-  ui=new window.TON_CONNECT_UI.TonConnectUI({manifestUrl:'https://fahwaofficial.github.io/tonconnect-manifest.json',enableAndroidBackHandler:false,restoreConnection:true});
+  ui=new window.TON_CONNECT_UI.TonConnectUI({manifestUrl:'https://fahwaofficial.github.io/tonconnect-manifest.json',enableAndroidBackHandler:false,restoreConnection:true,actionsConfiguration:{twaReturnUrl:'https://t.me/ifzi_bot?startapp=wallet',returnStrategy:'back'}});
   // Keep the wallet picker usable while TON Connect restores an older session.
   // connectionRestored can wait on the bridge; it must not keep Connect disabled.
   const connectButton=document.getElementById('connectWalletBtn');
