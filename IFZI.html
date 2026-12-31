@@ -2327,6 +2327,7 @@ async function onWallet(w){
   // Render the persisted balance before starting/resuming the 24-hour cycle.
   const savedAccount=await api('/api/user');
   window.IFZI_USER_PROFILE=savedAccount;
+  void preloadTonMiningConfig().catch(error=>console.warn('IFZI TON paid mining config:',error?.message||String(error)));
   $('availableVault').textContent=(savedAccount.available_rewards||'0')+' IFZI';
   $('lifetime').textContent=(savedAccount.lifetime_mined||'0')+' IFZI';
   $('claimedMining').textContent=(savedAccount.claimed_mining_rewards||'0')+' IFZI';
