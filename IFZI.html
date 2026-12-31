@@ -1961,7 +1961,7 @@ body{background-color:#07111d!important}
 <div class="task-item mandatory-boost-task required-withdrawal-task" id="mandatoryBoostTask">
  <div class="row"><b>03 · 0.05 TON PAYMENT</b><b>REQUIRED · +5,000 IFZI</b></div>
  <details class="ifzi-help-drawer task-inline-help" id="boostTaskHelp"><summary><span class="ifzi-help-icon">?</span> PAYMENT STEPS</summary><div class="ifzi-help-content"><ol><li>Send exactly <b>0.05 TON</b> from your connected wallet to the official IFZI address shown by the payment button.</li><li>Return here and tap <b>ALREADY PAID? VERIFY ON TON</b>.</li><li>After on-chain confirmation, <b>5,000 IFZI</b> is credited once.</li></ol><p>Do not pay twice. This task is required for withdrawals only; mining continues normally.</p></div></details>
- <button class="btn primary" id="boostPay" type="button" style="width:100%">PAY 0.05 TON · GET 5,000 IFZI</button><button class="btn" id="boostVerifyRecent" type="button" style="width:100%;margin-top:7px">ALREADY PAID? VERIFY ON TON</button><div id="boostMsg" aria-live="polite"></div>
+ <button class="btn primary" id="boostPay" type="button" disabled style="width:100%">PREPARING PAYMENT…</button><button class="btn" id="boostVerifyRecent" type="button" style="width:100%;margin-top:7px">ALREADY PAID? VERIFY ON TON</button><div id="boostMsg" aria-live="polite"></div>
 </div>
 <div class="task-item optional-task" id="requiredYoutube">
  <div class="row"><a id="taskTitleYoutube" class="task-title-link" href="https://www.youtube.com/@fahwaofficial" target="_blank" rel="noopener">YOUTUBE · @FAHWAOFFICIAL ↗</a><b>OPTIONAL</b></div>
@@ -3083,8 +3083,21 @@ async function handleVerifiedBoost(result,automatic=false){
 }
 async function preloadBoostConfig(){
  if(!token)return null;
- if(boostConfigCache)return boostConfigCache;
- if(!boostConfigPromise)boostConfigPromise=api('/api/boost/config').then(config=>(boostConfigCache=config,config)).catch(error=>{boostConfigPromise=null;throw error});
+ const button=$('boostPay');
+ if(boostConfigCache){
+  if(button&&!boostBusy){button.disabled=!!boostConfigCache.claimed;button.textContent=boostConfigCache.pendingVerification?ifziRuntimeText('boostVerify'):ifziRuntimeText('boostPay')}
+  return boostConfigCache;
+ }
+ if(button&&!boostBusy){button.disabled=true;button.textContent='PREPARING PAYMENT…'}
+ if(!boostConfigPromise)boostConfigPromise=api('/api/boost/config').then(config=>{
+  boostConfigCache=config;
+  if(button&&!boostBusy){button.disabled=!!config.claimed;button.textContent=config.pendingVerification?ifziRuntimeText('boostVerify'):ifziRuntimeText('boostPay')}
+  return config;
+ }).catch(error=>{
+  boostConfigPromise=null;
+  if(button&&!boostBusy){button.disabled=false;button.textContent='RETRY PAYMENT SETUP'}
+  throw error;
+ });
  return boostConfigPromise;
 }
 async function verifyBoostPayment(boc=null){
@@ -3149,8 +3162,11 @@ $('boostPay').onclick=async(event)=>{
   if(!client?.wallet?.account?.address)throw new Error('TON Connect is still restoring. Reopen the task after the wallet status is ready.');
   assertLinkedWallet(client);
   if(client.wallet.account.chain&&String(client.wallet.account.chain)!=='-239')throw new Error('Switch your connected wallet to TON Mainnet, then retry.');
-  const config=boostConfigCache;
-  if(!config)throw new Error('The official 0.05 TON payment details are still loading. Wait a moment and tap again.');
+  let config=boostConfigCache;
+  if(!config){
+   try{config=await preloadBoostConfig()}catch(error){throw new Error('Payment setup could not load: '+(error?.message||String(error))+'. Tap PAY 0.05 TON again after retrying.')}
+   throw new Error('Payment details are ready. Tap PAY 0.05 TON once more to open your wallet.');
+  }
   const currentBoostReward=Number(config.reward||5000);
   $('boostPay').textContent=ifziRuntimeText('boostPay').replace(/5[,.٬]?000|5000/g,currentBoostReward.toLocaleString());
   if(config.pendingVerification){try{localStorage.setItem('ifzi_boost_pending_since',String(Date.now()))}catch{}boostBusy=false;await retryPendingBoostOnReturn();return}
@@ -5777,7 +5793,6 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
    if(lpSendAttempted){setStatus('A wallet request was already dispatched. Refresh on-chain status before preparing another deposit.',true);return}
    try{await lpApi('/api/lp/user/cancel','POST',{confirmNotBroadcast:true});if(lpState)lpState.pending_deposit=null}
    catch(error){setStatus('The previous LP request could not be cleared safely: '+error.message,true);return}
-   if(!isCurrent())return;
   }
   if(lpState?.pending_deposit&&!lpPrepared){setStatus('A previous LP deposit is still awaiting on-chain verification. Refresh its status before trying again.',true);updateControls();return;}
   lpPrepared=null;lpQuote=null;lpSendAttempted=false;lpPreviewFailed=false;lpSimulationCache.clear();
@@ -5890,8 +5905,8 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
  function setQuote(message){const el=$id('ifziLpQuote');if(el)el.textContent=String(message||'')}
  async function confirmLp(){
   if(lpBusy||lpConfirming||!lpPrepared||!lpQuote)return;
-  if(lpSendAttempted){setStatus('A wallet request was already sent. Checking TON Mainnet; do not submit it again.',true);return}
   lpConfirming=true;lpQuoteRevision++;
+  if(lpSendAttempted){setStatus('A wallet request was already sent. Checking TON Mainnet; do not submit it again.',true);return}
   const prepared=lpPrepared,depositId=String(prepared.prep.id);
   let requestDispatched=false;
   try{
@@ -5906,12 +5921,12 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
    // This is the same stable path used by the earlier working LP approval handler.
    // Match the exact one-argument TonConnect call already used by the working
    // payment buttons elsewhere in this app. Do not pass redirect options here.
-   requestDispatched=true; // From this point the wallet may have received the request; never clear it as unsent.
    const sent=await walletClient.sendTransaction({
     validUntil:Math.floor(Date.now()/1000)+300,
     network:'-239',
     messages:prepared.messages
    });
+   requestDispatched=true;
    if(!sent?.boc)throw new Error('The connected wallet did not return a signed transaction. Check the wallet before retrying.');
    requestDispatched=true;
    setStatus('Wallet request delivered. Waiting for TON Mainnet to verify the LP tokens in your wallet.');
@@ -5943,7 +5958,7 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
   if(lpInitialized)return;lpInitialized=true;
   lpDepositMode=$id('ifziLpDepositMode')?.value||'TON';
   $id('ifziLpDepositMode')?.addEventListener('change',()=>{
-   lpQuoteRevision++;lpBusy=true;updateControls();
+   lpQuoteRevision++;
    lpDepositMode=$id('ifziLpDepositMode').value;
    updateModeFields();
    if(lpDebounce)clearTimeout(lpDebounce);
@@ -5951,7 +5966,7 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
   });
   for(const id of ['ifziLpTonAmount','ifziLpIfziAmount']){
    $id(id)?.addEventListener('input',()=>{
-    lpQuoteRevision++;lpBusy=true;updateControls();
+    lpQuoteRevision++;
     if(id==='ifziLpIfziAmount')lpIfziAmountTouched=true;
     if(lpDebounce)clearTimeout(lpDebounce);
     setQuote('Updating the live STON.fi preview…');
@@ -5980,18 +5995,15 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
   try{
    setStatus('Restoring your TON wallet and preparing the live LP quote…');
    await ensureLpTonConnect();
-   // Do not make the first LP quote wait for the slow on-chain position scan.
-   // The server's prepare endpoint still blocks duplicate deposits if one is pending.
-   const statusRefresh=refreshStatus();
+   await refreshStatus();
    // Prefill the IFZI equivalent of the default 1 TON without blocking TON-only preview.
    void ensureIfziAmountForOneTon().catch(error=>console.warn('Live IFZI amount prefill will retry when selected:',error));
-   if(lpWalletCorrect){
-    // Warm-up, price prefill, and first executable preview run in parallel.
+   if(lpWalletCorrect&&!lpState?.pending_deposit){
+    // Warm-up runs in parallel; never let a stalled CDN request block the first quote forever.
     void warmPromise;
     await loadQuote();
     // The private owner-only LP pilot supports TON-only, IFZI-only and combined deposits.
    }
-   await statusRefresh;
   }catch(error){setStatus('Wallet setup failed: '+(error?.message||String(error)),true)}
   if(!lpPollTimer)lpPollTimer=setInterval(()=>{if(!document.hidden&&token&&hasAdminSession(window.IFZI_USER_PROFILE))void refreshStatus()},20000);
  }
