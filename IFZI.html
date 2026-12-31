@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#080b14">
-<meta name="ifzi-release" content="2026-12-31-tonconnect-direct-tap-6.2.2"><title>IFZI | Community Mining</title>
+<meta name="ifzi-release" content="2026-12-31-tonconnect-nonblocking-direct-tap"><title>IFZI | Community Mining</title>
 <meta name="description" content="IFZI Community Mining — join the Telegram mini app, mine IFZI, complete community tasks and earn rewards.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="IFZI Protocol">
@@ -12,7 +12,7 @@
 <meta name="twitter:title" content="IFZI | Community Mining">
 <meta name="twitter:description" content="Join the IFZI Telegram mini app and start mining IFZI.">
 <meta name="twitter:image" content="https://fahwaofficial.github.io/images/photo3.jpg">
-<script src="https://cdn.jsdelivr.net/npm/@tonconnect/ui@6.2.2/dist/tonconnect-ui.min.js" onerror="this.onerror=null;this.src='https://unpkg.com/@tonconnect/ui@6.2.2/dist/tonconnect-ui.min.js'"></script>
+
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 
 <style>
@@ -2225,7 +2225,7 @@ async function ensureTonConnectUI(){
   // code. Initialize it synchronously so the first wallet-button tap can call
   // openModal() inside the original Android/Telegram user-activation event.
   if(!window.TON_CONNECT_UI?.TonConnectUI){
-   const sources=['https://cdn.jsdelivr.net/npm/@tonconnect/ui@6.2.2/dist/tonconnect-ui.min.js','https://unpkg.com/@tonconnect/ui@6.2.2/dist/tonconnect-ui.min.js'];
+   const sources=['https://cdn.jsdelivr.net/npm/@tonconnect/ui@3.0.0/dist/tonconnect-ui.min.js','https://unpkg.com/@tonconnect/ui@3.0.0/dist/tonconnect-ui.min.js'];
    let lastError=null;
    for(const src of sources){
     try{
