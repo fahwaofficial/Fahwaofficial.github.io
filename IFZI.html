@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#080b14">
-<meta name="ifzi-release" content="2026-12-25-glass-ui-popovers-watermarks-video-share"><title>IFZI | Community Mining</title>
+<meta name="ifzi-release" content="2026-12-31-tonconnect-wallet-modal-fix"><title>IFZI | Community Mining</title>
 <meta name="description" content="IFZI Community Mining — join the Telegram mini app, mine IFZI, complete community tasks and earn rewards.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="IFZI Protocol">
@@ -2220,7 +2220,7 @@ function fmt(n){return Number(n||0).toLocaleString(undefined,{maximumFractionDig
 // ==================== TON Connect ====================
 async function ensureTonConnectUI(){
  if(!tonConnectLoadPromise&&!ui)tonConnectLoadPromise=(async()=>{
-  const sources=['https://cdn.jsdelivr.net/npm/@tonconnect/ui@5.0.4/dist/tonconnect-ui.min.js','https://unpkg.com/@tonconnect/ui@5.0.4/dist/tonconnect-ui.min.js'];
+  const sources=['https://unpkg.com/@tonconnect/ui@6.2.2/dist/tonconnect-ui.min.js','https://cdn.jsdelivr.net/npm/@tonconnect/ui@6.2.2/dist/tonconnect-ui.min.js'];
   let lastError=null;
   for(const src of sources){
    try{
@@ -6372,6 +6372,17 @@ button:disabled,.btn:disabled{
  border-color:rgba(210,220,230,.16)!important;color:#89939d!important;
  box-shadow:inset 0 1px rgba(255,255,255,.035)!important;
 }
+</style>
+<style id="ifzi-tonconnect-modal-top-layer-fix">
+/* TON Connect 6.x wallet picker must sit above IFZI's fixed bottom navigation. */
+#tc-widget-root{position:relative!important;z-index:2147483000!important;isolation:isolate!important}
+#tc-widget-root [data-tc-modal="true"],
+#tc-widget-root [data-tc-wallets-modal-container="true"],
+#tc-widget-root [data-tc-actions-modal-container="true"]{
+ position:fixed!important;z-index:2147483647!important;pointer-events:auto!important
+}
+[data-tc-wallets-modal-container="true"],
+[data-tc-actions-modal-container="true"]{z-index:2147483647!important;pointer-events:auto!important}
 </style>
 <style id="ifzi-tonconnect-modal-layer-fix">
 /* TON Connect must be above the app's persistent bottom navigation. */
