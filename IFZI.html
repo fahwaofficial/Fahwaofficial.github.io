@@ -12,7 +12,7 @@
 <meta name="twitter:title" content="IFZI | Community Mining">
 <meta name="twitter:description" content="Join the IFZI Telegram mini app and start mining IFZI.">
 <meta name="twitter:image" content="https://fahwaofficial.github.io/images/photo3.jpg">
-<script src="https://cdn.jsdelivr.net/npm/@tonconnect/sdk@5.1.2/dist/tonconnect-sdk.min.js" onerror="this.onerror=null;this.src='https://unpkg.com/@tonconnect/sdk@5.1.2/dist/tonconnect-sdk.min.js'"></script><script src="https://cdn.jsdelivr.net/npm/@tonconnect/ui@6.2.2/dist/tonconnect-ui.min.js" onerror="this.onerror=null;this.src='https://unpkg.com/@tonconnect/ui@6.2.2/dist/tonconnect-ui.min.js'"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@tonconnect/ui@6.2.2/dist/tonconnect-ui.min.js" onerror="this.onerror=null;this.src='https://unpkg.com/@tonconnect/ui@6.2.2/dist/tonconnect-ui.min.js'"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 
 <style>
 :root{--bg:#080b14;--panel:#101727;--panel2:#0c1220;--line:#202c43;--muted:#8493ae;--white:#edf4ff;--cyan:#49e6ed;--violet:#9874ff;--green:#51e0a5;--red:#ff728c}
@@ -2218,128 +2218,42 @@ function clearSession(telegramId){const key=String(telegramId||currentTelegramId
 function fmt(n){return Number(n||0).toLocaleString(undefined,{maximumFractionDigits:4})}
 
 // ==================== TON Connect ====================
-// Main app uses the official headless TON Connect SDK so a selected wallet's
-// universal link is shown as a real, user-tapped link. The separate LP pilot
-// continues using its own TonConnectUI instance and is not changed.
-let walletPickerWallets=[];
-let walletPickerReady=false;
-function ensureWalletPicker(){
- let modal=document.getElementById('ifziWalletPicker');
- if(modal)return modal;
- const style=document.createElement('style');
- style.id='ifzi-wallet-picker-style';
- style.textContent=`
- #ifziWalletPicker{position:fixed;inset:0;z-index:2147483000;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,.78);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}
- #ifziWalletPicker.open{display:flex}
- #ifziWalletPicker .ifzi-wp-card{width:min(440px,100%);max-height:min(78vh,680px);overflow:auto;border:1px solid #ffffff28;border-radius:22px;background:linear-gradient(145deg,#1b2632,#080d13);box-shadow:0 24px 90px #000d;padding:18px;color:#f3f7fa}
- #ifziWalletPicker .ifzi-wp-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
- #ifziWalletPicker .ifzi-wp-head strong{font:800 14px Manrope,sans-serif;letter-spacing:.08em}
- #ifziWalletPicker .ifzi-wp-close{width:38px;height:38px;border:1px solid #ffffff25;border-radius:12px;background:#111820;color:#fff;font-size:22px}
- #ifziWalletPicker .ifzi-wp-list{display:grid;gap:9px}
- #ifziWalletPicker .ifzi-wp-wallet{width:100%;display:flex;align-items:center;gap:12px;padding:12px;border:1px solid #ffffff20;border-radius:14px;background:#111a24;color:#f5f8fa;text-align:left;font:700 13px Manrope,sans-serif}
- #ifziWalletPicker .ifzi-wp-wallet img{width:38px;height:38px;object-fit:contain;border-radius:11px;background:#fff;padding:3px}
- #ifziWalletPicker .ifzi-wp-note{margin:12px 2px 0;color:#aab6c2;font-size:11px;line-height:1.65;overflow-wrap:anywhere}
- #ifziWalletPicker .ifzi-wp-link{display:block;margin-top:14px;padding:14px 12px;border-radius:14px;background:linear-gradient(110deg,#1688e8,#229fe9);color:#fff;text-align:center;font:900 12px Manrope,sans-serif;letter-spacing:.04em}
- #ifziWalletPicker .ifzi-wp-url{display:block;margin-top:10px;padding:10px;border:1px solid #ffffff18;border-radius:10px;background:#080d13;color:#b8c5d1;font:10px/1.5 monospace;overflow-wrap:anywhere;user-select:text}
- #ifziWalletPicker .ifzi-wp-back{margin-top:12px;width:100%;padding:11px;border:1px solid #ffffff20;border-radius:12px;background:#151d26;color:#dce5ed;font-weight:700}
- `;
- document.head.appendChild(style);
- modal=document.createElement('div');modal.id='ifziWalletPicker';modal.setAttribute('aria-hidden','true');
- modal.innerHTML='<div class="ifzi-wp-card" role="dialog" aria-modal="true" aria-labelledby="ifziWalletPickerTitle"><div class="ifzi-wp-head"><strong id="ifziWalletPickerTitle">CHOOSE YOUR TON WALLET</strong><button type="button" class="ifzi-wp-close" aria-label="Close">×</button></div><div id="ifziWalletPickerBody"></div></div>';
- document.body.appendChild(modal);
- modal.querySelector('.ifzi-wp-close').addEventListener('click',closeWalletPicker);
- modal.addEventListener('click',event=>{if(event.target===modal)closeWalletPicker()});
- return modal;
-}
-function closeWalletPicker(){
- const modal=document.getElementById('ifziWalletPicker');
- if(modal){modal.classList.remove('open');modal.setAttribute('aria-hidden','true')}
-}
-function showWalletLink(walletInfo,link){
- const modal=ensureWalletPicker(),body=modal.querySelector('#ifziWalletPickerBody');
- body.innerHTML='';
- const note=document.createElement('p');note.className='ifzi-wp-note';
- note.textContent='Your secure TON Connect link is ready. Tap the button below to open '+walletInfo.name+' and approve the connection inside your wallet.';
- const anchor=document.createElement('a');anchor.className='ifzi-wp-link';anchor.href=link;
- anchor.textContent='OPEN '+String(walletInfo.name||'WALLET').toUpperCase()+' · CONNECT';
- const url=document.createElement('code');url.className='ifzi-wp-url';url.textContent=link;
- const back=document.createElement('button');back.type='button';back.className='ifzi-wp-back';back.textContent='CHOOSE ANOTHER WALLET';back.onclick=()=>renderWalletPicker(walletPickerWallets);
- body.append(note,anchor,url,back);
- modal.querySelector('#ifziWalletPickerTitle').textContent='WALLET LINK READY';
-}
-function connectSelectedWallet(walletInfo){
- try{
-  if(walletInfo.jsBridgeKey&&walletInfo.injected){
-   ui.connect({jsBridgeKey:walletInfo.jsBridgeKey});
-   closeWalletPicker();
-   msg('walletMsg','info','Connection request sent to the embedded wallet. Approve it inside the wallet.');
-   return;
-  }
-  if(!walletInfo.universalLink||!walletInfo.bridgeUrl)throw new Error('This wallet does not publish a supported TON Connect universal link.');
-  const link=ui.connect({universalLink:walletInfo.universalLink,bridgeUrl:walletInfo.bridgeUrl});
-  if(typeof link!=='string'||!/^https:\/\//i.test(link))throw new Error('TON Connect did not return a valid wallet link.');
-  showWalletLink(walletInfo,link);
- }catch(error){msg('walletMsg','err','Could not prepare wallet connection: '+(error?.message||String(error)))}
-}
-function renderWalletPicker(wallets){
- walletPickerWallets=Array.isArray(wallets)?wallets:[];
- const modal=ensureWalletPicker(),body=modal.querySelector('#ifziWalletPickerBody');
- body.innerHTML='';
- const list=document.createElement('div');list.className='ifzi-wp-list';
- walletPickerWallets.filter(w=>w&&(w.universalLink&&w.bridgeUrl||(w.jsBridgeKey&&w.injected))).forEach(walletInfo=>{
-  const button=document.createElement('button');button.type='button';button.className='ifzi-wp-wallet';
-  if(walletInfo.imageUrl){const img=document.createElement('img');img.src=walletInfo.imageUrl;img.alt='';img.loading='lazy';button.appendChild(img)}
-  const name=document.createElement('span');name.textContent=walletInfo.name||walletInfo.appName||'TON Wallet';button.appendChild(name);
-  button.addEventListener('click',()=>connectSelectedWallet(walletInfo));
-  list.appendChild(button);
- });
- if(!list.children.length){const empty=document.createElement('p');empty.className='ifzi-wp-note';empty.textContent='No compatible TON wallets were returned. Check your connection and retry.';body.appendChild(empty)}
- else body.appendChild(list);
- modal.querySelector('#ifziWalletPickerTitle').textContent='CHOOSE YOUR TON WALLET';
- modal.classList.add('open');modal.setAttribute('aria-hidden','false');
-}
 async function ensureTonConnectUI(){
- if(!tonConnectLoadPromise&&!ui)tonConnectLoadPromise=(async()=>{
-  if(!window.TonConnectSDK?.TonConnect){
-   const sources=['https://cdn.jsdelivr.net/npm/@tonconnect/sdk@5.1.2/dist/tonconnect-sdk.min.js','https://unpkg.com/@tonconnect/sdk@5.1.2/dist/tonconnect-sdk.min.js'];
-   let lastError=null;
-   for(const src of sources){
-    try{await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=src;script.async=true;const timer=setTimeout(()=>{script.remove();reject(new Error('SDK load timed out: '+src))},15000);script.onload=()=>{clearTimeout(timer);resolve()};script.onerror=()=>{clearTimeout(timer);script.remove();reject(new Error('SDK CDN unavailable: '+src))};document.head.appendChild(script)});if(!window.TonConnectSDK?.TonConnect)throw new Error('TON Connect SDK global is missing');break}catch(error){lastError=error}
-   }
-   if(!window.TonConnectSDK?.TonConnect)throw new Error('TON Connect SDK could not load. '+(lastError?.message||''));
+ if(ui)return ui;
+ if(!tonConnectLoadPromise)tonConnectLoadPromise=(async()=>{
+  const sources=['https://cdn.jsdelivr.net/npm/@tonconnect/ui@3.0.0/dist/tonconnect-ui.min.js','https://unpkg.com/@tonconnect/ui@3.0.0/dist/tonconnect-ui.min.js'];
+  let lastError=null;
+  for(const src of sources){
+   try{
+    await new Promise((resolve,reject)=>{
+     const script=document.createElement('script');script.src=src;script.async=true;
+     const timer=setTimeout(()=>{script.remove();reject(new Error('SDK load timed out: '+src))},15000);
+     script.onload=()=>{clearTimeout(timer);resolve()};
+     script.onerror=()=>{clearTimeout(timer);script.remove();reject(new Error('SDK CDN unavailable: '+src))};
+     document.head.appendChild(script);
+    });
+    if(!window.TON_CONNECT_UI?.TonConnectUI)throw new Error('SDK loaded but TON_CONNECT_UI global is missing');
+    break;
+   }catch(e){lastError=e}
   }
-  ui=new window.TonConnectSDK.TonConnect({manifestUrl:'https://fahwaofficial.github.io/tonconnect-manifest.json'});
+  if(!window.TON_CONNECT_UI?.TonConnectUI)throw new Error('TON Connect SDK could not load. '+(lastError?.message||''));
+  ui=new window.TON_CONNECT_UI.TonConnectUI({manifestUrl:'https://fahwaofficial.github.io/tonconnect-manifest-v2.json',network:'-239',enableAndroidBackHandler:false,restoreConnection:true});
   if(!tonConnectListenersReady){
-   ui.onStatusChange(changedWallet=>{
-    if(changedWallet)void onWallet(changedWallet);
-    else if(tonConnectRestored)void onWallet(null);
-   });
+   ui.onStatusChange(onWallet,e=>msg('walletMsg','err','TON Connect error: '+(e?.message||String(e))));
+   ui.onModalStateChange(state=>{if(state.status==='opened')$('connectWalletBtn').textContent='SELECT YOUR TON WALLET'});
    tonConnectListenersReady=true;
   }
-  // Restore existing sessions after registering the status listener.
-  Promise.resolve(ui.restoreConnection()).then(async()=>{
-   tonConnectRestored=true;
-   const restoredWallet=ui.wallet;
-   if(restoredWallet?.account?.address&&!wallet)await onWallet(restoredWallet);
-   walletPickerReady=true;
-   try{walletPickerWallets=await ui.getWallets()}catch(error){console.warn('TON wallet list preload:',error)}
-  }).catch(error=>{
-   tonConnectRestored=true;
-   console.warn('TON Connect restore check:',error?.message||String(error));
-   walletPickerReady=true;
-  });
-  // Fetch the wallet registry independently so the first tap can show the list.
-  void ui.getWallets().then(list=>{walletPickerWallets=list;walletPickerReady=true}).catch(error=>console.warn('TON wallet registry:',error));
+  // Explicitly resume an already-connected wallet after SDK restoration.
+  // onStatusChange may also fire; onWallet sets the shared wallet synchronously,
+  // so the guard prevents scheduling a duplicate restore in the common case.
+  const restoredWallet=ui.wallet;
+  if(restoredWallet?.account?.address&&!wallet){
+   Promise.resolve().then(()=>{if(!wallet)void onWallet(restoredWallet)});
+  }
   return ui;
  })();
- try{
-  if(tonConnectLoadPromise)await tonConnectLoadPromise;
-  if(!ui)throw new Error('TON Connect SDK did not initialize.');
-  return ui;
- }catch(error){tonConnectLoadPromise=null;ui=null;tonConnectRestored=false;throw error}
+ try{return await tonConnectLoadPromise}catch(e){tonConnectLoadPromise=null;throw e}
 }
-// Preload the headless connector and wallet registry before the user taps.
-void ensureTonConnectUI().catch(error=>console.error('IFZI TON Connect preload:',error));
 
 // ==================== Telegram ID + TON wallet paired account session ====================
 async function onWallet(w){
@@ -2871,23 +2785,26 @@ $('withdrawBtn').onclick=async()=>{
 };
 
 // ==================== دکمه اتصال کیف پول ====================
-// Step 1: choose a wallet. Step 2: show its generated TON Connect URL as a
-// separate, directly tappable link so Telegram WebView does not swallow the
-// wallet handoff while handling the picker tile.
+// openModal must be invoked synchronously inside the real tap. Awaiting SDK
+// loading first loses Android/Telegram WebView's transient user activation.
 $('connectWalletBtn').onclick=async()=>{
  const b=$('connectWalletBtn');
- b.disabled=true;b.textContent='LOADING TON WALLETS…';
+ if(wallet&&token){msg('walletMsg','ok','Wallet already connected.');return}
+ b.disabled=true;
  try{
   const client=await ensureTonConnectUI();
-  const wallets=walletPickerWallets.length?walletPickerWallets:await client.getWallets();
-  if(!Array.isArray(wallets)||!wallets.length)throw new Error('The TON wallet registry returned no wallets.');
-  renderWalletPicker(wallets);
- }catch(error){
-  console.error('IFZI wallet picker:',error);
-  msg('walletMsg','err','Wallet list could not load: '+(error?.message||String(error)));
- }finally{
-  b.disabled=false;b.textContent=accountWalletAddress?'RESTORE TON WALLET':'CONNECT TON WALLET';
- }
+  // No TON Proof challenge is requested. Wallet address is used for an
+  // address-only IFZI session; ownership is explicitly not verified.
+  client.setConnectRequestParameters({state:'ready',value:{}});
+  // TonConnect can restore a wallet even when the page's local callback state
+  // has not yet caught up. Prefer the SDK's actual active wallet.
+  const activeWallet=client.wallet;
+  if(activeWallet?.account?.address){await onWallet(activeWallet);return}
+  if(wallet&&!token){await onWallet(wallet);return}
+  b.textContent='OPENING TON WALLET…';
+  await client.openModal();
+ }catch(e){msg('walletMsg','err',e?.message||String(e))}
+ finally{b.disabled=!!(wallet&&token);b.textContent=wallet?(token?'WALLET CONNECTED':'RETRY ACCOUNT SETUP'):'CONNECT TON WALLET'}
 };
 
 $('disconnectWalletBtn').onclick=async()=>{try{await ui.disconnect();clearSession()}catch(e){msg('walletMsg','err','Disconnect failed: '+e.message)}};
