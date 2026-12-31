@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#080b14">
-<meta name="ifzi-release" content="2026-12-31-tonconnect-wallet-modal-fix"><title>IFZI | Community Mining</title>
+<meta name="ifzi-release" content="2026-12-31-tonconnect-first-tap-fix"><title>IFZI | Community Mining</title>
 <meta name="description" content="IFZI Community Mining — join the Telegram mini app, mine IFZI, complete community tasks and earn rewards.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="IFZI Protocol">
@@ -2100,6 +2100,7 @@ body{background-color:#07111d!important}
 <nav class="app-nav" aria-label="IFZI app navigation"><button type="button" data-screen-nav="mine" aria-label="Mining"><span class="nav-symbol">◈</span><span>MINING</span></button><button type="button" data-screen-nav="tasks" aria-label="Tasks"><span class="nav-symbol">✓</span><span>TASKS</span></button><button type="button" data-screen-nav="wallet" aria-label="Wallet"><span class="nav-symbol">▣</span><span>WALLET</span></button><button type="button" data-screen-nav="more" aria-label="More"><span class="nav-symbol">◇</span><span>MORE</span></button><button type="button" data-screen-nav="leaderboard" aria-label="Leaderboard"><span class="nav-symbol rank-mark">R</span><span>LEADERBOARD</span></button></nav>
 <button id="ifziGlobalBack" class="ifzi-global-back" type="button" aria-label="Back to mining" hidden><span aria-hidden="true">←</span><span>BACK TO MINING</span></button>
 </div>
+<script src="https://cdn.jsdelivr.net/npm/@tonconnect/ui@6.2.2/dist/tonconnect-ui.min.js" onerror="this.onerror=null;this.src='https://unpkg.com/@tonconnect/ui@6.2.2/dist/tonconnect-ui.min.js'"></script>
 <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
 <script>
 const API='https://ujaohrvinlqyicnkqjwi.supabase.co/functions/v1/ifzi-api',MASTER='EQB9KGhnd0PA00ml_eXZoVrQKWrcxRv3NN3LNWoQp_RqDaA0',TONAPI='https://tonapi.io/v2';
@@ -2220,22 +2221,27 @@ function fmt(n){return Number(n||0).toLocaleString(undefined,{maximumFractionDig
 // ==================== TON Connect ====================
 async function ensureTonConnectUI(){
  if(!tonConnectLoadPromise&&!ui)tonConnectLoadPromise=(async()=>{
-  const sources=['https://unpkg.com/@tonconnect/ui@6.2.2/dist/tonconnect-ui.min.js','https://cdn.jsdelivr.net/npm/@tonconnect/ui@6.2.2/dist/tonconnect-ui.min.js'];
-  let lastError=null;
-  for(const src of sources){
-   try{
-    await new Promise((resolve,reject)=>{
-     const script=document.createElement('script');script.src=src;script.async=true;
-     const timer=setTimeout(()=>{script.remove();reject(new Error('SDK load timed out: '+src))},15000);
-     script.onload=()=>{clearTimeout(timer);resolve()};
-     script.onerror=()=>{clearTimeout(timer);script.remove();reject(new Error('SDK CDN unavailable: '+src))};
-     document.head.appendChild(script);
-    });
-    if(!window.TON_CONNECT_UI?.TonConnectUI)throw new Error('SDK loaded but TON_CONNECT_UI global is missing');
-    break;
-   }catch(e){lastError=e}
+  // The SDK is loaded as a parser-blocking script before this application
+  // code. Initialize it synchronously so the first wallet-button tap can call
+  // openModal() inside the original Android/Telegram user-activation event.
+  if(!window.TON_CONNECT_UI?.TonConnectUI){
+   const sources=['https://cdn.jsdelivr.net/npm/@tonconnect/ui@6.2.2/dist/tonconnect-ui.min.js','https://unpkg.com/@tonconnect/ui@6.2.2/dist/tonconnect-ui.min.js'];
+   let lastError=null;
+   for(const src of sources){
+    try{
+     await new Promise((resolve,reject)=>{
+      const script=document.createElement('script');script.src=src;script.async=true;
+      const timer=setTimeout(()=>{script.remove();reject(new Error('SDK load timed out: '+src))},15000);
+      script.onload=()=>{clearTimeout(timer);resolve()};
+      script.onerror=()=>{clearTimeout(timer);script.remove();reject(new Error('SDK CDN unavailable: '+src))};
+      document.head.appendChild(script);
+     });
+     if(!window.TON_CONNECT_UI?.TonConnectUI)throw new Error('SDK loaded but TON_CONNECT_UI global is missing');
+     break;
+    }catch(e){lastError=e}
+   }
+   if(!window.TON_CONNECT_UI?.TonConnectUI)throw new Error('TON Connect SDK could not load. '+(lastError?.message||''));
   }
-  if(!window.TON_CONNECT_UI?.TonConnectUI)throw new Error('TON Connect SDK could not load. '+(lastError?.message||''));
   ui=new window.TON_CONNECT_UI.TonConnectUI({manifestUrl:'https://fahwaofficial.github.io/tonconnect-manifest.json',enableAndroidBackHandler:true,restoreConnection:true,uiPreferences:{theme:'DARK'},actionsConfiguration:{twaReturnUrl:'https://t.me/ifzi_bot?startapp=wallet',returnStrategy:'back'}});
   // Keep the wallet picker usable while TON Connect restores an older session.
   // connectionRestored can wait on the bridge; it must not keep Connect disabled.
