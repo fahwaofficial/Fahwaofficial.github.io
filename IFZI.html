@@ -2031,7 +2031,7 @@ body{background-color:#07111d!important}
   <div class="ifzi-lp-action-title"><div><div class="eyebrow">ADD LIQUIDITY</div><h3 id="ifziLpActionHeading">LP I · Mining Level 12</h3></div><span class="ifzi-lp-step-pill" id="ifziLpStepPill">LEVEL 1 OF 4</span></div>
   <div class="ifzi-lp-user-inputs">
    <label class="ifzi-lp-amount-label" for="ifziLpDepositMode">DEPOSIT TYPE</label>
-   <div class="ifzi-lp-mode-switch"><select id="ifziLpDepositMode" aria-label="LP deposit type"><option value="TON" selected>TON only</option><option value="IFZI">IFZI only</option><option value="BOTH">TON + IFZI</option></select></div>
+   <div class="ifzi-lp-mode-switch"><select id="ifziLpDepositMode" aria-label="LP deposit type" disabled><option value="TON" selected>TON only</option></select></div>
    <div id="ifziLpTonField"><label class="ifzi-lp-amount-label" for="ifziLpTonAmount">TON AMOUNT</label><div class="ifzi-lp-amount-wrap"><input id="ifziLpTonAmount" type="text" inputmode="decimal" value="1" autocomplete="off" spellcheck="false"><b>TON</b></div></div>
    <div id="ifziLpIfziField" hidden><label class="ifzi-lp-amount-label" for="ifziLpIfziAmount">IFZI AMOUNT</label><div class="ifzi-lp-amount-wrap"><input id="ifziLpIfziAmount" type="text" inputmode="decimal" value="" placeholder="Enter IFZI amount" autocomplete="off" spellcheck="false"><b>IFZI</b></div></div>
   </div>
@@ -3084,8 +3084,9 @@ async function handleVerifiedBoost(result,automatic=false){
 function syncBoostPayButton(){
  const button=$('boostPay');if(!button)return;
  const pending=!!pendingBoostBoc||!!boostConfigCache?.pendingVerification;
- const claimed=!!boostConfigCache?.claimed&&!pendingBoostBoc;
- button.disabled=claimed;
+ const adminTest=String(currentTelegramId||window.IFZI_USER_PROFILE?.telegram_id||'')==='297930454';
+ const claimed=!adminTest&&!!boostConfigCache?.claimed&&!pendingBoostBoc;
+ button.disabled=claimed||pending;
  button.textContent=pending?ifziRuntimeText('boostVerify'):ifziRuntimeText('boostPay');
 }
 async function preloadBoostConfig(){
@@ -5722,9 +5723,9 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
  }
  function renderLevels(){
   const grid=$id('ifziLpLevelGrid');if(!grid)return;
-  const tier=Number(lpState?.unlocked_tier||0),names=['LP I','LP II','LP III','LP IV'],thresholds=['1 TON VALUE','2 TON VALUE','3 TON VALUE','5 TON VALUE'];
+  const tier=Number(lpState?.unlocked_tier||0),names=['LP I','LP II','LP III','LP IV','LP V'],thresholds=['2 TON VALUE','4 TON VALUE','6 TON VALUE','8 TON VALUE','10 TON VALUE'];
   grid.replaceChildren();
-  for(let i=1;i<=4;i++){
+  for(let i=1;i<=5;i++){
    const card=document.createElement('div'),isUnlocked=i<=tier,isReady=i===tier+1;
    card.className='ifzi-lp-tier '+(isUnlocked?'unlocked':isReady?'ready':'locked');
    const mark=document.createElement('span');mark.className='ifzi-lp-tier-mark';mark.textContent=isUnlocked?'✓':isReady?'✦':'🔒';
@@ -5734,10 +5735,10 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
    details.append(title,sub);card.append(mark,details,state);grid.append(card);
   }
   const progress=$id('ifziLpProgress'),next=$id('ifziLpNextLabel'),heading=$id('ifziLpActionHeading'),pill=$id('ifziLpStepPill');
-  if(progress)progress.textContent=tier+' / 4';
-  if(next)next.textContent=tier>=4?'All four LP levels unlocked.':('Next: '+names[tier]+' · Mining Level '+(12+tier));
-  if(heading)heading.textContent=tier>=4?'All LP levels unlocked':(names[tier]+' · Mining Level '+(12+tier));
-  if(pill)pill.textContent=tier>=4?'COMPLETE':'LEVEL '+(tier+1)+' OF 4';
+  if(progress)progress.textContent=tier+' / 5';
+  if(next)next.textContent=tier>=5?'All five TON LP levels unlocked.':('Next: '+names[tier]+' · Mining Level '+(12+tier));
+  if(heading)heading.textContent=tier>=5?'All five TON LP levels unlocked':(names[tier]+' · Mining Level '+(12+tier));
+  if(pill)pill.textContent=tier>=5?'COMPLETE':'LEVEL '+(tier+1)+' OF 5';
  }
  async function refreshStatus(){
   if(!token||!hasAdminSession(window.IFZI_USER_PROFILE)||lpStatusBusy)return;
@@ -5779,21 +5780,18 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
   const tier=Number(lpState?.unlocked_tier||0);
   if(button){
    const previewReady=!!(lpPrepared&&lpQuote&&Date.now()-lpQuote.createdAt<300000&&Date.now()-lpPrepared.createdAt<300000);
-   button.disabled=lpBusy||lpSendAttempted||!lpWalletCorrect||pendingOther||tier>=4||(!previewReady&&!lpPreviewFailed);
+   button.disabled=lpBusy||lpSendAttempted||!lpWalletCorrect||pendingOther||tier>=5||(!previewReady&&!lpPreviewFailed);
    if(lpBusy)button.innerHTML='<span class="ifzi-lp-spinner" aria-hidden="true"></span><span>PLEASE WAIT…</span>';
    else button.textContent=previewReady?'OPEN WALLET · CONFIRM LP DEPOSIT':lpPreviewFailed?'RETRY LP PREVIEW':'PREPARING LIVE LP PREVIEW…';
   }
  }
  function updateModeFields(){
+  lpDepositMode='TON';
   const ton=$id('ifziLpTonField'),ifzi=$id('ifziLpIfziField');
-  if(ton)ton.hidden=lpDepositMode==='IFZI';
-  if(ifzi)ifzi.hidden=lpDepositMode==='TON';
+  if(ton)ton.hidden=false;
+  if(ifzi)ifzi.hidden=true;
   const note=$id('ifziLpFeeNote');
-  if(note)note.textContent=lpDepositMode==='TON'
-   ?'TON only: enter any positive amount. The live STON.fi preview is prepared before confirmation; tapping the button opens your connected wallet.'
-   :lpDepositMode==='IFZI'
-   ?'IFZI only: enter the IFZI amount. A small TON balance is still required in your wallet for network fees.'
-   :'TON + IFZI: enter both positive amounts. One wallet approval will contain the two STON.fi deposit messages.';
+  if(note)note.textContent='TON only: enter any positive TON amount. The live STON.fi preview is prepared in advance; tapping the button opens your connected wallet for one confirmation.';
  }
  async function loadQuote(){
   if(lpConfirming)return;
@@ -5968,11 +5966,8 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
   if(lpInitialized)return;lpInitialized=true;
   lpDepositMode=$id('ifziLpDepositMode')?.value||'TON';
   $id('ifziLpDepositMode')?.addEventListener('change',()=>{
-   lpQuoteRevision++;
-   lpDepositMode=$id('ifziLpDepositMode').value;
-   updateModeFields();
-   if(lpDebounce)clearTimeout(lpDebounce);
-   void loadQuote();
+   lpQuoteRevision++;lpDepositMode='TON';$id('ifziLpDepositMode').value='TON';updateModeFields();
+   if(lpDebounce)clearTimeout(lpDebounce);void loadQuote();
   });
   for(const id of ['ifziLpTonAmount','ifziLpIfziAmount']){
    $id(id)?.addEventListener('input',()=>{
