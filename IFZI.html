@@ -3120,10 +3120,10 @@ function syncBoostPayButton(){
  const claimed=!adminTest&&!!boostConfigCache?.claimed&&!pendingBoostBoc;
  // Enable only after the exact payment config and connected TON Mainnet wallet are ready.
  // This prevents the old first-tap fetch-then-error behavior.
- const walletReady=!!token&&!!ui?.wallet?.account?.address&&(!ui.wallet.account.chain||String(ui.wallet.account.chain)==='-239');
+ const walletReady=!!token&&!!ui?.wallet?.account?.address&&walletAccountMatches&&(!accountWalletAddress||ui.wallet.account.address===accountWalletAddress)&&(!ui.wallet.account.chain||String(ui.wallet.account.chain)==='-239');
  const configReady=!!boostConfigCache?.receiver&&String(boostConfigCache?.amountNano||'')==='50000000';
  button.disabled=!walletReady||!configReady||claimed||pending;
- button.textContent=pending?ifziRuntimeText('boostVerify'):ifziRuntimeText('boostPay');
+ button.textContent=pending?ifziRuntimeText('boostVerify'):!walletReady?'CONNECT YOUR REGISTERED TON WALLET':!configReady?'PREPARING PAYMENT…':ifziRuntimeText('boostPay');
 }
 async function preloadBoostConfig(){
  if(!token)return null;
