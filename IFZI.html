@@ -6379,53 +6379,6 @@ button:disabled,.btn:disabled{
  box-shadow:inset 0 1px rgba(255,255,255,.035)!important;
 }
 </style>
-<style id="ifzi-tonconnect-modal-top-layer-fix">
-/* Keep the SDK's own modal geometry. Only lift its host above IFZI navigation. */
-#tc-widget-root{
- position:fixed!important;inset:0!important;
- z-index:2147483647!important;
- pointer-events:none!important;
- isolation:auto!important;
-}
-#tc-widget-root [data-tc-modal="true"],
-#tc-widget-root [data-tc-wallets-modal-container="true"],
-#tc-widget-root [data-tc-actions-modal-container="true"],
-[data-tc-modal="true"],
-[data-tc-wallets-modal-container="true"],
-[data-tc-actions-modal-container="true"]{
- z-index:2147483647!important;
- pointer-events:auto!important;
-}
-</style>
-<style id="ifzi-tonconnect-modal-layer-fix">
-/* TON Connect must be above the app's persistent bottom navigation. */
-body.ifzi-tonconnect-modal-open .app-nav,
-body.ifzi-tonconnect-modal-open .app-nav button[data-screen-nav]{
- z-index:0!important;
- pointer-events:none!important;
-}
-body.ifzi-tonconnect-modal-open .app-nav{visibility:hidden!important}
-body.ifzi-tonconnect-modal-open #tc-widget-root{pointer-events:auto!important}
-</style>
-<script id="ifzi-tonconnect-modal-layer-fix-js">
-(()=>{
- const modalSelector='[data-tc-modal="true"],[data-tc-wallets-modal-container="true"],[data-tc-actions-modal-container="true"]';
- const sync=()=>{
-  const open=!!document.querySelector(modalSelector);
-  document.body.classList.toggle('ifzi-tonconnect-modal-open',open);
- };
- const observer=new MutationObserver(sync);
- observer.observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class','aria-hidden']});
- document.addEventListener('click',event=>{
-  const trigger=event.target instanceof Element?event.target.closest('#connectWalletBtn,#walletConnectAction,#boostPay'):null;
-  if(!trigger)return;
-  window.setTimeout(sync,0);
-  window.setTimeout(sync,120);
-  window.setTimeout(sync,450);
- },true);
- sync();
-})();
-</script>
 <script id="ifzi-action-button-feedback-20261230">
 document.addEventListener('click',event=>{
  const button=event.target instanceof Element?event.target.closest('button:not(:disabled),.btn:not(:disabled)'):null;
