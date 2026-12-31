@@ -1676,7 +1676,7 @@ body{background-color:#07111d!important}
 #walletPanel .wallet-quick-actions-top{grid-template-columns:repeat(4,minmax(0,1fr))}#walletPanel .wallet-quick-actions-top .btn{font-size:10px;padding:10px 4px}
 .wallet-send-form{display:grid;gap:12px;padding:4px 0}.wallet-send-form label{display:grid;gap:6px;color:#9fb3c7;font-size:10px;font-weight:900;letter-spacing:.08em}.wallet-send-form input,.wallet-send-form select{width:100%;min-height:46px;padding:12px;border:1px solid rgba(93,158,218,.32);border-radius:12px;background:#0a1725;color:#edf5ff}.wallet-send-form .btn{width:100%;min-height:48px}.wallet-send-note{color:#93a9bf;font-size:10px;line-height:1.6}.wallet-send-status{min-height:18px;color:#a8d7f4;font-size:11px;overflow-wrap:anywhere}
 @media(max-width:480px){.wallet-portfolio-hero{padding:17px;border-radius:20px}.wallet-portfolio-breakdown{gap:7px}.wallet-portfolio-breakdown>div{padding:10px}.wallet-portfolio-breakdown b{font-size:15px}#walletPanel .wallet-quick-actions-top{grid-template-columns:repeat(2,minmax(0,1fr))}}
-</style><script src="https://unpkg.com/@tonconnect/ui@2.0.9/dist/tonconnect-ui.min.js"></script>
+</style><script src="https://unpkg.com/@tonconnect/ui@3.0.0/dist/tonconnect-ui.min.js"></script>
 </head><body><div id="ifziBootScreen" role="status" aria-live="polite">
  <div class="boot-watermark" aria-hidden="true"></div>
  <div class="boot-nft-field" aria-hidden="true">
@@ -2225,7 +2225,7 @@ async function ensureTonConnectUI(){
   // TON Connect is preloaded in the background during startup. Once ready,
   // openModal() is called directly inside the original wallet-button tap.
   if(!window.TON_CONNECT_UI?.TonConnectUI){
-   const sources=['https://cdn.jsdelivr.net/npm/@tonconnect/ui@2.0.9/dist/tonconnect-ui.min.js','https://unpkg.com/@tonconnect/ui@2.0.9/dist/tonconnect-ui.min.js'];
+   const sources=['https://cdn.jsdelivr.net/npm/@tonconnect/ui@3.0.0/dist/tonconnect-ui.min.js','https://unpkg.com/@tonconnect/ui@3.0.0/dist/tonconnect-ui.min.js'];
    let lastError=null;
    for(const src of sources){
     try{
