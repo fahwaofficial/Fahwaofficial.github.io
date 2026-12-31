@@ -2221,9 +2221,8 @@ function fmt(n){return Number(n||0).toLocaleString(undefined,{maximumFractionDig
 // ==================== TON Connect ====================
 async function ensureTonConnectUI(){
  if(!tonConnectLoadPromise&&!ui)tonConnectLoadPromise=(async()=>{
-  // The SDK is loaded as a parser-blocking script before this application
-  // code. Initialize it synchronously so the first wallet-button tap can call
-  // openModal() inside the original Android/Telegram user-activation event.
+  // TON Connect is preloaded in the background during startup. Once ready,
+  // openModal() is called directly inside the original wallet-button tap.
   if(!window.TON_CONNECT_UI?.TonConnectUI){
    const sources=['https://cdn.jsdelivr.net/npm/@tonconnect/ui@3.0.0/dist/tonconnect-ui.min.js','https://unpkg.com/@tonconnect/ui@3.0.0/dist/tonconnect-ui.min.js'];
    let lastError=null;
@@ -2242,7 +2241,7 @@ async function ensureTonConnectUI(){
    }
    if(!window.TON_CONNECT_UI?.TonConnectUI)throw new Error('TON Connect SDK could not load. '+(lastError?.message||''));
   }
-  ui=new window.TON_CONNECT_UI.TonConnectUI({manifestUrl:'https://fahwaofficial.github.io/tonconnect-manifest-v2.json',network:'-239',enableAndroidBackHandler:false,restoreConnection:true,uiPreferences:{theme:'DARK'},actionsConfiguration:{twaReturnUrl:'https://t.me/ifzi_bot?startapp=wallet',returnStrategy:'back'}});
+  ui=new window.TON_CONNECT_UI.TonConnectUI({manifestUrl:'https://fahwaofficial.github.io/tonconnect-manifest-v2.json',network:'-239',enableAndroidBackHandler:false,restoreConnection:true});
   // Keep the wallet picker usable while TON Connect restores an older session.
   // connectionRestored can wait on the bridge; it must not keep Connect disabled.
   const connectButton=document.getElementById('connectWalletBtn');
@@ -2251,9 +2250,6 @@ async function ensureTonConnectUI(){
    connectButton.textContent=accountWalletAddress?'RESTORE TON WALLET':'CONNECT TON WALLET';
    connectButton.setAttribute('aria-busy','false');
   }
-  // Keep the original TON Connect UI generation used by the previously working
-  // app sessions. Apply the documented mainnet restriction when supported.
-  if(typeof ui.setConnectionNetwork==='function')ui.setConnectionNetwork('-239');
   if(!tonConnectListenersReady){
    ui.onStatusChange(onWallet,e=>msg('walletMsg','err','TON Connect error: '+(e?.message||String(e))));
    ui.onModalStateChange(state=>{if(state.status==='opened')$('connectWalletBtn').textContent='SELECT YOUR TON WALLET'});
