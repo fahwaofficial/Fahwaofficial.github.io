@@ -2798,6 +2798,14 @@ $('connectWalletBtn').onclick=()=>{
   // handoff must retain the user's original tap activation.
   const client=ui||ensureTonConnectUI();
   if(!client||typeof client.openModal!=='function')throw new Error('TON Connect is not ready. Please retry.');
+  // Restore the ready-state request used by the earlier working IFZI flow.
+  // Set it before showing the picker; this does not require a network request.
+  if(typeof client.setConnectRequestParameters==='function'){
+   client.setConnectRequestParameters({state:'ready',value:{}});
+  }
+  // If TON Connect already restored an active wallet, process it directly.
+  const activeWallet=client.wallet;
+  if(activeWallet?.account?.address){void onWallet(activeWallet);return}
   b.disabled=false;
   b.textContent='SELECT YOUR TON WALLET';
   const opening=client.openModal();
