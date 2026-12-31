@@ -2320,6 +2320,21 @@ async function onWallet(w){
    }catch(e){token=null;accountWalletAddress=null;console.warn('IFZI saved Telegram session could not be refreshed:',e?.message||String(e))}
   }
   if(!sessionRestored){
+   // Recover the existing Telegram-linked IFZI account BEFORE attempting a
+   // wallet-connect/new-account path. This prevents a stale local JWT from
+   // making a returning user appear as a new or disconnected account.
+   try{
+    const restored=await api('/api/session/telegram-restore','POST',{telegramInitData});
+    if(restored?.token){
+     token=restored.token;accountWalletAddress=restored.wallet_address||savedWallet||a.address;
+     walletAccountMatches=accountWalletAddress===a.address;
+     saveSession(accountWalletAddress,token,telegramId);sessionRestored=true;
+    }
+   }catch(restoreError){
+    console.warn('IFZI existing Telegram account restore before wallet pairing:',restoreError?.message||String(restoreError));
+   }
+  }
+  if(!sessionRestored){
    const launchParams=new URLSearchParams(location.search);
    const startParam=String(tgApp?.initDataUnsafe?.start_param||launchParams.get('tgWebAppStartParam')||launchParams.get('startapp')||'');
    const referralCode=launchParams.get('ref')||(startParam.startsWith('ref_')?startParam.slice(4):null);
