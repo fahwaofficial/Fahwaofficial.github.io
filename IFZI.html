@@ -2100,6 +2100,7 @@ body{background-color:#07111d!important}
 <nav class="app-nav" aria-label="IFZI app navigation"><button type="button" data-screen-nav="mine" aria-label="Mining"><span class="nav-symbol">◈</span><span>MINING</span></button><button type="button" data-screen-nav="tasks" aria-label="Tasks"><span class="nav-symbol">✓</span><span>TASKS</span></button><button type="button" data-screen-nav="wallet" aria-label="Wallet"><span class="nav-symbol">▣</span><span>WALLET</span></button><button type="button" data-screen-nav="more" aria-label="More"><span class="nav-symbol">◇</span><span>MORE</span></button><button type="button" data-screen-nav="leaderboard" aria-label="Leaderboard"><span class="nav-symbol rank-mark">R</span><span>LEADERBOARD</span></button></nav>
 <button id="ifziGlobalBack" class="ifzi-global-back" type="button" aria-label="Back to mining" hidden><span aria-hidden="true">←</span><span>BACK TO MINING</span></button>
 </div>
+<script src="https://cdn.jsdelivr.net/npm/@tonconnect/ui@6.2.2/dist/tonconnect-ui.min.js" onerror="this.onerror=null;this.src='https://unpkg.com/@tonconnect/ui@6.2.2/dist/tonconnect-ui.min.js'"></script>
 <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
 <script>
 const API='https://ujaohrvinlqyicnkqjwi.supabase.co/functions/v1/ifzi-api',MASTER='EQB9KGhnd0PA00ml_eXZoVrQKWrcxRv3NN3LNWoQp_RqDaA0',TONAPI='https://tonapi.io/v2';
@@ -2219,41 +2220,72 @@ function fmt(n){return Number(n||0).toLocaleString(undefined,{maximumFractionDig
 
 // ==================== TON Connect ====================
 async function ensureTonConnectUI(){
- if(ui)return ui;
- if(!tonConnectLoadPromise)tonConnectLoadPromise=(async()=>{
-  const sources=['https://cdn.jsdelivr.net/npm/@tonconnect/ui@3.0.0/dist/tonconnect-ui.min.js','https://unpkg.com/@tonconnect/ui@3.0.0/dist/tonconnect-ui.min.js'];
-  let lastError=null;
-  for(const src of sources){
-   try{
-    await new Promise((resolve,reject)=>{
-     const script=document.createElement('script');script.src=src;script.async=true;
-     const timer=setTimeout(()=>{script.remove();reject(new Error('SDK load timed out: '+src))},15000);
-     script.onload=()=>{clearTimeout(timer);resolve()};
-     script.onerror=()=>{clearTimeout(timer);script.remove();reject(new Error('SDK CDN unavailable: '+src))};
-     document.head.appendChild(script);
-    });
-    if(!window.TON_CONNECT_UI?.TonConnectUI)throw new Error('SDK loaded but TON_CONNECT_UI global is missing');
-    break;
-   }catch(e){lastError=e}
+ if(!tonConnectLoadPromise&&!ui)tonConnectLoadPromise=(async()=>{
+  // The SDK is loaded as a parser-blocking script before this application
+  // code. Initialize it synchronously so the first wallet-button tap can call
+  // openModal() inside the original Android/Telegram user-activation event.
+  if(!window.TON_CONNECT_UI?.TonConnectUI){
+   const sources=['https://cdn.jsdelivr.net/npm/@tonconnect/ui@6.2.2/dist/tonconnect-ui.min.js','https://unpkg.com/@tonconnect/ui@6.2.2/dist/tonconnect-ui.min.js'];
+   let lastError=null;
+   for(const src of sources){
+    try{
+     await new Promise((resolve,reject)=>{
+      const script=document.createElement('script');script.src=src;script.async=true;
+      const timer=setTimeout(()=>{script.remove();reject(new Error('SDK load timed out: '+src))},15000);
+      script.onload=()=>{clearTimeout(timer);resolve()};
+      script.onerror=()=>{clearTimeout(timer);script.remove();reject(new Error('SDK CDN unavailable: '+src))};
+      document.head.appendChild(script);
+     });
+     if(!window.TON_CONNECT_UI?.TonConnectUI)throw new Error('SDK loaded but TON_CONNECT_UI global is missing');
+     break;
+    }catch(e){lastError=e}
+   }
+   if(!window.TON_CONNECT_UI?.TonConnectUI)throw new Error('TON Connect SDK could not load. '+(lastError?.message||''));
   }
-  if(!window.TON_CONNECT_UI?.TonConnectUI)throw new Error('TON Connect SDK could not load. '+(lastError?.message||''));
-  ui=new window.TON_CONNECT_UI.TonConnectUI({manifestUrl:'https://fahwaofficial.github.io/tonconnect-manifest-v2.json',network:'-239',enableAndroidBackHandler:false,restoreConnection:true});
+  ui=new window.TON_CONNECT_UI.TonConnectUI({manifestUrl:'https://fahwaofficial.github.io/tonconnect-manifest.json',enableAndroidBackHandler:true,restoreConnection:true,uiPreferences:{theme:'DARK'},actionsConfiguration:{twaReturnUrl:'https://t.me/ifzi_bot?startapp=wallet',returnStrategy:'back'}});
+  // Keep the wallet picker usable while TON Connect restores an older session.
+  // connectionRestored can wait on the bridge; it must not keep Connect disabled.
+  const connectButton=document.getElementById('connectWalletBtn');
+  if(connectButton){
+   connectButton.disabled=false;
+   connectButton.textContent=accountWalletAddress?'RESTORE TON WALLET':'CONNECT TON WALLET';
+   connectButton.setAttribute('aria-busy','false');
+  }
+  // Keep the original TON Connect UI generation used by the previously working
+  // app sessions. Apply the documented mainnet restriction when supported.
+  if(typeof ui.setConnectionNetwork==='function')ui.setConnectionNetwork('-239');
   if(!tonConnectListenersReady){
    ui.onStatusChange(onWallet,e=>msg('walletMsg','err','TON Connect error: '+(e?.message||String(e))));
    ui.onModalStateChange(state=>{if(state.status==='opened')$('connectWalletBtn').textContent='SELECT YOUR TON WALLET'});
    tonConnectListenersReady=true;
   }
-  // Explicitly resume an already-connected wallet after SDK restoration.
-  // onStatusChange may also fire; onWallet sets the shared wallet synchronously,
-  // so the guard prevents scheduling a duplicate restore in the common case.
-  const restoredWallet=ui.wallet;
-  if(restoredWallet?.account?.address&&!wallet){
-   Promise.resolve().then(()=>{if(!wallet)void onWallet(restoredWallet)});
-  }
+  // Do not block the user's tap on connectionRestored. Some wallet bridges
+  // leave that promise pending while no wallet is connected; openModal must be
+  // available immediately after the SDK and listeners are initialized.
+  Promise.resolve(ui.connectionRestored).then(async()=>{
+   tonConnectRestored=true;
+   const restoredWallet=ui.wallet;
+   if(restoredWallet?.account?.address&&!wallet)await onWallet(restoredWallet);
+  }).catch(error=>{
+   console.warn('TON Connect restore check:',error?.message||String(error));
+   tonConnectRestored=true;
+  });
   return ui;
  })();
- try{return await tonConnectLoadPromise}catch(e){tonConnectLoadPromise=null;throw e}
+ try{
+  if(tonConnectLoadPromise)await tonConnectLoadPromise;
+  if(!ui)throw new Error('TON Connect UI did not initialize.');
+  return ui;
+ }catch(e){tonConnectLoadPromise=null;ui=null;tonConnectRestored=false;throw e}
 }
+
+// Preload TON Connect before the user taps. Android WebView requires the
+// wallet deep-link to be opened during the original tap, not after an async CDN load.
+void ensureTonConnectUI().catch(error=>{
+ console.error('IFZI TON Connect background preload failed:',error);
+ const button=document.getElementById('connectWalletBtn');
+ if(button){button.disabled=false;button.textContent='RETRY WALLET CONNECT'}
+});
 
 // ==================== Telegram ID + TON wallet paired account session ====================
 async function onWallet(w){
@@ -2784,24 +2816,37 @@ $('withdrawBtn').onclick=async()=>{
 };
 
 // ==================== دکمه اتصال کیف پول ====================
-$('connectWalletBtn').onclick=async()=>{
+// openModal must be invoked synchronously inside the real tap. Awaiting SDK
+// loading first loses Android/Telegram WebView's transient user activation.
+$('connectWalletBtn').onclick=()=>{
  const b=$('connectWalletBtn');
- if(wallet&&token){msg('walletMsg','ok','Wallet already connected.');return}
- b.disabled=true;
+ b.disabled=false;
+ if(!ui||typeof ui.openModal!=='function'){
+  b.disabled=true;
+  b.textContent='LOADING WALLET CONNECT…';
+  void ensureTonConnectUI().then(client=>{
+   b.disabled=false;
+   b.textContent=accountWalletAddress?'RESTORE TON WALLET':'CONNECT TON WALLET';
+   if(!client||typeof client.openModal!=='function')throw new Error('Official TON Connect modal is unavailable.');
+  }).catch(e=>{
+   console.error('IFZI TON Connect preload failed:',e);
+   b.disabled=false;
+   b.textContent=accountWalletAddress?'RESTORE TON WALLET':'CONNECT TON WALLET';
+   msg('walletMsg','err','TON Connect failed to initialize: '+(e?.message||String(e)));
+  });
+  msg('walletMsg','err','Wallet connection is still loading. Please tap Connect again when it is ready.');
+  return;
+ }
  try{
-  const client=await ensureTonConnectUI();
-  // No TON Proof challenge is requested. Wallet address is used for an
-  // address-only IFZI session; ownership is explicitly not verified.
-  client.setConnectRequestParameters({state:'ready',value:{}});
-  // TonConnect can restore a wallet even when the page's local callback state
-  // has not yet caught up. Prefer the SDK's actual active wallet.
-  const activeWallet=client.wallet;
-  if(activeWallet?.account?.address){await onWallet(activeWallet);return}
-  if(wallet&&!token){await onWallet(wallet);return}
-  b.textContent='OPENING TON WALLET…';
-  await client.openModal();
- }catch(e){msg('walletMsg','err',e?.message||String(e))}
- finally{b.disabled=!!(wallet&&token);b.textContent=wallet?(token?'WALLET CONNECTED':'RETRY ACCOUNT SETUP'):'CONNECT TON WALLET'}
+  const opening=ui.openModal();
+  Promise.resolve(opening).catch(e=>{
+   console.error('IFZI TON Connect openModal failed:',e);
+   msg('walletMsg','err','TON Connect error: '+(e?.message||String(e)));
+  });
+ }catch(e){
+  console.error('IFZI TON Connect openModal failed:',e);
+  msg('walletMsg','err','TON Connect error: '+(e?.message||String(e)));
+ }
 };
 
 $('disconnectWalletBtn').onclick=async()=>{try{await ui.disconnect();clearSession()}catch(e){msg('walletMsg','err','Disconnect failed: '+e.message)}};
