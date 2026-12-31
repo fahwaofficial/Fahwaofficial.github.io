@@ -2258,12 +2258,18 @@ async function onWallet(w){
  if(!w){
   const active=ui?.wallet;
   if(active?.account?.address){if(wallet?.account?.address!==active.account.address)void onWallet(active);return}
-  const wasConnected=!!wallet;wallet=null;token=null;accountWalletAddress=null;walletAccountMatches=true;if(wasConnected)clearSession();
-  $('disconnectWalletBtn').style.display='none';$('topDisconnectWalletBtn')?.classList.remove('visible');$('connectWalletBtn').classList.remove('wallet-connected-state');$('connectWalletBtn').disabled=false;$('connectWalletBtn').textContent='CONNECT TON WALLET';
+  // A null TonConnect status can be emitted while the SDK is restoring its
+  // persisted connection. Never erase the Telegram-linked IFZI session here.
+  // The explicit Disconnect button below is the only path that clears it.
+  wallet=null;
+  $('disconnectWalletBtn').style.display='none';$('topDisconnectWalletBtn')?.classList.remove('visible');
+  $('connectWalletBtn').classList.remove('wallet-connected-state');$('connectWalletBtn').disabled=false;
+  $('connectWalletBtn').textContent='RECONNECT TON WALLET';
   if(tick)clearInterval(tick);
-  $('wallet').textContent='Not connected';$('network').textContent='—';$('approval').textContent='—';
-  $('startBtn').disabled=$('claimBtn').disabled=$('withdrawBtn').disabled=true;
-  $('timer').textContent='--:--:--';$('mineStatus').textContent='Connect your TON wallet to start mining';
+  $('wallet').textContent='Wallet not connected';$('network').textContent='—';
+  $('approval').textContent=accountWalletAddress?'IFZI account preserved · reconnect TON wallet':'—';
+  $('startBtn').disabled=!token;$('claimBtn').disabled=!token;$('withdrawBtn').disabled=true;
+  $('mineStatus').textContent=token?'Your IFZI account is preserved. Reconnect your TON wallet for wallet actions.':'Connect your TON wallet to start mining';
   syncMineAction();return;
  }
  wallet=w;const a=w.account;
