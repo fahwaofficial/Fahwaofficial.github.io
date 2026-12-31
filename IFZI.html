@@ -2007,7 +2007,7 @@ body{background-color:#07111d!important}
 </div>
 <section class="panel ifzi-gold-lp-pilot" id="ifziGoldLpPilot" data-screen="tasks" hidden>
  <div class="ifzi-lp-head">
-  <div><div class="eyebrow">IFZI · LIQUIDITY LEVELS</div><h2>LP MINING PROGRAM</h2><p>Four TON-only LP levels · Levels 12–15. The fixed IFZI treasury wallet is checked directly on TON Mainnet. LP tokens stay in the wallet and can be withdrawn at any time.</p></div>
+  <div><div class="eyebrow">IFZI · LIQUIDITY LEVELS</div><h2>LP MINING PROGRAM</h2><p>Four LP levels · Levels 12–15. Choose TON, IFZI, or TON + IFZI for each liquidity deposit. The fixed IFZI treasury wallet is checked directly on TON Mainnet. LP tokens stay in the wallet and can be withdrawn at any time.</p></div>
   <span class="ifzi-lp-admin-tag">OWNER ONLY · PRIVATE TEST</span>
  </div>
  <div class="ifzi-lp-feature-strip"><span>✦</span><div><b>PRIVATE OWNER PILOT · FIXED IFZI TREASURY WALLET</b><small>Only LP tokens held in the fixed IFZI treasury wallet count toward the owner's level.</small></div><strong>4 LEVELS</strong></div>
@@ -2020,7 +2020,7 @@ body{background-color:#07111d!important}
   <div><small>YOUR ON-CHAIN LP BALANCE</small><b id="ifziLpBalance">— LP</b><span>Verified from TON Mainnet</span></div>
   <div><small>LP LEVEL PROGRESS</small><b id="ifziLpProgress">0 / 4</b><span id="ifziLpNextLabel">Next: LP I · Mining Level 12</span></div>
  </div>
- <div class="ifzi-lp-level-head"><div><span class="eyebrow">YOUR LP LADDER</span><h3>Four TON ownership thresholds</h3></div><span class="ifzi-lp-chain-label">LEVELS 12–15</span></div>
+ <div class="ifzi-lp-level-head"><div><span class="eyebrow">YOUR LP LADDER</span><h3>Four LP ownership thresholds</h3></div><span class="ifzi-lp-chain-label">LEVELS 12–15</span></div>
  <div class="ifzi-lp-level-grid" id="ifziLpLevelGrid">
   <div class="ifzi-lp-tier locked"><span class="ifzi-lp-tier-mark">🔒</span><div><b>LP I</b><small>LEVEL 12 · 1 TON VALUE</small></div><em>LOCKED</em></div>
   <div class="ifzi-lp-tier locked"><span class="ifzi-lp-tier-mark">🔒</span><div><b>LP II</b><small>LEVEL 13 · 3 TON VALUE</small></div><em>LOCKED</em></div>
@@ -2043,9 +2043,9 @@ body{background-color:#07111d!important}
  <details class="ifzi-help-drawer ifzi-lp-help">
   <summary><span class="ifzi-help-icon">?</span> LP LEVELS · QUICK GUIDE</summary>
   <div class="ifzi-help-content">
-   <p><b>1 · Your wallet.</b> This private test uses only the fixed IFZI treasury wallet.</p>
-   <p><b>2 · TON amount.</b> Enter any positive TON amount. The preview starts with 1 TON by default and recalculates when you change the amount.</p>
-   <p><b>3 · Review the live preview.</b> STON.fi prepares one TON-only wallet transaction. Tap once to open the connected wallet and approve the exact previewed amount.</p>
+   <p><b>1 · Your wallet.</b> This private test uses only the fixed IFZI treasury wallet. It remains owner-only and is not open to the public.</p>
+   <p><b>2 · Choose deposit assets.</b> Select TON only, IFZI only, or TON + IFZI. TON starts at 1 TON by default; the IFZI amount is prefilled from the live price quote and recalculates when you change either amount.</p>
+   <p><b>3 · Review the live preview.</b> STON.fi prepares the exact single-asset or combined liquidity operation. Tap once to open the connected wallet and approve the transaction; combined deposits are sent together in the same wallet approval.</p>
    <p><b>4 · Automatic level check.</b> Your verified LP value is checked against four cumulative thresholds: 1, 3, 7 and 15 TON equivalent. Each level is credited once after on-chain ownership is verified.</p>
    <p><b>Mining-cycle timing.</b> A newly verified LP level sets the rate for your next mining cycle. An already-running cycle is not rewritten, so rewards already in progress are preserved.</p>
    <p><b>5 · No lockup.</b> LP tokens remain in your connected wallet. You can remove liquidity and withdraw whenever you choose; there is no fixed lock period. The returned token amounts and value depend on the pool price, fees and impermanent loss, and may differ from your original deposit. If your remaining LP value falls below a threshold, the corresponding LP level and its mining boost can decrease.</p>
@@ -6092,7 +6092,7 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
     // Warm-up runs in parallel; never let a stalled CDN request block the first quote forever.
     void warmPromise;
     await loadQuote();
-    // The private owner-only LP pilot supports TON-only deposits; IFZI-only and combined modes remain disabled.
+    // The private owner-only LP pilot supports TON-only, IFZI-only and combined deposits.
    }
   }catch(error){setStatus('Wallet setup failed: '+(error?.message||String(error)),true)}
   if(!lpPollTimer)lpPollTimer=setInterval(()=>{if(!document.hidden&&token&&hasAdminSession(window.IFZI_USER_PROFILE))void refreshStatus()},20000);
