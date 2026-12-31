@@ -1676,7 +1676,8 @@ body{background-color:#07111d!important}
 #walletPanel .wallet-quick-actions-top{grid-template-columns:repeat(4,minmax(0,1fr))}#walletPanel .wallet-quick-actions-top .btn{font-size:10px;padding:10px 4px}
 .wallet-send-form{display:grid;gap:12px;padding:4px 0}.wallet-send-form label{display:grid;gap:6px;color:#9fb3c7;font-size:10px;font-weight:900;letter-spacing:.08em}.wallet-send-form input,.wallet-send-form select{width:100%;min-height:46px;padding:12px;border:1px solid rgba(93,158,218,.32);border-radius:12px;background:#0a1725;color:#edf5ff}.wallet-send-form .btn{width:100%;min-height:48px}.wallet-send-note{color:#93a9bf;font-size:10px;line-height:1.6}.wallet-send-status{min-height:18px;color:#a8d7f4;font-size:11px;overflow-wrap:anywhere}
 @media(max-width:480px){.wallet-portfolio-hero{padding:17px;border-radius:20px}.wallet-portfolio-breakdown{gap:7px}.wallet-portfolio-breakdown>div{padding:10px}.wallet-portfolio-breakdown b{font-size:15px}#walletPanel .wallet-quick-actions-top{grid-template-columns:repeat(2,minmax(0,1fr))}}
-</style></head><body><div id="ifziBootScreen" role="status" aria-live="polite">
+</style><script src="https://unpkg.com/@tonconnect/ui@2.0.9/dist/tonconnect-ui.min.js"></script>
+</head><body><div id="ifziBootScreen" role="status" aria-live="polite">
  <div class="boot-watermark" aria-hidden="true"></div>
  <div class="boot-nft-field" aria-hidden="true">
   <div class="boot-nft-card nft-one"><span>GENESIS</span><img src="https://fahwaofficial.github.io/images/photo3.jpg" alt=""><b>IFZI / 001</b></div>
@@ -2224,7 +2225,7 @@ async function ensureTonConnectUI(){
   // TON Connect is preloaded in the background during startup. Once ready,
   // openModal() is called directly inside the original wallet-button tap.
   if(!window.TON_CONNECT_UI?.TonConnectUI){
-   const sources=['https://cdn.jsdelivr.net/npm/@tonconnect/ui@3.0.0/dist/tonconnect-ui.min.js','https://unpkg.com/@tonconnect/ui@3.0.0/dist/tonconnect-ui.min.js'];
+   const sources=['https://cdn.jsdelivr.net/npm/@tonconnect/ui@2.0.9/dist/tonconnect-ui.min.js','https://unpkg.com/@tonconnect/ui@2.0.9/dist/tonconnect-ui.min.js'];
    let lastError=null;
    for(const src of sources){
     try{
@@ -2783,7 +2784,7 @@ $('claimBtn').onclick=async()=>{
  syncMineAction();
 };
 
-$('mineActionBtn').onclick=()=>{if(wallet&&!token){void onWallet(wallet);return}if(!token){$('connectWalletBtn').click();return}if(!$('claimBtn').disabled){$('claimBtn').click();return}if(!$('startBtn').disabled){$('startBtn').click();return}const hint=$('mineActionHint');if(hint){hint.textContent='Refreshing your saved mining balance… Mining continues automatically and your balance is safe.';hint.classList.add('entry-visible')}void ensureMiningStarted().then(()=>refresh()).then(()=>{if(hint)hint.textContent='Your saved mining balance is now refreshed. Mining continues automatically in the background; CLAIM is only needed when the 24-hour reward is ready.'}).catch(e=>{if(hint)hint.textContent='Your balance is saved. The display could not refresh right now; please try again shortly.';console.warn('IFZI mining display refresh:',e?.message||String(e))})};
+$('mineActionBtn').onclick=()=>{if(wallet&&!token){void onWallet(wallet);return}if(!token){openWalletConnectFromGesture();return}if(!$('claimBtn').disabled){$('claimBtn').click();return}if(!$('startBtn').disabled){$('startBtn').click();return}const hint=$('mineActionHint');if(hint){hint.textContent='Refreshing your saved mining balance… Mining continues automatically and your balance is safe.';hint.classList.add('entry-visible')}void ensureMiningStarted().then(()=>refresh()).then(()=>{if(hint)hint.textContent='Your saved mining balance is now refreshed. Mining continues automatically in the background; CLAIM is only needed when the 24-hour reward is ready.'}).catch(e=>{if(hint)hint.textContent='Your balance is saved. The display could not refresh right now; please try again shortly.';console.warn('IFZI mining display refresh:',e?.message||String(e))})};
 
 $('withdrawBtn').onclick=async()=>{
  const button=$('withdrawBtn');if(button.disabled)return;
@@ -2813,32 +2814,18 @@ $('withdrawBtn').onclick=async()=>{
 };
 
 // ==================== دکمه اتصال کیف پول ====================
-// openModal must be invoked synchronously inside the real tap. Awaiting SDK
-// loading first loses Android/Telegram WebView's transient user activation.
-$('connectWalletBtn').onclick=()=>{
+// Keep the SDK ready before any tap, matching the original first-week integration.
+// This shared function is called directly by real user gestures (Connect and center Claim).
+function openWalletConnectFromGesture(){
  const b=$('connectWalletBtn');
- b.disabled=false;
  if(!ui||typeof ui.openModal!=='function'){
-  b.disabled=true;
-  b.textContent='LOADING WALLET CONNECT…';
-  void ensureTonConnectUI().then(client=>{
-   b.disabled=false;
-   b.textContent=accountWalletAddress?'RESTORE TON WALLET':'CONNECT TON WALLET';
-   if(!client||typeof client.openModal!=='function')throw new Error('Official TON Connect modal is unavailable.');
-  }).catch(e=>{
-   console.error('IFZI TON Connect preload failed:',e);
-   b.disabled=false;
-   b.textContent=accountWalletAddress?'RESTORE TON WALLET':'CONNECT TON WALLET';
-   msg('walletMsg','err','TON Connect failed to initialize: '+(e?.message||String(e)));
-  });
-  msg('walletMsg','err','Wallet connection is still loading. Please tap Connect again when it is ready.');
+  msg('walletMsg','err','TON Connect is not ready yet. Reload IFZI once and retry.');
   return;
  }
  try{
-  // Restore the original TON Connect request state used by the working Dec 26 flow.
-  // Without an explicit ready state, the wallet list can render while selection handoff is not initialized.
-  if(typeof ui.setConnectRequestParameters!=='function')throw new Error('TON Connect request setup is unavailable.');
-  ui.setConnectRequestParameters({state:'ready',value:{}});
+  if(typeof ui.setConnectRequestParameters==='function'){
+   ui.setConnectRequestParameters({state:'ready',value:{}});
+  }
   const opening=ui.openModal();
   Promise.resolve(opening).catch(e=>{
    console.error('IFZI TON Connect openModal failed:',e);
@@ -2848,7 +2835,8 @@ $('connectWalletBtn').onclick=()=>{
   console.error('IFZI TON Connect openModal failed:',e);
   msg('walletMsg','err','TON Connect error: '+(e?.message||String(e)));
  }
-};
+}
+$('connectWalletBtn').onclick=()=>openWalletConnectFromGesture();
 
 $('disconnectWalletBtn').onclick=async()=>{try{await ui.disconnect();clearSession()}catch(e){msg('walletMsg','err','Disconnect failed: '+e.message)}};
 $('topDisconnectWalletBtn')?.addEventListener('click',()=>$('disconnectWalletBtn').click());
