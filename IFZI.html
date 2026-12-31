@@ -2219,53 +2219,8 @@ function saveSession(address,jwt,telegramId){const key=String(telegramId||'unkno
 function clearSession(telegramId){const key=String(telegramId||currentTelegramId||'');if(!key)return;localStorage.removeItem('ifzi_session_wallet_'+key);localStorage.removeItem('ifzi_session_token_'+key);if(localStorage.getItem('ifzi_last_telegram_id')===key)localStorage.removeItem('ifzi_last_telegram_id')}
 function fmt(n){return Number(n||0).toLocaleString(undefined,{maximumFractionDigits:4})}
 
-// ==================== Telegram Android TON Connect handoff ====================
-// TON Connect UI 3.0.0 opens non-t.me wallet universal links with window.open(..., '_blank').
-// Telegram's WebView can block that delayed popup. Reserve a window on the real wallet-row tap,
-// then let TON Connect navigate that reserved window. If Telegram blocks popups entirely, fall
-// back to same-view universal-link navigation so Android can resolve the installed wallet app.
-let ifziTonConnectPopupWindow=null,ifziTonConnectPopupTimer=0;
-function ifziIsTelegramAndroid(){
- const tg=window.Telegram?.WebApp;
- return !!tg?.initData&&String(tg.platform||'').toLowerCase()==='android';
-}
-function ifziIsTonConnectUniversalLink(value){
- try{
-  const url=new URL(String(value),window.location.href);
-  return (url.protocol==='https:'||url.protocol==='http:')&&url.searchParams.get('v')==='2'&&!!url.searchParams.get('id')&&!!url.searchParams.get('r');
- }catch{return false}
-}
-function installIfziTelegramWalletHandoff(){
- if(window.__ifziTelegramWalletHandoffInstalled)return;
- const nativeOpen=window.open;
- document.addEventListener('click',event=>{
-  const item=event.target instanceof Element?event.target.closest('[data-tc-wallet-item="true"]'):null;
-  if(!item||!ifziIsTelegramAndroid()||!document.querySelector('[data-tc-modal="true"]'))return;
-  try{
-   if(ifziTonConnectPopupWindow&&!ifziTonConnectPopupWindow.closed)ifziTonConnectPopupWindow.close();
-   ifziTonConnectPopupWindow=nativeOpen.call(window,'about:blank','_blank');
-   if(ifziTonConnectPopupTimer)clearTimeout(ifziTonConnectPopupTimer);
-   ifziTonConnectPopupTimer=window.setTimeout(()=>{
-    try{ifziTonConnectPopupWindow?.close()}catch{}
-    ifziTonConnectPopupWindow=null;ifziTonConnectPopupTimer=0;
-   },12000);
-  }catch{ifziTonConnectPopupWindow=null}
- },true);
- window.open=function(url,target,features){
-  if(ifziIsTelegramAndroid()&&document.querySelector('[data-tc-modal="true"]')&&ifziIsTonConnectUniversalLink(url)&&(target==='_blank'||!target)){
-   const popup=ifziTonConnectPopupWindow;
-   if(popup&&!popup.closed){
-    try{popup.location.replace(String(url))}catch{popup.location.href=String(url)}
-    if(ifziTonConnectPopupTimer)clearTimeout(ifziTonConnectPopupTimer);
-    ifziTonConnectPopupTimer=0;ifziTonConnectPopupWindow=null;return popup;
-   }
-   window.location.assign(String(url));return null;
-  }
-  return nativeOpen.call(window,url,target,features);
- };
- window.__ifziTelegramWalletHandoffInstalled=true;
-}
-installIfziTelegramWalletHandoff();
+// TON Connect UI handles wallet universal links and Telegram wallet handoff natively.
+// Keep window.open untouched so the SDK can launch the selected wallet directly.
 
 // ==================== TON Connect ====================
 async function ensureTonConnectUI(){
