@@ -2253,22 +2253,22 @@ async function ensureTonConnectUI(){
    ui.onModalStateChange(state=>{if(state.status==='opened')$('connectWalletBtn').textContent='SELECT YOUR TON WALLET'});
    tonConnectListenersReady=true;
   }
-  // TON Connect exposes connectionRestored specifically because wallet state is
-  // unknown until restoration finishes. Do not treat its initial null callback
-  // as a real disconnect and do not open a second connection flow prematurely.
-  try{await ui.connectionRestored}catch(error){console.warn('TON Connect restore check:',error?.message||String(error))}
-  tonConnectRestored=true;
-  const restoredWallet=ui.wallet;
-  if(restoredWallet?.account?.address&&!wallet)await onWallet(restoredWallet);
+  // Do not block the user's tap on connectionRestored. Some wallet bridges
+  // leave that promise pending while no wallet is connected; openModal must be
+  // available immediately after the SDK and listeners are initialized.
+  Promise.resolve(ui.connectionRestored).then(async()=>{
+   tonConnectRestored=true;
+   const restoredWallet=ui.wallet;
+   if(restoredWallet?.account?.address&&!wallet)await onWallet(restoredWallet);
+  }).catch(error=>{
+   console.warn('TON Connect restore check:',error?.message||String(error));
+   tonConnectRestored=true;
+  });
   return ui;
  })();
  try{
-  if(!ui)await tonConnectLoadPromise;
-  else if(!tonConnectRestored) {
-   try{await ui.connectionRestored}catch(error){console.warn('TON Connect restore check:',error?.message||String(error))}
-   tonConnectRestored=true;
-   if(ui.wallet?.account?.address&&!wallet)await onWallet(ui.wallet);
-  }
+  if(tonConnectLoadPromise)await tonConnectLoadPromise;
+  if(!ui)throw new Error('TON Connect UI did not initialize.');
   return ui;
  }catch(e){tonConnectLoadPromise=null;ui=null;tonConnectRestored=false;throw e}
 }
