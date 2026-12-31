@@ -3229,7 +3229,10 @@ function syncBoostPayButton(){
  // This prevents the old first-tap fetch-then-error behavior.
  const walletReady=!!token&&!!ui?.wallet?.account?.address&&walletAccountMatches&&(!accountWalletAddress||ui.wallet.account.address===accountWalletAddress)&&(!ui.wallet.account.chain||String(ui.wallet.account.chain)==='-239');
  const configReady=!!boostConfigCache?.receiver&&String(boostConfigCache?.amountNano||'')==='50000000';
- button.disabled=!walletReady||!configReady||claimed||pending;
+ // Keep the task tappable when its wallet is disconnected so the task itself
+ // can open the wallet selector. A second tap is required for signed payment
+ // approval after the user reconnects; no transaction is sent without that tap.
+ button.disabled=!configReady||claimed||pending;
  button.textContent=pending?ifziRuntimeText('boostVerify'):!walletReady?'CONNECT YOUR REGISTERED TON WALLET':!configReady?'PREPARING PAYMENT…':ifziRuntimeText('boostPay');
 }
 async function preloadBoostConfig(){
@@ -3299,7 +3302,18 @@ $('boostPay').onclick=async(event)=>{
  if(boostBusy)return;
  boostBusy=true;$('boostPay').disabled=true;$('boostPay').textContent=ifziRuntimeText('boostVerify');
  try{
-  if(!token||!wallet)throw new Error('Connect your TON Mainnet wallet first.');
+  if(!token)throw new Error('IFZI account is still restoring. Keep the app open until your saved account is loaded, then tap the task again.');
+  if(!wallet||!ui?.wallet?.account?.address){
+   const client=ui;
+   if(!client||typeof client.openModal!=='function')throw new Error('TON Connect is not ready. Reopen IFZI and try again.');
+   // Open the wallet selector directly from the task tap. After the user
+   // reconnects the registered wallet, they tap the task again to approve
+   // the exact 0.05 TON transaction; reward is credited after server verification.
+   const opening=client.openModal();
+   await opening;
+   msg('boostMsg','ok','Wallet selector opened. Reconnect your registered TON wallet, then tap this task again to approve the 0.05 TON payment.');
+   return;
+  }
   // Only a signed BOC or a server-confirmed pending payment may block a new wallet request.
   // A stale local timestamp from a rejected click must never suppress future payment taps.
   if(pendingBoostBoc){
