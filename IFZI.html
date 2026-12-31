@@ -2104,6 +2104,8 @@ body{background-color:#07111d!important}
 <script>
 const API='https://ujaohrvinlqyicnkqjwi.supabase.co/functions/v1/ifzi-api',MASTER='EQB9KGhnd0PA00ml_eXZoVrQKWrcxRv3NN3LNWoQp_RqDaA0',TONAPI='https://tonapi.io/v2';
 const $=id=>document.getElementById(id);let token=null,wallet=null,accountWalletAddress=null,walletAccountMatches=true,cycleEnd=0,tick=null,currentTelegramId='',autoClaimBusy=false;
+// Initialize pending boost state before any wallet/account callbacks can run.
+let pendingBoostBoc=null;
 let ui=null,tonConnectLoadPromise=null,tonConnectListenersReady=false,tonConnectRestored=false,miningCycleReward=0,miningAvailableBalance=0,miningCycleReady=false;
 let walletIfziAmount=null,ifziUnitUsd=null,walletTonAmount=null,tonUnitUsd=null,walletIfziJettonWalletAddress=null;
 let wheelBusy=false,wheelState=null,wheelTicker=null,wheelClockOffset=0,leaderboardPoll=null,leaderboardLoading=false,notificationsLoading=false;
@@ -3141,7 +3143,8 @@ $('shareRef')?.addEventListener('click',async event=>{
 
 const walletWithdrawJump=$('walletWithdrawJump');if(walletWithdrawJump)walletWithdrawJump.onclick=()=>{$('withdrawPanel')?.scrollIntoView({behavior:'smooth',block:'start'});};
 
-let boostBusy=false,pendingBoostBoc=localStorage.getItem('ifzi_pending_boost_boc')||null,boostConfigCache=null,boostConfigPromise=null;
+let boostBusy=false,boostConfigCache=null,boostConfigPromise=null;
+try{pendingBoostBoc=localStorage.getItem('ifzi_pending_boost_boc')||null}catch(e){pendingBoostBoc=null}
 let boostAutoCheckAt=0;
 function clearPendingBoost(){
  pendingBoostBoc=null;
