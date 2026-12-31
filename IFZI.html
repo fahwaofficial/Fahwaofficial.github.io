@@ -3130,8 +3130,7 @@ async function retryPendingBoostOnReturn(){
  }catch(e){console.warn('IFZI automatic TON payment recovery:',e?.message||String(e))}
  finally{
   boostBusy=false;
-  const button=$('boostPay');
-  if(button){button.disabled=false;button.textContent=(pendingBoostBoc||localStorage.getItem('ifzi_boost_pending_since'))?ifziRuntimeText('boostVerify'):ifziRuntimeText('boostPay')}
+  syncBoostPayButton();
   void loadWithdrawalEligibility();
   let stillPending=!!pendingBoostBoc;try{stillPending=stillPending||!!localStorage.getItem('ifzi_boost_pending_since')}catch{}
   if(stillPending&&(!pendingSince||Date.now()-pendingSince<86400000))window.setTimeout(()=>{if(!document.hidden)void retryPendingBoostOnReturn()},30000);
