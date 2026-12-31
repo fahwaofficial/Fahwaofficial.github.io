@@ -6408,7 +6408,15 @@ body.ifzi-tonconnect-modal-open .app-nav button[data-screen-nav]{
  pointer-events:none!important;
 }
 body.ifzi-tonconnect-modal-open .app-nav{visibility:hidden!important}
-body.ifzi-tonconnect-modal-open #tc-widget-root{pointer-events:auto!important}
+/* Keep the TON Connect portal above Telegram mini-app navigation and page overlays. */
+#tc-widget-root{
+ position:relative!important;
+ z-index:2147483647!important;
+}
+body.ifzi-tonconnect-modal-open #tc-widget-root,
+body.ifzi-tonconnect-modal-open #tc-widget-root *{
+ pointer-events:auto!important;
+}
 </style>
 <script id="ifzi-tonconnect-modal-layer-fix-js">
 (()=>{
