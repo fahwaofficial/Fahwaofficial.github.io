@@ -2218,7 +2218,7 @@ function fmt(n){return Number(n||0).toLocaleString(undefined,{maximumFractionDig
 // ==================== TON Connect ====================
 async function ensureTonConnectUI(){
  if(!tonConnectLoadPromise&&!ui)tonConnectLoadPromise=(async()=>{
-  const sources=['https://cdn.jsdelivr.net/npm/@tonconnect/ui@3.0.0/dist/tonconnect-ui.min.js','https://unpkg.com/@tonconnect/ui@3.0.0/dist/tonconnect-ui.min.js'];
+  const sources=['https://unpkg.com/@tonconnect/ui@5.0.0/dist/tonconnect-ui.min.js','https://cdn.jsdelivr.net/npm/@tonconnect/ui@5.0.0/dist/tonconnect-ui.min.js'];
   let lastError=null;
   for(const src of sources){
    try{
@@ -2234,7 +2234,10 @@ async function ensureTonConnectUI(){
    }catch(e){lastError=e}
   }
   if(!window.TON_CONNECT_UI?.TonConnectUI)throw new Error('TON Connect SDK could not load. '+(lastError?.message||''));
-  ui=new window.TON_CONNECT_UI.TonConnectUI({manifestUrl:'https://fahwaofficial.github.io/tonconnect-manifest-v2.json',network:'-239',enableAndroidBackHandler:false,restoreConnection:true});
+  ui=new window.TON_CONNECT_UI.TonConnectUI({manifestUrl:'https://fahwaofficial.github.io/tonconnect-manifest-v2.json',enableAndroidBackHandler:false,restoreConnection:true,actionsConfiguration:{twaReturnUrl:'https://t.me/ifzi_bot',returnStrategy:'back'}});
+  // TON Connect UI does not configure the chain through a `network` constructor
+  // property. Set the mainnet restriction through its documented API before opening.
+  ui.setConnectionNetwork('-239');
   if(!tonConnectListenersReady){
    ui.onStatusChange(onWallet,e=>msg('walletMsg','err','TON Connect error: '+(e?.message||String(e))));
    ui.onModalStateChange(state=>{if(state.status==='opened')$('connectWalletBtn').textContent='SELECT YOUR TON WALLET'});
@@ -2276,10 +2279,10 @@ async function onWallet(w){
   $('connectWalletBtn').classList.remove('wallet-connected-state');$('connectWalletBtn').disabled=false;
   $('connectWalletBtn').textContent='RECONNECT TON WALLET';
   if(tick)clearInterval(tick);
-  $('wallet').textContent='Wallet not connected';$('network').textContent='—';
-  $('approval').textContent=accountWalletAddress?'IFZI account preserved · reconnect TON wallet':'—';
+  $('wallet').textContent=accountWalletAddress?short(accountWalletAddress):'Wallet not connected';$('network').textContent=accountWalletAddress?'Saved TON wallet · reconnect to approve':'—';
+  $('approval').textContent=accountWalletAddress?'IFZI account and linked wallet preserved · signing needs reconnection':'—';
   $('startBtn').disabled=!token;$('claimBtn').disabled=!token;$('withdrawBtn').disabled=true;
-  $('mineStatus').textContent=token?'Your IFZI account is preserved. Reconnect your TON wallet for wallet actions.':'Connect your TON wallet to start mining';
+  $('mineStatus').textContent=token?'Your IFZI account and saved wallet are preserved. Reconnect only to approve wallet transactions.':'Connect your TON wallet to start mining';
   syncMineAction();return;
  }
  wallet=w;const a=w.account;
@@ -4055,6 +4058,13 @@ async function restoreIfziAccountOnOpen(){
   accountWalletAddress=restored.wallet_address||savedWallet||null;
   walletAccountMatches=!wallet?.account?.address||!accountWalletAddress||wallet.account.address===accountWalletAddress;
   if(accountWalletAddress)saveSession(accountWalletAddress,token,telegramId);
+  if(accountWalletAddress&&!wallet?.account?.address){
+   $('wallet').textContent=short(accountWalletAddress);
+   $('network').textContent='Saved TON wallet · reconnect to approve';
+   $('approval').textContent='Existing IFZI account and linked wallet restored';
+   $('connectWalletBtn').textContent='RESTORE TON WALLET';
+   $('connectWalletBtn').disabled=false;
+  }
   const savedAccount=await api('/api/user');
   window.IFZI_USER_PROFILE=savedAccount;
   $('availableVault').textContent=(savedAccount.available_rewards||'0')+' IFZI';
