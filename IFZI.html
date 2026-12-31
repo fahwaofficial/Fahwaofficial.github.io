@@ -2301,7 +2301,7 @@ async function onWallet(w){
  // A restored wallet that differs from the Telegram account's linked wallet
  // must not lock the only wallet-selection control.
  $('connectWalletBtn').textContent=token&&accountWalletAddress&&!walletAccountMatches?'SWITCH TON WALLET':'WALLET CONNECTED';
- $('connectWalletBtn').disabled=!!(token&&accountWalletAddress&&walletAccountMatches);
+ $('connectWalletBtn').disabled=false;
  $('connectWalletBtn').classList.toggle('wallet-connected-state',!!(token&&accountWalletAddress&&walletAccountMatches));$('topDisconnectWalletBtn')?.classList.add('visible');
  $('wallet').textContent=short(a.address);$('network').textContent=a.chain==='-239'?'TON Mainnet':'Unsupported network';
  $('disconnectWalletBtn').style.display='block';$('topDisconnectWalletBtn')?.classList.add('visible');
@@ -2395,7 +2395,7 @@ async function onWallet(w){
   try{await refresh()}catch(e){msg('walletMsg','err','Mining is active; some account panels could not refresh: '+e.message)}
   syncBoostPayButton();
   $('connectWalletBtn').textContent=walletAccountMatches?'WALLET CONNECTED':'SWITCH TON WALLET';
-  $('connectWalletBtn').disabled=!!walletAccountMatches;
+  $('connectWalletBtn').disabled=false;
   if(walletAccountMatches)msg('walletMsg','ok','Wallet connected and IFZI mining is active.');
   else msg('walletMsg','ok','Your existing IFZI mining account is restored and mining is active. The current TonConnect wallet differs from the wallet already linked to this Telegram account; TON payments and wallet changes must use the linked wallet.');
   await loadChainBalance(accountWalletAddress||a.address);
@@ -2451,7 +2451,7 @@ async function onWallet(w){
   }
   $('startBtn').disabled=!token;$('claimBtn').disabled=true;$('withdrawBtn').disabled=!token;
   const walletConflict=String(e?.message||e).includes('HTTP 409');
-  $('connectWalletBtn').disabled=!!(wallet&&token&&walletAccountMatches&&!walletConflict);$('connectWalletBtn').textContent=walletConflict?'SWITCH THE CORRECT WALLET':'RETRY ACCOUNT SETUP';
+  $('connectWalletBtn').disabled=false;$('connectWalletBtn').textContent=walletConflict?'SWITCH THE CORRECT WALLET':'RETRY ACCOUNT SETUP';
   if(walletConflict){
    $('mineStatus').textContent='This Telegram account needs its previously linked wallet';
    msg('walletMsg','err','The selected wallet belongs to another Telegram account, and no existing Telegram session could be restored. No account or mining data was changed. Reconnect the wallet previously linked to this Telegram ID.');
@@ -2800,30 +2800,24 @@ $('withdrawBtn').onclick=async()=>{
 };
 
 // ==================== دکمه اتصال کیف پول ====================
-$('connectWalletBtn').onclick=()=>{
+$('connectWalletBtn').onclick=async()=>{
  const b=$('connectWalletBtn');
- const client=ui;
- if(!client){msg('walletMsg','err','TON Connect is not initialized yet. Close and reopen IFZI after the wallet service loads.');return}
- if(typeof client.openModal!=='function'){msg('walletMsg','err','TON Connect wallet selector is unavailable.');console.error('IFZI TON Connect: openModal is not available');return}
- // Always open TON Connect's own UI from the trusted tap. Do not route a
- // partially restored in-memory wallet through onWallet() here: account
- // recovery is asynchronous and used to swallow the user's wallet-selection tap.
+ // The control remains enabled even while the SDK or a saved session restores.
+ // If a user taps early, finish initialization from this tap and then open the
+ // official TON Connect UI instead of silently ignoring the tap.
+ b.disabled=false;
  b.textContent='OPENING TON WALLET…';
  try{
+  const client=ui||await ensureTonConnectUI();
+  if(!client||typeof client.openModal!=='function')throw new Error('TON Connect wallet selector is unavailable.');
   const opening=client.openModal();
-  Promise.resolve(opening).then(()=>{
-   console.info('IFZI TON Connect modal opened',client.modalState?.status||'opened');
-  }).catch(e=>{
-   console.error('IFZI TON Connect openModal failed:',e);
-   msg('walletMsg','err','TON wallet selector failed to open: '+(e?.message||String(e)));
-   b.textContent=wallet?.account?.address&&token?'WALLET CONNECTED':(accountWalletAddress?'RESTORE TON WALLET':'CONNECT TON WALLET');
-   b.disabled=false;
-  });
+  await Promise.resolve(opening);
+  console.info('IFZI TON Connect modal opened',client.modalState?.status||'opened');
  }catch(e){
-  console.error('IFZI TON Connect synchronous openModal error:',e);
+  console.error('IFZI TON Connect openModal failed:',e);
   msg('walletMsg','err','TON wallet selector failed to open: '+(e?.message||String(e)));
-  b.textContent=wallet?.account?.address&&token?'WALLET CONNECTED':(accountWalletAddress?'RESTORE TON WALLET':'CONNECT TON WALLET');
   b.disabled=false;
+  b.textContent=wallet?.account?.address&&token?'MANAGE TON WALLET':(accountWalletAddress?'RESTORE TON WALLET':'CONNECT TON WALLET');
  }
 };
 
@@ -4188,11 +4182,11 @@ async function restoreIfziAccountOnOpen(){
   syncBoostPayButton();
  }catch(error){console.warn('IFZI TON Connect startup restore:',error?.message||String(error))}
 }
-// Prepare TON Connect independently of account API restoration. The button stays
-// disabled until the SDK and its persisted connection state are ready, so the
-// eventual openModal() call happens directly inside a fresh user tap.
-$('connectWalletBtn').disabled=true;
-$('connectWalletBtn').textContent='PREPARING TON WALLET…';
+// Prepare TON Connect independently of account API restoration. Never disable
+// the wallet control while restoring an old session; users must always be able
+// to open the wallet selector or recover from a stalled initialization.
+$('connectWalletBtn').disabled=false;
+$('connectWalletBtn').textContent='CONNECT TON WALLET';
 void ensureTonConnectUI().then(()=>{
  if(!(wallet&&token)){
   $('connectWalletBtn').disabled=false;
