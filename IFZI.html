@@ -2443,6 +2443,7 @@ function countdown(){
   const progressFill=$('cycleProgressFill'),progressLabel=$('cycleProgressLabel');
   if(progressFill)progressFill.style.width=(progress*100).toFixed(2)+'%';
   if(progressLabel)progressLabel.textContent=(progress*100).toFixed(0)+'% elapsed';
+  if(ms===0)miningCycleReady=true;
   updateMiningVaultPreview();
   if(ms===0){clearInterval(tick);$('mineStatus').textContent='Your 24-hour cycle is complete · tap CLAIM REWARD to collect';$('claimBtn').disabled=false;syncMineAction()}
   else syncMineAction();
