@@ -2343,9 +2343,32 @@ async function onWallet(w){
 
 async function ensureMiningStarted(){
  try{
-  // Never claim a completed cycle on entry or app resume. The user must see
-  // the pending reward and explicitly tap Claim; only an idle account starts.
-  const started=await api('/api/mining/start','POST',{});
+  let started=await api('/api/mining/start','POST',{});
+  // When the previous 24-hour cycle is full, credit it automatically on entry
+  // and immediately open the next cycle. No manual Claim tap is required.
+  if(started.status==='ready'){
+   $('mineStatus').textContent='Vault full · automatically crediting your reward…';
+   try{
+    await api('/api/mining/claim','POST',{});
+   }catch(claimError){
+    cycleEnd=started.ends_at;applyLevelStyle(started.level);
+    $('mineLevel').textContent='LEVEL '+started.level;
+    $('profileLevel').textContent='LEVEL '+started.level;
+    $('dailyRate').textContent=started.daily_rate+' IFZI';
+    $('startBtn').disabled=true;$('claimBtn').disabled=false;countdown();
+    $('mineStatus').textContent='Vault full · automatic credit needs retry';
+    msg('mineMsg','err','Automatic reward credit could not finish: '+(claimError?.message||String(claimError)));
+    syncMineAction();return started;
+   }
+   try{
+    const creditedAccount=await api('/api/user');
+    window.IFZI_USER_PROFILE=creditedAccount;
+    $('availableVault').textContent=(creditedAccount.available_rewards||'0')+' IFZI';
+    $('lifetime').textContent=(creditedAccount.lifetime_mined||'0')+' IFZI';
+    $('claimedMining').textContent=(creditedAccount.claimed_mining_rewards||'0')+' IFZI';
+   }catch(balanceError){console.warn('IFZI balance refresh after automatic claim:',balanceError?.message||String(balanceError))}
+   started=await api('/api/mining/start','POST',{});
+  }
   cycleEnd=started.ends_at;
   applyLevelStyle(started.level);
   $('mineLevel').textContent='LEVEL '+started.level;
@@ -2355,13 +2378,13 @@ async function ensureMiningStarted(){
   $('claimBtn').disabled=started.status!=='ready';
   countdown();
   $('mineStatus').textContent=started.status==='ready'
-   ?'Cycle complete · tap logo to claim'
-   :'Mining started automatically · 24-hour cycle';
+   ?'Vault full · reward credit is waiting for retry'
+   :'Mining active automatically · next 24-hour cycle';
   syncMineAction();
   return started;
  }catch(e){
   $('startBtn').disabled=false;
-  $('mineStatus').textContent='Mining could not start. Tap START MINING to retry.';
+  $('mineStatus').textContent='Mining could not start. Reopen IFZI or retry account setup.';
   msg('mineMsg','err','Mining start failed: '+(e?.message||String(e)));
   syncMineAction();
   throw e;
