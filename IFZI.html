@@ -2104,7 +2104,7 @@ body{background-color:#07111d!important}
 <script>
 const API='https://ujaohrvinlqyicnkqjwi.supabase.co/functions/v1/ifzi-api',MASTER='EQB9KGhnd0PA00ml_eXZoVrQKWrcxRv3NN3LNWoQp_RqDaA0',TONAPI='https://tonapi.io/v2';
 const $=id=>document.getElementById(id);let token=null,wallet=null,accountWalletAddress=null,walletAccountMatches=true,cycleEnd=0,tick=null,currentTelegramId='',autoClaimBusy=false;
-let ui=null,tonConnectLoadPromise=null,tonConnectListenersReady=false;
+let ui=null,tonConnectLoadPromise=null,tonConnectListenersReady=false,tonConnectRestored=false;
 let walletIfziAmount=null,ifziUnitUsd=null,walletTonAmount=null,tonUnitUsd=null,walletIfziJettonWalletAddress=null;
 let wheelBusy=false,wheelState=null,wheelTicker=null,wheelClockOffset=0,leaderboardPoll=null,leaderboardLoading=false,notificationsLoading=false;
 function telegramHaptic(kind='success'){try{const webApp=window.Telegram?.WebApp;const h=webApp?.HapticFeedback;if(kind==='tap')h?.impactOccurred?.('light');else if(kind==='error')h?.notificationOccurred?.('error');else h?.notificationOccurred?.('success')}catch{}try{if(kind==='tap')navigator.vibrate?.(22);else if(kind==='error')navigator.vibrate?.([35,35,35]);else navigator.vibrate?.([18,30,18])}catch{}}
@@ -2217,8 +2217,7 @@ function fmt(n){return Number(n||0).toLocaleString(undefined,{maximumFractionDig
 
 // ==================== TON Connect ====================
 async function ensureTonConnectUI(){
- if(ui)return ui;
- if(!tonConnectLoadPromise)tonConnectLoadPromise=(async()=>{
+ if(!tonConnectLoadPromise&&!ui)tonConnectLoadPromise=(async()=>{
   const sources=['https://cdn.jsdelivr.net/npm/@tonconnect/ui@3.0.0/dist/tonconnect-ui.min.js','https://unpkg.com/@tonconnect/ui@3.0.0/dist/tonconnect-ui.min.js'];
   let lastError=null;
   for(const src of sources){
@@ -2241,21 +2240,32 @@ async function ensureTonConnectUI(){
    ui.onModalStateChange(state=>{if(state.status==='opened')$('connectWalletBtn').textContent='SELECT YOUR TON WALLET'});
    tonConnectListenersReady=true;
   }
-  // Explicitly resume an already-connected wallet after SDK restoration.
-  // onStatusChange may also fire; onWallet sets the shared wallet synchronously,
-  // so the guard prevents scheduling a duplicate restore in the common case.
+  // TON Connect exposes connectionRestored specifically because wallet state is
+  // unknown until restoration finishes. Do not treat its initial null callback
+  // as a real disconnect and do not open a second connection flow prematurely.
+  try{await ui.connectionRestored}catch(error){console.warn('TON Connect restore check:',error?.message||String(error))}
+  tonConnectRestored=true;
   const restoredWallet=ui.wallet;
-  if(restoredWallet?.account?.address&&!wallet){
-   Promise.resolve().then(()=>{if(!wallet)void onWallet(restoredWallet)});
-  }
+  if(restoredWallet?.account?.address&&!wallet)await onWallet(restoredWallet);
   return ui;
  })();
- try{return await tonConnectLoadPromise}catch(e){tonConnectLoadPromise=null;throw e}
+ try{
+  if(!ui)await tonConnectLoadPromise;
+  else if(!tonConnectRestored) {
+   try{await ui.connectionRestored}catch(error){console.warn('TON Connect restore check:',error?.message||String(error))}
+   tonConnectRestored=true;
+   if(ui.wallet?.account?.address&&!wallet)await onWallet(ui.wallet);
+  }
+  return ui;
+ }catch(e){tonConnectLoadPromise=null;ui=null;tonConnectRestored=false;throw e}
 }
 
 // ==================== Telegram ID + TON wallet paired account session ====================
 async function onWallet(w){
  if(!w){
+  // A null status can arrive before TON Connect has finished restoring the
+  // persisted connection. It is not a user-requested disconnect.
+  if(!tonConnectRestored)return;
   const active=ui?.wallet;
   if(active?.account?.address){if(wallet?.account?.address!==active.account.address)void onWallet(active);return}
   // A null TonConnect status can be emitted while the SDK is restoring its
@@ -2720,9 +2730,10 @@ $('connectWalletBtn').onclick=async()=>{
   const client=await ensureTonConnectUI();
   // No TON Proof challenge is requested. Wallet address is used for an
   // address-only IFZI session; ownership is explicitly not verified.
-  client.setConnectRequestParameters({state:'ready',value:{}});
-  // TonConnect can restore a wallet even when the page's local callback state
-  // has not yet caught up. Prefer the SDK's actual active wallet.
+  // This app does not request ton_proof. Clear any stale request state and
+  // let TON Connect open its normal wallet chooser after restoration is settled.
+  client.setConnectRequestParameters(null);
+  // Prefer the SDK's actual active wallet after connectionRestored has settled.
   const activeWallet=client.wallet;
   if(activeWallet?.account?.address){await onWallet(activeWallet);return}
   if(wallet&&!token){await onWallet(wallet);return}
