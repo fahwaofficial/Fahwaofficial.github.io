@@ -6068,3 +6068,49 @@ document.addEventListener('click',event=>{
 },true);
 </script>
 </body></html>
+
+<!-- Navigation recovery: keep the bottom tabs clickable and restore screen switching independently of feature scripts. -->
+<style id="ifzi-bottom-navigation-recovery-20261231">
+.app-nav{position:fixed!important;z-index:2147483000!important;pointer-events:auto!important;touch-action:manipulation!important}
+.app-nav button[data-screen-nav]{position:relative!important;z-index:1!important;pointer-events:auto!important;touch-action:manipulation!important}
+</style>
+<script id="ifzi-bottom-navigation-recovery-20261231-js">
+(()=>{
+ const nav=document.querySelector('.app-nav');
+ if(!nav||nav.dataset.ifziRecoveryBound==='1')return;
+ nav.dataset.ifziRecoveryBound='1';
+ const groups={mine:['mine','poolPanel','levelLadder'],tasks:['tasks','streakPanel','paidAdsPanel'],wallet:['walletPanel','withdrawalHistoryPanel'],more:['buy'],leaderboard:['leaderboardPanel']};
+ function fallbackShow(screen){
+  if(!Object.prototype.hasOwnProperty.call(groups,screen))return;
+  document.body.classList.remove('ifzi-screen-mine','ifzi-screen-tasks','ifzi-screen-wallet','ifzi-screen-game','ifzi-screen-more','ifzi-screen-leaderboard');
+  document.body.classList.add('ifzi-screen-'+screen);
+  document.querySelectorAll('[data-screen]').forEach(el=>{
+   const visible=el.dataset.screen===screen;
+   el.classList.toggle('screen-hidden',!visible);
+  });
+  nav.querySelectorAll('button[data-screen-nav]').forEach(button=>{
+   const active=button.dataset.screenNav===screen;
+   button.classList.toggle('active',active);
+   button.setAttribute('aria-current',active?'page':'false');
+  });
+  const back=document.getElementById('ifziGlobalBack');
+  if(back){back.hidden=screen==='mine';back.setAttribute('aria-hidden',String(screen==='mine'));}
+  window.scrollTo({top:0,behavior:'instant'});
+ }
+ nav.addEventListener('click',event=>{
+  const button=event.target instanceof Element?event.target.closest('button[data-screen-nav]'):null;
+  if(!button||!nav.contains(button))return;
+  const screen=button.dataset.screenNav;
+  event.preventDefault();
+  event.stopPropagation();
+  event.stopImmediatePropagation();
+  try{
+   if(typeof window.IFZI_NAV==='function')window.IFZI_NAV(screen);
+   else fallbackShow(screen);
+  }catch(error){
+   console.error('IFZI navigation recovery:',error);
+   fallbackShow(screen);
+  }
+ },true);
+})();
+</script>
