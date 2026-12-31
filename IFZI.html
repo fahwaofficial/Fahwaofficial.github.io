@@ -2022,11 +2022,11 @@ body{background-color:#07111d!important}
  </div>
  <div class="ifzi-lp-level-head"><div><span class="eyebrow">YOUR LP LADDER</span><h3>Five TON ownership thresholds</h3></div><span class="ifzi-lp-chain-label">LEVELS 12–16</span></div>
  <div class="ifzi-lp-level-grid" id="ifziLpLevelGrid">
-  <div class="ifzi-lp-tier locked"><span class="ifzi-lp-tier-mark">🔒</span><div><b>LP I</b><small>LEVEL 12 · 2 TON VALUE</small></div><em>LOCKED</em></div>
-  <div class="ifzi-lp-tier locked"><span class="ifzi-lp-tier-mark">🔒</span><div><b>LP II</b><small>LEVEL 13 · 4 TON VALUE</small></div><em>LOCKED</em></div>
-  <div class="ifzi-lp-tier locked"><span class="ifzi-lp-tier-mark">🔒</span><div><b>LP III</b><small>LEVEL 14 · 6 TON VALUE</small></div><em>LOCKED</em></div>
-  <div class="ifzi-lp-tier locked"><span class="ifzi-lp-tier-mark">🔒</span><div><b>LP IV</b><small>LEVEL 15 · 8 TON VALUE</small></div><em>LOCKED</em></div>
-  <div class="ifzi-lp-tier locked"><span class="ifzi-lp-tier-mark">🔒</span><div><b>LP V</b><small>LEVEL 16 · 10 TON VALUE</small></div><em>LOCKED</em></div>
+  <div class="ifzi-lp-tier locked"><span class="ifzi-lp-tier-mark">🔒</span><div><b>LP I</b><small>LEVEL 12 · 1 TON VALUE</small></div><em>LOCKED</em></div>
+  <div class="ifzi-lp-tier locked"><span class="ifzi-lp-tier-mark">🔒</span><div><b>LP II</b><small>LEVEL 13 · 2 TON VALUE</small></div><em>LOCKED</em></div>
+  <div class="ifzi-lp-tier locked"><span class="ifzi-lp-tier-mark">🔒</span><div><b>LP III</b><small>LEVEL 14 · 3 TON VALUE</small></div><em>LOCKED</em></div>
+  <div class="ifzi-lp-tier locked"><span class="ifzi-lp-tier-mark">🔒</span><div><b>LP IV</b><small>LEVEL 15 · 4 TON VALUE</small></div><em>LOCKED</em></div>
+  <div class="ifzi-lp-tier locked"><span class="ifzi-lp-tier-mark">🔒</span><div><b>LP V</b><small>LEVEL 16 · 5 TON VALUE</small></div><em>LOCKED</em></div>
  </div>
  <div class="ifzi-lp-action-card">
   <div class="ifzi-lp-action-title"><div><div class="eyebrow">ADD LIQUIDITY</div><h3 id="ifziLpActionHeading">LP I · Mining Level 12</h3></div><span class="ifzi-lp-step-pill" id="ifziLpStepPill">LEVEL 1 OF 5</span></div>
@@ -2047,7 +2047,7 @@ body{background-color:#07111d!important}
    <p><b>1 · Your wallet.</b> This private test uses only the fixed IFZI treasury wallet.</p>
    <p><b>2 · TON amount.</b> Enter any positive TON amount. The preview starts with 1 TON by default and recalculates when you change the amount.</p>
    <p><b>3 · Review the live preview.</b> STON.fi prepares one TON-only wallet transaction. Tap once to open the connected wallet and approve the exact previewed amount.</p>
-   <p><b>4 · Automatic level check.</b> Your verified LP value is checked against five cumulative thresholds: 2, 4, 6, 8 and 10 TON equivalent. Each level is credited once after on-chain ownership is verified.</p>
+   <p><b>4 · Automatic level check.</b> Your verified LP value is checked against five cumulative thresholds: 1, 2, 3, 4 and 5 TON equivalent. Each level is credited once after on-chain ownership is verified.</p>
    <p><b>Mining-cycle timing.</b> A newly verified LP level sets the rate for your next mining cycle. An already-running cycle is not rewritten, so rewards already in progress are preserved.</p>
    <p><b>5 · No lockup.</b> LP tokens remain in your connected wallet. You can remove liquidity and withdraw whenever you choose; there is no fixed lock period. The returned token amounts and value depend on the pool price, fees and impermanent loss, and may differ from your original deposit. If your remaining LP value falls below a threshold, the corresponding LP level and its mining boost can decrease.</p>
    <p class="ifzi-lp-help-warning">Five TON-only LP levels are currently private for owner testing. IFZI-only and combined deposits are disabled; public release remains closed until owner approval.</p>
@@ -5724,7 +5724,7 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
  }
  function renderLevels(){
   const grid=$id('ifziLpLevelGrid');if(!grid)return;
-  const tier=Number(lpState?.unlocked_tier||0),names=['LP I','LP II','LP III','LP IV','LP V'],thresholds=['2 TON VALUE','4 TON VALUE','6 TON VALUE','8 TON VALUE','10 TON VALUE'];
+  const tier=Number(lpState?.unlocked_tier||0),names=['LP I','LP II','LP III','LP IV','LP V'],thresholds=['1 TON VALUE','2 TON VALUE','3 TON VALUE','4 TON VALUE','5 TON VALUE'];
   grid.replaceChildren();
   for(let i=1;i<=5;i++){
    const card=document.createElement('div'),isUnlocked=i<=tier,isReady=i===tier+1;
