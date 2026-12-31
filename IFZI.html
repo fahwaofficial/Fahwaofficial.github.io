@@ -2789,33 +2789,27 @@ $('withdrawBtn').onclick=async()=>{
 // ==================== دکمه اتصال کیف پول ====================
 $('connectWalletBtn').onclick=()=>{
  const b=$('connectWalletBtn');
- if(wallet&&token){msg('walletMsg','ok','Wallet already connected.');return}
  const client=ui;
- if(!client){msg('walletMsg','err','TON Connect is still loading. Please wait a moment and tap again.');return}
+ if(!client){msg('walletMsg','err','TON Connect is not initialized yet. Close and reopen IFZI after the wallet service loads.');return}
  if(typeof client.openModal!=='function'){msg('walletMsg','err','TON Connect wallet selector is unavailable.');console.error('IFZI TON Connect: openModal is not available');return}
- if(client.wallet?.account?.address){void onWallet(client.wallet).catch(e=>msg('walletMsg','err',e?.message||String(e)));return}
- if(wallet&&!token){void onWallet(wallet).catch(e=>msg('walletMsg','err',e?.message||String(e)));return}
- // Call openModal as the first asynchronous API from the trusted tap. Do not
- // run optional network/request setters first: they can abort the tap flow.
+ // Always open TON Connect's own UI from the trusted tap. Do not route a
+ // partially restored in-memory wallet through onWallet() here: account
+ // recovery is asynchronous and used to swallow the user's wallet-selection tap.
  b.textContent='OPENING TON WALLET…';
  try{
   const opening=client.openModal();
-  Promise.resolve(opening).catch(e=>{
+  Promise.resolve(opening).then(()=>{
+   console.info('IFZI TON Connect modal opened',client.modalState?.status||'opened');
+  }).catch(e=>{
    console.error('IFZI TON Connect openModal failed:',e);
-   msg('walletMsg','err','Could not open the TON wallet selector: '+(e?.message||String(e)));
-   b.textContent=accountWalletAddress?'RESTORE TON WALLET':'CONNECT TON WALLET';
+   msg('walletMsg','err','TON wallet selector failed to open: '+(e?.message||String(e)));
+   b.textContent=wallet?.account?.address&&token?'WALLET CONNECTED':(accountWalletAddress?'RESTORE TON WALLET':'CONNECT TON WALLET');
    b.disabled=false;
   });
-  setTimeout(()=>{
-   if(!client.wallet?.account?.address&&b.textContent==='OPENING TON WALLET…'){
-    b.textContent=accountWalletAddress?'RESTORE TON WALLET':'CONNECT TON WALLET';
-    b.disabled=false;
-   }
-  },1200);
  }catch(e){
   console.error('IFZI TON Connect synchronous openModal error:',e);
-  msg('walletMsg','err','Could not open the TON wallet selector: '+(e?.message||String(e)));
-  b.textContent=accountWalletAddress?'RESTORE TON WALLET':'CONNECT TON WALLET';
+  msg('walletMsg','err','TON wallet selector failed to open: '+(e?.message||String(e)));
+  b.textContent=wallet?.account?.address&&token?'WALLET CONNECTED':(accountWalletAddress?'RESTORE TON WALLET':'CONNECT TON WALLET');
   b.disabled=false;
  }
 };
