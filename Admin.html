@@ -112,7 +112,8 @@ $('creditBonus').onclick=async()=>{try{const wallet=$('bonusWallet').value.trim(
 async function loadAllPayoutQueue(){
  try{
   $('msg').textContent='Loading all payout requests…';
-  const [wd,bd]=await Promise.all([call('/api/admin/withdrawals'),call('/api/admin/boost-payments')]);
+  const [wd,bd,rd]=await Promise.all([call('/api/admin/withdrawals'),call('/api/admin/boost-payments'),call('/api/admin/withdrawal-readiness')]);
+  const readinessByUser=new Map((rd.items||[]).map(u=>[String(u.user_id),u]));
   const items=[
    ...(wd.items||[]).map(x=>({...x,kind:'withdrawal',sortTime:Number(x.created_at||0)})),
    ...(bd.items||[]).map(x=>({...x,kind:'boost',sortTime:Number(x.created_at||0)}))
@@ -127,6 +128,13 @@ async function loadAllPayoutQueue(){
    const date=document.createElement('p');date.textContent='Requested: '+new Date(x.created_at*1000).toLocaleString();
    const identity=document.createElement('p');identity.textContent='Telegram name: '+([x.telegram_first_name,x.telegram_last_name].filter(Boolean).join(' ')||'not captured')+' · Username: '+(x.telegram_username?'@'+x.telegram_username:'not captured')+' · Numeric ID: '+(x.telegram_id||'not linked')+' · Internal account ID: '+(x.user_id||'—');const snapshot=document.createElement('p');snapshot.textContent='Verified withdrawal level: '+(x.request_level||'legacy record')+' · IFZI in connected wallet at request: '+(x.wallet_ifzi_balance||'not captured')+' · Request ID: '+x.id;
    card.append(title,identity,snapshot,wallet,copyWallet,raw,date);
+   const userTasks=readinessByUser.get(String(x.user_id));
+   const taskBox=document.createElement('div');taskBox.className='card';taskBox.style.margin='10px 0';taskBox.style.padding='10px';
+   const taskHeading=document.createElement('strong');taskHeading.textContent='Mandatory withdrawal requirements · '+(userTasks?userTasks.completed_count+'/3 complete':'status unavailable');taskBox.append(taskHeading);
+   const checks=[['telegram_fahwa','Join @fahwaofficial'],['telegram_ifzi','Join @IFZI_Token'],['ton_payment','Verified 0.05 TON payment']];
+   for(const [key,label] of checks){const line=document.createElement('p');const done=!!userTasks?.[key];line.textContent=(done?'✓ COMPLETE':'✕ NOT VERIFIED')+' · '+label;line.style.color=done?'#55e6ad':'#ff9aa5';line.style.fontWeight='700';line.style.margin='5px 0';taskBox.append(line);}
+   const copyAll=document.createElement('button');copyAll.textContent='Copy complete user + payout details';copyAll.onclick=async()=>{const lines=['IFZI '+(x.kind==='boost'?'0.05 TON TASK PAYMENT':'WITHDRAWAL REQUEST'),'Telegram name: '+([x.telegram_first_name,x.telegram_last_name].filter(Boolean).join(' ')||'not captured'),'Telegram username: '+(x.telegram_username?'@'+x.telegram_username:'not captured'),'Telegram numeric ID: '+(x.telegram_id||'not linked'),'Internal account ID: '+(x.user_id||'—'),'Wallet friendly: '+friendly,'Wallet raw: '+(x.wallet_raw||'—'),'Request/payment ID: '+(x.id||'—'),'Status: '+x.status,'Task @fahwaofficial: '+(userTasks?.telegram_fahwa?'COMPLETE':'NOT VERIFIED'),'Task @IFZI_Token: '+(userTasks?.telegram_ifzi?'COMPLETE':'NOT VERIFIED'),'Task 0.05 TON: '+(userTasks?.ton_payment?'COMPLETE':'NOT VERIFIED')];if(x.kind==='withdrawal')lines.push('Gross requested: '+(x.amount||'—')+' IFZI','Treasury fee: '+(x.fee||'—')+' IFZI','Net to send: '+(x.payout||x.amount||'—')+' IFZI');else lines.push('Incoming 0.05 TON tx: '+(x.tx_hash||'—'),'Note: payment task reward is credited to in-app balance; this is not a withdrawal request.');try{await navigator.clipboard.writeText(lines.join('\n'));$('msg').textContent='Complete user and payout details copied.'}catch{$('msg').textContent='Copy failed; select the details manually.'}};
+   taskBox.append(copyAll);card.append(taskBox);
    if(x.kind==='withdrawal'){const feeLine=document.createElement('p');feeLine.textContent='Gross requested: '+x.amount+' IFZI · 5% treasury fee: '+(x.fee||'not applicable to legacy request')+' IFZI · Net amount to send: '+(x.payout||x.amount)+' IFZI';card.append(feeLine);}
    if(x.kind==='boost'){
     const incoming=document.createElement('p');incoming.textContent='Incoming 0.05 TON tx: '+x.tx_hash;card.append(incoming);
