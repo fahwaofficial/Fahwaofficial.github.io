@@ -3945,9 +3945,14 @@ setInterval(()=>{if(token)void loadNotifications()},20000);
     setStatus('Loading sponsored video…');
     await window.IFZI_SHOW_REWARDED_AD();
     setStatus('Video completed. Confirming your 500 IFZI reward…');
-    const claim=await api('/api/adsgram/reward','POST',{ad_session_id:crypto.randomUUID()});
-    if(!claim?.ok)throw new Error(claim?.error||'IFZI could not confirm the rewarded video. Please retry after checking your balance.');
-    const after=await api('/api/adsgram/status');
+    let claim=null,after=null;
+    try{claim=await api('/api/adsgram/reward','POST',{ad_session_id:crypto.randomUUID()})}
+    catch(claimError){
+     after=await api('/api/adsgram/status');
+     if(Number(after.rewarded_today)<=Number(before.rewarded_today))throw claimError;
+    }
+    if(!after)after=await api('/api/adsgram/status');
+    if(!claim?.ok&&Number(after.rewarded_today)<=Number(before.rewarded_today))throw new Error(claim?.error||'IFZI could not confirm the rewarded video. Please retry after checking your balance.');
     adsgramLimitReached=Number(after.remaining)<=0;
     showRewardCelebration('500','AdsGram rewarded video');
     try{await refresh()}catch(refreshError){console.warn('Balance refresh after AdsGram reward failed:',refreshError)}
