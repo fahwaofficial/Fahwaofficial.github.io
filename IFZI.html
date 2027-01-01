@@ -3131,7 +3131,7 @@ $('boostPay').onclick=async()=>{
  if(boostBusy)return;
  boostBusy=true;$('boostPay').disabled=true;$('boostPay').textContent=ifziRuntimeText('boostVerify');
  try{
-  if(!token||!wallet)throw new Error('Connect your TON Mainnet wallet first.');
+  if(!token)throw new Error('Connect your Telegram account first.');
   // Recover a payment that reached TON even if the wallet callback was interrupted.
   const previousSince=Number(localStorage.getItem('ifzi_boost_pending_since')||0);
   if(pendingBoostBoc){boostBusy=false;await retryPendingBoostOnReturn();return}
