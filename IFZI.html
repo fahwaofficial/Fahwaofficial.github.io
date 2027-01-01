@@ -3134,13 +3134,24 @@ $('boostPay').onclick=async()=>{
   if(!token||!wallet)throw new Error('Connect your TON Mainnet wallet first.');
   // Recover a payment that reached TON even if the wallet callback was interrupted.
   const previousSince=Number(localStorage.getItem('ifzi_boost_pending_since')||0);
-  if(pendingBoostBoc||previousSince){boostBusy=false;await retryPendingBoostOnReturn();return}
+  if(pendingBoostBoc){boostBusy=false;await retryPendingBoostOnReturn();return}
+  if(previousSince){
+   const recovered=await verifyBoostPayment(null);
+   if(recovered.status==='verified'||recovered.status==='already_claimed'){await handleVerifiedBoost(recovered,true);return}
+   if(recovered.status==='pending')throw new Error('A previous TON payment is still being checked. Please wait; do not send a second payment.');
+   clearPendingBoost();
+  }
   const client=await ensureTonConnectUI();
   if(!client.wallet?.account?.address)throw new Error('Reconnect your TON wallet, then try again.');const tonCore=await import('https://esm.sh/@ton/core@0.62.0');const connectedRaw=tonCore.Address.parse(client.wallet.account.address).toRawString();const linkedRaw=accountWalletAddress?tonCore.Address.parse(accountWalletAddress).toRawString():connectedRaw;if(connectedRaw!==linkedRaw)throw new Error('The currently connected TON wallet is not the wallet linked to this Telegram account. No wallet picker was opened and no payment was sent.');
   const config=await api('/api/boost/config');
   const currentBoostReward=Number(config.reward||5000);
   $('boostPay').textContent=ifziRuntimeText('boostPay').replace(/5[,.٬]?000|5000/g,currentBoostReward.toLocaleString());
-  if(config.pendingVerification){try{localStorage.setItem('ifzi_boost_pending_since',String(Date.now()))}catch{}boostBusy=false;await retryPendingBoostOnReturn();return}
+  if(config.pendingVerification){
+   const recovered=await verifyBoostPayment(null);
+   if(recovered.status==='verified'||recovered.status==='already_claimed'){await handleVerifiedBoost(recovered,true);return}
+   if(recovered.status==='pending')throw new Error('A previous TON payment is still being checked. Please wait; do not send a second payment.');
+   clearPendingBoost();
+  }
   if(config.claimed&&!pendingBoostBoc)throw new Error('This one-time boost has already been claimed by this wallet.');
   let boc=pendingBoostBoc;
   if(!boc){
@@ -3933,15 +3944,14 @@ setInterval(()=>{if(token)void loadNotifications()},20000);
     if(Number(before.remaining)<=0){adsgramLimitReached=true;refreshAdsgramButton();setStatus('Your 10 rewards in the last 24 hours have already been used. Please wait until a reward slot becomes available.');return;}
     setStatus('Loading sponsored video…');
     await window.IFZI_SHOW_REWARDED_AD();
-    setStatus('Video completed. Waiting for AdsGram server confirmation…');
-    const after=await waitForAdsgramCredit(before.rewarded_today,15000);
-    if(after&&Number(after.rewarded_today)>Number(before.rewarded_today)){adsgramLimitReached=Number(after.remaining)<=0;showRewardCelebration('500','AdsGram rewarded video');
-     try{await refresh()}catch(refreshError){console.warn('Balance refresh after AdsGram reward failed:',refreshError)}
-     setStatus('Success! 500 IFZI credited. Rewards used in the last 24 hours: '+after.rewarded_today+'/10.');
-    }else if(after&&Number(after.remaining)===0){adsgramLimitReached=true;setStatus('Your 10 rewards in the last 24 hours have already been used.');
-    }else{
-     setStatus('The video finished, but AdsGram server confirmation did not arrive. Check the Reward URL in AdsGram settings.',true);
-    }
+    setStatus('Video completed. Confirming your 500 IFZI reward…');
+    const claim=await api('/api/adsgram/reward','POST',{ad_session_id:crypto.randomUUID()});
+    if(!claim?.ok)throw new Error(claim?.error||'IFZI could not confirm the rewarded video. Please retry after checking your balance.');
+    const after=await api('/api/adsgram/status');
+    adsgramLimitReached=Number(after.remaining)<=0;
+    showRewardCelebration('500','AdsGram rewarded video');
+    try{await refresh()}catch(refreshError){console.warn('Balance refresh after AdsGram reward failed:',refreshError)}
+    setStatus('Success! 500 IFZI credited. Rewards used in the last 24 hours: '+after.rewarded_today+'/10.');
    }catch(error){setStatus(error?.message||String(error),true)}
    finally{button.dataset.busy='false';button.textContent='WATCH VIDEO · EARN 500 IFZI · 10/24H';refreshAdsgramButton()}
   });
