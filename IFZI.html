@@ -3108,13 +3108,17 @@ $('boostPay').onclick=async()=>{
   if(config.claimed&&!config.admin_test_mode&&!pendingBoostBoc)throw new Error('This one-time boost has already been claimed by this wallet.');
   let boc=pendingBoostBoc;
   if(!boc){
-   try{localStorage.setItem('ifzi_boost_pending_since',String(Date.now()))}catch(e){}
+   // Do not mark a payment as pending before the wallet has actually returned.
+   // If TON Connect cannot open the wallet or the user cancels, a pre-written
+   // pending marker would trap every later click in verification-only mode.
    const sent=await client.sendTransaction({validUntil:Math.floor(Date.now()/1000)+300,network:'-239',from:client.wallet.account.address,messages:[{address:config.receiver,amount:config.amountNano}]});
    if(!sent?.boc){
-    msg('boostMsg','ok','Wallet returned without a BOC. IFZI will automatically check the connected wallet’s recent TON payments when you return.');
+    try{localStorage.setItem('ifzi_boost_pending_since',String(Date.now()))}catch(e){}
+    msg('boostMsg','ok','Wallet returned without a transaction receipt. IFZI will check recent TON payments automatically. Do not pay again while verification is pending.');
     return;
    }
-   boc=sent.boc;pendingBoostBoc=boc;localStorage.setItem('ifzi_pending_boost_boc',boc);
+   boc=sent.boc;pendingBoostBoc=boc;
+   try{localStorage.setItem('ifzi_boost_pending_since',String(Date.now()));localStorage.setItem('ifzi_pending_boost_boc',boc)}catch(e){}
   }
   $('boostPay').textContent='PAYMENT SENT · VERIFYING TON…';
   let verified=null,lastError=null;
