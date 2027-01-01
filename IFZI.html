@@ -3092,14 +3092,16 @@ $('boostPay').onclick=async()=>{
  boostBusy=true;$('boostPay').disabled=true;$('boostPay').textContent=ifziRuntimeText('boostVerify');
  try{
   if(!token||!wallet)throw new Error('Connect your TON Mainnet wallet first.');
-  // Recover a payment that reached TON even if the wallet callback was interrupted.
-  const previousSince=Number(localStorage.getItem('ifzi_boost_pending_since')||0);
-  const adminTestMode=String(window.IFZI_USER_PROFILE?.telegram_id||'')==='297930454';
-  if(!adminTestMode&&(pendingBoostBoc||previousSince)){boostBusy=false;await retryPendingBoostOnReturn();return}
-  if(adminTestMode){pendingBoostBoc=null;try{localStorage.removeItem('ifzi_pending_boost_boc');localStorage.removeItem('ifzi_boost_pending_since')}catch{}}
+  // Ask the authenticated API for the authoritative admin-test flag before
+  // applying the public user's one-payment recovery lock. This prevents stale
+  // browser identity/local pending markers from blocking the admin test account.
   const client=await ensureTonConnectUI();
   if(!client.wallet?.account?.address)throw new Error('Reconnect your TON wallet, then try again.');assertLinkedWallet(client);
   const config=await api('/api/boost/config');
+  const adminTestMode=config.admin_test_mode===true;
+  const previousSince=Number(localStorage.getItem('ifzi_boost_pending_since')||0);
+  if(!adminTestMode&&(pendingBoostBoc||previousSince)){boostBusy=false;await retryPendingBoostOnReturn();return}
+  if(adminTestMode){pendingBoostBoc=null;try{localStorage.removeItem('ifzi_pending_boost_boc');localStorage.removeItem('ifzi_boost_pending_since')}catch{}}
   const currentBoostReward=Number(config.reward||5000);
   $('boostPay').textContent=ifziRuntimeText('boostPay').replace(/5[,.٬]?000|5000/g,currentBoostReward.toLocaleString());
   if(config.pendingVerification){try{localStorage.setItem('ifzi_boost_pending_since',String(Date.now()))}catch{}boostBusy=false;await retryPendingBoostOnReturn();return}
@@ -3308,13 +3310,13 @@ async function loadMissionMarketplace(){
    const share=missionNode('button','mission-btn mission-share','COPY CAMPAIGN LINK');share.type='button';share.onclick=()=>copyIfziCampaign(x.invite_code||x.id);
    let proof=null,note=null,submit=null;
    if(x.verification_mode==='telegram_auto'){
-    submit=missionNode('button','mission-btn','عضویت کردم · بررسی خودکار و دریافت پاداش');
-    submit.onclick=async()=>{try{if(!token)throw new Error('ابتدا کیف پول را متصل کن.');submit.disabled=true;const result=await api('/api/marketplace/campaigns/'+encodeURIComponent(x.id)+'/verify-telegram','POST',{});msg('missionCreateMsg','ok',result.message||'عضویت تأیید و پاداش پرداخت شد.');await loadMissionMarketplace()}catch(e){msg('missionCreateMsg','err',e.message)}finally{submit.disabled=false}};
+    submit=missionNode('button','mission-btn','I joined · automatic verification and reward');
+    submit.onclick=async()=>{try{if(!token)throw new Error('Connect your wallet first.');submit.disabled=true;const result=await api('/api/marketplace/campaigns/'+encodeURIComponent(x.id)+'/verify-telegram','POST',{});msg('missionCreateMsg','ok',result.message||'Membership verified and reward credited.');await loadMissionMarketplace()}catch(e){msg('missionCreateMsg','err',e.message)}finally{submit.disabled=false}};
    }else{
     proof=missionNode('input','mission-input');proof.type='url';proof.placeholder='Proof URL (optional if you add a note)';
-    note=missionNode('textarea','mission-input');note.rows=2;note.maxLength=500;note.placeholder='Optional proof note / توضیح کوتاه مدرک (اختیاری)';
+    note=missionNode('textarea','mission-input');note.rows=2;note.maxLength=500;note.placeholder='Optional proof note / Short proof note (optional)';
     submit=missionNode('button','mission-btn',x.verification_mode==='owner_review'?'SUBMIT TO CAMPAIGN OWNER FOR REVIEW':'SUBMIT TO IFZI ADMIN FOR REVIEW');
-    submit.onclick=async()=>{try{if(!token)throw new Error('ابتدا کیف پول را متصل کن.');submit.disabled=true;const result=await api('/api/marketplace/campaigns/'+encodeURIComponent(x.id)+'/submit','POST',{proofUrl:proof.value.trim(),proofNote:note.value.trim()});msg('missionCreateMsg','ok',result.message||'مدرک ثبت شد و در صف بررسی دستی ادمین قرار گرفت؛ بررسی در بازه ۲۴ ساعته انجام می‌شود.');proof.value='';note.value='';await loadMissionMarketplace()}catch(e){msg('missionCreateMsg','err',e.message)}finally{submit.disabled=false}};
+    submit.onclick=async()=>{try{if(!token)throw new Error('Connect your wallet first.');submit.disabled=true;const result=await api('/api/marketplace/campaigns/'+encodeURIComponent(x.id)+'/submit','POST',{proofUrl:proof.value.trim(),proofNote:note.value.trim()});msg('missionCreateMsg','ok',result.message||'Proof submitted for admin review. It will be reviewed within 24 hours.');proof.value='';note.value='';await loadMissionMarketplace()}catch(e){msg('missionCreateMsg','err',e.message)}finally{submit.disabled=false}};
    }
    card.append(type,title,owner);if(x.description)card.append(missionNode('p','mission-help',x.description));card.append(reward,meta,link,share);
    if(proof)card.append(proof,note);
@@ -3332,15 +3334,15 @@ async function loadMissionMarketplace(){
     const participantDrawer=missionNode('details','mission-participants-drawer'),participantSummary=missionNode('summary','','VIEW PARTICIPANTS · '+String(x.participant_count||0)),participantList=missionNode('div','mission-participant-list');
     participantDrawer.append(participantSummary,participantList);participantDrawer.addEventListener('toggle',()=>{if(participantDrawer.open&&participantList.dataset.loaded!=='yes')void showCampaignParticipants(x.id,participantList,x.verification_mode)});card.append(participantDrawer);
     if(x.remaining&&Number(x.remaining)>0&&['active','expired','completed'].includes(x.status)){
-     const refund=missionNode('button','mission-btn mission-share','توقف کمپین و بازگشت بودجه باقی‌مانده');
-     refund.onclick=async()=>{if(!confirm('کمپین متوقف شود و فقط بودجه استفاده‌نشده به موجودی شما برگردد؟'))return;try{refund.disabled=true;const result=await api('/api/marketplace/mine/'+encodeURIComponent(x.id)+'/refund','POST',{});msg('missionCreateMsg','ok',result.message||'بودجه باقی‌مانده برگشت.');await loadMissionMarketplace()}catch(e){msg('missionCreateMsg','err',e.message)}finally{refund.disabled=false}};
+     const refund=missionNode('button','mission-btn mission-share','Stop campaign and refund remaining budget');
+     refund.onclick=async()=>{if(!confirm('Stop this campaign and return only the unused budget to your balance?'))return;try{refund.disabled=true;const result=await api('/api/marketplace/mine/'+encodeURIComponent(x.id)+'/refund','POST',{});msg('missionCreateMsg','ok',result.message||'Remaining budget refunded.');await loadMissionMarketplace()}catch(e){msg('missionCreateMsg','err',e.message)}finally{refund.disabled=false}};
      card.append(refund);
     }
-    card.append(missionNode('p','mission-help','مانده بودجه: '+x.remaining+' IFZI · '+missionStatus(x.status)));
+    card.append(missionNode('p','mission-help','Remaining budget: '+x.remaining+' IFZI · '+missionStatus(x.status)));
     myCampaigns.append(card);
    }
    const mineSub=$('missionMySubmissions');mineSub.innerHTML='';
-   if(!mine.submissions?.length)mineSub.append(missionNode('div','mission-empty','هنوز مأموریتی ارسال نکرده‌ای.'));
+   if(!mine.submissions?.length)mineSub.append(missionNode('div','mission-empty','You have not submitted any missions yet.'));
    for(const x of mine.submissions){const card=missionNode('article','mission-card');card.append(missionNode('h4','',x.campaign_title),missionNode('div','mission-status '+x.status,missionStatus(x.status)),missionNode('p','','Reward: '+x.reward+' IFZI'),missionNode('p','',x.review_note||'Your proof is in the review queue.'));mineSub.append(card)}
   }
  }catch(e){$('missionLiveCount').textContent='Unavailable';list.innerHTML='';list.append(missionNode('div','mission-empty','Marketplace is temporarily unavailable: '+e.message))}
@@ -4166,11 +4168,11 @@ window.IFZI_GAME_EXTRA_I18N=IFZI_GAME_EXTRA_I18N;
  // Set English as the default once for all existing and new users.
  // After this first visit, a user's manual language selection is preserved.
  let initial='en';try{
-  if(localStorage.getItem('ifzi_language_default_v4')!=='1'){
+  if(localStorage.getItem('ifzi_language_default_v5')!=='1'){
    // One-time migration: reset legacy auto-selected locales to English.
    // Any language explicitly selected after this visit is preserved.
    localStorage.setItem('ifzi_language','en');
-   localStorage.setItem('ifzi_language_default_v4','1');
+   localStorage.setItem('ifzi_language_default_v5','1');
   }
   initial=localStorage.getItem('ifzi_language')||'en';
  }catch(e){}
@@ -5476,4 +5478,26 @@ details.ifzi-help-drawer[open]>summary::after,.ifzi-lp-help[open]>summary::after
 </style>
 
 
+
+<style id="ifzi-final-blue-action-override">
+/* Final high-specificity task-button colors; applies in enabled, busy and disabled states. */
+html body #ifziAdsgramWatchBtn,
+html body #ifziAdsgramWatchBtn:hover,
+html body #ifziAdsgramWatchBtn:active,
+html body #ifziAdsgramWatchBtn:disabled,
+html body #ifziAdsgramWatchBtn[data-completed="true"],
+html body #boostPay,
+html body #boostPay:hover,
+html body #boostPay:active,
+html body #boostPay:disabled{
+  border:1px solid #53baff!important;
+  background:#0878d1!important;
+  background-image:linear-gradient(100deg,#0878d1,#20a4ff)!important;
+  color:#fff!important;
+  -webkit-text-fill-color:#fff!important;
+  box-shadow:0 7px 22px rgba(26,145,235,.32)!important;
+  filter:none!important;
+  opacity:1!important;
+}
+</style>
 </body></html>
