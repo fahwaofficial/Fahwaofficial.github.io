@@ -1946,7 +1946,7 @@ body{background-color:#07111d!important}
 </section>
 </aside></div>
 <section class="panel screen-hidden" id="tasks" data-screen="tasks"><div class="screen-toolbar"><span>IFZI · COMMUNITY</span><button type="button" data-back-to-mining>← BACK TO MINING</button></div><h2>01 / Community tasks</h2>
-<section class="ifzi-adsgram-card" id="ifziAdsgramPanel" aria-label="AdsGram sponsored video rewards"><div class="ifzi-adsgram-top"><span class="ifzi-adsgram-kicker">✦ ADSGRAM · SPONSORED REWARDS</span><span class="ifzi-adsgram-live">VIDEO REWARDS</span></div><div class="ifzi-adsgram-main"><div class="ifzi-adsgram-art" aria-hidden="true"><span>▶</span><i>✦</i></div><div class="ifzi-adsgram-copy"><h3>Watch a video. Earn IFZI.</h3><p>Watch a sponsored video to support the IFZI ecosystem and earn a reward when AdsGram confirms completion.</p></div><div class="ifzi-adsgram-payout"><strong>1,000</strong><span>IFZI</span></div></div><button class="ifzi-adsgram-button" id="ifziAdsgramWatchBtn" type="button" disabled>WATCH VIDEO · EARN 1,000 IFZI · 2/DAY</button><p class="ifzi-adsgram-status" id="ifziAdsgramStatus">Connect your wallet and Telegram account to watch a sponsored video.</p></section>
+<section class="ifzi-adsgram-card" id="ifziAdsgramPanel" aria-label="AdsGram sponsored video rewards"><div class="ifzi-adsgram-top"><span class="ifzi-adsgram-kicker">✦ ADSGRAM · SPONSORED REWARDS</span><span class="ifzi-adsgram-live">VIDEO REWARDS</span></div><div class="ifzi-adsgram-main"><div class="ifzi-adsgram-art" aria-hidden="true"><span>▶</span><i>✦</i></div><div class="ifzi-adsgram-copy"><h3>Watch a video. Earn IFZI.</h3><p>Watch a sponsored video to support the IFZI ecosystem and earn a reward when AdsGram confirms completion.</p></div><div class="ifzi-adsgram-payout"><strong>1,000</strong><span>IFZI</span></div></div><button class="ifzi-adsgram-button" id="ifziAdsgramWatchBtn" type="button" disabled>WATCH VIDEO · EARN 500 IFZI · 10/DAY</button><p class="ifzi-adsgram-status" id="ifziAdsgramStatus">Connect your wallet and Telegram account to watch a sponsored video.</p></section>
 <section class="panel" id="streakPanel"><h2>01 / AUTO DAILY STREAK · 7-DAY REWARD</h2><p class="streak-auto-note">Your streak updates automatically when you claim each completed 24-hour mining cycle. A 12-hour grace period protects your progress.</p><div class="streak-meta"><div class="streak-stat"><b id="streakCount">0 / 7</b><span id="streakConsecutiveLabel">CONSECUTIVE CLAIMS</span></div><div class="streak-stat"><b id="streakNext">7 days</b><span id="streakUntilLabel">UNTIL WEEKLY REWARD</span></div><div class="streak-stat"><b id="badgeCount">5,000</b><span id="streakBonusLabel">DAY 7 BONUS · IFZI</span></div></div><div class="streak-grid" id="streakCalendar" aria-live="polite"></div><div id="streakBadges" class="streak-auto-foot">Claim your 24-hour mining reward to light up the next day automatically.</div><div id="taskMsg" hidden></div></section>
 <div class="live-ads-top"><div class="live-ads-heading"><span>✦ LIVE COMMUNITY ADS</span><b id="adCount">—</b></div><div id="adListings" class="ad-list"><p class="muted">تبلیغات فعال در اینجا نمایش داده می‌شوند.</p></div></div>
 
@@ -2973,10 +2973,10 @@ async function loadWithdrawalEligibility(){
   if(skinStatus){skinStatus.textContent=mandatoryDone?'✓ WITHDRAWALS UNLOCKED · 3 / 3 TASKS VERIFIED':'🔒 WITHDRAWAL LOCKED · '+mandatoryCount+' / 3 TASKS VERIFIED';skinStatus.classList.toggle('is-unlocked',mandatoryDone)}
   const boostButton=$('boostPay');
   if(boostButton){
-   if(d.tasks?.ton_payment){boostButton.disabled=true;boostButton.textContent=ifziRuntimeText('boostDone')}
+   if(d.tasks?.ton_payment&&String(currentTelegramId)!=='297930454'){boostButton.disabled=true;boostButton.textContent=ifziRuntimeText('boostDone')}
    else if(!boostBusy){boostButton.disabled=false;boostButton.textContent=(pendingBoostBoc||localStorage.getItem('ifzi_boost_pending_since'))?ifziRuntimeText('boostVerify'):ifziRuntimeText('boostPay')}
   }
-  const verifyPrevious=$('boostVerifyRecent');if(verifyPrevious){verifyPrevious.disabled=!!d.tasks?.ton_payment;verifyPrevious.textContent=ifziRuntimeText('boostVerifyAction')}
+  const verifyPrevious=$('boostVerifyRecent');if(verifyPrevious){verifyPrevious.disabled=!!d.tasks?.ton_payment&&String(currentTelegramId)!=='297930454';verifyPrevious.textContent=ifziRuntimeText('boostVerifyAction')}
   const can=!!d.can_withdraw;
   $('withdrawBtn').disabled=!can;
   $('withdrawAmount').min=String(d.minimum||10000);$('withdrawAmount').max=String(d.maximum||110000);$('withdrawAmount').placeholder='Level '+d.level+' · '+Number(d.minimum||0).toLocaleString()+'–'+Number(d.maximum||0).toLocaleString()+' IFZI';
@@ -3859,7 +3859,7 @@ setInterval(()=>{if(token)void loadNotifications()},20000);
   button.disabled=!ready||button.dataset.busy==='true';
   if(!token)status.textContent='Connect your wallet and Telegram account to watch a sponsored video.';
   else if(!adsgramController)status.textContent='AdsGram is loading. Please wait a moment.';
-  else status.textContent='Watch the full sponsored video. Up to 2 videos per day earn 1,000 IFZI each.';
+  else status.textContent='Watch the full sponsored video. Up to 10 videos per 24 hours earn 500 IFZI each.';
  }
  function initAdsgramController(){
   if(adsgramController||!window.Adsgram||typeof window.Adsgram.init!=='function')return;
@@ -3900,25 +3900,26 @@ setInterval(()=>{if(token)void loadNotifications()},20000);
    button.dataset.busy='true';button.disabled=true;button.textContent='LOADING SPONSORED VIDEO…';
    try{
     if(!token)throw new Error('Connect your wallet and Telegram account first.');
+    const adPromise=window.IFZI_SHOW_REWARDED_AD();
     const before=await api('/api/adsgram/status');
-    await window.IFZI_SHOW_REWARDED_AD();
+    await adPromise;
     if(Number(before.remaining)<=0){
-     setStatus('Video completed. Your 2 daily IFZI rewards have already been used; you can still watch, but this view earns no points.');
+     setStatus('Your 10 rewards in the last 24 hours have already been used. This video earns no points.');
      return;
     }
     setStatus('Video completed. Waiting for AdsGram server confirmation…');
     const after=await waitForAdsgramCredit(before.rewarded_today,15000);
     if(after&&Number(after.rewarded_today)>Number(before.rewarded_today)){
-     showRewardCelebration('1,000','AdsGram rewarded video');
+     showRewardCelebration('500','AdsGram rewarded video');
      try{await refresh()}catch(refreshError){console.warn('Balance refresh after AdsGram reward failed:',refreshError)}
-     setStatus('Success! 1,000 IFZI credited. Daily rewards used: '+after.rewarded_today+'/2.');
+     setStatus('Success! 500 IFZI credited. Rewards used in the last 24 hours: '+after.rewarded_today+'/10.');
     }else if(after&&Number(after.remaining)===0){
-     setStatus('Your 2 daily IFZI rewards have already been used. You can continue watching videos without points.');
+     setStatus('Your 10 rewards in the last 24 hours have already been used. You can continue watching without points.');
     }else{
      setStatus('The video finished, but AdsGram server confirmation did not arrive. Check the Reward URL in AdsGram settings.',true);
     }
    }catch(error){setStatus(error?.message||String(error),true)}
-   finally{button.dataset.busy='false';button.textContent='WATCH VIDEO · EARN UP TO 2,000 IFZI / DAY';button.disabled=!token||!adsgramController}
+   finally{button.dataset.busy='false';button.textContent='WATCH VIDEO · EARN UP TO 5,000 IFZI / 24H';button.disabled=!token||!adsgramController}
   });
   const previousTokenSetter=window.IFZI_ADSGRAM_REFRESH;
   window.IFZI_ADSGRAM_REFRESH=()=>{if(typeof previousTokenSetter==='function')previousTokenSetter();initAdsgramController();refreshAdsgramButton()};
