@@ -918,7 +918,7 @@ body{background:radial-gradient(ellipse at 50% -18%,#284b72 0%,#101e35 37%,#080e
 .ifzi-adsgram-payout strong{color:#f6fbff;font:900 22px/1 'Space Grotesk',sans-serif}
 .ifzi-adsgram-payout span{margin-top:5px;color:#9fcaff;font-size:10px;font-weight:900;letter-spacing:.12em}
 .ifzi-adsgram-button{position:relative;z-index:1;width:100%;margin-top:15px;padding:13px 16px;border:1px solid #53baff!important;border-radius:13px;background:linear-gradient(100deg,#0878d1,#20a4ff)!important;color:#fff!important;font-size:12px;font-weight:900;letter-spacing:.06em;box-shadow:0 7px 22px rgba(26,145,235,.42)!important;filter:none!important;opacity:1!important}.ifzi-adsgram-button:not(:disabled):active{background:linear-gradient(100deg,#0868b6,#168fe6)!important;transform:translateY(1px)}
-.ifzi-adsgram-button:disabled{border-color:#53baff!important;background:linear-gradient(100deg,#0878d1,#20a4ff)!important;color:#fff!important;box-shadow:0 7px 22px rgba(26,145,235,.32)!important;opacity:.82;filter:none;cursor:not-allowed}
+.ifzi-adsgram-button:disabled{border-color:rgba(100,116,139,.32)!important;background:linear-gradient(145deg,#171d25,#080d13)!important;color:#778494!important;box-shadow:inset 0 1px rgba(255,255,255,.025),0 7px 18px rgba(0,0,0,.22)!important;opacity:1;filter:grayscale(1);cursor:not-allowed}
 .ifzi-adsgram-status{margin:9px 0 0;color:#8ea4bd;text-align:center;font-size:10px;line-height:1.5}
 @media(max-width:390px){.ifzi-adsgram-main{grid-template-columns:48px minmax(0,1fr) auto;gap:9px}.ifzi-adsgram-art{width:48px;height:48px;border-radius:14px}.ifzi-adsgram-copy h3{font-size:13px}.ifzi-adsgram-payout strong{font-size:19px}}
 </style></style><script defer src="https://telegram.org/js/telegram-web-app.js?65"></script><style id="ifzi-feedline-visual-refresh">
@@ -2976,10 +2976,10 @@ async function loadWithdrawalEligibility(){
   if(skinStatus){skinStatus.textContent=mandatoryDone?'✓ WITHDRAWALS UNLOCKED · 3 / 3 TASKS VERIFIED':'🔒 WITHDRAWAL LOCKED · '+mandatoryCount+' / 3 TASKS VERIFIED';skinStatus.classList.toggle('is-unlocked',mandatoryDone)}
   const boostButton=$('boostPay');
   if(boostButton){
-   if(d.tasks?.ton_payment&&String(currentTelegramId)!=='297930454'){boostButton.disabled=true;boostButton.textContent=ifziRuntimeText('boostDone')}
+   if(d.tasks?.ton_payment&&!d.admin_test_mode{boostButton.disabled=true;boostButton.textContent=ifziRuntimeText('boostDone')}
    else if(!boostBusy){boostButton.disabled=false;boostButton.textContent=(pendingBoostBoc||localStorage.getItem('ifzi_boost_pending_since'))?ifziRuntimeText('boostVerify'):ifziRuntimeText('boostPay')}
   }
-  const verifyPrevious=$('boostVerifyRecent');if(verifyPrevious){verifyPrevious.disabled=!!d.tasks?.ton_payment&&String(currentTelegramId)!=='297930454';verifyPrevious.textContent=ifziRuntimeText('boostVerifyAction')}
+  const verifyPrevious=$('boostVerifyRecent');if(verifyPrevious){verifyPrevious.disabled=!!d.tasks?.ton_payment&&!d.admin_test_mode;verifyPrevious.textContent=ifziRuntimeText('boostVerifyAction')}
   const can=!!d.can_withdraw;
   $('withdrawBtn').disabled=!can;
   $('withdrawAmount').min=String(d.minimum||10000);$('withdrawAmount').max=String(d.maximum||110000);$('withdrawAmount').placeholder='Level '+d.level+' · '+Number(d.minimum||0).toLocaleString()+'–'+Number(d.maximum||0).toLocaleString()+' IFZI';
@@ -3143,7 +3143,7 @@ $('boostPay').onclick=async()=>{
   const currentBoostReward=Number(config.reward||5000);
   $('boostPay').textContent=ifziRuntimeText('boostPay').replace(/5[,.٬]?000|5000/g,currentBoostReward.toLocaleString());
   if(config.pendingVerification){try{localStorage.setItem('ifzi_boost_pending_since',String(Date.now()))}catch{}boostBusy=false;await retryPendingBoostOnReturn();return}
-  if(config.claimed&&!pendingBoostBoc)throw new Error('This one-time boost has already been claimed by this wallet.');
+  if(config.claimed&&!config.admin_test_mode&&!pendingBoostBoc)throw new Error('This one-time boost has already been claimed by this wallet.');
   let boc=pendingBoostBoc;
   if(!boc){
    try{localStorage.setItem('ifzi_boost_pending_since',String(Date.now()))}catch(e){}
