@@ -3851,28 +3851,54 @@ setInterval(()=>{if(token)void loadNotifications()},20000);
 
  // ==================== AdsGram rewarded video ====================
  const ADSGRAM_REWARD_BLOCK_ID='68978';
- let adsgramController=null;
+ const ADSGRAM_SDK_URL='https://sad.adsgram.ai/js/sad.min.js';
+ let adsgramController=null,adsgramLoadPromise=null;
  function refreshAdsgramButton(){
   const button=$('ifziAdsgramWatchBtn'),status=$('ifziAdsgramStatus');
   if(!button||!status)return;
-  const ready=!!token&&!!adsgramController;
-  button.disabled=!ready||button.dataset.busy==='true';
+  // Keep the action clickable for a connected account. SDK readiness is handled
+  // on demand in the click path, so a slow/blocked initial script cannot strand
+  // the button in a permanently disabled state.
+  button.disabled=!token||button.dataset.busy==='true';
   if(!token)status.textContent='Connect your wallet and Telegram account to watch a sponsored video.';
-  else if(!adsgramController)status.textContent='AdsGram is loading. Please wait a moment.';
+  else if(!adsgramController)status.textContent='AdsGram is initializing. Tap WATCH VIDEO to retry loading the video service.';
   else status.textContent='Watch the full sponsored video. Up to 10 videos per 24 hours earn 500 IFZI each.';
  }
  function initAdsgramController(){
-  if(adsgramController||!window.Adsgram||typeof window.Adsgram.init!=='function')return;
+  if(adsgramController)return adsgramController;
+  if(!window.Adsgram||typeof window.Adsgram.init!=='function')return null;
   try{
    adsgramController=window.Adsgram.init({blockId:ADSGRAM_REWARD_BLOCK_ID,debug:false});
    console.info('AdsGram Reward block initialized:',ADSGRAM_REWARD_BLOCK_ID);
   }catch(error){console.error('AdsGram initialization failed:',error)}
   refreshAdsgramButton();
+  return adsgramController;
+ }
+ async function ensureAdsgramControllerReady(){
+  if(initAdsgramController())return adsgramController;
+  if(!adsgramLoadPromise){
+   adsgramLoadPromise=new Promise((resolve,reject)=>{
+    const script=document.createElement('script');
+    script.src=ADSGRAM_SDK_URL;
+    script.async=true;
+    let settled=false;
+    const finish=(error)=>{
+     if(settled)return;settled=true;
+     const controller=initAdsgramController();
+     if(controller)resolve(controller);
+     else reject(error||new Error('AdsGram SDK loaded but the rewarded video controller is unavailable.'));
+    };
+    script.onload=()=>finish();
+    script.onerror=()=>finish(new Error('Could not load AdsGram video service. Check your connection and tap WATCH VIDEO to retry.'));
+    document.head.appendChild(script);
+    window.setTimeout(()=>finish(new Error('AdsGram is taking too long to load. Please retry.')),12000);
+   }).finally(()=>{adsgramLoadPromise=null});
+  }
+  return await adsgramLoadPromise;
  }
  window.IFZI_SHOW_REWARDED_AD=async()=>{
-  initAdsgramController();
-  if(!adsgramController)throw new Error('AdsGram is not ready yet. Please wait and try again.');
-  const result=await adsgramController.show();
+  const controller=await ensureAdsgramControllerReady();
+  const result=await controller.show();
   if(result?.error||result?.done!==true)throw new Error('The sponsored video was not completed. No reward or withdrawal confirmation was issued.');
   return result;
  };
@@ -3890,23 +3916,24 @@ setInterval(()=>{if(token)void loadNotifications()},20000);
   const button=$('ifziAdsgramWatchBtn'),status=$('ifziAdsgramStatus');
   if(!button||!status)return;
   const setStatus=(message,isError=false)=>{status.textContent=message;status.style.color=isError?'#ff9b9b':'#9fcaff'};
+  initAdsgramController();
   const started=Date.now();
   const poll=setInterval(()=>{
    initAdsgramController();refreshAdsgramButton();
    if(adsgramController||Date.now()-started>20000)clearInterval(poll);
   },300);
   button.addEventListener('click',async()=>{
-   if(button.disabled||button.dataset.busy==='true')return;
+   if(!token||button.dataset.busy==='true')return;
    button.dataset.busy='true';button.disabled=true;button.textContent='LOADING SPONSORED VIDEO…';
    try{
     if(!token)throw new Error('Connect your wallet and Telegram account first.');
-    const adPromise=window.IFZI_SHOW_REWARDED_AD();
     const before=await api('/api/adsgram/status');
-    await adPromise;
     if(Number(before.remaining)<=0){
-     setStatus('Your 10 rewards in the last 24 hours have already been used. This video earns no points.');
+     setStatus('Your 10 rewards in the last 24 hours have already been used. Please wait until a reward slot becomes available.');
      return;
     }
+    setStatus('Loading sponsored video…');
+    await window.IFZI_SHOW_REWARDED_AD();
     setStatus('Video completed. Waiting for AdsGram server confirmation…');
     const after=await waitForAdsgramCredit(before.rewarded_today,15000);
     if(after&&Number(after.rewarded_today)>Number(before.rewarded_today)){
@@ -3914,18 +3941,17 @@ setInterval(()=>{if(token)void loadNotifications()},20000);
      try{await refresh()}catch(refreshError){console.warn('Balance refresh after AdsGram reward failed:',refreshError)}
      setStatus('Success! 500 IFZI credited. Rewards used in the last 24 hours: '+after.rewarded_today+'/10.');
     }else if(after&&Number(after.remaining)===0){
-     setStatus('Your 10 rewards in the last 24 hours have already been used. You can continue watching without points.');
+     setStatus('Your 10 rewards in the last 24 hours have already been used.');
     }else{
      setStatus('The video finished, but AdsGram server confirmation did not arrive. Check the Reward URL in AdsGram settings.',true);
     }
    }catch(error){setStatus(error?.message||String(error),true)}
-   finally{button.dataset.busy='false';button.textContent='WATCH VIDEO · EARN UP TO 5,000 IFZI / 24H';button.disabled=!token||!adsgramController}
+   finally{button.dataset.busy='false';button.textContent='WATCH VIDEO · EARN UP TO 5,000 IFZI / 24H';button.disabled=!token}
   });
   const previousTokenSetter=window.IFZI_ADSGRAM_REFRESH;
   window.IFZI_ADSGRAM_REFRESH=()=>{if(typeof previousTokenSetter==='function')previousTokenSetter();initAdsgramController();refreshAdsgramButton()};
   refreshAdsgramButton();
  })();
-
 </script>
 <script>
 /* Lightweight UI localization: no account, mining or reward logic is changed. */
