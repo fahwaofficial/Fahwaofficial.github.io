@@ -1689,6 +1689,44 @@ body{background-color:#07111d!important}
 .ifzi-info-drawer>p{display:none}
 .ifzi-info-drawer[open]>p{display:block;position:relative!important;top:auto!important;right:auto!important;left:auto!important;width:auto!important;max-height:none!important;overflow:visible!important;margin:8px 0!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
 </style>
+<style id="ifzi-task-state-and-ton-payment-fix">
+/* Active tasks are consistently blue; completed tasks are consistently dark. */
+#tasks .task-item:not(.task-completed){
+ border-color:rgba(54,163,255,.62)!important;
+ background:linear-gradient(145deg,rgba(14,65,105,.72),rgba(7,24,43,.92))!important;
+ box-shadow:inset 0 1px rgba(255,255,255,.12),0 12px 30px rgba(0,70,145,.16)!important;
+}
+#tasks .task-item:not(.task-completed)::after{
+ border-color:rgba(75,174,255,.7)!important;background:#0b3152!important;color:#c8eaff!important;
+}
+#tasks .task-item:not(.task-completed) .row b{color:#f1f8ff!important}
+#tasks .task-item.task-completed{
+ border-color:rgba(180,193,205,.2)!important;
+ background:linear-gradient(145deg,rgba(24,29,35,.96),rgba(7,9,12,.98))!important;
+ box-shadow:inset 0 1px rgba(255,255,255,.035),0 12px 30px rgba(0,0,0,.28)!important;
+ opacity:1!important;filter:none!important;
+}
+#tasks .task-item.task-completed::after{
+ border-color:rgba(155,169,184,.25)!important;background:#11161c!important;color:#aeb9c5!important;
+}
+#tasks .task-item.task-completed .row b,
+#tasks .task-item.task-completed .task-title-link{color:#b5c0cb!important}
+#tasks .task-item.task-completed .task-link,
+#tasks .task-item.task-completed .btn{
+ border-color:rgba(155,169,184,.2)!important;background:linear-gradient(145deg,#171d24,#090d12)!important;color:#7f8b98!important;
+ box-shadow:inset 0 1px rgba(255,255,255,.025)!important;
+}
+#tasks #mandatoryBoostTask:not(.task-completed) #boostPay,
+#tasks #mandatoryBoostTask:not(.task-completed) #boostVerifyRecent{
+ border:1px solid #48aaff!important;background:linear-gradient(100deg,#0878d1,#20a4ff)!important;
+ color:#fff!important;box-shadow:0 7px 22px rgba(26,145,235,.32)!important;opacity:1!important;filter:none!important;
+}
+#tasks #mandatoryBoostTask.task-completed #boostPay,
+#tasks #mandatoryBoostTask.task-completed #boostVerifyRecent{
+ border-color:rgba(155,169,184,.2)!important;background:linear-gradient(145deg,#171d24,#090d12)!important;
+ color:#7f8b98!important;box-shadow:inset 0 1px rgba(255,255,255,.025)!important;opacity:1!important;filter:none!important;
+}
+</style>
 </head><body><div id="ifziBootScreen" role="status" aria-live="polite">
  <div class="boot-watermark" aria-hidden="true"></div>
  <div class="boot-nft-field" aria-hidden="true">
@@ -2933,11 +2971,19 @@ async function loadWithdrawalEligibility(){
   const skinStatus=$('skinWithdrawalStatus');
   if(skinStatus){skinStatus.textContent=mandatoryDone?'✓ WITHDRAWALS UNLOCKED · 3 / 3 TASKS VERIFIED':'🔒 WITHDRAWAL LOCKED · '+mandatoryCount+' / 3 TASKS VERIFIED';skinStatus.classList.toggle('is-unlocked',mandatoryDone)}
   const boostButton=$('boostPay');
+  const boostCompleted=!!d.tasks?.ton_payment&&!d.admin_test_mode;
+  const boostTask=$('mandatoryBoostTask');
+  if(boostTask)boostTask.classList.toggle('task-completed',boostCompleted);
   if(boostButton){
-   if(d.tasks?.ton_payment&&!d.admin_test_mode){boostButton.disabled=true;boostButton.textContent=ifziRuntimeText('boostDone')}
-   else if(!boostBusy){boostButton.disabled=false;boostButton.textContent=(pendingBoostBoc||localStorage.getItem('ifzi_boost_pending_since'))?ifziRuntimeText('boostVerify'):ifziRuntimeText('boostPay')}
+   boostButton.disabled=boostCompleted||boostBusy;
+   if(boostCompleted)boostButton.textContent=ifziRuntimeText('boostDone');
+   else if(!boostBusy)boostButton.textContent=(pendingBoostBoc||d.tasks?.ton_payment_pending||localStorage.getItem('ifzi_boost_pending_since'))?ifziRuntimeText('boostVerify'):ifziRuntimeText('boostPay');
   }
-  const verifyPrevious=$('boostVerifyRecent');if(verifyPrevious){verifyPrevious.disabled=!!d.tasks?.ton_payment&&!d.admin_test_mode;verifyPrevious.textContent=ifziRuntimeText('boostVerifyAction')}
+  const verifyPrevious=$('boostVerifyRecent');
+  if(verifyPrevious){
+   verifyPrevious.disabled=boostCompleted||boostBusy;
+   verifyPrevious.textContent=ifziRuntimeText('boostVerifyAction');
+  }
   const can=!!d.can_withdraw;
   $('withdrawBtn').disabled=!can;
   $('withdrawAmount').min=String(d.minimum||10000);$('withdrawAmount').max=String(d.maximum||110000);$('withdrawAmount').placeholder='Level '+d.level+' · '+Number(d.minimum||0).toLocaleString()+'–'+Number(d.maximum||0).toLocaleString()+' IFZI';
@@ -3091,16 +3137,34 @@ $('boostPay').onclick=async()=>{
  if(boostBusy)return;
  boostBusy=true;$('boostPay').disabled=true;$('boostPay').textContent=ifziRuntimeText('boostVerify');
  try{
-  if(!token||!wallet)throw new Error('Connect your TON Mainnet wallet first.');
-  // Ask the authenticated API for the authoritative admin-test flag before
-  // applying the public user's one-payment recovery lock. This prevents stale
-  // browser identity/local pending markers from blocking the admin test account.
+  // Initialise TonConnect before checking the app session. A disconnected
+  // wallet must open the wallet picker instead of silently failing this task.
   const client=await ensureTonConnectUI();
-  if(!client.wallet?.account?.address)throw new Error('Reconnect your TON wallet, then try again.');assertLinkedWallet(client);
+  if(!client.wallet?.account?.address){
+   await client.openModal();
+   msg('boostMsg','ok','Connect your TON Mainnet wallet, then tap PAY 0.05 TON again to confirm the transaction.');
+   return;
+  }
+  if(!token||!wallet)throw new Error('Wallet is connected, but the IFZI account session is not ready. Reconnect the wallet and try again.');
+  assertLinkedWallet(client);
+  // Ask the authenticated API for the authoritative admin-test flag.
   const config=await api('/api/boost/config');
   const adminTestMode=config.admin_test_mode===true;
   const previousSince=Number(localStorage.getItem('ifzi_boost_pending_since')||0);
-  if(!adminTestMode&&(pendingBoostBoc||previousSince)){boostBusy=false;await retryPendingBoostOnReturn();return}
+  if(!adminTestMode&&pendingBoostBoc){boostBusy=false;await retryPendingBoostOnReturn();return}
+  // A timestamp without a signed BOC can be left behind when a wallet modal is
+  // closed or the wallet returns without a transaction receipt. Check TON once;
+  // only a real pending/confirmed payment blocks a fresh wallet confirmation.
+  if(!adminTestMode&&previousSince&&!pendingBoostBoc){
+   const recovery=await api('/api/boost/verify-recent','POST',{wallet_address:client.wallet.account.address});
+   if(recovery.status==='verified'||recovery.status==='already_claimed'){await handleVerifiedBoost(recovery,true);return}
+   if(recovery.status==='pending'){
+    msg('boostMsg','ok','A previous 0.05 TON payment is still being verified. Do not pay again; retry verification shortly.');
+    return;
+   }
+   if(recovery.status!=='not_found')throw new Error(recovery.message||'Could not safely check the previous payment. Please retry shortly.');
+   clearPendingBoost();
+  }
   if(adminTestMode){pendingBoostBoc=null;try{localStorage.removeItem('ifzi_pending_boost_boc');localStorage.removeItem('ifzi_boost_pending_since')}catch{}}
   const currentBoostReward=Number(config.reward||5000);
   $('boostPay').textContent=ifziRuntimeText('boostPay').replace(/5[,.٬]?000|5000/g,currentBoostReward.toLocaleString());
@@ -3113,8 +3177,7 @@ $('boostPay').onclick=async()=>{
    // pending marker would trap every later click in verification-only mode.
    const sent=await client.sendTransaction({validUntil:Math.floor(Date.now()/1000)+300,network:'-239',from:client.wallet.account.address,messages:[{address:config.receiver,amount:config.amountNano}]});
    if(!sent?.boc){
-    try{localStorage.setItem('ifzi_boost_pending_since',String(Date.now()))}catch(e){}
-    msg('boostMsg','ok','Wallet returned without a transaction receipt. IFZI will check recent TON payments automatically. Do not pay again while verification is pending.');
+    msg('boostMsg','err','The wallet did not return a signed transaction receipt. No payment was recorded by IFZI. Check your wallet activity; if no transfer was sent, tap PAY again.');
     return;
    }
    boc=sent.boc;pendingBoostBoc=boc;
