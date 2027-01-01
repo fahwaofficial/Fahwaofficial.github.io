@@ -2976,7 +2976,7 @@ async function loadWithdrawalEligibility(){
   if(skinStatus){skinStatus.textContent=mandatoryDone?'✓ WITHDRAWALS UNLOCKED · 3 / 3 TASKS VERIFIED':'🔒 WITHDRAWAL LOCKED · '+mandatoryCount+' / 3 TASKS VERIFIED';skinStatus.classList.toggle('is-unlocked',mandatoryDone)}
   const boostButton=$('boostPay');
   if(boostButton){
-   if(d.tasks?.ton_payment&&!d.admin_test_mode{boostButton.disabled=true;boostButton.textContent=ifziRuntimeText('boostDone')}
+   if(d.tasks?.ton_payment&&!d.admin_test_mode){boostButton.disabled=true;boostButton.textContent=ifziRuntimeText('boostDone')}
    else if(!boostBusy){boostButton.disabled=false;boostButton.textContent=(pendingBoostBoc||localStorage.getItem('ifzi_boost_pending_since'))?ifziRuntimeText('boostVerify'):ifziRuntimeText('boostPay')}
   }
   const verifyPrevious=$('boostVerifyRecent');if(verifyPrevious){verifyPrevious.disabled=!!d.tasks?.ton_payment&&!d.admin_test_mode;verifyPrevious.textContent=ifziRuntimeText('boostVerifyAction')}
