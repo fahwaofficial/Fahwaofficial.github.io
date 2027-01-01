@@ -3143,23 +3143,9 @@ $('boostPay').onclick=async()=>{
    clearPendingBoost();
   }
   const client=await ensureTonConnectUI();
-  if(!client.wallet?.account?.address)throw new Error('Open your TON wallet and connect the wallet already linked to this Telegram account.');
-   const tonCore=await import('https://esm.sh/@ton/core@0.62.0');
-   const connectedRaw=tonCore.Address.parse(client.wallet.account.address).toRawString();
-   let linkedRaw=connectedRaw;
-   if(accountWalletAddress){
-    try{linkedRaw=tonCore.Address.parse(accountWalletAddress).toRawString()}
-    catch{throw new Error('The wallet linked to this Telegram account could not be read. Reconnect that wallet before paying.')}
-   }
-   if(connectedRaw!==linkedRaw){
-    msg('boostMsg','ok','Opening the TON wallet picker. Select the wallet already linked to this Telegram account; no payment has been sent.');
-    await client.disconnect();
-    await client.openModal();
-    throw new Error('Select the wallet already linked to this Telegram account, then tap PAY 0.05 TON again. No payment was sent.');
-   }
-   const config=await api('/api/boost/config');
-  if(String(config.network)!=='TON Mainnet'||String(config.amountNano)!=='50000000')throw new Error('The official payment request is not exactly 0.05 TON on TON Mainnet. No payment was sent.');
-   const currentBoostReward=Number(config.reward||5000);
+  if(!client.wallet?.account?.address)throw new Error('Reconnect your TON wallet, then try again.');const tonCore=await import('https://esm.sh/@ton/core@0.62.0');const connectedRaw=tonCore.Address.parse(client.wallet.account.address).toRawString();
+  const config=await api('/api/boost/config');
+  const currentBoostReward=Number(config.reward||5000);
   $('boostPay').textContent=ifziRuntimeText('boostPay').replace(/5[,.٬]?000|5000/g,currentBoostReward.toLocaleString());
   if(config.pendingVerification){
    const recovered=await verifyBoostPayment(null);
