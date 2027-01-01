@@ -918,7 +918,7 @@ body{background:radial-gradient(ellipse at 50% -18%,#284b72 0%,#101e35 37%,#080e
 .ifzi-adsgram-payout strong{color:#f6fbff;font:900 22px/1 'Space Grotesk',sans-serif}
 .ifzi-adsgram-payout span{margin-top:5px;color:#9fcaff;font-size:10px;font-weight:900;letter-spacing:.12em}
 .ifzi-adsgram-button{position:relative;z-index:1;width:100%;margin-top:15px;padding:13px 16px;border:1px solid #53baff!important;border-radius:13px;background:linear-gradient(100deg,#0878d1,#20a4ff)!important;color:#fff!important;font-size:12px;font-weight:900;letter-spacing:.06em;box-shadow:0 7px 22px rgba(26,145,235,.42)!important;filter:none!important;opacity:1!important}.ifzi-adsgram-button:not(:disabled):active{background:linear-gradient(100deg,#0868b6,#168fe6)!important;transform:translateY(1px)}
-.ifzi-adsgram-button:disabled{border-color:rgba(133,145,160,.24)!important;background:linear-gradient(145deg,#252c35,#111820)!important;color:#8793a1!important;box-shadow:inset 0 1px rgba(255,255,255,.035),0 7px 18px rgba(0,0,0,.18)!important;opacity:.82;filter:grayscale(1);cursor:not-allowed}
+.ifzi-adsgram-button:disabled{border-color:rgba(100,116,139,.32)!important;background:linear-gradient(145deg,#171d25,#080d13)!important;color:#778494!important;box-shadow:inset 0 1px rgba(255,255,255,.025),0 7px 18px rgba(0,0,0,.22)!important;opacity:1;filter:grayscale(1);cursor:not-allowed}
 .ifzi-adsgram-status{margin:9px 0 0;color:#8ea4bd;text-align:center;font-size:10px;line-height:1.5}
 @media(max-width:390px){.ifzi-adsgram-main{grid-template-columns:48px minmax(0,1fr) auto;gap:9px}.ifzi-adsgram-art{width:48px;height:48px;border-radius:14px}.ifzi-adsgram-copy h3{font-size:13px}.ifzi-adsgram-payout strong{font-size:19px}}
 </style></style><script defer src="https://telegram.org/js/telegram-web-app.js?65"></script><style id="ifzi-feedline-visual-refresh">
@@ -2960,7 +2960,7 @@ async function loadWithdrawalEligibility(){
     window.setTimeout(async()=>{
      if(!token||boostBusy)return;
      boostBusy=true;
-     try{const recovered=await api('/api/boost/verify-recent','POST',{});if(recovered.status==='verified')await handleVerifiedBoost(recovered,true)}
+     try{const recovered=await api('/api/boost/verify-recent','POST',{wallet_address:wallet?.account?.address||accountWalletAddress||''});if(recovered.status==='verified')await handleVerifiedBoost(recovered,true)}
      catch(error){console.warn('IFZI automatic historical payment scan:',error?.message||String(error))}
      finally{boostBusy=false}
     },1200);
@@ -3082,14 +3082,15 @@ async function handleVerifiedBoost(result,automatic=false){
  await loadWithdrawalEligibility();
 }
 async function verifyBoostPayment(boc=null){
+ const paymentWallet=wallet?.account?.address||accountWalletAddress||'';
  let bocResult=null;
  if(boc){
   try{
-   bocResult=await api('/api/boost/verify-boc','POST',{boc});
+   bocResult=await api('/api/boost/verify-boc','POST',{boc,wallet_address:paymentWallet});
    if(bocResult.status==='verified'||bocResult.status==='already_claimed')return bocResult;
   }catch(e){console.warn('IFZI BOC verification failed; checking TON receiver history instead:',e?.message||String(e))}
  }
- const recent=await api('/api/boost/verify-recent','POST',{});
+ const recent=await api('/api/boost/verify-recent','POST',{wallet_address:paymentWallet});
  if(recent.status==='verified'||recent.status==='already_claimed')return recent;
  if(recent.status==='not_found'&&bocResult?.status==='pending')return bocResult;
  return recent;
@@ -3142,7 +3143,7 @@ $('boostPay').onclick=async()=>{
    clearPendingBoost();
   }
   const client=await ensureTonConnectUI();
-  if(!client.wallet?.account?.address)throw new Error('Reconnect your TON wallet, then try again.');const tonCore=await import('https://esm.sh/@ton/core@0.62.0');const connectedRaw=tonCore.Address.parse(client.wallet.account.address).toRawString();const linkedRaw=accountWalletAddress?tonCore.Address.parse(accountWalletAddress).toRawString():connectedRaw;if(connectedRaw!==linkedRaw)throw new Error('The currently connected TON wallet is not the wallet linked to this Telegram account. No wallet picker was opened and no payment was sent.');
+  if(!client.wallet?.account?.address)throw new Error('Reconnect your TON wallet, then try again.');const tonCore=await import('https://esm.sh/@ton/core@0.62.0');const connectedRaw=tonCore.Address.parse(client.wallet.account.address).toRawString();
   const config=await api('/api/boost/config');
   const currentBoostReward=Number(config.reward||5000);
   $('boostPay').textContent=ifziRuntimeText('boostPay').replace(/5[,.٬]?000|5000/g,currentBoostReward.toLocaleString());
