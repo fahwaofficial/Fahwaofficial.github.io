@@ -2303,7 +2303,8 @@ async function onWallet(w){
    }
   }
   // Refresh AdsGram readiness after the authenticated Telegram session is established.
-  if(typeof window.IFZI_ADSGRAM_REFRESH==='function')window.IFZI_ADSGRAM_REFRESH();
+  // AdsGram UI refresh must never interrupt wallet restoration or mining startup.
+  try{if(typeof window.IFZI_ADSGRAM_REFRESH==='function')window.IFZI_ADSGRAM_REFRESH()}catch(adsgramRefreshError){console.warn('IFZI AdsGram UI refresh deferred:',adsgramRefreshError?.message||String(adsgramRefreshError))}
   $('wallet').textContent=short(accountWalletAddress||a.address);
   $('network').textContent=walletAccountMatches?'TON Mainnet':'TON Mainnet · different wallet selected';
   $('approval').textContent=walletAccountMatches
